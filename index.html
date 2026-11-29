@@ -658,6 +658,14 @@
   /* Priest Heal: who to heal (Nov 29) */
   .healpick { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; padding:6px; border:1px solid #4a4466; border-radius:8px; background:#1e1830; }
   .healpick[hidden] { display:none; }
+  /* attack, then target (Nov 29) */
+  .tpick { position:fixed; inset:0; z-index:200; background:rgba(10,8,20,.55); display:flex; align-items:center; justify-content:center; padding:14px; }
+  .tpick .tpb { width:100%; max-width:420px; background:#1e1830; border:1px solid #5a4a90; border-radius:12px; padding:12px; box-shadow:0 6px 24px rgba(0,0,0,.5); }
+  .tpick .tph { color:#d9ccf5; font:700 14px system-ui; margin-bottom:8px; } .tpick .tph b { color:#fff; }
+  .tpick .tpl { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+  .tpick .tpl button { flex:1 1 140px; padding:10px 12px; border-radius:9px; border:1px solid #6a4fa0; background:#3b2563; color:#f1e9ff; font:800 14px system-ui; cursor:pointer; }
+  .tpick .tpl button:hover { background:#4a2f7a; }
+  .tpick .tpn { width:100%; padding:7px; border-radius:8px; border:1px dashed #4a4466; background:transparent; color:#8a82a8; font:700 12px system-ui; cursor:pointer; }
   /* limited-use monster attacks (Nov 29 #43) */
   .matk .ul { font-style:normal; color:#9a90c8; font-size:.9em; letter-spacing:.3px; }
   .matk.used { opacity:.45; } .matk.used .rd { pointer-events:none; }
@@ -915,7 +923,7 @@ import { levelOf, ptMaxOf, copEmpty, newDayChanges, partySkills } from "./logic/
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing } from "./logic/chargen.js";
 import { barTap, BAR_CONFIRM } from "./logic/confirm.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack } from "./logic/turns.js";
-import { isToken, tokensOf, toggleHidden, isHidden, toHide, allHidden, setAllHidden } from "./logic/tokens.js";
+import { isToken, tokensOf, toggleHidden, isHidden, toHide, allHidden, setAllHidden, orderTargets } from "./logic/tokens.js";
 
 const $ = (id) => document.getElementById(id);
 let mod = 0, me = null, standalone = !OBR.isAvailable, localRolls = [];
@@ -1057,6 +1065,9 @@ const myChar = () => String(curVals()?.[2]?.[2] || "").trim().slice(0, 30);
 const sheetPen = () => num(curVals()?.[11]?.[2]) || 0;
 async function quickRoll(modText, label, whoName, br = "", monPen = 0, cs = null) {
   if (rollBusy) return;
+  if (!isGM && !whoName && !standalone && pTgtOn() && !pTgt.length && ATK_LABEL(String(label || ""))) { // attack, then target
+    const names = await pTgtNames(); if (names.length) { const pick = await askTarget(label, names); if (pick.length) pTgt = pick; }
+    if (rollBusy) return; }
   setRollBusy(true);
   const t0 = Date.now();
   try { await doQuickRoll(modText, label, whoName, whoName ? monPen : sheetPen(), br, null, cs); }
@@ -5274,17 +5285,37 @@ async function applyWound(name, w) {
 // the picks and clears them. Spells and Combat Options aimed at someone use them too. On by default; HIDE turns it off.
 let pTgt = [], pTgtSub = false, pTgtT = 0;
 const pTgtOn = () => store.get("ns.ptgt") !== "0";
+// the tokens a player can aim at: enemies first, then party, nearest first (Jake's handoff, Nov 29)
+async function pTgtNames() {
+  try { if (!(await OBR.scene.isReady())) return [];
+    const toks = await OBR.scene.items.getItems(i => isToken(i) && i.visible !== false);
+    const pcs = [...(partyNow() || []).map(c => pCell(c.values || [], "C3")), ...initEntries(actMd || lastMd || {}).filter(e => e.pc).map(e => e.name)];
+    return orderTargets(toks, myChar(), pcs); } catch { return []; }
+}
+// Attack first, then target (Jake's handoff, Nov 29): a player's attack with nothing picked asks who, then rolls.
+// Tapping a name rolls at once at that target; "No target" rolls anyway (the GM or the map selection sorts it out).
+const ATK_LABEL = (l) => KS_ATTACK.test(l) || /^smite\b|spellcast|meltdown|burn their gear/i.test(l);
+function askTarget(label, names) {
+  return new Promise((done) => {
+    document.getElementById("tpick")?.remove();
+    const d = document.createElement("div"); d.id = "tpick"; d.className = "tpick";
+    d.innerHTML = `<div class="tpb"><div class="tph">Who are you aiming <b>${esc2(String(label).replace(/\s*·.*$/, ""))}</b> at?</div>
+      <div class="tpl">${names.map(n => `<button data-n="${esc2(n)}">◎ ${esc2(n)}</button>`).join("")}</div>
+      <button class="tpn">No target</button></div>`;
+    document.body.appendChild(d);
+    d.querySelectorAll("[data-n]").forEach(b => b.onclick = (e) => { e.stopPropagation(); d.remove(); done([b.dataset.n]); });
+    d.querySelector(".tpn").onclick = (e) => { e.stopPropagation(); d.remove(); done([]); };
+  });
+}
 async function pTgtDraw() {
   const box = $("ptgt"); if (!box || standalone || isGM) return;
   if (!pTgtSub) { pTgtSub = true; OBR.scene.items.onChange(() => { clearTimeout(pTgtT); pTgtT = setTimeout(pTgtDraw, 400); }); }
   if (!pTgtOn()) { box.innerHTML = `<button class="ptshow" title="Show the buttons for picking who you attack">◎ TARGETS</button>`;
     box.querySelector(".ptshow").onclick = () => { store.set("ns.ptgt", "1"); pTgtDraw(); }; return; }
-  let names = [];
-  try { if (await OBR.scene.isReady()) { const me2 = myChar();
-    names = [...new Set((await OBR.scene.items.getItems(i => isToken(i) && i.visible !== false)).map(i => String(i.name || "").trim()).filter(n => n && !sameName(n, me2)))].sort(); } } catch {}
+  const names = await pTgtNames();
   pTgt = pTgt.filter(n => names.includes(n)); // a token that left the map (or got hidden) isn't a target any more
   if (!names.length) { box.innerHTML = ""; return; }
-  const party = new Set((partyNow() || []).map(c => nm(pCell(c.values || [], "C3"))));
+  const party = new Set([...(partyNow() || []).map(c => nm(pCell(c.values || [], "C3"))), ...initEntries(actMd || lastMd || {}).filter(e => e.pc).map(e => nm(e.name))]);
   box.innerHTML = `<small>TARGET</small>${names.map(n => `<button class="pt ${pTgt.includes(n) ? "on" : ""} ${party.has(nm(n)) ? "pal" : ""}" data-n="${esc2(n)}" title="${pTgt.includes(n) ? "Picked: tap to un-pick" : "Tap to aim your next attack at " + esc2(n)}">◎ ${esc2(n)}</button>`).join("")}<button class="pthide" title="Hide the target buttons (select tokens on the map instead)">HIDE</button>`;
   box.querySelectorAll(".pt").forEach(b => b.onclick = (e) => { e.stopPropagation(); const n = b.dataset.n;
     pTgt = pTgt.includes(n) ? pTgt.filter(x => x !== n) : [...pTgt, n].slice(0, 12); pTgtDraw(); });

@@ -43,3 +43,12 @@ test("turnToken: the token whose turn it is; exact name first, loose only if one
   assert.equal(turnToken([tk("Hive Runner A"), tk("Hive Runner B")], "Hive Runner", true), null); // two fit: don't guess
   assert.equal(turnToken(items, "", true), null);
 });
+
+// ---- Target order (Jake's handoff, Nov 29): enemies first, then friends; nearest first within each
+import { orderTargets } from "../logic/tokens.js";
+test("orderTargets: enemies before party members, each nearest first; your own token left out", () => {
+  const at = (name, x, y) => ({ name, position: { x, y } });
+  const toks = [at("Raxx", 10, 0), at("Hive Runner 2", 500, 0), at("Hive Runner 1", 100, 0), at("Mort", 50, 0), at("Merril", 0, 0)];
+  assert.deepEqual(orderTargets(toks, "Merril", ["Raxx", "Mort", "Merril"]), ["Hive Runner 1", "Hive Runner 2", "Raxx", "Mort"]);
+  assert.deepEqual(orderTargets([at("B", 5, 0), at("A", 5, 0)], "Nobody", []), ["A", "B"]); // no own token: by name
+});

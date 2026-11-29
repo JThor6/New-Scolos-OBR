@@ -31,3 +31,12 @@ export function turnToken(items, name, gm) {
   const exact = toks.find(i => nm(i.name) === nm(name)); if (exact) return exact;
   const loose = toks.filter(i => sameName(i.name, name)); return loose.length === 1 ? loose[0] : null;
 }
+// Player target order (Jake's handoff, Nov 29): enemies first, then party members; nearest to your own token first within
+// each (by name when you have no token on the map). toks: [{ name, position }]. Returns unique names, yours left out.
+export function orderTargets(toks, me, partyNames) {
+  const P = new Set((partyNames || []).map(nm)), mine = (toks || []).find(t => sameName(t.name, me))?.position;
+  const d = (t) => mine && t.position ? Math.hypot(t.position.x - mine.x, t.position.y - mine.y) : 0;
+  const seen = new Set(), list = [];
+  for (const t of toks || []) { const n = String(t.name || "").trim(); if (!n || sameName(n, me) || seen.has(n)) continue; seen.add(n); list.push({ n, d: d(t), pal: P.has(nm(n)) }); }
+  return list.sort((a, b) => (a.pal - b.pal) || (a.d - b.d) || a.n.localeCompare(b.n)).map(x => x.n);
+}
