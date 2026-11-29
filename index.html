@@ -646,6 +646,10 @@
   /* Priest Heal: who to heal (Nov 29) */
   .healpick { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; padding:6px; border:1px solid #4a4466; border-radius:8px; background:#1e1830; }
   .healpick[hidden] { display:none; }
+  /* GM screen: rules take over the column (Nov 29 #27) */
+  .refover { position:absolute; inset:0; z-index:50; background:var(--paper, #222639); overflow:auto; padding:8px 10px; border-radius:8px; }
+  .refover .rohd { position:sticky; top:0; display:flex; align-items:center; gap:10px; padding:4px 0 8px; background:inherit; z-index:1; }
+  .refover .roback { padding:4px 10px; border-radius:6px; border:1px solid #4a4466; background:#1e1830; color:#c9bff0; font:800 11px system-ui; letter-spacing:.6px; cursor:pointer; }
   /* Success Delta History (Nov 29 #40) */
   .sdh { padding:5px 2px; border-bottom:1px solid #2c3046; font-size:12.5px; }
   .sdh .sdt { float:right; color:#6f7590; font-size:11px; }
@@ -2836,7 +2840,21 @@ document.addEventListener("click", (e) => { const b = e.target.closest(".tref, .
   // only buttons that name a section open the REFERENCE pop-out. Before (Nov 25), a quick second tap on Clear monster
   // wounds landed on its "Clear all monster wounds?" / "Clearing…" text, which opened REFERENCE with nothing picked.
   if (!b.dataset.k) return;
+  // GM screen (full window): the REFERENCE pop-out would open behind it, so the rules take over this column instead,
+  // with a BACK button (Jake, Nov 27 #27)
+  if (GMS) return refTakeover(b, b.dataset.k);
   popOut(b.dataset.k); }, true);
+async function refTakeover(b, k) {
+  const col = b.closest(".gmsc") || b.closest("#shbody") || document.body;
+  col.querySelector(":scope > .refover")?.remove();
+  if (getComputedStyle(col).position === "static") col.style.position = "relative";
+  const ov = document.createElement("div"); ov.className = "refover";
+  const title = (SECTIONS.find(x => x[1] === k) || [k.replace(/^tab:/, "")])[0];
+  ov.innerHTML = `<div class="rohd"><button class="roback">◀ BACK</button><b>${esc2(String(title).toUpperCase())}</b></div><div class="robody"><div class="rr">Loading…</div></div>`;
+  col.appendChild(ov); ov.querySelector(".roback").onclick = (e) => { e.stopPropagation(); ov.remove(); };
+  try { ov.querySelector(".robody").innerHTML = await sectionHtml(k) || "<div class='rr'>Nothing here yet.</div>"; }
+  catch (x) { ov.querySelector(".robody").innerHTML = `<div class="rr err">Couldn't load: ${esc2(x?.message || x)}</div>`; }
+}
 function ptCtl() { return `<div class="ctl"><button id="ptm">−</button><b>${esc2(V("F13") || "0")}</b><button id="ptp">+</button></div>`; }
 // the same max from a whole sheet's values (GM tools): H13, or G13 on the older layout
 function ptMaxV() { return /^\d+$/.test(V("H13")) ? V("H13") : /^\d+$/.test(V("G13")) ? V("G13") : ""; }
