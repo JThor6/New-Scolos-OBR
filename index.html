@@ -661,7 +661,7 @@
   .healpick[hidden] { display:none; }
   /* GM tab layout (Nov 29) */
   #mo .glay { margin:0 0 12px; } #mo .gsec { font:800 12px system-ui; letter-spacing:1.2px; color:#a99be0; margin:4px 0 6px; padding-bottom:4px; border-bottom:1px solid #2f3350; cursor:default;  display:flex; align-items:center; }
-  #mo .gscrbtn { margin-left:auto; font:500 11px system-ui; letter-spacing:.3px; color:#8b84a8; background:transparent; border:1px solid #3a3d58; border-radius:6px; padding:2px 8px; cursor:pointer; } #mo .gscrbtn:hover { color:#c9c0f0; border-color:#5b4f9a; background:#24223a; }
+  #mo .gscrbtn { margin-left:auto; font:500 11px system-ui; letter-spacing:.3px; color:#8b84a8; background:transparent; border:1px solid #3a3d58; border-radius:6px; padding:2px 8px; cursor:pointer; } #mo .gscrbtn.on { color:#d9d2f5; border-color:#6b5aa0; background:#2a2440; } #mo .gscrbtn:hover { color:#c9c0f0; border-color:#5b4f9a; background:#24223a; }
   #mo details.glay > summary.gsec { cursor:pointer; list-style:none; } #mo details.glay > summary.gsec::before { content:"▸ "; } #mo details.glay[open] > summary.gsec::before { content:"▾ "; }
   #mo .grow { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:5px; } #mo .grow > * { flex:1 1 auto; }
   #mo .grow #gmHealW { display:contents !important; }
@@ -689,6 +689,8 @@
   .tpick .tpb { width:100%; max-width:420px; background:#1e1830; border:1px solid #5a4a90; border-radius:12px; padding:12px; box-shadow:0 6px 24px rgba(0,0,0,.5); }
   .tpick .tph { color:#d9ccf5; font:700 14px system-ui; margin-bottom:8px; } .tpick .tph b { color:#fff; }
   .tpick .tpl { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+  .tpick .tpl button.tpm.on { background:#5b3fa0; border-color:#a58cf0; }
+  .tpick .tpgo { width:100%; padding:10px; margin-bottom:6px; border-radius:9px; border:1px solid #7a6fb8; background:#2e2450; color:#f1e9ff; font:800 14px system-ui; cursor:pointer; } .tpick .tpgo:disabled { opacity:.5; cursor:default; }
   .tpick .tpl button { flex:1 1 140px; padding:10px 12px; border-radius:9px; border:1px solid #6a4fa0; background:#3b2563; color:#f1e9ff; font:800 14px system-ui; cursor:pointer; }
   .tpick .tpl button:hover { background:#4a2f7a; }
   .tpick .tpn { width:100%; padding:7px; border-radius:8px; border:1px dashed #4a4466; background:transparent; color:#8a82a8; font:700 12px system-ui; cursor:pointer; }
@@ -1091,7 +1093,12 @@ const myChar = () => String(curVals()?.[2]?.[2] || "").trim().slice(0, 30);
 const sheetPen = () => num(curVals()?.[11]?.[2]) || 0;
 async function quickRoll(modText, label, whoName, br = "", monPen = 0, cs = null) {
   if (rollBusy) { if (whoName && /^attack\b/i.test(String(label || ""))) gmNote("Still finishing the last roll: tap the attack again in a second."); return; } // used to do nothing at all
-  if (!isGM && !whoName && !standalone && pTgtOn() && !pTgt.length && ATK_LABEL(String(label || ""))) { // attack, then target
+  // area attack (monster or character, GM or player): pick everyone it hits, then roll (Jake, Nov 29)
+  if (!standalone && AREA.test(String(label || "")) && (ATK_LABEL(String(label || "")) || /^attack\b/i.test(String(label || ""))) && !(isGM && testTgt.length) && !(!isGM && pTgt.length > 1)) {
+    let sel = 0; if (isGM && tgtOn()) try { sel = ((await OBR.player.getSelection()) || []).length; } catch {}
+    if (!sel) { const names = await areaNames(whoName || myChar()); if (names.length) { const pick = await askTargets(label, names); if (!pick) return; pickTg = pick; } }
+    if (rollBusy) return; }
+  else if (!isGM && !whoName && !standalone && pTgtOn() && !pTgt.length && ATK_LABEL(String(label || ""))) { // attack, then target
     const names = await pTgtNames(); if (names.length) { const pick = await askTarget(label, names); if (pick.length) pTgt = pick; }
     if (rollBusy) return; }
   setRollBusy(true);
@@ -1150,7 +1157,11 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
   }
   { const spl = !whoName ? pendingSpell : null; pendingSpell = null; if (spl) applySpell(r, spl); } // a spell from the spell window
   let autoDef = false;
-  if (r.atk && !standalone && testOn() && testTgt.length) { // test mode: the targets picked in the Party view, no map selection needed
+  if (r.atk && !standalone && pickTg?.length) { // area picker (Nov 29)
+    const self = String(whoName || myChar() || ""), names = pickTg.filter(n => !sameName(n, self)); pickTg = null;
+    if (names.length) r.tg = names.slice(0, 12); else r.notg = 1;
+    if (!isGM) { pTgt = []; setTimeout(pTgtDraw, 0); }
+  } else if (r.atk && !standalone && testOn() && testTgt.length) { // test mode: the targets picked in the Party view, no map selection needed
     const self = String(whoName || myChar() || ""), names = testTgt.filter(n => !sameName(n, self));
     if (names.length) r.tg = names.slice(0, 12); else r.notg = 1;
   } else if (r.atk && !standalone && !isGM && pTgtOn() && pTgt.length) { // player target buttons (Nov 29 #31)
@@ -3703,6 +3714,10 @@ function gmLayout() {
   r1.className = r2.className = r3.className = "grow";
   take(r1, $("gmPty")); take(r1, tools?.querySelector('[data-k="__rolls"]'));
   // GM screen: a small, quiet toggle on the right of the FIGHT heading (Jake, Nov 29)
+  { const t = document.createElement("button"); t.className = "gscrbtn" + (amdOn() ? " on" : ""); t.id = "amdBtn";
+    t.title = "On: when a player attacks monsters they've targeted, the monsters' defense rolls by itself"; t.textContent = "🛡 Auto defense: " + (amdOn() ? "ON" : "OFF");
+    t.onclick = () => { store.set(AMD, amdOn() ? "" : "1"); t.textContent = "🛡 Auto defense: " + (amdOn() ? "ON" : "OFF"); t.classList.toggle("on", amdOn()); if (amdOn()) autoMonDef().catch(() => {}); };
+    mons.querySelector(".gsec").appendChild(t); }
   const scr = $("gmScr"); if (scr) { scr.className = "gscrbtn"; scr.removeAttribute("style"); scr.textContent = "⛶ GM screen"; fight.querySelector(".gsec").appendChild(scr); }
   take(r2, $("gmReset")); take(r2, $("gmDay")); take(r2, $("gmCop")); take(r2, $("gmCop0"));
   take(r3, $("gmHealW")); take(r3, $("gmClr")); take(r3, $("pcAll"));
@@ -5134,7 +5149,7 @@ function updateDefBanner() {
   $("defbtns").querySelectorAll("button").forEach(b => b.onclick = () => { if (!rollBusy) btns[+b.dataset.i][1](); });
 }
 $("defx").onclick = () => { const w = sdWait(); if (w) store.set("ns.defHide", w.id); $("defban").hidden = true; };
-window.addEventListener("storage", (e) => { if (!standalone && e.key === "ns.sd:" + OBR.room.id) { updateDefBanner(); try { partyStrips(); } catch {} } });
+window.addEventListener("storage", (e) => { if (!standalone && e.key === "ns.sd:" + OBR.room.id) { updateDefBanner(); try { partyStrips(); } catch {} autoMonDef().catch(() => {}); } });
 // 🛡 ROLL ADROITNESS on the DEFEND! pop-up over the map (defpop.html) asks this panel to roll the defense from the sheet.
 // The pop-up also opens this panel if it was closed, so the request waits up to 20 s for the sheet to load.
 function defReq() {
@@ -5162,6 +5177,31 @@ function initReq() {
   quickRoll(adr, "Adroitness");
 }
 // 🛡 on the GM's "defend with" bar over the map: roll that monster's Adroitness from its card on the GM tab
+// AUTO MONSTER DEFENSE (Jake, Nov 29): switch beside the MONSTERS heading. On: when a player's attack is aimed at
+// monsters (targets picked), this screen rolls each targeted monster's defense right away. One screen does it (the main
+// panel, or the Party pop-out if that's the one open), never twice for the same monster and attack.
+const AMD = "ns.autoMonDef", amdOn = () => store.get(AMD) === "1";
+let amdBusy = false;
+async function autoMonDef() {
+  if (standalone || !isGM || GMS || UPLINK || !amdOn() || amdBusy) return;
+  const w = sdWait(); if (!w?.tg?.length || Date.now() - (w.at0 || 0) > 3 * 60e3) return;
+  if (!monVals && monId()) { const r = await bridgeGet({ id: monId(), tab: "Extension Tracker" }).catch(() => null); if (r?.ok) monVals = r.values; }
+  const v = monVals || []; if (monRowOf(v, w.att) > 0) return; // a monster attacking: not this switch's job
+  amdBusy = true;
+  try {
+    for (const n of w.tg) {
+      const w2 = sdWait(); if (!w2 || w2.id !== w.id) break;
+      const row = monRowOf(v, n); if (row <= 0 || !canDefend(w2, n)) continue;
+      const key = w.id + "|" + nm(n); let done = []; try { done = JSON.parse(store.get("ns.amdDone") || "[]"); } catch {}
+      if (done.includes(key)) continue; store.set("ns.amdDone", JSON.stringify([...done, key].slice(-40)));
+      const r = v[row], c = (i) => String(r?.[i] ?? "").trim(), at = defAttr(w2);
+      const mook = /\b(mook|minion)s?\b/i.test(c(0) + " " + c(2)), pen = !mook && [16, 17].some(i => c(i)) ? -1 : 0;
+      while (rollBusy) await new Promise(res => setTimeout(res, 250));
+      await quickRoll(c({ Adroitness: 4, "Raw Strength": 3, Intellect: 5, Charm: 6 }[at] ?? 4) || "0", at, c(0), "", pen, { db: c(8), ab: c(10) });
+      await new Promise(res => setTimeout(res, 300));
+    }
+  } finally { amdBusy = false; }
+}
 function monDefReq() {
   if (standalone || !isGM || rollBusy) return;
   let q = null; try { q = JSON.parse(localStorage.getItem("ns.monDefReq") || "null"); } catch {}
@@ -5510,6 +5550,35 @@ async function pTgtNames() {
 // Attack first, then target (Jake's handoff, Nov 29): a player's attack with nothing picked asks who, then rolls.
 // Tapping a name rolls at once at that target; "No target" rolls anyway (the GM or the map selection sorts it out).
 const ATK_LABEL = (l) => KS_ATTACK.test(l) || /^smite\b|spellcast|meltdown|burn their gear/i.test(l);
+// Area attacks (Jake, Nov 29): "10 ft", burst, blast, radius, cone... pick every target first, then it rolls; each one
+// defends (test mode: automatically; otherwise each player rolls their own, monsters by the GM or Auto monster defense)
+const AREA = /\b\d+\s*(?:ft|feet|foot)\b|\b(?:area|burst|blast|radius|cone|shockwave|everyone|all in)\b/i;
+let pickTg = null; // targets picked in the area picker, used by the very next attack roll
+function askTargets(label, names) {
+  return new Promise((done) => {
+    document.getElementById("tpick")?.remove();
+    const d = document.createElement("div"); d.id = "tpick"; d.className = "tpick"; const on = new Set();
+    d.innerHTML = `<div class="tpb"><div class="tph">Area: who did <b>${esc2(String(label).replace(/^attack\s*·\s*/i, ""))}</b> hit? Tap everyone in it, then roll.</div>
+      <div class="tpl">${names.map(n => `<button class="tpm" data-n="${esc2(n)}">○ ${esc2(n)}</button>`).join("")}</div>
+      <button class="tpgo" disabled>⚔ ROLL (pick targets)</button><button class="tpn">Cancel</button></div>`;
+    document.body.appendChild(d);
+    const go = d.querySelector(".tpgo");
+    d.querySelectorAll("[data-n]").forEach(b => b.onclick = (e) => { e.stopPropagation(); const n = b.dataset.n;
+      on.has(n) ? on.delete(n) : on.add(n); b.classList.toggle("on", on.has(n)); b.textContent = (on.has(n) ? "● " : "○ ") + n;
+      go.disabled = !on.size; go.textContent = on.size ? `⚔ ROLL AT ${on.size} TARGET${on.size > 1 ? "S" : ""}` : "⚔ ROLL (pick targets)"; });
+    go.onclick = (e) => { e.stopPropagation(); d.remove(); done([...on]); };
+    d.querySelector(".tpn").onclick = (e) => { e.stopPropagation(); d.remove(); done(null); };
+  });
+}
+// every token on the map but the attacker: for a monster attacking, the party first; for a character, enemies first
+async function areaNames(attacker) {
+  try { if (!(await OBR.scene.isReady())) return [];
+    const toks = await OBR.scene.items.getItems(i => isToken(i) && (isGM || i.visible !== false));
+    const pcs = partyNow().map(c => pCell(c.values || [], "C3")), names = [...new Set(toks.map(t => String(t.name || "").trim()).filter(n => n && !sameName(n, attacker)))];
+    const isPc = (n) => pcs.some(p => sameName(p, n) || nm(p).startsWith(nm(n)) || nm(n).startsWith(nm(p)));
+    const monFirst = !partyNow().some(c => sameName(pCell(c.values || [], "C3"), attacker));
+    return names.sort((a, b) => (monFirst ? isPc(b) - isPc(a) : isPc(a) - isPc(b)) || a.localeCompare(b)); } catch { return []; }
+}
 function askTarget(label, names) {
   return new Promise((done) => {
     document.getElementById("tpick")?.remove();
