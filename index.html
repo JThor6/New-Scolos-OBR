@@ -3933,11 +3933,11 @@ async function initStep(d) {
     if (nx) await OBR.room.setMetadata({ [INIT]: nx });
   } finally { setTimeout(() => { stepBusy = false; }, 600); }
 }
-async function callInitiative() {
+async function callInitiative(force = false) {
   // A second tap within a minute, before turns start, keeps the same initiative instead of wiping everyone's rolls
   // (a double tap or "tap again" used to start a new one, and rolls already made for the first one were lost)
   const old = (await OBR.room.getMetadata())[INIT];
-  if (old?.open && !old.cur && Date.now() - (old.at || 0) < 60e3) return;
+  if (!force && old?.open && !old.cur && Date.now() - (old.at || 0) < 60e3) { gmNote("Initiative is already called: waiting for rolls."); return; }
   const sid = crypto.randomUUID().slice(0, 8);
   await OBR.room.setMetadata({ [INIT]: { sid, open: true, cur: "", round: 1, removed: [], at: Date.now() }, [INIT + "/m"]: [] });
 }
@@ -3947,8 +3947,8 @@ async function endInitiative() {
 // Each monster group rolls once (4 dice + the first living member's Adroitness) and stays together in the order
 // Starting a fight the same way from either button: new initiative (players' next Adroitness roll counts, their banner and
 // pop-up show), everyone's COP filled to full, and the "initiative called" note for the GM.
-async function startFight() {
-  await callInitiative(); fillAllCop("Fight started: COP to full").catch(() => {});
+async function startFight(force = false) {
+  await callInitiative(force); fillAllCop("Fight started: COP to full").catch(() => {});
   OBR.notification.show("⚔ Initiative called. Players' next Adroitness roll counts.", "SUCCESS").then(id => setTimeout(() => OBR.notification.close(id).catch(() => {}), 4000)).catch(() => {});
 }
 const gmNote = (t, k = "INFO") => OBR.notification.show(t, k).then(id => setTimeout(() => OBR.notification.close(id).catch(() => {}), 4000)).catch(() => {});
@@ -4551,7 +4551,12 @@ function bindTestBar(body) {
     if (k === "end") return endInitiative().catch(x => obrNote("Didn't go through: " + (x?.message || x), "ERROR"));
     b.disabled = true;
     try {
-      if (k === "fight") { await startFight(); if (monVals?.length) await rollMonsterInit(); }
+      if (k === "fight") { // Nov 29 fix: on the GM screen the encounter wasn't loaded in that window, so no monster rolled and
+        // nothing showed on the initiative bar (it only opens once someone's on it): load it first, then check the fight is on
+        if (!monVals && monId()) { const r = await bridgeGet({ id: monId(), tab: "Extension Tracker" }).catch(() => null); if (r?.ok) monVals = r.values; }
+        await startFight(true);
+        if (monVals?.length) await rollMonsterInit(); else obrNote("Fight started. No encounter picked on the GM tab, so no monsters rolled.", "WARNING");
+        if (!(await OBR.room.getMetadata())[INIT]?.open) obrNote("The fight didn't start. Tap START FIGHT again.", "ERROR"); }
       else if (k === "prev" || k === "next") await initStep(k === "next" ? 1 : -1);
       else if (k === "heal1" || k === "healall") { await healAll(k === "healall"); afterGmAll(); }
       else if (k === "cop") { await fillAllCop(); afterGmAll(); }
@@ -5614,6 +5619,7 @@ function gmsBarDraw(md) {
   const el = $("gmsBar"); if (!el) return; const st = md[INIT];
   if (!st?.open) { el.innerHTML = `<span class="gbr">INITIATIVE</span><span class="gbe">No fight going.</span>`; return; }
   const list = initEntries(md), t = turnNames(md);
+  if (!list.length) { el.innerHTML = `<span class="gbr">ROUND ${esc2(String(st.round || 1))}</span><span class="gbe">⚔ Fight started: waiting for initiative rolls.</span>`; return; }
   el.innerHTML = `<button class="gbb" id="gbRb" title="Back a round (same turn)">⏮</button><span class="gbr">ROUND ${esc2(String(st.round || 1))}</span>
     <div class="gbl">${list.map(e => `<span class="gbc ${e.id === st.cur ? "cur" : ""} ${e.pc ? "" : "mon"}">${esc2(e.id === st.cur && !e.pc && t.cur ? t.cur : e.name)} <i>${(e.total > 0 ? "+" : "") + e.total}</i></span>`).join("")}</div>
     <button class="gbb" id="gbPrev" title="Previous turn">◀</button><button class="gbb gbn" id="gbNext" title="Next turn">NEXT TURN ▶</button>`;
