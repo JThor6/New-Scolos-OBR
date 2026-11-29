@@ -251,6 +251,8 @@
   .nbw .nb.on { background:#5fd38d; border-color:#5fd38d; color:#0c1a12; box-shadow:0 0 8px rgba(95,211,141,.5); } .nbw .nb.neg.on { background:#3b3560; border-color:#7a6fb8; color:#e4defa; box-shadow:0 0 8px rgba(122,111,184,.45); } /* minus: deep purple, no red (Jake) */
   .nbw.armed > span { color:#5fd38d; }
   .mhide { flex:none; width:64px; box-sizing:border-box; text-align:center; margin:0 6px 0 0; padding:3px 0; /* same width for HIDE and HIDDEN */ border-radius:6px; border:1px solid #4d4282; background:#2a2445; color:#d2c8f2; font:800 11px system-ui; letter-spacing:.5px; cursor:pointer; }
+  .mhrow { display:flex; align-items:center; gap:6px; margin:4px 0 2px; padding:4px 6px; border-radius:7px; background:rgba(74,61,128,.25); border:1px dashed #5b4f9a; font:600 11px system-ui; color:#b9b0dc; }
+  .mhrow span { flex:1; } .mhrow button { font:800 11px system-ui; letter-spacing:.4px; padding:4px 9px; border-radius:6px; border:1px solid #6b5aa0; background:#2a2445; color:#e4defa; cursor:pointer; } .mhrow[hidden] { display:none; }
   .mhide:hover { background:#342c58; } .mhide.on, #monHideAll.on { background:#4a3d80; border-color:#7a68c0; color:#fff; }
   .nbw.nbc { margin:0 6px 0 0; } .nbw.nbc .nb { padding:3px 8px; font-size:12px; }
   #gmTgt, #gmCam, #gmSkipKo { background:transparent; border:1px solid #3a3d55; color:#6f7590; font-size:11px; font-weight:700; padding:3px 8px; }
@@ -3699,12 +3701,22 @@ const hidList = () => { try { return JSON.parse(store.get(HID) || "[]"); } catch
 function hidSave(l) { store.set(HID, JSON.stringify(l)); if (!standalone && isGM) OBR.room.setMetadata({ [HIDDEN]: l.slice(0, 60) }).catch(() => {}); }
 const monNames = () => { const v = monVals || [], hdr = Math.max(0, v.findIndex(r => String(r?.[0] || "").trim().toLowerCase() === "name"));
   return v.slice(hdr + 1).filter(r => String(r?.[0] ?? "").trim() && !/^(true|x|yes|dead)$/i.test(String(r?.[19] ?? "").trim())).map(r => String(r[0]).trim()); };
+// Under a hidden monster's name (Jake, Nov 29): UNHIDE this one, or UNHIDE ALL of its group (Cyber Scorpion 1-4)
+const grpOf = (name) => { const v = monVals || [], hdr = Math.max(0, v.findIndex(r => String(r?.[0] || "").trim().toLowerCase() === "name"));
+  const rows = v.slice(hdr + 1).filter(r => String(r?.[0] ?? "").trim() && !/^(true|x|yes|dead)$/i.test(String(r?.[19] ?? "").trim()));
+  const me0 = rows.find(r => String(r[0]).trim() === name), key = (r) => String(r?.[1] ?? "").trim() || String(r?.[0] ?? "").trim().replace(/\s*\d+$/, "");
+  return me0 ? rows.filter(r => key(r) === key(me0)).map(r => String(r[0]).trim()) : [name]; };
+const hideRow = (name, grp) => standalone ? "" : `<div class="mhrow" data-hrow="${esc2(name)}" ${isHidden(hidList(), name) ? "" : "hidden"}><span>Hidden from the players</span><button data-unh="${esc2(JSON.stringify([name]))}">UNHIDE</button>${grp.length > 1 ? `<button data-unh="${esc2(JSON.stringify(grp))}">UNHIDE ALL ×${grp.length}</button>` : ""}</div>`;
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-unh]"); if (!b) return; e.preventDefault(); e.stopPropagation();
+  let ns = []; try { ns = JSON.parse(b.dataset.unh); } catch { return; }
+  hidSave(setAllHidden(hidList(), ns, false)); hideDraw(); hideApply(ns, false); try { keepScroll(drawMonsters); } catch {} }, true);
 const hideBtn = (name) => standalone ? "" : `<button class="mhide" data-hide="${esc2(name)}" title="Hide this monster's token from the players">HIDE</button>`;
 function hideDraw() {
   const l = hidList();
   document.querySelectorAll("[data-hide]").forEach(b => { const on = isHidden(l, b.dataset.hide); b.classList.toggle("on", on); b.textContent = on ? "HIDDEN" : "HIDE";
     b.title = on ? "Hidden from the players. Tap to show it" : "Hide this monster's token from the players"; });
   const u = $("monUnhideAll"); if (u) u.disabled = !hidList().length;
+  document.querySelectorAll("[data-hrow]").forEach(r => { r.hidden = !isHidden(l, r.dataset.hrow); });
   const a = $("monHideAll"); if (a) { const all = allHidden(l, monNames()); a.classList.toggle("on", all); a.textContent = all ? "SHOW ALL MONSTERS" : "HIDE ALL MONSTERS"; }
 }
 async function hideApply(names, on) { // those monsters' tokens hidden or shown now
@@ -3776,6 +3788,7 @@ function drawMonsters() {
     cards.push([sheetRow, `<div class="mcard ${dead ? "dead" : ""} ${ko ? "ko" : ""}" data-row="${sheetRow}" data-n="${esc2(name)}" data-g="${esc2("m:" + (c(row, 1) || name))}">
       <div class="mtop" title="Drag to move this monster up or down"><span class="mgrip">⋮⋮</span>${monThumb(name)}<b>${esc2(name)}${dead ? ` <span class="deadtag">(DEAD)</span>` : ""}</b>${pen && !dead ? `<span class="mwnd">wounded ${pen}</span>` : ""}${c(row, 2) ? `<span class="mkind">${esc2(c(row, 2))}</span>` : ""}<span style="flex:1"></span>${dead ? "" : nbChips("mon:" + name, true)}${dead ? "" : hideBtn(name)}
         <button class="sbtn mdead ${dead ? "on" : ""}" data-r="${sheetRow}" data-on="${dead ? "" : "1"}">${dead ? SKULL + "DEAD" : "DEAD?"}</button></div>
+      ${dead ? "" : hideRow(name, grpOf(name))}
       <div class="g4 matt">${attrs}</div>
       <div class="mrow2">${monArtCell(name)}<div class="matks">${monAttackList(v[row], v[hdr]).map(a => { const left = usesLeft(name, a);
         return `<div class="skc matk ${left === 0 ? "used" : ""}"><span><small>${esc2(a.name ? a.name.toUpperCase() : "ATTACK")}${left != null ? (left === 0 ? ` <button class="ul ugb" data-ugb="${esc2(useKey(name, a))}" title="Used. Tap twice to give it back">USED · give back</button>` : ` <i class="ul">${left + "/" + a.uses + " left"}</i>`) : ""}</small></span><b>${esc2(a.val || "-")}</b>${a.val ? roll(a.name ? "Attack · " + a.name : "Attack", a.val).replace(`data-o="${esc2(c(row, 8))}"`, `data-o="${esc2(a.off)}"${a.uses ? ` data-use="${esc2(useKey(name, a))}" data-uses="${a.uses}"` : ""}`) : ""}</div>`; }).join("")}</div>
@@ -5326,6 +5339,7 @@ async function resetBattle(b) {
     await OBR.room.setMetadata({ [COFX]: null });
     if ((await OBR.room.getMetadata())[INIT]?.open) await endInitiative(); });
   usesReset(); // limited monster attacks come back (#43)
+  { const l = hidList(); if (l.length) { hidSave([]); hideDraw(); hideApply(l, false); } } // every hidden monster back on show (Jake, Nov 29)
   await step("New Day…", () => newDayAll());
   await step("COP…", () => fillAllCop("Reset for Battle: COP"));
   try { afterGmAll(); } catch {}
