@@ -931,7 +931,7 @@
 </main>
 <script type="module">
 import OBR, { buildImage, buildImageUpload, buildLabel } from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
-import { NS, KEEP, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, POWER_CARDS, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, HIDDEN } from "./shared.js";
+import { NS, KEEP, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, askReroll, POWER_CARDS, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, HIDDEN } from "./shared.js";
 document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}</style>`);
 import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml } from "./rules.js";
 // Pure game logic, unit tested in test/ (npm test)
@@ -1006,7 +1006,7 @@ function spin(r) {
 // DETAIL ON: same top line, the full skill name, then a little table of how the result was built:
 // Dice +2 / Adroitness (attribute) +1 / Skill rank +1 / Wounded -1 / Result +3
 let histDetail = (() => { try { return localStorage.getItem("ns.histDetail") === "on"; } catch { return false; } })();
-const line = (r) => rollLine(r, histDetail, { gm: isGM, gone: replacedIds(lastRolls) });
+const line = (r) => rollLine(r, histDetail, { rr: true, gone: replacedIds(lastRolls) });
 // Pop-out: roll history opens as the "Roll History" choice of the Reference pop-out window
 $("dicepop").onclick = () => popOut("__rolls");
 // the pop-out's SIMPLE/DETAILED switch and this one stay in step
@@ -5364,7 +5364,7 @@ async function unmarkBox(rec) {
   if (r?.ok) { const m = "BCDEFGH".split("").map((_, k) => !!String(r.values?.[15]?.[k + 1] ?? "").trim()); applyCond(rec.name, m[5], m[6], m[4] || m[5]); }
 }
 let rrBusy = false;
-async function sdReroll(id, side) {
+async function sdReroll(id, side, by = "") {
   if (!isGM || standalone || rrBusy) return; rrBusy = true;
   try {
     const all = rollLog(OBR.room.id, allRolls(await OBR.room.getMetadata())), e = all.find(x => x.id === id);
@@ -5381,15 +5381,20 @@ async function sdReroll(id, side) {
     else if (sdResult(e).hit && sdResult(e).w) note = " The old wound wasn't marked by auto damage here: check the sheet by hand.";
     const key = rollKey(me) + "~sd", md = await OBR.room.getMetadata(), list = Array.isArray(md[key]) ? md[key] : [];
     await OBR.room.setMetadata({ [key]: [n, ...list].slice(0, 3) });
-    const R = sdResult(n); obrNote(`Re-rolled ${side === "a" ? e.att + "'s attack" : e.def + "'s defense"}: ${R.headline}.${note}`, "INFO");
+    const R = sdResult(n); obrNote(`${by ? by + ": r" : "R"}e-rolled ${side === "a" ? e.att + "'s attack" : e.def + "'s defense"}: ${R.headline}.${note}`, "INFO");
   } catch (x) { obrNote("Re-roll didn't go through: " + (x?.message || x), "ERROR"); }
   finally { rrBusy = false; }
 }
-if (!standalone) OBR.onReady(async () => { if ((await OBR.player.getRole()) !== "GM") return;
-  bindReroll(document.body, (id, side) => sdReroll(id, side));
-  // the REFERENCE pop-out asks through localStorage; only one of this browser's New Scolos windows answers
-  window.addEventListener("storage", (ev) => { if (ev.key !== "ns.rrReq" || !ev.newValue) return; let q = null; try { q = JSON.parse(ev.newValue); } catch {} if (!q?.id) return;
-    if (store.get("ns.rrTaken") === q.t) return; store.set("ns.rrTaken", q.t); sdReroll(q.id, q.side); }); });
+// Anyone can ask (Jake, Nov 29: "everyone can see that gear"); the GM's New Scolos window does it, once
+if (!standalone) OBR.onReady(async () => {
+  const gm = (await OBR.player.getRole()) === "GM";
+  bindReroll(document.body, (id, side) => gm ? sdReroll(id, side) : askReroll(OBR, id, side, myChar() || "").catch(() => {}));
+  if (!gm) return;
+  let seen = (await OBR.room.getMetadata())[RRREQ]?.t || "";
+  OBR.room.onMetadataChange((md) => { const q = md[RRREQ]; if (!q?.t || q.t === seen) return; seen = q.t;
+    if (store.get("ns.rrTaken") === q.t) return; store.set("ns.rrTaken", q.t); // one of this GM's windows takes it
+    sdReroll(q.id, q.side, q.by); });
+});
 // The engine: new Success Delta results (this screen's list, written by the background page) -> wounds
 let adBusy = false, adAgain = false;
 async function autoDamage() {
@@ -5701,7 +5706,7 @@ function gmsSd() {
   let i = gmsSdId ? sds.findIndex(r => r.id === gmsSdId) : 0; if (i < 0) { i = 0; gmsSdId = ""; }
   const cur = sds[i];
   box.innerHTML = `<div class="sdnav"><button id="sdOld" ${i >= sds.length - 1 ? "disabled" : ""} title="Older">‹ older</button><span>${i + 1} of ${sds.length}${i ? "" : " · newest"}</span><button id="sdNew" ${i <= 0 ? "disabled" : ""} title="Newer">newer ›</button></div>
-    <div class="sdbig">${rollLine(cur, true, { gm: isGM, gone: replacedIds(sds) })}</div>${i ? `<div class="sdnav"><button id="sdTop">Back to the newest</button></div>` : ""}
+    <div class="sdbig">${rollLine(cur, true, { rr: true, gone: replacedIds(sds) })}</div>${i ? `<div class="sdnav"><button id="sdTop">Back to the newest</button></div>` : ""}
     <div class="sub">All results</div><div class="sdlist">${sds.slice(0, 60).map((r, k) => rollLine(r, false).replace('class="hl', `data-k="${k}" class="hl${k === i ? " cur" : ""}`)).join("")}</div>`;
   const go = (k) => { gmsSdId = k <= 0 ? "" : sds[k].id; gmsSd(); };
   $("sdOld").onclick = () => go(i + 1); $("sdNew").onclick = () => go(i - 1);

@@ -219,8 +219,8 @@ export function rollLine(r, histDetail, opt = {}) {
 function sdLine(e, time, detail, esc, opt = {}) {
   const R = sdResult(e), w = R.w ? WOUND_STEPS[R.w - 1] : null;
   const col = !R.hit ? "#9aa0b8" : w ? w.c : "#d5d9e8";
-  const gone = !!opt.gone?.has?.(e.id), can = opt.gm && !gone && e.ar && e.dr;
-  const head = `<div class="hn">${can ? `<button class="sdgear" data-rrg="${esc(e.id)}" title="GM: re-roll the attack or the defense">⚙</button>` : ""}${esc(e.att)} <span class="sdvs">▸</span> ${esc(e.def)} <span class="t">${time}</span>${e.rr ? ` <span class="sdrrt" title="The GM re-rolled the ${e.rr === "a" ? "attack" : "defense"}">RE-ROLL</span>` : ""}${gone ? ` <span class="sdrrt">REPLACED</span>` : ""}</div>` +
+  const gone = !!opt.gone?.has?.(e.id), can = (opt.rr ?? opt.gm) && !gone && e.ar && e.dr;
+  const head = `<div class="hn">${can ? `<button class="sdgear" data-rrg="${esc(e.id)}" title="Re-roll the attack or the defense">⚙</button>` : ""}${esc(e.att)} <span class="sdvs">▸</span> ${esc(e.def)} <span class="t">${time}</span>${e.rr ? ` <span class="sdrrt" title="The GM re-rolled the ${e.rr === "a" ? "attack" : "defense"}">RE-ROLL</span>` : ""}${gone ? ` <span class="sdrrt">REPLACED</span>` : ""}</div>` +
     (can ? `<div class="sdrr" data-rrb="${esc(e.id)}" hidden><button data-rr="${esc(e.id)}" data-side="a" title="Roll ${esc(e.att)}'s attack again, same modifier">↻ Attack · ${esc(e.att)}</button><button data-rr="${esc(e.id)}" data-side="d" title="Roll ${esc(e.def)}'s defense again, same modifier">↻ Defense · ${esc(e.def)}</button></div>` : "");
   const old = gone ? " sdold" : "";
   const tag = `<span class="sdtag" style="color:${col};border-color:${col}">${esc(R.headline)}</span>`;
@@ -246,9 +246,12 @@ export function bindReroll(root, pick) {
     const r = ev.target.closest("[data-rr]"); if (r) { ev.stopPropagation(); r.disabled = true; r.textContent = "Rolling…"; pick(r.dataset.rr, r.dataset.side); }
   });
 }
+// a re-roll asked for by anyone: the GM's panel does it (wounds, the room). { id, side, t, by }
+export const RRREQ = "com.newscolos.dice/rrreq";
+export const askReroll = (OBR, id, side, by) => OBR.room.setMetadata({ [RRREQ]: { id, side, t: Date.now() + "-" + Math.random().toString(36).slice(2, 6), by: String(by || "").slice(0, 30) } });
 export const replacedIds = (rolls) => new Set((rolls || []).filter(r => r.rrOf).map(r => r.rrOf));
 export const ROLL_CSS = `
-  .hl .sdgear { float:right; margin-left:6px; width:20px; height:18px; padding:0; border-radius:5px; border:1px solid #3a3d58; background:transparent; color:#8b84a8; font-size:11px; line-height:16px; cursor:pointer; }
+  .hl .sdgear { float:right; margin:-3px 0 0 6px; width:30px; height:26px; padding:0; border-radius:7px; border:1px solid #4a4466; background:#1e1830; color:#b9b0dc; font-size:15px; line-height:24px; cursor:pointer; }
   .hl .sdgear:hover { color:#c9c0f0; border-color:#5b4f9a; background:#24223a; }
   .hl .sdrr { display:flex; gap:6px; margin:5px 0 2px; } .hl .sdrr button { flex:1; min-width:0; font:700 11px system-ui; padding:4px 6px; border-radius:6px; border:1px solid #4a4466; background:#1e1830; color:#c9c0f0; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .hl .sdrrt { margin-left:4px; padding:0 5px; border-radius:4px; border:1px solid #5a4b8a; color:#b9a9ee; font-size:9px; font-weight:800; letter-spacing:.5px; }

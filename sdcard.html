@@ -37,6 +37,8 @@
   .p b { display:block; font-size:12.5px; font-weight:800; color:#eef0f7; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .p span { font-size:10px; font-weight:700; color:#9aa2b8; letter-spacing:.4px; } .p span i { font-style:normal; color:#dfe3ef; font-weight:900; }
   .badge { display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:42px; height:38px; padding:0 6px; border-radius:9px; background:#1e2130; border:1px solid rgba(255,255,255,.16); }
+  button.badge { font:inherit; color:inherit; cursor:default; } button.badge.rrok { cursor:pointer; } button.badge.rrok:hover { border-color:#7a6fb8; background:#262338; }
+  .rrrow { display:flex; gap:6px; margin:6px 0 2px; } .rrrow button { flex:1; min-width:0; font:700 11px system-ui; padding:6px; border-radius:7px; border:1px solid #4a4466; background:#1e1830; color:#c9c0f0; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .badge b { font-size:21px; font-weight:700; line-height:1; color:#fff; font-variant-numeric:tabular-nums; }
   .badge small { font-size:8px; font-weight:900; letter-spacing:1px; color:#9aa2b8; }
   .eqn { display:flex; align-items:stretch; justify-content:center; gap:3px; margin-top:7px; }
@@ -77,7 +79,7 @@
 <body><div id="t"></div>
 <script type="module">
   import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
-  import { sdResult, WOUND_STEPS, BONUS_NAME } from "./shared.js";
+  import { sdResult, WOUND_STEPS, BONUS_NAME, askReroll } from "./shared.js";
 import { rollParts } from "./logic/combat.js";
   const q = new URLSearchParams(location.search), room = q.get("room") || "";
   const ID = "com.newscolos.dice/delta", SDN = "com.newscolos.dice/sdn", SDCANCEL = "com.newscolos.dice/sdcancel";
@@ -94,6 +96,7 @@ import { rollParts } from "./logic/combat.js";
   const PIN_SVG = `<svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path d="M9 3h6l-1 6 4 4v2h-5v6l-1 1-1-1v-6H6v-2l4-4z" fill="currentColor"/></svg>`;
   // compact card for small screens (background.html decides): two short lines, tap to open the full card
   const MINI = q.get("mini") === "1", MW = Number(q.get("mw")) || 220; let big = false;
+  let rrOpen = ""; // the result whose re-roll buttons are showing (tap the DELTA box)
   let idx = -1, lastSig = "", lastH = 0, timer = 0, over = false, maxH = 0, sizeMode = "";
 
   const close = () => { clearTimeout(timer); set(ALIVE, "0"); ready.then(() => OBR.popover.close(ID)).catch(() => {}); };
@@ -105,8 +108,9 @@ import { rollParts } from "./logic/combat.js";
     const chip = (v, k, cls = "") => `<div class="chip ${cls}"><b>${esc(v)}</b><small>${esc(k)}</small></div>`, op = (o) => `<span class="op">${o}</span>`;
     const bk = (BONUS_NAME[e.dbk] || "") + " Damage Bonus";
     let h = `<div class="vs"><div class="p"><b>${esc(e.att)}</b><span>ATTACK <i>${sg(e.at)}</i></span></div>` +
-      `<div class="badge"><b>${esc(e.delta)}</b><small>DELTA</small></div>` +
-      `<div class="p r"><b>${esc(e.def)}</b><span>DEFENSE <i>${sg(e.dt)}</i></span></div></div>`;
+      `<button class="badge ${e.ar && e.dr ? "rrok" : ""}" id="rrg" title="Re-roll the attack or the defense"><b>${esc(e.delta)}</b><small>DELTA${e.ar && e.dr ? " ⚙" : ""}</small></button>` +
+      `<div class="p r"><b>${esc(e.def)}</b><span>DEFENSE <i>${sg(e.dt)}</i></span></div></div>` +
+      (rrOpen === e.id ? `<div class="rrrow"><button id="rra">↻ Attack · ${esc(e.att)}</button><button id="rrd">↻ Defense · ${esc(e.def)}</button></div>` : "");
     // how both rolls were built: dice + each bonus = total (Nov 29)
     const how = (x, who) => { if (!x) return ""; const p = rollParts(x.d, x.m, x.l);
       return `<div class="how"><b>${esc(who)}</b> Roll <i>${sg(p.dice)}</i>${p.parts.map(([n, v]) => ` + ${esc(n)} <i>${sg(v)}</i>`).join("")} = <i>${sg(p.total)}</i></div>`; };
@@ -163,6 +167,9 @@ import { rollParts } from "./logic/combat.js";
       (e ? resultHtml(e) + (e.ap ? `<div class="ap">${/^auto damage/i.test(e.ap) ? "" : "✓ "}${esc(e.ap)}</div>` : "") : "") + (w ? waitHtml(w, !!e) : "");
     const $ = (id) => document.getElementById(id);
     $("x").onclick = close;
+    if ($("rrg") && e?.ar && e?.dr) $("rrg").onclick = () => { rrOpen = rrOpen === e.id ? "" : e.id; render(); };
+    for (const [b, side] of [["rra", "a"], ["rrd", "d"]]) if ($(b)) $(b).onclick = () => { $(b).disabled = true; $(b).textContent = "Rolling…"; rrOpen = "";
+      ready.then(() => askReroll(OBR, e.id, side, "")).catch(() => {}); };
     // compact card: tap the names / result to open the full card; ⤡ on the full card shrinks it again
     if (MINI) { for (const g of ["grow", "grow2"]) if ($(g)) $(g).onclick = () => { big = true; ready.then(() => OBR.popover.setWidth(ID, 280)).catch(() => {}); render(); };
       if (big && !$("shrink")) { $("x").insertAdjacentHTML("beforebegin", `<button class="b" id="shrink" title="Back to the small card">⤡</button>`);
@@ -179,7 +186,7 @@ import { rollParts } from "./logic/combat.js";
     // (Jake, Nov 25). The size resets when the mini card is opened or shrunk.
     // Nov 29: a new attack waiting (no result showing) starts from its own size: the card used to keep the height of an
     // earlier big result as an empty dark box that covered the "who defends?" buttons
-    const t = $("t"), mode = (MINI ? (big ? "big" : "mini") : "full") + (waitOnly ? "|w" : "|r");
+    const t = $("t"), mode = (MINI ? (big ? "big" : "mini") : "full") + (waitOnly ? "|w" : "|r") + (rrOpen ? "|o" : "");
     if (mode !== sizeMode) { sizeMode = mode; maxH = 0; }
     t.style.minHeight = "";
     maxH = Math.max(maxH, Math.ceil(t.getBoundingClientRect().height));

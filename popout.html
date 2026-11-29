@@ -55,7 +55,7 @@
 <script type="module">
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
 import { SECTIONS, REF_GROUPS, sectionHtml, esc2 } from "./rules.js";
-import { allRolls, rollLine, ROLL_CSS, rollLog, LOG_MAX, clearBtn, bindClear, CLEAR_CSS, bindReroll, replacedIds } from "./shared.js";
+import { allRolls, rollLine, ROLL_CSS, rollLog, LOG_MAX, clearBtn, bindClear, CLEAR_CSS, bindReroll, replacedIds, askReroll } from "./shared.js";
 document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}</style>`);
 let gm = false; // the GM gets a CLEAR HISTORY button
 // Roll History is one of the choices here too (live: new rolls show up as they happen)
@@ -66,7 +66,7 @@ function drawRolls() {
   if (cur !== "__rolls" && cur !== "__sdh") return;
   const d = detail(), m = document.getElementById("m");
   m.innerHTML = `<div style="display:flex;gap:6px;align-items:center"><button id="det" class="histdet" style="flex:1">${d ? "DETAILED ▲ (tap for simple)" : "SIMPLE ▼ (tap for detailed)"}</button>${gm ? clearBtn("rs", "CLEAR HISTORY") : ""}</div>` +
-    (() => { const gone = replacedIds(rolls), l = rolls.filter(r => (gm || !r.gmo) && (cur !== "__sdh" || (r.sd && r.att))); return l.length ? l.slice(0, LOG_MAX).map(r => rollLine(r, d, { gm, gone })).join("") : `<div class="empty">${cur === "__sdh" ? "No attack results yet." : "No rolls yet."}</div>`; })();
+    (() => { const gone = replacedIds(rolls), l = rolls.filter(r => (gm || !r.gmo) && (cur !== "__sdh" || (r.sd && r.att))); return l.length ? l.slice(0, LOG_MAX).map(r => rollLine(r, d, { rr: true, gone })).join("") : `<div class="empty">${cur === "__sdh" ? "No attack results yet." : "No rolls yet."}</div>`; })();
   document.getElementById("det").onclick = () => { try { localStorage.setItem("ns.histDetail", d ? "off" : "on"); } catch {} drawRolls(); };
   if (gm) bindClear(m, OBR);
 }
@@ -74,8 +74,8 @@ window.addEventListener("storage", (e) => { if (e.key === "ns.histDetail") drawR
 window.addEventListener("storage", (e) => { try { if (e.key && e.key.startsWith("ns.rollLog@") && OBR.room.id && e.key === "ns.rollLog@" + OBR.room.id) { rolls = rollLog(OBR.room.id, []); drawRolls(); } } catch {} });
 if (OBR.isAvailable) OBR.onReady(async () => {
   gm = (await OBR.player.getRole()) === "GM";
-  // GM re-roll (⚙ on a Success Delta line): the New Scolos panel does the work (wounds, the room); ask it through localStorage
-  if (gm) bindReroll(document.getElementById("m"), (id, side) => { try { localStorage.setItem("ns.rrReq", JSON.stringify({ id, side, t: Date.now() + "" })); } catch {} });
+  // re-roll (⚙ on a Success Delta line, anyone): the GM's New Scolos panel does the work (wounds, the room)
+  bindReroll(document.getElementById("m"), (id, side) => askReroll(OBR, id, side, "").catch(() => {}));
   rolls = rollLog(OBR.room.id, allRolls(await OBR.room.getMetadata())); drawRolls();
   OBR.room.onMetadataChange((md) => { rolls = rollLog(OBR.room.id, allRolls(md)); drawRolls(); });
 });
