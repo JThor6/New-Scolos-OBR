@@ -275,3 +275,13 @@ test("rerollDelta: everything again (both rolls)", () => {
   assert.equal(n.at, 5); assert.equal(n.dt, -1); assert.equal(n.delta, 6); assert.equal(n.rr, "b"); assert.equal(n.rrOf, "x");
   assert.equal(rerollDelta(e, "b", [0, 0, 0, 0], 5, "y"), null);
 });
+
+import { monDailies } from "../logic/combat.js";
+test("monDailies: Daily columns, after-hurt and re-roll powers", () => {
+  const hdr = ["Name", "", "", "", "", "", "", "Attack", "Offense", "", "", "", "", "", "", "", "", "", "", "", "", "Attack 2", "Daily 1", "Daily 2"];
+  const row = ["Techno Wizard", "", "", "", "", "", "", "4", "+3 Spell Attack", "", "", "", "", "", "", "", "", "", "", "", "", "Arc Burst (10 ft, +2 dmg) +4 once", "Rewind: re-roll one whole exchange", "Charge (after hurt): move twice this turn"];
+  const d = monDailies(row, hdr);
+  assert.deepEqual(d.map(x => [x.name, x.hurt, x.rewind]), [["Rewind", false, true], ["Charge", true, false]]);
+  const at = monAttackList(row, hdr);
+  assert.equal(at[1].name, "Arc Burst (10 ft, +2 dmg)"); assert.equal(at[1].val, "+4"); assert.equal(at[1].off, "+5"); assert.equal(at[1].uses, 1);
+});

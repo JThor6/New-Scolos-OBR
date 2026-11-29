@@ -85,7 +85,11 @@ export function monAttackList(row, hdr) {
   cells.forEach((cell, ci) => split(cell).forEach(p => {
     const u = p.match(USES), uses = u ? Number(u[1] || u[2] || u[3]) || (u[4] ? 1 : 0) : 0, clean = u ? p.slice(0, u.index).trim() : p;
     const a = monAttacks(clean, "")[0], k = out.length;
-    out.push({ ...a, off: ci === 0 && offs.length > 1 ? (offs[k] ?? offs[0]) : String(offs[0] ?? r[8] ?? ""), uses });
+    let off = ci === 0 && offs.length > 1 ? (offs[k] ?? offs[0]) : String(offs[0] ?? r[8] ?? "");
+    // "+2 dmg" / "+2 damage" in an attack's name adds to its Offense (Jake, Nov 29: area burst, +2 damage)
+    const dm = String(a.name || "").match(/([+\-−]\d+)\s*(?:dmg|damage)\b/i);
+    if (dm) { const base = parseInt(String(off).replace("−", "-"), 10) || 0, add = parseInt(dm[1].replace("−", "-"), 10); off = (base + add >= 0 ? "+" : "") + (base + add); }
+    out.push({ ...a, off, uses });
   }));
   return out.length ? out : [{ name: "", val: "", off: String(r[8] ?? ""), uses: 0 }];
 }
@@ -128,4 +132,16 @@ export function rerollDelta(e, side, dice, now, id) {
     ar: side === "a" ? { ...src, d: dice.slice() } : e.ar, dr: side === "d" ? { ...src, d: dice.slice() } : e.dr };
   if (at - dt < 0) delete n.blk; // Stone Skin / Deflect only stop a hit; a miss doesn't use them
   return n;
+}
+
+// Monster daily powers (Jake, Nov 29): header columns "Daily", "Daily 1", "Daily 2"... on the encounter sheet, one power
+// per cell: "Name: what it does". "(after hurt)" / "after injured" in it: only once the monster has taken any damage.
+// A re-roll power ("re-roll" in it) re-rolls the last attack result. Each is once per day (New Day / Reset give it back).
+export function monDailies(row, hdr) {
+  const r = row || [], h = (hdr || []).map(x => String(x ?? "").trim().toLowerCase()), out = [];
+  h.forEach((t, i) => { if (!/^daily\b/.test(t)) return; const cell = String(r[i] ?? "").trim(); if (!cell || cell === "-") return;
+    const m = cell.match(/^([^:]{1,40}):\s*(.*)$/s), name0 = (m ? m[1] : cell.split(/\s+/).slice(0, 3).join(" ")).trim();
+    const hurt = /\(?after (?:hurt|injured|damage)|once (?:hurt|injured)\)?/i.test(cell);
+    out.push({ name: name0.replace(/\s*\((?:after|once)[^)]*\)\s*/i, "").trim(), text: (m ? m[2] : cell).trim(), hurt, rewind: /re-?roll/i.test(cell) }); });
+  return out;
 }

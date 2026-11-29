@@ -668,6 +668,11 @@
   #mo .grow .sref.hist { display:inline-flex; align-items:center; justify-content:center; gap:5px; padding:7px 10px; border:1px solid #3a3d55; border-radius:7px; background:rgba(40,36,64,.9); color:#d6d9ea; font:800 11.5px system-ui; letter-spacing:.3px; text-decoration:none; }
   #mo .grow .sref.hist:hover { background:rgba(58,47,94,.95); }
   #iEnd[hidden] { display:none !important; }
+  /* monster dailies and group hide (Nov 29) */
+  .mdaily { display:flex; flex-wrap:wrap; gap:5px; margin:5px 0 3px; } .mdb { display:flex; flex-direction:column; align-items:flex-start; flex:1 1 40%; min-width:0; padding:4px 8px; border-radius:7px; border:1px solid #4a4466; background:#1e1830; color:#d9d2f5; font:700 12px system-ui; cursor:pointer; text-align:left; }
+  .mdb small { font:700 9px system-ui; letter-spacing:.6px; color:#8b84a8; } .mdb:disabled { opacity:.45; cursor:default; } .mdb.used { text-decoration:line-through; }
+  #mo .ghide { display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin:4px 0 8px; } #mo .ghide small { font:800 10px system-ui; letter-spacing:.8px; color:var(--dim); }
+  #mo .ghb { font:700 11px system-ui; padding:3px 8px; border-radius:6px; border:1px solid #3a3d58; background:transparent; color:#a9a2c8; cursor:pointer; } #mo .ghb.on { background:#24223a; border-color:#5b4f9a; color:#d9d2f5; }
   /* ON / OFF TABLE (Nov 29) */
   .gmsot { cursor:pointer; } .gmsot.isoff { opacity:.45; } .gmsot.isoff .ondot { background:#4a4f66 !important; box-shadow:none !important; } .gmsot.isoff b { text-decoration:line-through; }
   .gmsoff { display:flex; gap:6px; margin:2px 0 6px; } .gmsoff button { flex:1; font:700 11px system-ui; letter-spacing:.5px; padding:4px 6px; border-radius:6px; border:1px solid #3a3d58; background:transparent; color:#8b84a8; cursor:pointer; } .gmsoff button:hover { color:#c9c0f0; border-color:#5b4f9a; background:#24223a; }
@@ -938,7 +943,7 @@ import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml } from "./rules.js";
 import { num, sgn, nm, tc, pCell } from "./logic/util.js";
 import { BOX_START, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, woundSaid, trackOf, healTrack, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS } from "./logic/wounds.js";
 import { SPELL_SIZES, FUDGE, castOdds, schoolsFromNotes, spellMath, SPELL_FX, spellFx } from "./logic/spells.js";
-import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip, rerollDelta } from "./logic/combat.js";
+import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct } from "./logic/effects.js";
 import { levelOf, ptMaxOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTable } from "./logic/sheet.js";
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing } from "./logic/chargen.js";
@@ -3630,6 +3635,35 @@ document.addEventListener("click", (e) => { const b = e.target.closest("[data-us
   if ((u[k] || 0) >= max) { e.preventDefault(); e.stopPropagation(); return; } // used up: no roll
   u[k] = (u[k] || 0) + 1; store.set(USEK(), JSON.stringify(u));
   setTimeout(() => { try { keepScroll(drawMonsters); } catch {} try { testMonDraw(); } catch {} }, 1600); }, true);
+// Monster dailies (Jake, Nov 29): one button per "Daily" column power. Once per day (New Day / Reset for Battle give it
+// back); "after hurt" ones wait until the monster has taken damage. Tapping one tells the table; a re-roll one (Rewind)
+// re-rolls the last attack result, both sides, as if it never happened.
+const dKey = (name, d) => useKey(name, { name: "daily:" + d.name });
+function dailyRow(name, list, hurt) {
+  if (!list.length) return "";
+  const used = usesGet();
+  return `<div class="mdaily">${list.map(d => { const u = (used[dKey(name, d)] || 0) >= 1, wait = d.hurt && !hurt;
+    return `<button class="mdb ${u ? "used" : ""}" data-dn="${esc2(name)}" data-dd="${esc2(d.name)}" data-dt="${esc2(d.text)}" data-drw="${d.rewind ? 1 : ""}" ${u || wait ? "disabled" : ""} title="${esc2(d.text)}${d.hurt ? " (only after it's taken damage)" : ""}">⚡ ${esc2(d.name)}<small>${u ? "USED TODAY" : wait ? "after hurt" : "daily"}</small></button>`; }).join("")}</div>`;
+}
+document.addEventListener("click", async (e) => { const b = e.target.closest(".mdb"); if (!b || b.disabled) return; e.preventDefault(); e.stopPropagation();
+  const name = b.dataset.dn, d = { name: b.dataset.dd }, u = usesGet(); u[dKey(name, d)] = 1; store.set(USEK(), JSON.stringify(u)); b.disabled = true;
+  announceCop(null, null, `${name}: ${d.name}`.slice(0, 40), b.dataset.dt, true).catch(() => {});
+  if (b.dataset.drw) { const gone = replacedIds(lastRolls), last = (lastRolls || []).find(r => r.sd && r.att && r.ar && r.dr && !gone.has(r.id));
+    if (last) await sdReroll(last.id, "b", name + " · " + d.name); else obrNote("Nothing to re-roll yet: no attack result with its rolls saved.", "WARNING"); }
+  setTimeout(() => { try { keepScroll(drawMonsters); } catch {} try { testMonDraw(); } catch {} }, 300); }, true);
+// GROUP HIDE (Jake, Nov 29): a group of the same monster (Cyber Scorpion 1-4) hidden or shown in one tap
+function groupHideRow() {
+  const v = monVals || [], hdr = Math.max(0, v.findIndex(r => String(r?.[0] || "").trim().toLowerCase() === "name")), g = new Map();
+  for (const r of v.slice(hdr + 1)) { const n = String(r?.[0] ?? "").trim(); if (!n || /^(true|x|yes|dead)$/i.test(String(r?.[19] ?? "").trim())) continue;
+    const k = String(r?.[1] ?? "").trim() || n.replace(/\s*\d+$/, ""); if (!g.has(k)) g.set(k, []); g.get(k).push(n); }
+  const groups = [...g].filter(([, l]) => l.length > 1); if (!groups.length) return "";
+  const l = hidList();
+  return `<div class="ghide"><small>GROUPS</small>${groups.map(([k, ns]) => { const all = allHidden(l, ns);
+    return `<button class="ghb ${all ? "on" : ""}" data-gh="${esc2(JSON.stringify(ns))}" title="${all ? "Show" : "Hide"} every ${esc2(k)}">${all ? "SHOW" : "HIDE"} ${esc2(k)} ×${ns.length}</button>`; }).join("")}</div>`;
+}
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-gh]"); if (!b) return; e.preventDefault(); e.stopPropagation();
+  let ns = []; try { ns = JSON.parse(b.dataset.gh); } catch { return; } const on = !allHidden(hidList(), ns);
+  hidSave(setAllHidden(hidList(), ns, on)); hideDraw(); hideApply(ns, on); keepScroll(drawMonsters); }, true);
 // HIDE (Jake, Nov 26): a monster's token hidden from the players, off by default. The GM still sees it, faded.
 // The list is kept in this browser; the background page also hides any token put on the map later with a hidden name.
 const HID = "ns.monHidden";
@@ -3717,6 +3751,7 @@ function drawMonsters() {
         <div class="fld c"><small>Offense</small><div>${esc2(c(row, 8) || "-")}</div></div>
         <div class="fld c"><small>Defense</small><div>${esc2(c(row, 9) || "-")}</div></div>
         <div class="fld c"><small>Armor</small><div>${esc2(c(row, 10) || "-")}</div></div></div>
+      ${dead ? "" : dailyRow(name, monDailies(v[row], v[hdr]), (mook ? [12, 13, 14] : [12, 13, 14, 15, 16, 17]).some(i => c(row, i)))}
       <div class="pvit mv">${WOUNDS.map((w, i) => { const on = !!c(row, 12 + i); return `<i><b class="wd">${WOUND_DMG[i]}</b><small>${w}</small><button class="mw ${on ? "x" : ""}" data-r="${sheetRow}" data-c="${13 + i}" data-on="${on ? "" : "1"}"></button></i>`; }).join("")}</div>
       ${c(row, 11) ? `<div class="mtext mspec ${c(row, 11).length > 160 || c(row, 11).split("\n").length > 3 ? "long" : ""} ${specOpen.has(name) ? "open" : ""}" data-n="${esc2(name)}"><i>Special:</i> ${esc2(c(row, 11))}</div>` : ""}
       ${c(row, 20) ? `<div class="mtext mnote"><i>Loot / Notes:</i> ${esc2(c(row, 20))}</div>` : ""}
@@ -3727,6 +3762,7 @@ function drawMonsters() {
   cards.sort((a, b) => { const i = order.indexOf(a[0]), j = order.indexOf(b[0]); return (i < 0 ? 1e6 + a[0] : i) - (j < 0 ? 1e6 + b[0] : j); });
   const locked = touchDev && store.get("ns.monLock") === "1";
   if (touchDev) html += `<div class="mlockrow"><button id="mLock" class="mlock ${locked ? "on" : ""}" title="${locked ? "Monsters locked (tap to unlock)" : "Lock monsters so they don't move"}">${locked ? LOCK_SVG : UNLOCK_SVG}</button></div>`;
+  html += groupHideRow();
   html += `<div id="mlist" class="${locked ? "mlocked" : ""}">${cards.map(x => x[1]).join("")}</div>`;
   $("mo").innerHTML = pickers() + html + adBox() + stasisBox();
   gmLayout();
@@ -4620,7 +4656,7 @@ function tmonRows(only) {
     const atks = monAttackList(v[row], v[hdr]).filter(a => a.val).map(a => `<button ${usesLeft(name, a) === 0 ? "disabled" : ""} ${a.uses ? `data-use="${esc2(useKey(name, a))}" data-uses="${a.uses}"` : ""} data-mr="${esc2(a.val)}" data-ml="${esc2(a.name ? "Attack · " + a.name : "Attack")}" data-mn="${esc2(name)}" data-mp="${pen}" data-mc="${esc2(JSON.stringify({ db: a.off, ab: c(row, 10) }))}" title="Roll ${esc2(name)}'s ${esc2(a.name || "attack")}: 4 dice ${sg((num(a.val) ?? 0) + pen)}. If it hits, damage = Success Delta + Offense ${esc2(a.off || "0")} − the target's armor">⚔ Roll ${esc2(a.name ? a.name : "attack")} <b>${sg((num(a.val) ?? 0) + pen)}</b>${pen ? ` <small>(${esc2(a.val)} −1 wounded)</small>` : ""}</button>`).join("");
     const canDef = w && canDefend(w, name), da = defAttr(w), dv = num(c(row, { Adroitness: 4, "Raw Strength": 3, Intellect: 5, Charm: 6 }[da] ?? 4)) ?? adr;
     mons += `<div class="tmr ${turnNow && sameName(turnNow, name) ? "turn" : ""}" data-mrow="${esc2(name)}"><button class="ttg ${on(name)}" data-tg="${esc2(name)}" title="Target ${esc2(name)}">◎ ${esc2(name)}</button><small>Armor ${esc2(c(row, 10) || "0")} · Offense ${esc2(c(row, 8) || "0")}${hurt ? ` · ${hurt}` : ""}${pen ? " · wounded -1" : ""}</small>
-      <span class="tmb">${atks}<button class="${canDef ? "hot" : ""}" data-mr="${dv}" data-ml="${esc2(da)}" data-mn="${esc2(name)}" data-mp="${pen}" data-mc="${cs}" title="Roll ${esc2(name)}'s ${esc2(da)} to dodge an attack">🛡 Roll dodge (${esc2(da)}) <b>${dv + pen >= 0 ? "+" : ""}${dv + pen}</b>${pen ? ` <small>(${sg(dv)} −1 wounded)</small>` : ""}</button></span></div>`;
+      <span class="tmb">${atks}<button class="${canDef ? "hot" : ""}" data-mr="${dv}" data-ml="${esc2(da)}" data-mn="${esc2(name)}" data-mp="${pen}" data-mc="${cs}" title="Roll ${esc2(name)}'s ${esc2(da)} to dodge an attack">🛡 Roll dodge (${esc2(da)}) <b>${dv + pen >= 0 ? "+" : ""}${dv + pen}</b>${pen ? ` <small>(${sg(dv)} −1 wounded)</small>` : ""}</button></span>${dailyRow(name, monDailies(v[row], v[hdr]), (mook ? [12, 13, 14] : [12, 13, 14, 15, 16, 17]).some(i => c(row, i)))}</div>`;
   }
   return mons;
 }
