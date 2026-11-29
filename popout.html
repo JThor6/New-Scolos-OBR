@@ -59,14 +59,14 @@ import { allRolls, rollLine, ROLL_CSS, rollLog, LOG_MAX, clearBtn, bindClear, CL
 document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}</style>`);
 let gm = false; // the GM gets a CLEAR HISTORY button
 // Roll History is one of the choices here too (live: new rolls show up as they happen)
-const ALL = [["Roll History", "__rolls"], ...SECTIONS];
+const ALL = [["Roll History", "__rolls"], ["Success Delta History", "__sdh"], ...SECTIONS];
 let rolls = [], cur = "";
 const detail = () => { try { return localStorage.getItem("ns.histDetail") === "on"; } catch { return false; } };
 function drawRolls() {
-  if (cur !== "__rolls") return;
+  if (cur !== "__rolls" && cur !== "__sdh") return;
   const d = detail(), m = document.getElementById("m");
   m.innerHTML = `<div style="display:flex;gap:6px;align-items:center"><button id="det" class="histdet" style="flex:1">${d ? "DETAILED ▲ (tap for simple)" : "SIMPLE ▼ (tap for detailed)"}</button>${gm ? clearBtn("rs", "CLEAR HISTORY") : ""}</div>` +
-    (rolls.filter(r => gm || !r.gmo).length ? rolls.filter(r => gm || !r.gmo).slice(0, LOG_MAX).map(r => rollLine(r, d)).join("") : `<div class="empty">No rolls yet.</div>`);
+    (() => { const l = rolls.filter(r => (gm || !r.gmo) && (cur !== "__sdh" || (r.sd && r.att))); return l.length ? l.slice(0, LOG_MAX).map(r => rollLine(r, d)).join("") : `<div class="empty">${cur === "__sdh" ? "No attack results yet." : "No rolls yet."}</div>`; })();
   document.getElementById("det").onclick = () => { try { localStorage.setItem("ns.histDetail", d ? "off" : "on"); } catch {} drawRolls(); };
   if (gm) bindClear(m, OBR);
 }
@@ -100,7 +100,7 @@ window.addEventListener("pagehide", () => mark(""));
 async function show(k) {
   pick.value = k; cur = k; mark(k);
   document.getElementById("t").textContent = (ALL.find(s => s[1] === k)?.[0] || "Reference").toUpperCase();
-  if (k === "__rolls") return drawRolls();
+  if (k === "__rolls" || k === "__sdh") return drawRolls();
   const m = document.getElementById("m");
   m.innerHTML = `<div class="rr">Loading…</div>`;
   try { m.innerHTML = await sectionHtml(k) || `<div class="rr">Nothing here yet.</div>`; }

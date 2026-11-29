@@ -49,3 +49,16 @@ test("isCleared: per-player cut, old numeric marks ignored", () => {
   assert.equal(isCleared({ pid: "p2", ts: 1000e3 - 4 * 60e3 }, c), false);
   assert.equal(isCleared({ pid: "p1", ts: 1 }, { r: 5000 }), false);
 });
+
+import { labelParts as lp, rollLine as rl } from "../shared.js";
+test("labelParts: each bonus in a roll's label", () => {
+  assert.deepEqual(lp("Adroitness · Encourage +1 · -1 penalty · Armor floor +2"), [{ t: "Encourage", v: 1 }, { t: "Next roll", v: -1 }, { t: "Armor floor", v: 2 }]);
+  assert.deepEqual(lp("Ranged · Called Shot +2 damage"), []);
+  assert.deepEqual(lp("Adroitness · Initiative"), []);
+});
+test("rollLine detailed: base + each bonus adds up to the modifier", () => {
+  const h = rl({ ts: 0, who: "A", label: "Adroitness · Encourage +1 · +1 bonus", dice: [1, 0, 0, 0], mod: 4, total: 5 }, true);
+  assert.match(h, /Adroitness <small>skill \/ attribute<\/small><\/span><b>\+2/);
+  assert.match(h, /\+ Encourage<\/span><b>\+1/);
+  assert.match(h, /\+ Next roll<\/span><b>\+1/);
+});

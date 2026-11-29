@@ -4961,7 +4961,7 @@ function showRules() {
   if ($("ru").dataset.ready) return;
   $("ru").dataset.ready = "1";
   const title = (k) => k === "__rolls" ? "Roll History" : k === "__sdh" ? "Success Delta History" : (SECTIONS.find(x => x[1] === k) || [k])[0];
-  const item = (k) => `<details class="rs" data-k="${k}"><summary>${esc2(title(k).toUpperCase())}${k === "__sdh" ? "" : `<button class="pop" data-k="${k}" title="Pop out">${POP_ICON}</button>`}</summary><div class="rb" ${k === "__rolls" ? 'id="refRolls"' : k === "__sdh" ? 'id="refSdh"' : ""}></div></details>`;
+  const item = (k) => `<details class="rs" data-k="${k}"><summary>${esc2(title(k).toUpperCase())}<button class="pop" data-k="${k}" title="Pop out">${POP_ICON}</button></summary><div class="rb" ${k === "__rolls" ? 'id="refRolls"' : k === "__sdh" ? 'id="refSdh"' : ""}></div></details>`;
   $("ru").innerHTML = REF_GROUPS.map(([g, keys]) => `<div class="rgh">${esc2(g.toUpperCase())}</div>` + keys.filter(k => k === "__rolls" || k === "__sdh" || SECTIONS.some(x => x[1] === k)).map(item).join("")).join("");
   document.querySelectorAll(".pop").forEach(b => b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); popOut(b.dataset.k); });
   document.querySelectorAll("details.rs").forEach(d => d.addEventListener("toggle", async () => {

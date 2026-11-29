@@ -163,6 +163,17 @@ export const markList = (md) => Array.isArray(md?.[MARKS]) ? [...md[MARKS], ...D
 
 const head0 = (r, time, esc) => `<div class="hn">${esc(r.char || r.who)}${r.char ? ` <span class="pn">${esc(r.who)}</span>` : ""} <span class="t">${time}</span></div>`;
 // One roll in the roll history (DICE tab and its pop-out window). histDetail = the DETAILED view.
+// "Adroitness · Encourage +1 · +1 bonus · Armor floor +2" -> [{t:"Encourage",v:1},{t:"Next roll",v:1},{t:"Armor floor",v:2}]
+// Only roll modifiers: "+2 damage", "no damage!" and the like are left out.
+export function labelParts(label) {
+  const out = [];
+  for (const seg of String(label || "").split("·").slice(1).map(x => x.trim())) {
+    if (/damage|risen|unseen/i.test(seg) && !/^(FROM THE SHADOWS)/.test(seg)) { const m = seg.match(/([+-−]\d+)\s*(risen|unseen)$/i); if (m) out.push({ t: m[2][0].toUpperCase() + m[2].slice(1), v: parseInt(m[1].replace("−", "-"), 10) }); continue; }
+    let m = seg.match(/^([+-−]\d+)\s+(bonus|penalty)$/i); if (m) { out.push({ t: "Next roll", v: parseInt(m[1].replace("−", "-"), 10) }); continue; }
+    m = seg.match(/^(.*?)\s+([+-−]\d+)$/); if (m && m[1]) out.push({ t: m[1], v: parseInt(m[2].replace("−", "-"), 10) });
+  }
+  return out;
+}
 export function rollLine(r, histDetail) {
   const face = (d) => d > 0 ? "+" : d < 0 ? "−" : "", cls = (d) => `die ${d > 0 ? "p" : d < 0 ? "m" : ""}`;
   const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -184,13 +195,18 @@ export function rollLine(r, histDetail) {
   const xc = r.ks ? " ks" : r.pw || /^⚡/.test(label) ? " pw" : "";
   if (!histDetail) return `<div class="hl${xc}">${head}<div class="hr">${dice}<span class="hlbl">${esc(label || "Roll")}</span><span class="tot">${fmt(r.total)}</span></div></div>`;
   const ds = r.dice.reduce((a, b) => a + b, 0), rows = [["Dice", ds]];
+  // Every bonus added after the skill is in the label as "· Name +n" (NEXT ROLL, Combat Options, powers, Armor floor):
+  // list each one, and the base (skill / attribute) is whatever is left, so the rows always add up (Jake, Nov 29)
+  const parts = labelParts(label), extra = parts.reduce((a, p) => a + p.v, 0) + (pen || 0), base = label.split("·")[0].trim();
   if (r.at) {
     rows.push([`${esc(r.at)} <small>attribute</small>`, n(r.av) ?? 0]);
-    if (r.sr !== undefined) rows.push([`${esc(label)} <small>skill rank</small>`, n(r.sr) ?? 0]);
+    if (r.sr !== undefined) rows.push([`${esc(base)} <small>skill rank</small>`, n(r.sr) ?? 0]);
+    const other = (r.mod || 0) - (n(r.av) ?? 0) - (n(r.sr) ?? 0) - extra; if (other) rows.push(["Other", other]);
   } else {
-    const other = (r.mod || 0) - (pen || 0); // older rolls and the DICE tab: one total modifier
-    if (other) rows.push(["Modifier", other]);
+    const other = (r.mod || 0) - extra; // the skill or attribute the roll was made with
+    if (other || !parts.length) rows.push([`${esc(base || "Modifier")} <small>${base ? "skill / attribute" : ""}</small>`, other]);
   }
+  for (const p of parts) rows.push([`+ ${esc(p.t)}`, p.v]);
   if (pen) rows.push([`<span class="wr">Wounded</span>`, pen]);
   const table = rows.map(([k, v]) => `<div class="br"><span>${k}</span><b>${fmt(v)}</b></div>`).join("") +
     `<div class="br res"><span>Result</span><b>${fmt(r.total)}</b></div>`;
