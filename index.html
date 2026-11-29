@@ -3504,6 +3504,7 @@ function hideDraw() {
   const l = hidList();
   document.querySelectorAll("[data-hide]").forEach(b => { const on = isHidden(l, b.dataset.hide); b.classList.toggle("on", on); b.textContent = on ? "HIDDEN" : "HIDE";
     b.title = on ? "Hidden from the players. Tap to show it" : "Hide this monster's token from the players"; });
+  const u = $("monUnhideAll"); if (u) u.disabled = !hidList().length;
   const a = $("monHideAll"); if (a) { const all = allHidden(l, monNames()); a.classList.toggle("on", all); a.textContent = all ? "SHOW ALL MONSTERS" : "HIDE ALL MONSTERS"; }
 }
 async function hideApply(names, on) { // those monsters' tokens hidden or shown now
@@ -3523,7 +3524,7 @@ function drawMonsters() {
     <div id="iStep" class="istep" hidden><button id="iPrev" class="sbtn" title="Previous turn">◀</button><span id="iRound"></span><button id="iNext" class="sbtn">NEXT TURN ▶</button></div>
     <div class="iadd"><input id="iName" placeholder="Add a name"><input id="iNum" placeholder="+0" inputmode="numeric"><button id="iNeg" class="sbtn negbtn" title="Flip to minus / plus">±</button><button id="iAdd" class="sbtn">ADD</button></div>
     <button id="iEnd" class="sbtn" style="width:100%;margin-top:5px">END COMBAT</button></div>
-    <div class="g2" style="margin-top:8px"><button id="monAll" class="sbtn" title="Every living monster with art that isn't on the map yet, in a grid in the middle of your screen">⬇ PUT ALL MONSTERS ON THE TABLE</button><button id="monHideAll" class="sbtn" title="Hide every monster's token from the players (you still see them, faded). Tokens put on the map later stay hidden too.">HIDE ALL MONSTERS</button><button id="pcAll" class="sbtn" title="Every character with a pog who isn't on the map yet">⬇ PUT PARTY ON THE TABLE</button><button id="monRe" class="sbtn">↻ RELOAD MONSTERS</button></div>`;
+    <div class="g2" style="margin-top:8px"><button id="monAll" class="sbtn" title="Every living monster with art that isn't on the map yet, in a grid in the middle of your screen">⬇ PUT ALL MONSTERS ON THE TABLE</button><button id="monHideAll" class="sbtn" title="Hide every monster's token from the players (you still see them, faded). Tokens put on the map later stay hidden too.">HIDE ALL MONSTERS</button><button id="monUnhideAll" class="sbtn" title="Show every hidden monster's token to the players again (Nov 29 #47)">UNHIDE ALL</button><button id="pcAll" class="sbtn" title="Every character with a pog who isn't on the map yet">⬇ PUT PARTY ON THE TABLE</button><button id="monRe" class="sbtn">↻ RELOAD MONSTERS</button></div>`;
   const cards = [];
   const hdr = Math.max(0, v.findIndex(r => String(r?.[0] || "").trim().toLowerCase() === "name"));
   for (let row = hdr + 1; row < v.length; row++) {
@@ -3569,6 +3570,8 @@ function drawMonsters() {
   bindMonArt();
   $("monRe").onclick = () => { monArtChecked.clear(); showMonsters(); };
   $("monAll").onclick = monDropAll;
+  // UNHIDE ALL (Jake, Nov 28 #47): every hidden monster back on show, whatever is in the list (old names included)
+  if ($("monUnhideAll")) $("monUnhideAll").onclick = () => { const l = hidList(); if (!l.length) return; hidSave([]); hideDraw(); hideApply(l, false); };
   $("monHideAll").onclick = () => { const names = monNames(), on = !allHidden(hidList(), names);
     hidSave(setAllHidden(hidList(), names, on)); hideDraw(); hideApply(names, on); };
   hideDraw();
