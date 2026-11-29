@@ -668,6 +668,8 @@
   #mo .grow .sref.hist:hover { background:rgba(58,47,94,.95); }
   #iEnd[hidden] { display:none !important; }
   /* ON / OFF TABLE (Nov 29) */
+  .gmsot { cursor:pointer; } .gmsot.isoff { opacity:.45; } .gmsot.isoff .ondot { background:#4a4f66 !important; box-shadow:none !important; } .gmsot.isoff b { text-decoration:line-through; }
+  .gmsoff { display:flex; gap:6px; margin:2px 0 6px; } .gmsoff button { flex:1; font:700 11px system-ui; letter-spacing:.5px; padding:4px 6px; border-radius:6px; border:1px solid #3a3d58; background:transparent; color:#8b84a8; cursor:pointer; } .gmsoff button:hover { color:#c9c0f0; border-color:#5b4f9a; background:#24223a; }
   .offchips { display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin:2px 0 6px; } .offchips small, .istill small { font:800 10px system-ui; letter-spacing:.8px; color:var(--dim); margin-right:2px; }
   .offchips .ofc { font:600 11px system-ui; padding:2px 8px; border-radius:10px; border:1px solid #4a4466; background:#1e1830; color:#c9c0f0; cursor:pointer; }
   .offchips .ofc.isoff { background:transparent; border-style:dashed; border-color:#3a3d55; color:#5d6280; text-decoration:line-through; }
@@ -5529,18 +5531,34 @@ function gmsSetup() {
   gmsTurn();
   // Conditions (Jake, Nov 26): every condition label on the map, by token. Dead is left out (easy to see on the GM tab).
   if (!standalone) OBR.onReady(async () => { gmsCond(); OBR.scene.items.onChange(() => gmsCondSoon()); OBR.scene.onReadyChange(() => gmsCond());
-    gmsOnline(); OBR.party.onChange(() => gmsOnline()); });
+    gmsOnline(); OBR.party.onChange(() => gmsOnline());
+    let offK = ""; OBR.room.onMetadataChange((md) => { const k = JSON.stringify(md[OFFT] || []); if (k !== offK) { offK = k; if (actMd) actMd = { ...actMd, [OFFT]: md[OFFT] }; if (lastMd) lastMd = { ...lastMd, [OFFT]: md[OFFT] }; lastParty = null; gmsOnline(); } }); });
 }
-// At the Table: who's connected right now (Owlbear only lists people who are in the room), with the character they last
-// rolled as. Dice Rolls: the roll history without the Success Delta results (those are in the column on the left).
+// At the Table (Jake, Nov 29): the campaign's characters, ON or OFF the table today (same list as the GM tab chips and
+// the Party view tag), not who's logged into Owlbear. Tap a name to switch. ALL HERE puts everyone on; LOGGED IN keeps
+// only the characters whose player is in the room right now (known from the character they last rolled as).
+async function offSet(list) {
+  await OBR.room.setMetadata({ [OFFT]: list.slice(0, 40) }); if (actMd) actMd = { ...actMd, [OFFT]: list }; if (lastMd) lastMd = { ...lastMd, [OFFT]: list };
+  lastParty = null; try { drawInitList(); } catch {} gmsOnline();
+}
+let gmsOnLoad = false;
 async function gmsOnline() {
   const box = $("gmsOn"); if (!box) return;
   try {
-    const others = await OBR.party.getPlayers(), meName = await OBR.player.getName();
-    const charOf = (pid) => (lastRolls || []).find(r => r.pid === pid && r.char)?.char || "";
-    const rows = [{ name: meName, role: "GM", id: me }, ...others.map(p => ({ name: p.name, role: p.role, id: p.id }))];
-    box.innerHTML = rows.map(p => `<div class="gmscond"><span class="ondot"></span><b>${esc2(p.name)}</b>${p.role === "GM" ? `<small>GM</small>` : charOf(p.id) ? `<small>${esc2(charOf(p.id))}</small>` : ""}</div>`).join("");
-  } catch (e) { box.innerHTML = `<div class="err">Couldn't read who's here: ${esc2(e?.message || e)}</div>`; }
+    const chars = cache.get(ck("chars")) || [];
+    if (!chars.length) { box.innerHTML = `<div class="empty">Loading characters…</div>`; if (!gmsOnLoad) { gmsOnLoad = true; characterSheets().then(gmsOnline).catch(() => {}); } return; }
+    const md0 = await OBR.room.getMetadata().catch(() => ({})), off = Array.isArray(md0[OFFT]) ? md0[OFFT] : offList(), others = await OBR.party.getPlayers().catch(() => []);
+    const online = new Set(others.map(p => p.id)), byChar = new Map();
+    for (const r of lastRolls || []) if (r.char && r.pid && !byChar.has(nm(r.char))) byChar.set(nm(r.char), r.pid);
+    const nameOf = (c) => pCell(c.values || [], "C3") || c.name;
+    const here = (c) => { const pid = byChar.get(nm(nameOf(c))); return pid && online.has(pid); };
+    box.innerHTML = `<div class="gmsoff"><button data-oa="all" title="Everyone on the table">ALL HERE</button><button data-oa="live" title="Only characters whose player is logged into Owlbear right now (from the character they last rolled as)">LOGGED IN ONLY</button></div>` +
+      chars.map(c => { const o = off.includes(c.id);
+        return `<div class="gmscond gmsot ${o ? "isoff" : ""}" data-oc="${esc2(c.id)}" title="${o ? "Off the table today: tap to bring back" : "On the table: tap if they're not here today"}"><span class="ondot"></span><b>${esc2(nameOf(c))}</b><small>${o ? "OFF TABLE" : here(c) ? "logged in" : ""}</small></div>`; }).join("");
+    box.querySelectorAll("[data-oc]").forEach(el => el.onclick = async () => { el.style.opacity = ".5"; await offToggle(el.dataset.oc).catch(() => {}); lastParty = null; try { drawInitList(); } catch {} gmsOnline(); });
+    box.querySelector('[data-oa="all"]').onclick = () => offSet([]);
+    box.querySelector('[data-oa="live"]').onclick = () => offSet(chars.filter(c => !here(c)).map(c => c.id));
+  } catch (e) { box.innerHTML = `<div class="err">Couldn't read the party: ${esc2(e?.message || e)}</div>`; }
 }
 function gmsRolls() {
   const box = $("gmsRolls"); if (!box) return;
