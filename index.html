@@ -4489,7 +4489,7 @@ const testOn = () => isGM && store.get("ns.testMode") === "1";
 const testSplit = () => GMS && testOn();
 function testBarHtml() {
   return `<div class="tbar" id="tbar"><div class="tstat" id="tstat"></div><div class="tbtns">
-    <button data-t="fight" title="New initiative and everyone's COP to full${monVals?.length ? ", monsters roll" : ""}">⚔ START FIGHT</button>
+    <button data-t="fight" title="New fight: everyone's COP to full, and everyone rolls initiative (party and monsters)">⚔ START FIGHT &amp; ROLL ALL</button>
     <button data-t="init" title="Roll Adroitness initiative for every character who hasn't rolled">ROLL PARTY INITIATIVE</button>
     <button data-t="all" title="Everyone: the party who haven't rolled, and the encounter's monsters (by group). Calls the fight first if none is going.">⚔ ROLL ALL INITIATIVE</button>
     <button data-t="def" title="An attack is waiting: roll defense for every character who can defend">DEFEND ALL TARGETED</button>
@@ -4555,8 +4555,12 @@ function bindTestBar(body) {
         // nothing showed on the initiative bar (it only opens once someone's on it): load it first, then check the fight is on
         if (!monVals && monId()) { const r = await bridgeGet({ id: monId(), tab: "Extension Tracker" }).catch(() => null); if (r?.ok) monVals = r.values; }
         await startFight(true);
-        if (monVals?.length) await rollMonsterInit(); else obrNote("Fight started. No encounter picked on the GM tab, so no monsters rolled.", "WARNING");
-        if (!(await OBR.room.getMetadata())[INIT]?.open) obrNote("The fight didn't start. Tap START FIGHT again.", "ERROR"); }
+        if (monVals?.length) await rollMonsterInit(); else obrNote("Fight started. No encounter picked on the GM tab, so only the party rolled.", "WARNING");
+        if (!(await OBR.room.getMetadata())[INIT]?.open) { obrNote("The fight didn't start. Tap START FIGHT again.", "ERROR"); return; }
+        // test mode: the GM runs everyone, so START FIGHT rolls the whole party's initiative too (Jake, Nov 29)
+        const have = initEntries(await OBR.room.getMetadata());
+        for (const c of partyNow()) { const n = pCell(c.values, "C3");
+          if (!have.some(x => x.pc && sameName(x.name, n))) await rollAs(c, num(pCell(c.values, "C7")) ?? 0, "Adroitness"); } }
       else if (k === "prev" || k === "next") await initStep(k === "next" ? 1 : -1);
       else if (k === "heal1" || k === "healall") { await healAll(k === "healall"); afterGmAll(); }
       else if (k === "cop") { await fillAllCop(); afterGmAll(); }
