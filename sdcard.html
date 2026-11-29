@@ -177,7 +177,9 @@ import { rollParts } from "./logic/combat.js";
     // grow / shrink to fit (anchored at the bottom, so it grows upward)
     // it only ever grows: paging back and forth (‹ ›) keeps the size of the biggest result shown, so it doesn't jump
     // (Jake, Nov 25). The size resets when the mini card is opened or shrunk.
-    const t = $("t"), mode = MINI ? (big ? "big" : "mini") : "full";
+    // Nov 29: a new attack waiting (no result showing) starts from its own size: the card used to keep the height of an
+    // earlier big result as an empty dark box that covered the "who defends?" buttons
+    const t = $("t"), mode = (MINI ? (big ? "big" : "mini") : "full") + (waitOnly ? "|w" : "|r");
     if (mode !== sizeMode) { sizeMode = mode; maxH = 0; }
     t.style.minHeight = "";
     maxH = Math.max(maxH, Math.ceil(t.getBoundingClientRect().height));

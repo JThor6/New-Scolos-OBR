@@ -66,8 +66,11 @@
     });
   }
   // grow or shrink the bar to fit all the buttons
-  function fitH() { requestAnimationFrame(() => { const h = Math.min(400, Math.ceil(document.querySelector(".p").scrollHeight) + 2);
+  // measure the content itself (min-height off for a moment), so the bar shrinks as well as grows (Nov 29)
+  function fitH() { requestAnimationFrame(() => { const p = document.querySelector(".p"); p.style.minHeight = "0";
+    const h = Math.min(400, Math.ceil(p.scrollHeight) + 2); p.style.minHeight = "";
     if (OBR.isAvailable && h !== fitH.h) { fitH.h = h; OBR.popover.setHeight(ID, h).catch(() => {}); } }); }
+  new MutationObserver(() => fitH()).observe(document.querySelector(".p"), { childList: true, subtree: true, characterData: true }); // every view fits
   window.addEventListener("storage", (e) => { if (e.key === "ns.sd:" + room || e.key === "ns.monLive" || e.key === "ns.partyLive" || e.key === "ns.testMode") draw(); });
   setInterval(draw, 3000);
   if (OBR.isAvailable) OBR.onReady(() => { room = room || OBR.room.id; draw(); }); else draw();

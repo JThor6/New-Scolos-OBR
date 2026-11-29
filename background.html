@@ -245,10 +245,11 @@ async function gmDefPop(a) {
   try { if (await OBR.action.isOpen()) left = ((await OBR.action.getWidth()) || 520) + 40; } catch {}
   const w = Math.max(340, Math.min(700, vw - left - 40));
   await OBR.popover.close("com.newscolos.gmdef").catch(() => {});
-  // Jake, Nov 26: big and low, on the left just beside the panel, above where the Success Delta card lands
-  await OBR.popover.open({ id: "com.newscolos.gmdef", url: url.href, width: w, height: 84,
-    anchorReference: "POSITION", anchorPosition: { left: Math.round(left + 16), top: Math.max(140, vh - 200) },
-    anchorOrigin: { horizontal: "LEFT", vertical: "BOTTOM" }, transformOrigin: { horizontal: "LEFT", vertical: "BOTTOM" },
+  // Nov 29: up top, just under the initiative bar, beside the panel. Low on the map it sat under the Success Delta card,
+  // which covered its buttons. Opens tall enough for two rows of defenders; it fits itself after that.
+  await OBR.popover.open({ id: "com.newscolos.gmdef", url: url.href, width: w, height: 190,
+    anchorReference: "POSITION", anchorPosition: { left: Math.round(left + 16), top: 66 },
+    anchorOrigin: { horizontal: "LEFT", vertical: "TOP" }, transformOrigin: { horizontal: "LEFT", vertical: "TOP" },
     disableClickAway: true, hidePaper: true });
 }
 // ✕ on a waiting attack, and − / + defenders, come in through room metadata so every screen follows
