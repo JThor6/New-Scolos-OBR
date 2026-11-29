@@ -285,3 +285,11 @@ test("monDailies: Daily columns, after-hurt and re-roll powers", () => {
   const at = monAttackList(row, hdr);
   assert.equal(at[1].name, "Arc Burst (10 ft, +2 dmg)"); assert.equal(at[1].val, "+4"); assert.equal(at[1].off, "+5"); assert.equal(at[1].uses, 1);
 });
+
+import { monCatchphrase } from "../logic/combat.js";
+test("monCatchphrase: the Catchphrase column, quotes trimmed", () => {
+  const hdr = ["Name", "Group", "Catchphrase"];
+  assert.equal(monCatchphrase(["Maximum Pain", "", "\"Time to get serious!\""], hdr), "Time to get serious!");
+  assert.equal(monCatchphrase(["Scorpion", "", ""], hdr), "");
+  assert.equal(monCatchphrase(["x"], ["Name"]), "");
+});

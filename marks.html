@@ -47,7 +47,9 @@ async function toggle(text) {
   for (const id of sel) {
     const mine = await marksOn(id), hit = mine.find(m => m.metadata[MARK_ITEM].text === text);
     if (hit) await OBR.scene.items.deleteItems([hit.id]);
-    else await OBR.scene.items.addItems([buildLabel().plainText(text).position({ x: 0, y: 0 })
+    else { const say = mine.filter(m => String(m.metadata[MARK_ITEM].text).startsWith("💬 ")); // a catchphrase comes off when another label goes on
+      if (say.length) await OBR.scene.items.deleteItems(say.map(m => m.id)); }
+    if (!hit) await OBR.scene.items.addItems([buildLabel().plainText(text).position({ x: 0, y: 0 })
       .fontSize(16.5 * k).fontWeight(700).fillColor("#ffffff").padding(4.5 * k)
       .backgroundColor("#1b1e2e").backgroundOpacity(0.85).cornerRadius(9 * k)
       .strokeColor("#bb99ff").strokeWidth(2 * k).strokeOpacity(1)

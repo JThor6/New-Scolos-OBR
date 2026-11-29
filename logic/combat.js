@@ -145,3 +145,11 @@ export function monDailies(row, hdr) {
     out.push({ name: name0.replace(/\s*\((?:after|once)[^)]*\)\s*/i, "").trim(), text: (m ? m[2] : cell).trim(), hurt, rewind: /re-?roll/i.test(cell) }); });
   return out;
 }
+// Catchphrase (Jake, Nov 29): an encounter sheet column headed "Catchphrase". The first time that monster is hurt in a
+// fight it says it, as a 💬 condition label over its token; any other condition label put on it takes the 💬 off.
+export const SAY = "💬 ";
+export function monCatchphrase(row, hdr) {
+  const i = (hdr || []).findIndex(x => /^catch\s*-?\s*phrase/i.test(String(x ?? "").trim()));
+  const t = i >= 0 ? String(row?.[i] ?? "").trim().replace(/^["“”']+|["“”']+$/g, "") : "";
+  return t && t !== "-" ? t.slice(0, 60) : "";
+}

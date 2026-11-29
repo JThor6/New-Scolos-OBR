@@ -692,6 +692,7 @@
   .tpick .tpb { width:100%; max-width:420px; background:#1e1830; border:1px solid #5a4a90; border-radius:12px; padding:12px; box-shadow:0 6px 24px rgba(0,0,0,.5); }
   .tpick .tph { color:#d9ccf5; font:700 14px system-ui; margin-bottom:8px; } .tpick .tph b { color:#fff; }
   .tpick .tpl { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+  .tpick .tpb { position:relative; } .tpick .tpback, .tpick .tpreset { font:700 11px system-ui; padding:3px 9px; margin:0 6px 8px 0; border-radius:6px; border:1px solid #4a4466; background:transparent; color:#b9b0dc; cursor:pointer; }
   .tpick .tpl button.tpm.on { background:#5b3fa0; border-color:#a58cf0; }
   .tpick .tpgo { width:100%; padding:10px; margin-bottom:6px; border-radius:9px; border:1px solid #7a6fb8; background:#2e2450; color:#f1e9ff; font:800 14px system-ui; cursor:pointer; } .tpick .tpgo:disabled { opacity:.5; cursor:default; }
   .tpick .tpl button { flex:1 1 140px; padding:10px 12px; border-radius:9px; border:1px solid #6a4fa0; background:#3b2563; color:#f1e9ff; font:800 14px system-ui; cursor:pointer; }
@@ -948,7 +949,7 @@ import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml } from "./rules.js";
 import { num, sgn, nm, tc, pCell } from "./logic/util.js";
 import { BOX_START, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, woundSaid, trackOf, healTrack, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS } from "./logic/wounds.js";
 import { SPELL_SIZES, FUDGE, castOdds, schoolsFromNotes, spellMath, SPELL_FX, spellFx } from "./logic/spells.js";
-import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies } from "./logic/combat.js";
+import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monCatchphrase, SAY } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct } from "./logic/effects.js";
 import { levelOf, ptMaxOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTable } from "./logic/sheet.js";
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing } from "./logic/chargen.js";
@@ -1103,9 +1104,10 @@ async function quickRoll(modText, label, whoName, br = "", monPen = 0, cs = null
     let sel = 0; if (isGM && tgtOn()) try { sel = ((await OBR.player.getSelection()) || []).length; } catch {}
     if (!sel) { const names = await areaNames(whoName || myChar()); if (names.length) { const pick = await askTargets(label, names); if (!pick) return; pickTg = pick; } }
     if (rollBusy) return; }
-  else if (!isGM && !whoName && !standalone && pTgtOn() && !pTgt.length && ATK_LABEL(String(label || ""))) { // attack, then target
-    const names = await pTgtNames(); if (names.length) { const pick = await askTarget(label, names); if (pick.length) pTgt = pick; }
+  else if (!isGM && !whoName && !standalone && pTgtOn() && !pTgt.length && !noAskOnce && ATK_LABEL(String(label || ""))) { // attack, then target
+    const names = await pTgtNames(); if (names.length) { const pick = await askTarget(label, names); if (pick === null) return; if (pick.length) pTgt = pick; }
     if (rollBusy) return; }
+  noAskOnce = false;
   setRollBusy(true);
   const t0 = Date.now();
   try { await doQuickRoll(modText, label, whoName, whoName ? monPen : sheetPen(), br, null, cs); }
@@ -2596,6 +2598,11 @@ function bindCoPanel(p, name) {
     p.querySelectorAll(".coa").forEach(x => x.classList.toggle("on", coAlly.sel.some(s => sameName(s, x.dataset.n)))); });
   p.querySelectorAll(".cogo").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (rollBusy || copPending) return;
     p.querySelectorAll(".cogo").forEach(x => x.disabled = true); // can't be spent twice by a double tap
+    // an attack Option: pick the target BEFORE the COP is spent, so ◀ Back costs nothing (Jake, Nov 29)
+    if (b.dataset.r && !isGM && !standalone && pTgtOn() && !pTgt.length) { const names = await pTgtNames();
+      if (names.length) { const pick = await askTarget(String(name), names);
+        if (pick === null) { p.querySelectorAll(".cogo").forEach(x => x.disabled = copLeft() === 0); return; }
+        if (pick.length) pTgt = pick; else noAskOnce = true; } }
     if (b.dataset.r && d?.two) coSecond = { id: sheetId(), until: Date.now() + 5 * 60e3 }; // set first: the spend redraws the panel
     const opt = d?.pick ? d.pick[+b.dataset.p] : d, got = await spendCop();
     if (!got) { if (d?.two) coSecond = null; p.querySelectorAll(".cogo").forEach(x => x.disabled = copLeft() === 0); return; }
@@ -5340,6 +5347,7 @@ async function resetBattle(b) {
     if ((await OBR.room.getMetadata())[INIT]?.open) await endInitiative(); });
   usesReset(); // limited monster attacks come back (#43)
   { const l = hidList(); if (l.length) { hidSave([]); hideDraw(); hideApply(l, false); } } // every hidden monster back on show (Jake, Nov 29)
+  try { store.set(cpKey(), "[]"); } catch {} // catchphrases can be said again
   await step("New Day…", () => newDayAll());
   await step("COP…", () => fillAllCop("Reset for Battle: COP"));
   try { afterGmAll(); } catch {}
@@ -5406,16 +5414,26 @@ async function fixMarkScale() { try { if (!isGM || !(await OBR.scene.isReady()))
   if (old.length) await OBR.scene.items.updateItems(old.map(i => i.id), (ds) => ds.forEach(d => { d.style.maxViewScale = MARK_MAX_VIEW; delete d.style.minViewScale; })); } catch {} }
 // Unconscious 💤 / Dead ☠️ on every token with that name (the same labels as the right-click Mark menu)
 // wounded: the wound penalty is on (Critical Wound or KO'd marked); left out, KO'd counts (Nov 29: Wounded 🩸 condition)
-async function applyCond(name, ko, dead, wounded = ko) {
+// Catchphrase (Jake, Nov 29): once per fight, the first time the monster is hurt, a 💬 label over its token says it
+const cpKey = () => "ns.cpSaid@" + (standalone ? "" : OBR.room.id);
+async function catchphrase(name, text) {
+  if (!text || standalone) return;
+  const sid = (await OBR.room.getMetadata().catch(() => ({})))[INIT]?.sid || "day", k = sid + "|" + nm(name);
+  let said = []; try { said = JSON.parse(store.get(cpKey()) || "[]"); } catch {} if (said.includes(k)) return;
+  store.set(cpKey(), JSON.stringify([...said, k].slice(-60)));
+  await applyCond(name, false, false, false, SAY + "“" + text + "”").catch(() => {});
+}
+async function applyCond(name, ko, dead, wounded = ko, say = "") {
   try {
     if (!(await OBR.scene.isReady())) return;
-    const want = autoMarks(ko, dead, wounded);
+    const want = say ? [say] : autoMarks(ko, dead, wounded);
     const toks = await OBR.scene.items.getItems(i => i.type === "IMAGE" && (i.layer === "CHARACTER" || i.layer === "MOUNT") && nm(i.name) === nm(name));
     const k = (await OBR.scene.grid.getDpi()) / 150;
     for (const t of toks) {
       const marks = await OBR.scene.items.getItems(i => i.metadata?.[MARK_ITEM]?.on === t.id);
-      const drop = marks.filter(m => AUTO_MARKS.includes(m.metadata[MARK_ITEM].text) && !want.includes(m.metadata[MARK_ITEM].text));
-      const have = new Set(marks.map(m => m.metadata[MARK_ITEM].text));
+      const have = new Set(marks.map(m => m.metadata[MARK_ITEM].text)), newOther = want.some(w => !w.startsWith(SAY) && !have.has(w));
+      // a catchphrase comes off as soon as any other condition label goes on (Jake, Nov 29)
+      const drop = say ? [] /* saying a catchphrase only adds */ : marks.filter(m => { const x = m.metadata[MARK_ITEM].text; return (AUTO_MARKS.includes(x) && !want.includes(x)) || (x.startsWith(SAY) && newOther && !want.includes(x)); });
       if (drop.length) await OBR.scene.items.deleteItems(drop.map(m => m.id));
       const add = want.filter(w => !have.has(w));
       if (add.length) await OBR.scene.items.addItems(add.map(text => buildLabel().plainText(text).position({ x: 0, y: 0 })
@@ -5543,7 +5561,9 @@ async function applyWound(name, w) {
     const i = pick([12, 13, 14, 15, 16, 17, 18].map(on));
     lastBox = i >= 0 ? { k: "mon", name, i, dead: i === 6 && !on(19) } : null;
     if (i >= 0) { await monSet(row + 1, 13 + i, true); if (i === 6 && !on(19)) await monSet(row + 1, 20, true); }
-    monCond(row + 1); hurtPing("mon", name); return said(i);
+    monCond(row + 1); hurtPing("mon", name);
+    if (i >= 0 && i < 6) catchphrase(name, monCatchphrase(r, v[Math.max(0, v.findIndex(x => String(x?.[0] || "").trim().toLowerCase() === "name"))]));
+    return said(i);
   }
   // a character in this room's campaign?
   let chars = cache.get(ck("chars")) || [], c = chars.find(x => nm(x.name) === nm(name));
@@ -5584,11 +5604,12 @@ const ATK_LABEL = (l) => KS_ATTACK.test(l) || /^smite\b|spellcast|meltdown|burn 
 // defends (test mode: automatically; otherwise each player rolls their own, monsters by the GM or Auto monster defense)
 const AREA = /\b\d+\s*(?:ft|feet|foot)\b|\b(?:area|burst|blast|radius|cone|shockwave|everyone|all in)\b/i;
 let pickTg = null; // targets picked in the area picker, used by the very next attack roll
+let noAskOnce = false; // a Combat Option attack already asked for its target (before spending the COP)
 function askTargets(label, names) {
   return new Promise((done) => {
     document.getElementById("tpick")?.remove();
     const d = document.createElement("div"); d.id = "tpick"; d.className = "tpick"; const on = new Set();
-    d.innerHTML = `<div class="tpb"><div class="tph">Area: who did <b>${esc2(String(label).replace(/^attack\s*·\s*/i, ""))}</b> hit? Tap everyone in it, then roll.</div>
+    d.innerHTML = `<div class="tpb"><button class="tpback" title="Go back: nothing is rolled">◀ Back</button><button class="tpreset" title="Clear the picks and start over">↺ Start over</button><div class="tph">Area: who did <b>${esc2(String(label).replace(/^attack\s*·\s*/i, ""))}</b> hit? Tap everyone in it, then roll.</div>
       <div class="tpl">${names.map(n => `<button class="tpm" data-n="${esc2(n)}">○ ${esc2(n)}</button>`).join("")}</div>
       <button class="tpgo" disabled>⚔ ROLL (pick targets)</button><button class="tpn">Cancel</button></div>`;
     document.body.appendChild(d);
@@ -5598,6 +5619,9 @@ function askTargets(label, names) {
       go.disabled = !on.size; go.textContent = on.size ? `⚔ ROLL AT ${on.size} TARGET${on.size > 1 ? "S" : ""}` : "⚔ ROLL (pick targets)"; });
     go.onclick = (e) => { e.stopPropagation(); d.remove(); done([...on]); };
     d.querySelector(".tpn").onclick = (e) => { e.stopPropagation(); d.remove(); done(null); };
+    d.querySelector(".tpback").onclick = (e) => { e.stopPropagation(); d.remove(); done(null); };
+    d.querySelector(".tpreset").onclick = (e) => { e.stopPropagation(); on.clear();
+      d.querySelectorAll("[data-n]").forEach(b => { b.classList.remove("on"); b.textContent = "○ " + b.dataset.n; }); go.disabled = true; go.textContent = "⚔ ROLL (pick targets)"; };
   });
 }
 // every token on the map but the attacker: for a monster attacking, the party first; for a character, enemies first
@@ -5613,12 +5637,13 @@ function askTarget(label, names) {
   return new Promise((done) => {
     document.getElementById("tpick")?.remove();
     const d = document.createElement("div"); d.id = "tpick"; d.className = "tpick";
-    d.innerHTML = `<div class="tpb"><div class="tph">Who are you aiming <b>${esc2(String(label).replace(/\s*·.*$/, ""))}</b> at?</div>
+    d.innerHTML = `<div class="tpb"><button class="tpback" title="Go back: nothing is rolled or spent">◀ Back</button><div class="tph">Who are you aiming <b>${esc2(String(label).replace(/\s*·.*$/, ""))}</b> at?</div>
       <div class="tpl">${names.map(n => `<button data-n="${esc2(n)}">◎ ${esc2(n)}</button>`).join("")}</div>
       <button class="tpn">No target</button></div>`;
     document.body.appendChild(d);
     d.querySelectorAll("[data-n]").forEach(b => b.onclick = (e) => { e.stopPropagation(); d.remove(); done([b.dataset.n]); });
     d.querySelector(".tpn").onclick = (e) => { e.stopPropagation(); d.remove(); done([]); };
+    d.querySelector(".tpback").onclick = (e) => { e.stopPropagation(); d.remove(); done(null); }; // back out: no roll (Jake, Nov 29)
   });
 }
 async function pTgtDraw() {

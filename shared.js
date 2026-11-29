@@ -166,7 +166,7 @@ export function turnNames(md) {
 export const MARKS = "com.newscolos.marks";
 export const MARK_ITEM = "com.newscolos.mark"; // metadata key on the label items stuck to tokens
 // Nov 29: Wounded 🩸 (put on and taken off by the wound tracking) and Stopped 🕒 (time-stop effects, by hand)
-export const DEFAULT_MARKS = ["Dead ☠️", "Unconscious 💤", "Wounded 🩸", "Stopped 🕒"];
+export const DEFAULT_MARKS = ["Dead ☠️", "Unconscious 💤", "Wounded 🩸", "Stopped 🕒", "Hidden 🥷"]; // Hidden: anyone sneaking (Jake, Nov 29)
 export const markList = (md) => Array.isArray(md?.[MARKS]) ? [...md[MARKS], ...DEFAULT_MARKS.filter(m => !md[MARKS].includes(m))] : DEFAULT_MARKS;
 
 const head0 = (r, time, esc) => `<div class="hn">${esc(r.char || r.who)}${r.char ? ` <span class="pn">${esc(r.who)}</span>` : ""} <span class="t">${time}</span></div>`;
