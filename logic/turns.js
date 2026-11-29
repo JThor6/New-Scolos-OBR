@@ -41,3 +41,9 @@ export function roundBack(md) {
   const st = md?.[INIT]; if (!st?.open || (st.round || 1) <= 1) return null;
   return { ...st, round: (st.round || 1) - 1, auto: 0 };
 }
+// Who at the table hasn't rolled initiative yet (Jake, Nov 29): party names (on table) not in the list as players.
+export function stillToRoll(names, entries) {
+  const key = (s) => String(s || "").trim().toLowerCase(), first = (s) => key(s).split(/\s+/)[0];
+  const rolled = (entries || []).filter(e => e.pc).map(e => key(e.name));
+  return [...new Set((names || []).filter(Boolean))].filter(n => !rolled.some(r => r === key(n) || r === first(n) || first(r) === first(n)));
+}

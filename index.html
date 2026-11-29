@@ -668,6 +668,11 @@
   #mo .grow .sref.hist:hover { background:rgba(58,47,94,.95); }
   #iEnd[hidden] { display:none !important; }
   /* ON / OFF TABLE (Nov 29) */
+  .offchips { display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin:2px 0 6px; } .offchips small, .istill small { font:800 10px system-ui; letter-spacing:.8px; color:var(--dim); margin-right:2px; }
+  .offchips .ofc { font:600 11px system-ui; padding:2px 8px; border-radius:10px; border:1px solid #4a4466; background:#1e1830; color:#c9c0f0; cursor:pointer; }
+  .offchips .ofc.isoff { background:transparent; border-style:dashed; border-color:#3a3d55; color:#5d6280; text-decoration:line-through; }
+  .istill { display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin:4px 0; font:12px system-ui; color:#a99be0; } .istill span { padding:1px 7px; border-radius:8px; background:#24223a; }
+  .mx.arm { color:#c9c0f0; border-color:#7a6fb8; min-width:auto; padding:0 6px; }
   .pcard .offb { margin-left:4px; vertical-align:1px; padding:1px 6px; border-radius:6px; border:1px solid #3a3d55; background:transparent; color:#6f7590; font:800 9.5px system-ui; letter-spacing:.6px; cursor:pointer; }
   .pcard .offb.isoff { border-color:#5a5280; color:#a99be0; }
   .pcard.offt { opacity:.45; } .pcard.offt:hover { opacity:.8; }
@@ -932,10 +937,10 @@ import { BOX_START, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, woundSaid, trackO
 import { SPELL_SIZES, FUDGE, castOdds, schoolsFromNotes, spellMath, SPELL_FX, spellFx } from "./logic/spells.js";
 import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct } from "./logic/effects.js";
-import { levelOf, ptMaxOf, copEmpty, newDayChanges, partySkills } from "./logic/sheet.js";
+import { levelOf, ptMaxOf, copEmpty, newDayChanges, partySkills, skillRefund } from "./logic/sheet.js";
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing } from "./logic/chargen.js";
 import { barTap, BAR_CONFIRM } from "./logic/confirm.js";
-import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack } from "./logic/turns.js";
+import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll } from "./logic/turns.js";
 import { isToken, tokensOf, toggleHidden, isHidden, toHide, allHidden, setAllHidden, orderTargets } from "./logic/tokens.js";
 
 const $ = (id) => document.getElementById(id);
@@ -1763,7 +1768,7 @@ function drawManager() {
   }).join("");
   const skillRows = (from, to) => { let h = ""; for (let i = from; i <= to; i++) { if (!V("B" + i)) continue;
     const r = skillLvl(i), up = stepCost(r), down = stepCost(r - 1);
-    h += `<tr><td><span class="mord"><button data-mv="${i}" data-dir="-1" title="Move up">▲</button><button data-mv="${i}" data-dir="1" title="Move down">▼</button></span>${esc2(V("B" + i))}<small> ${esc2(V("C" + i))}</small></td><td class="mv">${sgn(r)}</td><td>${pm("S" + i, up != null && up <= xpNow(), down != null && r > -4 && down <= xpSpent(), up != null ? `+1: ${up} XP` : "ask GM")}${r <= -4 ? `<button class="mx" data-rm="${i}" title="Remove skill">✕</button>` : ""}</td></tr>`; } return h; };
+    h += `<tr><td><span class="mord"><button data-mv="${i}" data-dir="-1" title="Move up">▲</button><button data-mv="${i}" data-dir="1" title="Move down">▼</button></span>${esc2(V("B" + i))}<small> ${esc2(V("C" + i))}</small></td><td class="mv">${sgn(r)}</td><td>${pm("S" + i, up != null && up <= xpNow(), down != null && r > -4 && down <= xpSpent(), up != null ? `+1: ${up} XP` : "ask GM")}<button class="mx" data-rm="${i}" title="Remove this skill and get back every XP spent on it (tap twice)">✕</button></td></tr>`; } return h; };
   const listRows = (from, to, cols, key) => { let h = ""; for (let i = from; i <= to; i++) { const txt = cols.map(c => V(c + i)).filter(Boolean).join(" - "); if (txt) h += `<div class="mli"><span>${esc2(txt)}</span><button class="mx" data-${key}="${i}" title="Remove">✕</button></div>`; } return h || `<div class="empty" style="padding:4px">Nothing yet.</div>`; };
   const notes = []; for (let i = L.notes[0]; i <= L.notes[1]; i++) notes.push(V(L.nc + i)); while (notes.length && !notes[notes.length - 1]) notes.pop();
   const attrOpts = ["Adroitness", "Raw Strength", "Intellect", "Charm"].map(a => `<option>${a}</option>`).join("");
@@ -1837,7 +1842,10 @@ function drawManager() {
     for (const c of ["E"]) for (const k of [c + row, c + other]) { const n = num(cells[k]); if (n != null) cells[k] = n; }
     mgrSave(cells);
   });
-  document.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { const i = b.dataset.rm; mgrSave({ ["B" + i]: "", ["C" + i]: "", ["E" + i]: "" }); });
+  // ✕ removes a skill at any rank and gives back every XP spent on it (Jake, Nov 29). Tap twice: first tap shows the refund.
+  document.querySelectorAll("#shbody [data-rm]").forEach(b => b.onclick = () => { const i = b.dataset.rm, back = skillRefund(skillLvl(+i), stepCost);
+    if (!b.classList.contains("arm")) { b.classList.add("arm"); b.textContent = back ? `✕ remove, +${back} XP back?` : "✕ remove?"; setTimeout(() => { b.classList.remove("arm"); b.textContent = "✕"; }, 4000); return; }
+    mgrSave({ ["B" + i]: "", ["C" + i]: "", ["E" + i]: "", F3: xpNow() + back, F4: Math.max(0, xpSpent() - back) }); });
   $("skGo").onclick = () => {
     const name = $("skName").value.trim(); if (!name) return;
     const only = { hacking: "Hacker", telekinesis: "Subject Zero", "spirit tether": "Revenant", prayer: "Priest", spellcasting: "Mage" }[name.replace(/\s*\(.*$/, "").trim().toLowerCase()];
@@ -3655,7 +3663,7 @@ function drawMonsters() {
   // INITIATIVE, then the tools in order of use (Jake, Nov 25). Auto-roll monsters moved to the bottom, under AUTO DAMAGE.
   let html = `<div class="initbox"><div class="sec initsec">INITIATIVE<span class="inittools"><span id="gmHealW" style="display:inline-flex;align-items:center;gap:6px"><button id="gmHeal" class="sref hist" title="Clear every wound and Dead on every monster in this encounter (asks first)">✚ Clear monster wounds</button></span><button id="gmClr" class="sref hist" title="Take every condition (Dead, Unconscious, your own) off every token on this map">✕ Clear conditions</button><button id="gmPty" class="sref hist" title="Pop the Party view out beside the map (tap again to close it)">${REF_SVG}Party</button><button class="sref hist" data-k="__rolls" title="Open Roll History beside the map">${REF_SVG}Roll History</button><button id="gmReset" class="sref hist" title="Fresh for a new fight (tap twice): every wound off (monsters and party, Dead too), every condition and Combat Option effect off, the fight ended, New Day for everyone, then COP to full">⟳ Reset for Battle</button></span></div>
     <div class="g2"><button id="iCall" class="sbtn" title="Start a fight: new initiative, everyone's COP to full, and the monsters roll">⚔ CALL FOR INITIATIVE &amp; ROLL MONSTERS</button><button id="iOrd" class="sbtn" title="Initiative order only, no monsters and no COP (out of combat: a chase, a race, who acts first)">CALL FOR INITIATIVE</button></div>
-    <div id="iList"></div>
+    <div id="offChips" class="offchips"></div><div id="iList"></div><div id="iStill" class="istill" hidden></div>
     <div id="iStep" class="istep" hidden><button id="iPrev" class="sbtn" title="Previous turn">◀</button><span id="iRound"></span><button id="iNext" class="sbtn">NEXT TURN ▶</button></div>
     <div class="iadd"><input id="iName" placeholder="Add a name"><input id="iNum" placeholder="+0" inputmode="numeric"><button id="iNeg" class="sbtn negbtn" title="Flip to minus / plus">±</button><button id="iAdd" class="sbtn">ADD</button></div>
     <button id="iEnd" class="sbtn" style="width:100%;margin-top:5px">END COMBAT</button></div>
@@ -3878,6 +3886,10 @@ function drawInitList() {
     : `<div class="empty" style="font-size:12px">Waiting for rolls… Players roll Adroitness on their CHARACTER SHEET tab.</div>`;
   if ($("iStep")) { $("iStep").hidden = !list.length; $("iRound").textContent = list.length ? "Round " + (st.round || 1) : ""; }
   if ($("iEnd")) $("iEnd").hidden = !st?.open; // combat-only (Jake's handoff, Nov 29)
+  offChipsDraw();
+  // who at the table hasn't rolled yet (Jake, Nov 29)
+  const still = $("iStill"); if (still) { const need = st?.open ? stillToRoll(partyNow().map(c => pCell(c.values || [], "C3") || c.name), list) : [];
+    still.hidden = !need.length; still.innerHTML = need.length ? `<small>STILL TO ROLL</small> ${need.map(n => `<span>${esc2(n)}</span>`).join("")}` : ""; }
   box.querySelectorAll(".ix").forEach(b => b.onclick = async () => {
     const s = (await OBR.room.getMetadata())[INIT]; if (!s) return;
     await OBR.room.setMetadata({ [INIT]: { ...s, removed: [...(s.removed || []), b.dataset.id] } });
@@ -4628,7 +4640,7 @@ function testTurnDraw(refresh) {
 // after the attack (its dice have landed), one after another. Party members and monsters both; anyone KO'd or Dead is
 // left out (tgtDown). The defense is whatever the attack calls for (usually Adroitness).
 // the party's sheets: the Party view's list, or the campaign's characters this browser already loaded
-const partyNow = () => (lastParty && lastParty.length ? lastParty : (cache.get(ck("chars")) || []).filter(c => !offList().includes(c.id)));
+const partyNow = () => (lastParty && lastParty.length ? lastParty : (cache.get(ck("chars")) || [])).filter(c => !offList().includes(c.id));
 function tgtDown(n) {
   const c = partyMatch(partyNow(), n); if (c) return pcDown(c.values);
   const v = monVals || [], row = monRowOf(v, n); return row > 0 && monDown(v[row]);
@@ -4815,6 +4827,18 @@ function gmStrip(v, cell) {
   if (xp) out.push(chip("XP", String(xp), "xp", "Unspent XP"));
   if (pen && pen < 0) out.push(`<span class="gmc wnd" title="Rolling with the wound penalty">wounded ${pen}</span>`);
   return `<div class="gmstrip">${out.join("")}</div>`;
+}
+// ON / OFF TABLE chips under FIGHT (Jake, Nov 29): tap who's here before calling initiative. Same list as the Party
+// view's tag (room metadata OFFT), so both stay in step.
+let offChipsLoad = false;
+function offChipsDraw() {
+  const box = $("offChips"); if (!box || !isGM) return;
+  const chars = cache.get(ck("chars")) || [];
+  if (!chars.length) { if (!offChipsLoad) { offChipsLoad = true; characterSheets().then(offChipsDraw).catch(() => {}); } box.innerHTML = ""; return; }
+  const off = offList();
+  box.innerHTML = `<small title="Tap a name to mark them off the table today (not in targets, heals or still-to-roll)">AT THE TABLE</small>` + chars.map(c => { const n = pCell(c.values || [], "C3") || c.name, o = off.includes(c.id);
+    return `<button class="ofc ${o ? "isoff" : ""}" data-oc="${esc2(c.id)}" title="${o ? "Off the table today: tap to bring back" : "At the table: tap if they're not here today"}">${esc2(n)}</button>`; }).join("");
+  box.querySelectorAll("[data-oc]").forEach(b => b.onclick = async () => { b.disabled = true; try { await offToggle(b.dataset.oc); } finally { lastParty = null; drawInitList(); } });
 }
 // ON TABLE / OFF TABLE roster (Jake's handoff, Nov 29, GM only): characters whose players aren't here today. They move
 // to the bottom of the Party view, dimmed, and drop out of everything that lists the party (targets, heals, DEFEND
