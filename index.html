@@ -1639,6 +1639,7 @@ function applySpell(r, sp) {
   const pp = r.dice.every(d => d > 0), mm = r.dice.every(d => d < 0), ok = r.total >= sp.d && !mm;
   delete r.atk; delete r.sp; delete r.db; delete r.dbk;
   r.label = (r.label + (mm ? " · WILD MAGIC" : !ok ? " · FIZZLED" : pp ? " · CAST, ONE SIZE UP!" : " · CAST")).slice(0, 70);
+  if (ok) r.spc = String(sp.name || "a spell").slice(0, 32); // every cast spell gets its banner (Nov 29 #39)
   if (ok && sp.atk) { r.atk = 1; r.sp = 1; r.db = sp.db; r.dbk = "spell"; if (sp.dfa && sp.dfa !== "Adroitness") r.dfa = sp.dfa; }
   if (ok && !sp.atk) setTimeout(() => spellCast(sp).catch(() => {}), 1800); // after the dice land: what it does, and its effect
 }

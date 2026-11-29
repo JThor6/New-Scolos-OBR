@@ -18,13 +18,14 @@ let rowLeft = 0;
 // Waits for the dice on the roll card to land first.
 // Kill Shot (Jake, Nov 27): its forced +,+,+,+ isn't a critical success; it gets its own cold, deep-purple KILL SHOT banner.
 const isCrit = (r) => { const d = (r.dice || []).map(Number); if (d.length !== 4 || r.sd || r.cop || r.ap || r.bs) return "";
-  if (r.ks) return "kill"; return d.every(x => x === 1) ? "up" : d.every(x => x === -1) ? "down" : ""; };
+  if (r.ks) return "kill"; if (r.spc) return "spell"; return d.every(x => x === 1) ? "up" : d.every(x => x === -1) ? "down" : ""; };
 async function critBanner(r, k) {
   const vw = await OBR.viewport.getWidth(), w = Math.min(560, vw - 40), id = "com.newscolos.crit";
   const url = new URL("go.html", location.href); url.searchParams.set("p", "crit");
   const ref = new URLSearchParams(location.search).get("obrref"); if (ref) url.searchParams.set("obrref", ref);
   url.searchParams.set("id", id); url.searchParams.set("k", k); url.searchParams.set("who", r.who || "");
   if (r.char) url.searchParams.set("char", r.char); if (r.label) url.searchParams.set("label", r.label);
+  if (r.spc) url.searchParams.set("spn", r.spc); if ((r.dice || []).every(x => Number(x) === 1)) url.searchParams.set("pp", "1");
   await OBR.popover.close(id).catch(() => {});
   await OBR.popover.open({ id, url: url.href, width: w, height: 132, anchorReference: "POSITION",
     anchorPosition: { left: Math.round(vw / 2), top: 64 }, anchorOrigin: { horizontal: "CENTER", vertical: "TOP" },

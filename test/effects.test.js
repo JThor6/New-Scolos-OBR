@@ -73,3 +73,17 @@ test("On a monster: Weaken -2 damage ends after one hit, Destroy Armor never goe
   const def2 = roll("Adroitness", { ab: 2 }); fxPlan(list, def2, ctx({ whoName: "Goon" })); assert.equal(def2.ab, 1);
 });
 test("No character open: no bonuses", () => { const r = roll("Sneak"); fxPlan([{ id: "1", o: "Encourage", on: "all", v: 1, to: ["Raxx"] }], r, ctx({ me: "" })); assert.equal(r.total, 1); });
+
+// Nov 29 #38: Stone Skin can go on anybody, including a monster the GM rolls for (whoName)
+test("Stone Skin on a monster: its defense against a hit that would land says no damage", () => {
+  const e = { id: "1", o: "Stone Skin", nohit: 1, once: 1, to: ["Hive Runner 1"], end: "combat" };
+  const d = roll("Adroitness", { total: 0 });
+  const acts = fxPlan([e], d, ctx({ me: "", whoName: "Hive Runner 1", wait: { at: 3, l: "Attack · Claw" } }));
+  assert.equal(d.blk, "Stone Skin"); assert.equal(acts[0]?.a, "use");
+  const miss = roll("Adroitness", { total: 5 }); fxPlan([e], miss, ctx({ me: "", whoName: "Hive Runner 1", wait: { at: 3, l: "Attack" } }));
+  assert.equal(miss.blk, undefined); // the attack missed anyway: Stone Skin isn't used up
+});
+test("Heat Shimmer on a monster: +1 to its next dodge", () => {
+  const d = roll("Adroitness"); fxPlan([{ id: "1", o: "Heat Shimmer", on: "adroit", v: 1, once: 1, to: ["Odo Grisk"], end: "turn" }], d, ctx({ me: "", whoName: "Odo Grisk" }));
+  assert.equal(d.total, 2);
+});

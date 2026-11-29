@@ -27,6 +27,14 @@
   .kill.out { animation: chillout .9s forwards; }
   @keyframes chill { from { opacity:0; transform:scale(1.04); filter:blur(6px) } to { opacity:1; transform:none; filter:none } }
   @keyframes chillout { to { opacity:0; filter:blur(4px) } }
+  /* SPELL (Nov 29 #39): every cast spell. Deep violet with a teal arcane edge, the spell's name big, a soft fade in */
+  .spell { background:radial-gradient(ellipse at 50% 0%, rgba(120,230,220,.18), transparent 65%), linear-gradient(180deg, #160d2e, #23164a 60%, #120a26);
+    border:1px solid rgba(140,230,220,.5); box-shadow:0 0 26px rgba(110,80,220,.6), 0 0 2px rgba(170,250,240,.8); animation: chill .8s ease-out both; }
+  .spell h1 { font-family:'Cinzel', Georgia, serif; font-weight:900; font-size:34px; letter-spacing:4px; color:#eafffb; text-shadow:0 0 12px rgba(120,230,220,.7), 0 0 26px rgba(130,90,240,.7); }
+  .spell .d { color:#bff5ef; border-color:rgba(140,230,220,.6); background:rgba(14,8,30,.8); width:22px; height:22px; font-size:15px; border-width:1px; animation:none; }
+  .spell .shine, .spell .crack { display:none; }
+  .spell .sub { color:#d7d0f5; }
+  .spell.out { animation: chillout .8s forwards; }
   .dice { display:flex; gap:8px; }
   .d { width:30px; height:30px; border-radius:7px; display:flex; align-items:center; justify-content:center; font:900 24px system-ui; border:2px solid; animation: pop .35s both; }
   .win .d { color:#7dffae; border-color:#7dffae; background:rgba(10,40,20,.6); }
@@ -51,19 +59,19 @@
 <div id="b" class="ban"><div class="frost"></div><div class="shine"></div><div class="crack"></div><div class="dice" id="dice"></div><h1 id="h"></h1><div class="sub" id="s"></div></div>
 <script type="module">
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
-const q = new URLSearchParams(location.search), up = q.get("k") === "up", kill = q.get("k") === "kill";
+const q = new URLSearchParams(location.search), up = q.get("k") === "up", kill = q.get("k") === "kill", spell = q.get("k") === "spell";
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const b = document.getElementById("b");
-b.classList.add(kill ? "kill" : up ? "win" : "lose");
-document.getElementById("dice").innerHTML = Array(4).fill(`<span class="d">${up || kill ? "+" : "−"}</span>`).join("");
-document.getElementById("h").textContent = kill ? "KILL SHOT" : up ? "CRITICAL SUCCESS!" : "CRITICAL FAILURE!";
+b.classList.add(spell ? "spell" : kill ? "kill" : up ? "win" : "lose");
+document.getElementById("dice").innerHTML = spell && !q.get("pp") ? "" : Array(4).fill(`<span class="d">${up || kill || spell ? "+" : "−"}</span>`).join("");
+document.getElementById("h").textContent = spell ? "✦ " + (q.get("spn") || "SPELL").toUpperCase() : kill ? "KILL SHOT" : up ? "CRITICAL SUCCESS!" : "CRITICAL FAILURE!";
 const who = q.get("char") || q.get("who") || "", what = (q.get("label") || "").replace(/^⚡\s*/, "").replace(/\s*·.*$/, "");
-document.getElementById("s").innerHTML = kill ? `${esc(who)} <small>takes the shot</small>`
+document.getElementById("s").innerHTML = spell ? `${esc(who)} <small>casts it${q.get("pp") ? " · ONE SIZE UP!" : ""}</small>` : kill ? `${esc(who)} <small>takes the shot</small>`
   : `${esc(who)}${what ? ` <small>· ${esc(what)}</small>` : ""} <small>· on a roll of ${up ? "+, +, +, +" : "-, -, -, -"}</small>`;
 // fit the headline on narrow screens
-const h = document.getElementById("h"); let fs = kill ? 40 : 38; while (h.scrollWidth > b.clientWidth - 20 && fs > 18) { fs -= 2; h.style.fontSize = fs + "px"; }
+const h = document.getElementById("h"); let fs = spell ? 34 : kill ? 40 : 38; while (h.scrollWidth > b.clientWidth - 20 && fs > 18) { fs -= 2; h.style.fontSize = fs + "px"; }
 // stays ~6 s (longer while the mouse is on it), then fades and closes itself
 let hover = false; b.onmouseenter = () => hover = true; b.onmouseleave = () => hover = false;
-const close = () => { if (hover) return setTimeout(close, 800); b.classList.add("out"); setTimeout(() => { if (OBR.isAvailable) OBR.popover.close(q.get("id")).catch(() => {}); }, kill ? 900 : 500); };
+const close = () => { if (hover) return setTimeout(close, 800); b.classList.add("out"); setTimeout(() => { if (OBR.isAvailable) OBR.popover.close(q.get("id")).catch(() => {}); }, kill || spell ? 900 : 500); };
 setTimeout(close, 6000);
 </script></body></html>

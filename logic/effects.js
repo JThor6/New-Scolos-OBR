@@ -56,6 +56,10 @@ export function fxPlan(list, r, ctx) {
       if (e.on === "all" && once(e)) add(e.v, e.o); // Drain / Weaken spells on a monster
       if (r.atk && e.dmg && r.db != null && once(e)) { r.db += e.dmg; r.label = `${r.label} · ${e.o} ${e.dmg} damage`.slice(0, 80); acts.push({ a: "end", id: e.id }); }
       if (e.arm && r.ab != null && once(e)) r.ab = Math.max(0, r.ab + e.arm); // Destroy Armor / Break Armor: counts when this monster defends
+      if (e.on === "adroit" && defense && once(e)) { add(e.v, e.o); used(e, whoName); } // Heat Shimmer on a monster (#38)
+      // Stone Skin / Deflect on a monster (Nov 29 #38): its defense against a hit that would land: no damage
+      if (e.nohit && defense && once(e)) { const w = ctx.wait;
+        if (w && (!e.ranged || !W_MEL.test(w.l || "")) && (w.at ?? 0) >= r.total) { r.blk = e.o; r.label = `${r.label} · ${e.o}: no damage!`.slice(0, 80); used(e, whoName); } }
     }
   }
   return acts;

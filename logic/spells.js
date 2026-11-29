@@ -19,14 +19,15 @@ export function spellMath(x) {
   const dfa = vs ? vs[1].replace(/\b\w/g, c => c.toUpperCase()) : "";
   return { atk: !!(vs && db && !/crossing it|steps on it|leaving it|in its path/i.test(x)), db: db ? +db[1] : null, dfa, area, vs: !!vs };
 }
+// Nov 29 #38: Stone Skin, Deflect and Heat Shimmer can go on anybody (the picked / selected target, else the caster)
 export const SPELL_FX = {
   "ice armor": { who: "ally", end: "combat", on: "armor", v: 1, x: "+1 Armor Bonus for the scene", tag: "+1 armor" },
   "gem armor": { who: "ally", end: "combat", on: "armor", v: 1, x: "+1 Armor Bonus for the scene", tag: "+1 armor" },
   "fire shield": { who: "self+", end: "combat", on: "armor", v: 2, x: "+2 Armor Bonus for the scene (you and allies within 10 ft)", tag: "+2 armor" },
   "crystal fortress": { who: "self+", end: "combat", on: "armor", v: 2, x: "+2 Armor Bonus while inside the bunker", tag: "+2 armor" },
-  "stone skin": { who: "self", end: "combat", once: 1, nohit: 1, x: "The next hit against them does no damage", tag: "blocks a hit" },
-  "deflect": { who: "self", end: "combat", once: 1, nohit: 1, ranged: 1, x: "The next ranged attack against them misses", tag: "blocks a shot" },
-  "heat shimmer": { who: "self", end: "turn", once: 1, on: "adroit", v: 1, x: "The next attack against them is at -1 (their dodge gets +1)", tag: "dodge +1" },
+  "stone skin": { who: "ally", end: "combat", once: 1, nohit: 1, x: "The next hit against them does no damage", tag: "blocks a hit" },
+  "deflect": { who: "ally", end: "combat", once: 1, nohit: 1, ranged: 1, x: "The next ranged attack against them misses", tag: "blocks a shot" },
+  "heat shimmer": { who: "ally", end: "turn", once: 1, on: "adroit", v: 1, x: "The next attack against them is at -1 (their dodge gets +1)", tag: "dodge +1" },
   "mirror images": { who: "self", end: "combat", coin: 1, uses: 3, x: "3 copies: each attack has a 1 in 2 chance of popping a copy instead", tag: "3 copies" },
   "burning blade": { who: "ally", end: "combat", on: "dmg", v: 1, x: "+1 Damage Bonus on their weapon for the scene", tag: "+1 damage" },
   "sharpen": { who: "ally", end: "combat", on: "dmg", v: 1, x: "+1 Damage Bonus on their blade for the scene", tag: "+1 damage" },
