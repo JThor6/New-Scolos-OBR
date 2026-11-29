@@ -4533,7 +4533,7 @@ function testBarUpdate() {
   if (b("init")) b("init").disabled = !need; if (b("def")) b("def").disabled = !defs;
   for (const k of ["prev", "next", "end"]) if (b(k)) b(k).disabled = !st?.open;
 }
-let tbarArm = { k: "", until: 0 };
+let tbarArm = { k: "", until: 0 }, tbarKey = "";
 function tbarArmShow(bar) { if (!bar) return;
   bar.querySelectorAll("button[data-t]").forEach(b => { if (!BAR_CONFIRM.has(b.dataset.t)) return; if (!b.dataset.lab) b.dataset.lab = b.textContent;
     const on = tbarArm.k === b.dataset.t && Date.now() < tbarArm.until;
@@ -5728,7 +5728,9 @@ if (standalone) {
       fixMarkScale(); OBR.scene.onReadyChange((r) => { if (r) fixMarkScale(); }); }
     if (!UPLINK && !PARTYPOP) applySize();
     render(rollLog(OBR.room.id, allRolls(await OBR.room.getMetadata())));
-    OBR.room.onMetadataChange((md) => { try { adMeta(md); } catch {} render(rollLog(OBR.room.id, allRolls(md))); updateInitBanner(md); actSync(md); try { fxSync(md); } catch {} try { tipsMeta(md); } catch {} try { partyStrips(); } catch {} });
+    OBR.room.onMetadataChange((md) => { try { adMeta(md); } catch {} render(rollLog(OBR.room.id, allRolls(md))); updateInitBanner(md); actSync(md); try { fxSync(md); } catch {} try { tipsMeta(md); } catch {} try { partyStrips(); } catch {}
+      // test mode bar (Party view, pop-out, GM screen): the fight ending / starting anywhere shows here at once (Jake, Nov 29)
+      if (isGM && testOn()) { const k = JSON.stringify([md[INIT]?.open, md[INIT]?.sid, md[INIT]?.cur, md[INIT]?.round]); if (k !== tbarKey) { tbarKey = k; try { testBarUpdate(); } catch {} try { if (GMS) gmsTurn(); } catch {} } } });
     updateInitBanner(); actSync(await OBR.room.getMetadata()); try { fxSync(await OBR.room.getMetadata()); tipsRoom = (await OBR.room.getMetadata())[TIPS_MD] || []; } catch {} adMeta(await OBR.room.getMetadata(), true);
     window.addEventListener("storage", (e) => { if (e.key === "ns.sd:" + OBR.room.id) autoDamage(); });
     if (isGM && !UPLINK) { const beat = () => store.set("ns.adAlive:" + OBR.room.id, String(Date.now())); beat(); setInterval(beat, 2000); }
