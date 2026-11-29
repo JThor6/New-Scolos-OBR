@@ -247,7 +247,7 @@
   /* NEXT ROLL +1 / +2: a one-time bonus on the next roll (hidden, flanking, the GM says so) */
   .nbw { display:flex; align-items:center; gap:4px; margin-bottom:3px; font:800 10px system-ui; letter-spacing:.8px; color:var(--dim); }
   .nbw .nb { padding:1px 7px; border-radius:6px; border:1px solid #4a4466; background:transparent; color:var(--dim); font:800 11px system-ui; cursor:pointer; }
-  .nbw .nb.on { background:#5fd38d; border-color:#5fd38d; color:#0c1a12; box-shadow:0 0 8px rgba(95,211,141,.5); }
+  .nbw .nb.on { background:#5fd38d; border-color:#5fd38d; color:#0c1a12; box-shadow:0 0 8px rgba(95,211,141,.5); } .nbw .nb.neg.on { background:#3b3560; border-color:#7a6fb8; color:#e4defa; box-shadow:0 0 8px rgba(122,111,184,.45); } /* minus: deep purple, no red (Jake) */
   .nbw.armed > span { color:#5fd38d; }
   .mhide { flex:none; width:64px; box-sizing:border-box; text-align:center; margin:0 6px 0 0; padding:3px 0; /* same width for HIDE and HIDDEN */ border-radius:6px; border:1px solid #4d4282; background:#2a2445; color:#d2c8f2; font:800 11px system-ui; letter-spacing:.5px; cursor:pointer; }
   .mhide:hover { background:#342c58; } .mhide.on, #monHideAll.on { background:#4a3d80; border-color:#7a68c0; color:#fff; }
@@ -1088,7 +1088,7 @@ async function quickRoll(modText, label, whoName, br = "", monPen = 0, cs = null
 }
 async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = null, cs = null) {
   let m = (parseInt(String(modText).replace("−", "-"), 10) || 0) + pen;
-  const nbK = whoName ? "mon:" + whoName : proxy ? "pc:" + proxy.id : "p", nb = standalone ? 0 : nbGet(nbK); // NEXT ROLL +1 / +2 (used up here)
+  const nbK = whoName ? "mon:" + whoName : proxy ? "pc:" + proxy.id : "p", nb = standalone ? 0 : nbGet(nbK); // NEXT ROLL −2 / −1 / +1 / +2 (used up here)
   if (nb) { m += nb; store.set("ns.nb." + nbK, ""); setTimeout(nbDraw, 0); }
   // If the GM called for initiative, a player's next Adroitness roll is their initiative
   let initSid = "";
@@ -1107,7 +1107,7 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
   const aa = !whoName && !proxy ? actGet() : null;
   if (ad?.strike && ad.keep && KS_ATTACK.test(label) && !aa?.st) { m += ad.strike; label = `${ad.t} · ${label} +${ad.strike} risen`; setActive(aa.n, { ...aa, st: 1 }); setTimeout(() => updateActive(), 0); } // Corpse Walk: first attack after rising only, the power keeps going
   else if (ad?.strike && !ad.keep && KS_ATTACK.test(label)) { m += ad.strike; label = `FROM THE SHADOWS · ${label} +${ad.strike} unseen`; setTimeout(() => endActive("You strike and reappear."), 0); }
-  if (nb) label = `${label || "Roll"} · +${nb} bonus`;
+  if (nb) label = `${label || "Roll"} · ${nb > 0 ? "+" + nb + " bonus" : nb + " penalty"}`;
   const dice = ks ? [1, 1, 1, 1] : real || [rollDie(), rollDie(), rollDie(), rollDie()];
   if (real) label = (String(label || "Roll").slice(0, 46) + " · analog").trim(); // rolled with physical dice, typed in
   const who = whoName || (standalone ? "Test" : await OBR.player.getName());
@@ -3154,7 +3154,7 @@ function gmTools() {
 // "p" = rolls from the character sheet (and Analog Dice Uplink); "m" = the GM's monster rolls. Kept per browser.
 const nbGet = (k) => parseInt(store.get("ns.nb." + k)) || 0;
 // k: "p" = this player's sheet, "mon:<name>" = one monster card (compact: no label, it sits on the card's name bar)
-const nbChips = (k, compact) => standalone ? "" : `<span class="nbw ${compact ? "nbc" : ""} ${nbGet(k) ? "armed" : ""}" data-k="${esc2(k)}" title="One-time bonus on ${k.startsWith("mon:") ? "this monster's" : "your"} next roll: hidden, flanking, a clever plan, or the GM says so. Used up after one roll; tap again to cancel.">${compact ? "" : "<span>NEXT ROLL</span>"}${[1, 2].map(v => `<button class="nb ${nbGet(k) === v ? "on" : ""}" data-v="${v}">+${v}</button>`).join("")}</span>`;
+const nbChips = (k, compact) => standalone ? "" : `<span class="nbw ${compact ? "nbc" : ""} ${nbGet(k) ? "armed" : ""}" data-k="${esc2(k)}" title="One-time bonus or penalty on ${k.startsWith("mon:") ? "this monster's" : "your"} next roll: hidden, flanking, a clever plan, or the GM says so. Used up after one roll; tap again to cancel.">${compact ? "" : "<span>NEXT ROLL</span>"}${[-2, -1, 1, 2].map(v => `<button class="nb ${v < 0 ? "neg" : ""} ${nbGet(k) === v ? "on" : ""}" data-v="${v}">${v > 0 ? "+" : "−"}${Math.abs(v)}</button>`).join("")}</span>`;
 function nbDraw() { document.querySelectorAll(".nbw").forEach(w => { const v = nbGet(w.dataset.k); w.classList.toggle("armed", !!v);
   w.querySelectorAll(".nb").forEach(b => b.classList.toggle("on", +b.dataset.v === v)); }); }
 document.addEventListener("click", (e) => { const b = e.target.closest(".nbw .nb"); if (!b) return; e.preventDefault(); e.stopPropagation();
