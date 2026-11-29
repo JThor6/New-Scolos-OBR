@@ -1,6 +1,7 @@
 // Combat: Combat Options, which skills are attacks, monster attack text, who can defend. Pure.
 import { sameName } from "../shared.js";
 import { nm, pCell } from "./util.js";
+import { monDeadCell, monDown, pcDown } from "./wounds.js";
 export const CO = {
   "acid touch": { s: "Auto hit by touch. For 3 rounds the target takes 1 extra wound each round (lightest box open).", fx: { end: "rounds", n: 3, foe: 1, t: "ACID TOUCH", x: "1 extra wound each round (lightest box open)" } },
   "attack twice": { roll: "atk", two: -1, s: "Two attacks. The second needs a second weapon and gets -1." },
@@ -102,3 +103,11 @@ export function rollParts(dice, mod, label) {
 }
 // Armor floor (Jake, Nov 29): with armor on (Armor Bonus above 0), a defense roll's modifier is never below +1
 export const defenseFloor = (mod, armor) => (Number(armor) || 0) > 0 ? Math.max(Number(mod) || 0, 1) : Number(mod) || 0;
+// Initiative: is this turn skipped? (Jake's handoff, Nov 29) Dead monsters always; with koSkip on, KO'd monsters (not a
+// mook's pre-marked box) and KO'd characters too. monRows: the encounter's Extension Tracker; party: the campaign's sheets.
+export function turnSkip(name, monRows, party, koSkip) {
+  if (!name) return false;
+  const v = monRows || [], row = monRowOf(v, name);
+  if (row > 0) { const r = v[row]; return monDeadCell(r) || (koSkip && monDown(r)); }
+  const c = partyMatch(party, name); return !!(koSkip && c && pcDown(c.values));
+}

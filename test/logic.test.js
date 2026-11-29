@@ -237,3 +237,16 @@ test("autoMarks: Dead alone; else Unconscious when KO'd and Wounded while the pe
   assert.deepEqual(autoMarks(true, true, true), ["Dead ☠️"]); // dead: Wounded comes off
   assert.ok(AUTO_MARKS.includes("Wounded 🩸") && !AUTO_MARKS.includes("Stopped 🕒")); // Stopped is put on by hand only
 });
+
+// ---- Automatic unconscious skip (Jake's handoff, Nov 29)
+import { turnSkip } from "../logic/combat.js";
+test("turnSkip: dead or KO'd monsters and KO'd characters are skipped; mooks' pre-marked KO box doesn't count", () => {
+  const mon = [["Name"], monR("Odo Grisk", ["", "", "", "", "", "TRUE", ""]), monR("Grunt Mook", ["", "", "", "TRUE", "TRUE", "TRUE", ""]), monR("Hive Runner 1", ["", "", "", "", "", "", ""], "TRUE")];
+  const party = [{ id: "a", values: Object.assign(pcVals(["x", "", "", "", "", "x", ""]), { 2: ["", "", "Raxx"] }) }, { id: "b", values: Object.assign(pcVals(["", "", "", "", "", "", ""]), { 2: ["", "", "Mort"] }) }];
+  assert.equal(turnSkip("Odo Grisk", mon, party, true), true);
+  assert.equal(turnSkip("Odo Grisk", mon, party, false), false); // switch off: only the dead are skipped
+  assert.equal(turnSkip("Grunt Mook", mon, party, true), false);
+  assert.equal(turnSkip("Hive Runner 1", mon, party, false), true);
+  assert.equal(turnSkip("Raxx", mon, party, true), true);
+  assert.equal(turnSkip("Mort", mon, party, true), false);
+});

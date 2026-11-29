@@ -252,8 +252,8 @@
   .mhide { flex:none; width:64px; box-sizing:border-box; text-align:center; margin:0 6px 0 0; padding:3px 0; /* same width for HIDE and HIDDEN */ border-radius:6px; border:1px solid #4d4282; background:#2a2445; color:#d2c8f2; font:800 11px system-ui; letter-spacing:.5px; cursor:pointer; }
   .mhide:hover { background:#342c58; } .mhide.on, #monHideAll.on { background:#4a3d80; border-color:#7a68c0; color:#fff; }
   .nbw.nbc { margin:0 6px 0 0; } .nbw.nbc .nb { padding:3px 8px; font-size:12px; }
-  #gmTgt, #gmCam { background:transparent; border:1px solid #3a3d55; color:#6f7590; font-size:11px; font-weight:700; padding:3px 8px; }
-  #gmTgt.on, #gmCam.on { background:#1e1830; border-color:#4a4466; color:#8a82a8; } /* deep purple, quiet (Jake, Nov 25) */
+  #gmTgt, #gmCam, #gmSkipKo { background:transparent; border:1px solid #3a3d55; color:#6f7590; font-size:11px; font-weight:700; padding:3px 8px; }
+  #gmTgt.on, #gmCam.on, #gmSkipKo.on { background:#1e1830; border-color:#4a4466; color:#8a82a8; } /* deep purple, quiet (Jake, Nov 25) */
   .stabrow { display:flex; align-items:flex-end; justify-content:space-between; gap:6px; }
   .stabbtns { display:flex; gap:5px; flex-wrap:wrap; justify-content:flex-end; }
   .tgtme { margin-bottom:3px; padding:2px 8px; border-radius:6px; border:1px solid #4a4466; background:transparent; color:var(--dim); font:800 10.5px system-ui; letter-spacing:.8px; cursor:pointer; }
@@ -304,6 +304,7 @@
   .tbar { margin:6px 0 4px; padding:6px 8px; border:1px solid #4a4170; border-radius:8px; background:rgba(30,26,52,.75); }
   .tstat { font-size:12px; color:#cfc6ee; margin-bottom:5px; line-height:1.4; } .tstat b { color:#fff; } .tneed { color:#e6c97a; font-weight:700; }
   .tbtns { display:flex; flex-wrap:wrap; gap:4px; }
+  .tbtns button[hidden], .shbtns button[hidden] { display:none !important; }
   .tbtns button { font:800 11px system-ui; letter-spacing:.4px; padding:5px 8px; border-radius:6px; cursor:pointer; background:rgba(40,36,64,.9); border:1px solid #4a4170; color:#e6defa; }
   .tbtns button:disabled { opacity:.4; cursor:default; }
   .tmsg { margin-top:5px; font-size:11px; color:#cfc6ee; }
@@ -908,7 +909,7 @@ import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml } from "./rules.js";
 import { num, sgn, nm, tc, pCell } from "./logic/util.js";
 import { BOX_START, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, woundSaid, trackOf, healTrack, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS } from "./logic/wounds.js";
 import { SPELL_SIZES, FUDGE, castOdds, schoolsFromNotes, spellMath, SPELL_FX, spellFx } from "./logic/spells.js";
-import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor } from "./logic/combat.js";
+import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct } from "./logic/effects.js";
 import { levelOf, ptMaxOf, copEmpty, newDayChanges, partySkills } from "./logic/sheet.js";
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing } from "./logic/chargen.js";
@@ -1433,7 +1434,7 @@ function drawSheet() {
   const copMaxT = V("H28");
   $("shbody").innerHTML = `
     ${V("H16") ? "" : (deadSeen.set(sheetId(), false), "")}<div class="shead">${ptHead()}<div class="shn"><b>${esc2(V("C3") || "Unnamed")}${V("H16") ? ` <span class="deadtag">(DEAD)</span>` : ""}</b><button id="pogQuick" class="sbtn pogq" hidden title="Put your pog in the middle of your screen">⬇ PUT POG ON THE TABLE</button><small>${[V("C4"), V("F5") !== "" ? "Level " + V("F5") : ""].filter(Boolean).map(esc2).join(" · ")}${V("F7") !== "" ? `<span class="cred" title="Credits">¤ ${esc2((n => n == null ? V("F7") : n.toLocaleString("en-US"))(num(V("F7"))))} credits</span>` : ""}</small></div>
-      <span class="shcol"><span class="shbtns">${testOn() ? `<button id="shNext" class="ibtn shnext" title="Test mode: move the turn on">${(() => { const md = actMd || lastMd || {}, st = md[INIT]; return st?.open && st.cur && sameName(turnNames(md).cur || "", myChar()) ? "END TURN ▶" : "NEXT TURN ▶"; })()}</button>` : ""}<button id="reload" class="ibtn" title="Reload from Google Sheet">↻</button><button id="mgr" class="ibtn mgrb" title="Manage character: XP, skills, gear, notes">⚙ Manage Character</button></span><button class="sref hist" data-k="__rolls" title="Open Roll History beside the map">${REF_SVG}Roll History</button></span></div>
+      <span class="shcol"><span class="shbtns">${testOn() ? `<button id="shNext" class="ibtn shnext" hidden title="Test mode: move the turn on">NEXT TURN ▶</button>` : ""}<button id="reload" class="ibtn" title="Reload from Google Sheet">↻</button><button id="mgr" class="ibtn mgrb" title="Manage character: XP, skills, gear, notes">⚙ Manage Character</button></span><button class="sref hist" data-k="__rolls" title="Open Roll History beside the map">${REF_SVG}Roll History</button></span></div>
     <div id="ksbar" class="ksbar" hidden></div><div id="actbar" class="actbar" hidden></div><div id="cofxbar" class="cofxbar" hidden></div>
     <div class="stabrow"><div class="stab">ATTRIBUTES</div>${nbChips("p")}</div>
     <div class="g5">${[["Adroitness", "C7"], ["Raw Str.", "C8"], ["Intellect", "C9"], ["Charm", "C10"]].map(([n, c]) => `<div class="att"><small class="inft" data-inf="at:${{ "Raw Str.": "Raw Strength" }[n] || n}" data-sec="attr">${n}</small><b>${esc2(V(c))}</b><button class="rd ra" data-m="${esc2(V(c))}" data-l="${{ "Raw Str.": "Raw Strength" }[n] || n}" data-b="${({ "Raw Str.": "Raw Strength" }[n] || n) + "|" + esc2(V(c))}" title="Roll ${n}">${ROLL_ICON}</button></div>`).join("")}
@@ -1463,6 +1464,7 @@ function drawSheet() {
     <div id="sherr" class="err" hidden></div>
     ${isGM ? "" : `<div class="discw"><button id="disc" class="discb" title="Pick a different character">⇄ Switch character</button></div>`}`;
   fillPowers(); bindInfo(); updateKS(); updateActive(); publishActive(); bindPt(); pogQuick(); fxDraw();
+  shNextSync();
   if ($("shNext")) $("shNext").onclick = async (e) => { e.stopPropagation(); const b = $("shNext"); if (b.disabled) return; b.disabled = true;
     try { await initStep(1); } finally { setTimeout(() => { if (b.isConnected) b.disabled = false; }, 800); } };
   if ("BCDEFG".split("").some(c => V(c + "16"))) tip("wound", "You're hurt. Wound penalties are added to your rolls for you. HEAL moves wounds back to the left.");
@@ -2599,6 +2601,7 @@ function fxDraw() {
     bar.hidden = !xs.length; bar.innerHTML = xs.map(e => fxLine(e, sameName(e.by, me2))).join(""); }
   const gs = $("gmsFx"); if (gs) gs.innerHTML = list.length ? list.map(e => fxLine(e, false)).join("") : `<div class="empty">Nothing in play.</div>`;
   if (GMS) try { gmsTurn(); } catch {}
+  try { shNextSync(); } catch {}
   const g = $("gmFx");
   if (g) { g.hidden = !list.length; g.innerHTML = list.length ? `<div class="sec">COMBAT OPTIONS IN PLAY</div>` + list.map(e => fxLine(e, false)).join("") : ""; }
   document.querySelectorAll(".fxx").forEach(b => b.onclick = (e) => { e.stopPropagation(); b.disabled = true; fxEnd(b.dataset.id); });
@@ -3116,6 +3119,7 @@ function gmTools() {
   return `<div class="g3" style="margin:0 0 4px;grid-template-columns:1fr 1fr 1fr">
     <button id="gmDay" class="sbtn" title="Combat and utility uses back, invocations / spell points refilled, everyone's COP back to 0">☀ NEW DAY</button><button id="gmCop" class="sbtn" title="Everyone's COP to full (CALL FOR INITIATIVE does this too)">⚡ FILL COP</button><button id="gmCop0" class="sbtn" title="Everyone's COP to 0">○ EMPTY COP</button></div>
     <button id="gmTgt" class="sbtn" style="width:100%;margin-bottom:4px" title="Off: whoever rolls Adroitness next defends (fast). On: select the target token(s) on the map before you roll a monster's attack, and only they defend. Just for you.">TARGET LOCK: …</button>
+    <button id="gmSkipKo" class="sbtn" style="width:100%;margin-bottom:4px" title="On: initiative skips the turn of anyone KO'd (monsters and characters), like it skips the dead. Off: only the dead are skipped.">SKIP KO'D TURNS: …</button>
     <button id="gmCam" class="sbtn" style="width:100%;margin-bottom:4px" title="On: during a fight, your map moves to whoever's turn it is (monster or character). Just for you; each player has their own switch on their sheet.">CAMERA FOLLOW: …</button>
     <button id="gmScr" class="sbtn" style="width:100%;margin-bottom:4px;font-weight:500" title="Opens a big window over the whole screen: Party, Success Delta results, what's happening right now (turn, Combat Options, conditions) and REFERENCE. ✕ at its top closes it.">GM SCREEN (full window)</button>
     <div id="gmMsg" class="help" hidden></div><div id="gmFx" class="cofxbar" hidden></div>`;
@@ -3155,6 +3159,8 @@ function bindGmTools() {
   try { fxDraw(); } catch {}
   if ($("gmTgt")) { drawTgt(); $("gmTgt").onclick = flipTgt; }
   if ($("gmCam")) { drawCam(); $("gmCam").onclick = flipCam; }
+  if ($("gmSkipKo")) { const d = () => { $("gmSkipKo").textContent = "SKIP KO'D TURNS: " + (skipKoOn() ? "ON" : "OFF"); $("gmSkipKo").classList.toggle("on", skipKoOn()); };
+    d(); $("gmSkipKo").onclick = () => { store.set("ns.skipKo", skipKoOn() ? "0" : "1"); d(); }; }
   const arm = (b, label, run) => { if (!b) return; b.onclick = () => {
     if (b.dataset.armed) { delete b.dataset.armed; b.textContent = label; run(); return; }
     b.dataset.armed = "1"; b.textContent = "TAP AGAIN TO CONFIRM";
@@ -3761,18 +3767,22 @@ function monDeadName(n) {
     if (/^(true|x|yes|dead)$/i.test(String(r?.[19] ?? "").trim())) dead = true; else return false; }
   return dead;
 }
+// Turns skipped by the GM's turn engine: dead monsters always; KO'd monsters and characters while SKIP KO'D TURNS is on
+// (Jake's handoff, Nov 29: automatic unconscious skip, GM only, on by default)
+const skipKoOn = () => store.get("ns.skipKo") !== "0";
+const skipNow = (n) => turnSkip(n, monVals, partyNow(), skipKoOn());
 // If the turn lands on a dead member of a monster group (from ▶|, NEXT TURN or a player's END TURN), move on to the next
 // one still standing. The GM's panel does it, so every way of moving the turn is covered.
 let skipping = false;
 async function skipDeadTurn() {
   if (skipping || !isGM) return; const st = initMd[INIT]; if (!st?.open || !st.cur) return;
-  if (!monDeadName(turnNames(initMd).cur)) return;
+  if (!skipNow(turnNames(initMd).cur)) return;
   skipping = true;
   // Nov 29 (turn jumped back): decide from the room's turn right now, not this page's last copy, and only if it's unchanged
   try { const fresh = await OBR.room.getMetadata(); if (turnKeyOf(fresh[INIT]) !== turnKeyOf(st)) return;
     let m = fresh, nx = null;
-    for (let k = 0; k < 60; k++) { nx = initMove(m, 1); if (!nx) break; m = { ...m, [INIT]: nx }; if (!monDeadName(turnNames(m).cur)) break; }
-    if (nx && !monDeadName(turnNames(m).cur)) await OBR.room.setMetadata({ [INIT]: nx });
+    for (let k = 0; k < 60; k++) { nx = initMove(m, 1); if (!nx) break; m = { ...m, [INIT]: nx }; if (!skipNow(turnNames(m).cur)) break; }
+    if (nx && !skipNow(turnNames(m).cur)) await OBR.room.setMetadata({ [INIT]: nx });
   } catch {} finally { setTimeout(() => { skipping = false; }, 500); }
 }
 // Jake, Nov 26: a fight starts on the first person's turn by itself (no NEXT TURN needed). Until someone ends that first
@@ -3825,7 +3835,7 @@ async function initStep(d) {
   if (stepBusy) return; stepBusy = true;
   try {
     const seen = turnKeyOf((isGM ? initMd : lastMd)?.[INIT]), m = await OBR.room.getMetadata();
-    const nx = stepTurn(m, d, seen, (n) => isGM && monDeadName(n)); // monster groups: one member at a time, skipping dead ones
+    const nx = stepTurn(m, d, seen, (n) => isGM && skipNow(n)); // monster groups: one member at a time, skipping dead ones
     if (nx) await OBR.room.setMetadata({ [INIT]: nx });
   } finally { setTimeout(() => { stepBusy = false; }, 600); }
 }
@@ -4404,6 +4414,9 @@ function testBarUpdate() {
   testLast();
   try { testMonDraw(); testFollow(); testTurnDraw(true); } catch {}
   const md = actMd || lastMd || {}, st = md[INIT], w = sdWait(), t = st?.open ? turnNames(md) : null;
+  // combat-only buttons only while a fight / an attack is going (Jake's handoff, Nov 29)
+  document.querySelectorAll('#tbar [data-t="prev"], #tbar [data-t="next"], #tbar [data-t="end"]').forEach(b => { b.hidden = !st?.open; });
+  document.querySelectorAll('#tbar [data-t="def"]').forEach(b => { b.hidden = !w; });
   const need = st?.open ? (lastParty || []).filter(c => !initEntries(md).some(e => e.pc && sameName(e.name, pCell(c.values, "C3")))).length : 0;
   const defs = w ? (lastParty || []).filter(c => canDefend(w, pCell(c.values, "C3"))).length : 0;
   el.innerHTML = st?.open ? `Round <b>${esc2(String(st.round || 1))}</b> · Turn: <b>${esc2(t?.cur || "not started")}</b>${t?.deck ? ` · On deck: ${esc2(t.deck)}` : ""}${need ? ` · <span class="tneed">${need} still to roll initiative</span>` : ""}${w ? ` · <span class="tneed">${esc2(w.att)} is attacking${defs ? `: ${defs} can defend` : ""}</span>` : ""}`
@@ -5448,6 +5461,9 @@ function gmsBarDraw(md) {
   $("gbRb").onclick = async () => { const m = await OBR.room.getMetadata(), nx = roundBack(m); if (nx) await OBR.room.setMetadata({ [INIT]: nx }); };
   el.querySelector(".gbc.cur")?.scrollIntoView({ inline: "center", block: "nearest" });
 }
+// test mode sheet button: only while a fight is going (Jake's handoff, Nov 29), END TURN when it's this character's turn
+function shNextSync() { const b = $("shNext"); if (!b) return; const md = actMd || lastMd || {}, st = md[INIT];
+  b.hidden = !st?.open; if (st?.open) b.textContent = st.cur && sameName(turnNames(md).cur || "", myChar()) ? "END TURN ▶" : "NEXT TURN ▶"; }
 function gmsTurn() {
   try { gmsBarDraw(fxMd || lastMd || {}); } catch {}
   const el = $("gmsTurn"); if (!el) return;
