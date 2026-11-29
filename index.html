@@ -659,7 +659,8 @@
   .healpick { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; padding:6px; border:1px solid #4a4466; border-radius:8px; background:#1e1830; }
   .healpick[hidden] { display:none; }
   /* GM tab layout (Nov 29) */
-  #mo .glay { margin:0 0 12px; } #mo .gsec { font:800 12px system-ui; letter-spacing:1.2px; color:#a99be0; margin:4px 0 6px; padding-bottom:4px; border-bottom:1px solid #2f3350; cursor:default; }
+  #mo .glay { margin:0 0 12px; } #mo .gsec { font:800 12px system-ui; letter-spacing:1.2px; color:#a99be0; margin:4px 0 6px; padding-bottom:4px; border-bottom:1px solid #2f3350; cursor:default;  display:flex; align-items:center; }
+  #mo .gscrbtn { margin-left:auto; font:500 11px system-ui; letter-spacing:.3px; color:#8b84a8; background:transparent; border:1px solid #3a3d58; border-radius:6px; padding:2px 8px; cursor:pointer; } #mo .gscrbtn:hover { color:#c9c0f0; border-color:#5b4f9a; background:#24223a; }
   #mo details.glay > summary.gsec { cursor:pointer; list-style:none; } #mo details.glay > summary.gsec::before { content:"▸ "; } #mo details.glay[open] > summary.gsec::before { content:"▾ "; }
   #mo .grow { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:5px; } #mo .grow > * { flex:1 1 auto; }
   #mo .grow #gmHealW { display:contents !important; }
@@ -3632,7 +3633,9 @@ function gmLayout() {
   // PARTY & RESET: Party, Roll History, GM screen / Reset, New Day, COP / clear wounds and conditions, party pogs
   const r1 = document.createElement("div"), r2 = document.createElement("div"), r3 = document.createElement("div");
   r1.className = r2.className = r3.className = "grow";
-  take(r1, $("gmPty")); take(r1, tools?.querySelector('[data-k="__rolls"]')); take(r1, $("gmScr"));
+  take(r1, $("gmPty")); take(r1, tools?.querySelector('[data-k="__rolls"]'));
+  // GM screen: a small, quiet toggle on the right of the FIGHT heading (Jake, Nov 29)
+  const scr = $("gmScr"); if (scr) { scr.className = "gscrbtn"; scr.removeAttribute("style"); scr.textContent = "⛶ GM screen"; fight.querySelector(".gsec").appendChild(scr); }
   take(r2, $("gmReset")); take(r2, $("gmDay")); take(r2, $("gmCop")); take(r2, $("gmCop0"));
   take(r3, $("gmHealW")); take(r3, $("gmClr")); take(r3, $("pcAll"));
   party.append(r1, r2, r3); take(party, $("gmMsg")); take(party, $("gmFx"));
