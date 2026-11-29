@@ -867,7 +867,7 @@
 </main>
 <script type="module">
 import OBR, { buildImage, buildImageUpload, buildLabel } from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
-import { NS, KEEP, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, POWER_CARDS, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames } from "./shared.js";
+import { NS, KEEP, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, POWER_CARDS, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, HIDDEN } from "./shared.js";
 document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}</style>`);
 import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml } from "./rules.js";
 // Pure game logic, unit tested in test/ (npm test)
@@ -3490,6 +3490,8 @@ function bindMonArt() {
 // The list is kept in this browser; the background page also hides any token put on the map later with a hidden name.
 const HID = "ns.monHidden";
 const hidList = () => { try { return JSON.parse(store.get(HID) || "[]"); } catch { return []; } };
+// The list is also shared with the room (HIDDEN) so players' initiative bars leave hidden monsters out (Nov 29, #41)
+function hidSave(l) { store.set(HID, JSON.stringify(l)); if (!standalone && isGM) OBR.room.setMetadata({ [HIDDEN]: l.slice(0, 60) }).catch(() => {}); }
 const monNames = () => { const v = monVals || [], hdr = Math.max(0, v.findIndex(r => String(r?.[0] || "").trim().toLowerCase() === "name"));
   return v.slice(hdr + 1).filter(r => String(r?.[0] ?? "").trim() && !/^(true|x|yes|dead)$/i.test(String(r?.[19] ?? "").trim())).map(r => String(r[0]).trim()); };
 const hideBtn = (name) => standalone ? "" : `<button class="mhide" data-hide="${esc2(name)}" title="Hide this monster's token from the players">HIDE</button>`;
@@ -3505,7 +3507,7 @@ async function hideApply(names, on) { // those monsters' tokens hidden or shown 
     if (ids.length) await OBR.scene.items.updateItems(ids, (ds) => ds.forEach(d => { d.visible = !on; })); } catch {}
 }
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-hide]"); if (!b) return; e.preventDefault(); e.stopPropagation();
-  const n = b.dataset.hide, l = toggleHidden(hidList(), n); store.set(HID, JSON.stringify(l)); hideDraw(); hideApply([n], isHidden(l, n)); }, true);
+  const n = b.dataset.hide, l = toggleHidden(hidList(), n); hidSave(l); hideDraw(); hideApply([n], isHidden(l, n)); }, true);
 window.addEventListener("storage", (e) => { if (e.key === HID) hideDraw(); });
 function drawMonsters() {
   const v = monVals || [], c = (row, i) => String(v[row]?.[i] ?? "").trim();
@@ -3562,7 +3564,7 @@ function drawMonsters() {
   $("monRe").onclick = () => { monArtChecked.clear(); showMonsters(); };
   $("monAll").onclick = monDropAll;
   $("monHideAll").onclick = () => { const names = monNames(), on = !allHidden(hidList(), names);
-    store.set(HID, JSON.stringify(setAllHidden(hidList(), names, on))); hideDraw(); hideApply(names, on); };
+    hidSave(setAllHidden(hidList(), names, on)); hideDraw(); hideApply(names, on); };
   hideDraw();
   if ($("pcAll")) $("pcAll").onclick = async () => { $("pcAll").disabled = true; try { await partyDrop(); } finally { if ($("pcAll")) $("pcAll").disabled = false; } };
   $("iPrev").onclick = () => initStep(-1); $("iNext").onclick = () => initStep(1);
@@ -5396,6 +5398,8 @@ if (standalone) {
     if (isGM) $("monTab").parentElement.prepend($("monTab")); // the GM's own tab comes first for the GM (Jake, Nov 25)
     if (PARTYPOP) { $("sh").innerHTML = ""; if (isGM) showParty(); else $("sh").innerHTML = `<div class="empty">The Party pop-out is for the GM.</div>`; }
     else document.querySelector(isGM && !UPLINK ? '.tab[data-t="mon"]' : '.tab[data-t="sheet"]').click(); // open the first tab once the role is known: GM for the GM, Character Sheet for players
+    if (isGM && !PARTYPOP && !UPLINK) { const h = hidList(), now = (await OBR.room.getMetadata())[HIDDEN];
+      if (JSON.stringify(now || []) !== JSON.stringify(h.slice(0, 60))) OBR.room.setMetadata({ [HIDDEN]: h.slice(0, 60) }).catch(() => {}); } // share the hidden list (#41)
     if (isGM) { initMd = await OBR.room.getMetadata(); OBR.room.onMetadataChange((m) => { initMd = m; drawInitList(); markTurn(); skipDeadTurn(); autoFirst(); });
       fixMarkScale(); OBR.scene.onReadyChange((r) => { if (r) fixMarkScale(); }); }
     if (!UPLINK && !PARTYPOP) applySize();

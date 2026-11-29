@@ -39,7 +39,8 @@
   <button id="prev" title="Previous turn">|◀</button><button id="next" title="Next turn">▶|</button><button class="sm" id="end" title="End combat">END</button></span><button id="endturn" hidden title="Pass to the next in order">END TURN</button><button class="sm" id="lst" title="Show the order as a list">☰</button><button class="sm" id="min" title="Minimize">–</button></div>
 <script type="module">
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
-import { INIT, initEntries } from "./shared.js";
+import { INIT, initEntries, HIDDEN } from "./shared.js";
+import { visibleBar } from "./logic/turns.js";
 import { turnKey, stepTurn, pickTurn } from "./logic/turns.js";
 let endArmed = 0; // two taps to end combat (window.confirm doesn't work inside Owlbear)
 function confirmEnd() {
@@ -58,7 +59,8 @@ function draw() {
   document.body.classList.toggle("min", small());
   document.getElementById("min").textContent = small() ? "⚔" : "–";
   document.getElementById("min").title = small() ? "Show initiative" : "Minimize";
-  const st = md[INIT] || {}, list = initEntries(md);
+  // players never see monsters the GM has hidden, and their bar doesn't move during hidden turns (Nov 29, #41)
+  const st0 = md[INIT] || {}, vb = gm ? null : visibleBar(md, md[HIDDEN]), st = vb ? { ...st0, cur: vb.cur } : st0, list = vb ? vb.list : initEntries(md);
   document.getElementById("rnd").textContent = "ROUND " + (st.round || 1);
   document.getElementById("list").innerHTML = list.map((e, i) =>
     `<div class="chip ${e.pc ? "" : "mon"} ${e.id === st.cur ? "cur" : ""}" data-id="${esc(e.id)}" ${e.id === st.cur ? 'id="curchip"' : ""}><span class="n">${i + 1}</span>${esc(e.name)}<span class="t">${fmt(e.total)}</span>${gm ? `<span class="x" data-x="${esc(e.id)}" title="Remove">✕</span>` : ""}</div>`).join("");

@@ -170,3 +170,17 @@ test("healStep: one step of healing, Dead stays; null when there are no wounds t
   assert.equal(healStep(pcVals(["", "", "", "", "", "", ""])), null);
   assert.equal(healStep(pcVals(["", "", "", "", "", "", "x"])), null); // only Dead: healing can't undo that
 });
+
+// ---- Hidden monsters stay off the players' initiative bar (Jake, Nov 28 #41)
+import { visibleBar } from "../logic/turns.js";
+const INITK = "com.newscolos.init";
+const barMd = (cur, sub = 0) => ({ [INITK]: { sid: "s", open: true, cur, sub, round: 2, removed: [] },
+  [INITK + "/m"]: [{ id: "m:Odo", sid: "s", name: "Odo Grisk", total: 9, mem: ["Odo Grisk"] }, { id: "m:Hive Runner", sid: "s", name: "Hive Runner ×2", total: 5, mem: ["Hive Runner 1", "Hive Runner 2"] }],
+  [INITK + "/p/a"]: { id: "a", sid: "s", name: "Raxx", total: 7, pc: true } });
+test("visibleBar: hidden monsters left out; during a hidden turn the players' bar stays on the last visible one", () => {
+  const v = visibleBar(barMd("m:Odo"), ["Odo Grisk"]);
+  assert.deepEqual(v.list.map(e => e.name), ["Raxx", "Hive Runner ×2"]);
+  assert.equal(visibleBar(barMd("a"), ["Odo Grisk"]).cur, "a");
+  assert.equal(visibleBar(barMd("m:Hive Runner", 1), ["Hive Runner 2"]).cur, "m:Hive Runner"); // member 2 hidden: stay on member 1's chip
+  assert.equal(visibleBar(barMd("m:Odo"), []).cur, "m:Odo");
+});

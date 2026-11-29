@@ -1,5 +1,6 @@
 // Moving the initiative turn (NEXT TURN, END TURN, START TURNS, picking a name on the bar). Pure.
-import { INIT, initEntries, initMove, turnNames } from "../shared.js";
+import { INIT, initEntries, initMove, turnNames, memOf } from "../shared.js";
+import { nm } from "./util.js";
 
 // Everything that says whose turn it is, as one string: two screens that show the same key show the same turn
 export const turnKey = (st) => st?.open ? `${st.sid}|${st.round || 1}|${st.cur || ""}|${st.sub || 0}` : "";
@@ -21,4 +22,17 @@ export function autoFirstTurn(md) {
   const list = initEntries(md); if (!list.length) return null;
   const top = list[0].id; if (st.cur === top && !(st.sub || 0)) return null;
   return { ...st, cur: top, sub: 0, round: st.round || 1, auto: 1 };
+}
+
+// What a PLAYER's initiative bar shows (Jake, Nov 28 #41): monsters the GM has hidden are left out, and while a hidden
+// monster takes its turn the players' bar stays on the last visible turn (it doesn't move until the hidden turns are past).
+// hidden: the GM's hidden monster names (room metadata). Returns { list, cur }.
+export function visibleBar(md, hidden) {
+  const st = md?.[INIT] || {}, list = initEntries(md), H = new Set((hidden || []).map(nm));
+  const members = (e) => memOf(e).length ? memOf(e) : [String(e.name || "").replace(/\s*×\d+$/, "")];
+  const shown = (e) => e.pc || !members(e).every(n => H.has(nm(n)));
+  const turnShown = (s) => { const e = list.find(x => x.id === s?.cur); if (!e || !shown(e)) return false; if (e.pc) return true;
+    const m = members(e); return !H.has(nm(m[Math.min(s.sub || 0, m.length - 1)])); };
+  let s = st; for (let k = 0; k < 60 && s?.cur && !turnShown(s); k++) s = initMove({ ...md, [INIT]: s }, -1);
+  return { list: list.filter(shown), cur: s && turnShown(s) ? s.cur : "" };
 }

@@ -119,6 +119,8 @@ export function summary(r) {
 //   INIT/p/<player> -> { id, sid, name, total, adr, pc: true, r }   (each player writes their own)
 //   INIT/m          -> [ { id, sid, name, total, adr, pc: false, r } ]  (GM: monster groups and manual adds)
 export const INIT = "com.newscolos.init";
+// Hidden monster names (the GM's HIDE list), shared so players' screens can leave them out (Nov 29, #41)
+export const HIDDEN = "com.newscolos.hidden";
 // Order: highest total first; ties go to higher Adroitness, then players before non-players, then random.
 export function initCompare(a, b) {
   return (b.total - a.total) || ((b.adr || 0) - (a.adr || 0)) || ((b.pc ? 1 : 0) - (a.pc ? 1 : 0)) || (a.r - b.r);
@@ -133,7 +135,7 @@ export function initEntries(md) {
 
 // Moving the turn (▶| / |◀ / END TURN). A monster group (e.g. Hive Runners ×3) keeps its members' names in `mem`
 // (living ones, in card order): ▶| steps through them one at a time (st.sub) before moving on to the next spot.
-const memOf = (e) => Array.isArray(e?.mem) ? e.mem : [];
+export const memOf = (e) => Array.isArray(e?.mem) ? e.mem : [];
 export function initMove(md, d) {
   const st = md?.[INIT] || {}, list = initEntries(md); if (!list.length) return null;
   let i = list.findIndex(e => e.id === st.cur), round = st.round || 1, sub = st.sub || 0;

@@ -22,11 +22,14 @@
 <div id="list"><div class="empty">Loading…</div></div>
 <script type="module">
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
-import { INIT, initEntries } from "./shared.js";
+import { INIT, initEntries, HIDDEN } from "./shared.js";
+import { visibleBar } from "./logic/turns.js";
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const fmt = (n) => (n > 0 ? "+" : "") + n;
 function draw(md) {
-  const st = md[INIT] || {}, list = st.open ? initEntries(md) : [];
+  // players never see monsters the GM has hidden (Nov 29, #41)
+  const st0 = md[INIT] || {}, vb = isGm ? null : visibleBar(md, md[HIDDEN]), st = vb ? { ...st0, cur: vb.cur } : st0;
+  const list = st.open ? (vb ? vb.list : initEntries(md)) : [];
   document.getElementById("t").textContent = "INITIATIVE · ROUND " + (st.round || 1);
   document.getElementById("list").innerHTML = list.length ? list.map((e, i) =>
     `<div class="row ${e.id === st.cur ? "cur" : ""}"><span class="n">${i + 1}</span><b>${esc(e.name)}</b><small>${e.pc ? "player" : ""}</small><span class="t">${fmt(e.total)}</span></div>`).join("")
@@ -45,6 +48,7 @@ function fit() {
 }
 const refFull = () => OBR.popover.setHeight("com.newscolos.rules", maxH).catch(() => {}); // REFERENCE back to 75%
 document.getElementById("x").onclick = () => { try { localStorage.setItem("ns.initList", ""); } catch {} refFull(); OBR.popover.close("com.newscolos.initlist").catch(() => {}); };
-OBR.onReady(async () => { try { maxH = Math.max(300, Math.round((await OBR.viewport.getHeight()) * 0.5)); } catch {}
+let isGm = false;
+OBR.onReady(async () => { try { isGm = (await OBR.player.getRole()) === "GM"; } catch {} try { maxH = Math.max(300, Math.round((await OBR.viewport.getHeight()) * 0.5)); } catch {}
   draw(await OBR.room.getMetadata()); OBR.room.onMetadataChange(draw); });
 </script></body></html>
