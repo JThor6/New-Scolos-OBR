@@ -2568,7 +2568,7 @@ async function coPanelHtml(name) {
   let h = "";
   if (d.roll) {
     for (const a of attackSkills(d.roll === "melee")) { const tot = a.m + (d.x || 0);
-      h += `<button class="pwroll cogo" data-r="${esc2(a.k)}" data-m="${tot}" data-b="${esc2(d.x ? "" : a.br)}" ${none ? "disabled" : ""}>${ROLL_ICON}<span>${esc2(tc(name))}: roll ${esc2(a.k)}${d.x ? ` +${d.x}` : ""}${a.un ? " (untrained)" : ""}</span><b>${tot >= 0 ? "+" : ""}${tot}</b></button>`; }
+      h += `<button class="pwroll cogo" data-r="${esc2(a.k)}" data-m="${tot}" data-b="${esc2(d.x ? "" : a.br)}" ${none ? "disabled" : ""}>${ROLL_ICON}<span>${d.two ? "First attack" : esc2(tc(name))}: roll ${esc2(a.k)}${d.x ? ` +${d.x}` : ""}${a.un ? " (untrained)" : ""}</span><b>${tot >= 0 ? "+" : ""}${tot}</b></button>`; }
     if (d.two) { const on = coSecond && coSecond.id === sheetId() && Date.now() < coSecond.until;
       h += `<div class="pwtn">Second attack (second weapon, ${d.two}). ${on ? "Roll it here:" : "Unlocks after the first attack."}</div>`;
       for (const a of attackSkills()) { const tot = a.m + d.two;
@@ -2599,7 +2599,7 @@ function bindCoPanel(p, name) {
     if (!got) { if (d?.two) coSecond = null; p.querySelectorAll(".cogo").forEach(x => x.disabled = copLeft() === 0); return; }
     const nm = tc(String(name).replace(/\([^)]*\)/g, "").trim());
     if (b.dataset.r) { // an attack: the roll card is the announcement
-      await quickRoll(b.dataset.m, `⚔ ${nm} · ${b.dataset.r}${d?.x ? ` +${d.x}` : ""}`, "", b.dataset.b);
+      await quickRoll(b.dataset.m, `⚔ ${d?.two ? "First attack" : nm} · ${b.dataset.r}${d?.x ? ` +${d.x}` : ""}`, "", b.dataset.b); // Attack Twice: "First attack" / "Second attack" (Jake, Nov 29)
       return;
     }
     const fx = opt?.fx, foes = fx?.foe ? await coFoes() : [];
@@ -2611,7 +2611,7 @@ function bindCoPanel(p, name) {
   });
   p.querySelectorAll(".cotwo").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (rollBusy || !(coSecond && coSecond.id === sheetId() && Date.now() < coSecond.until)) return;
     coSecond = null; p.querySelectorAll(".cotwo").forEach(x => x.disabled = true);
-    await quickRoll(b.dataset.m, `⚔ Attack Twice · 2nd · ${b.dataset.r} ${d?.two ?? -1}`, "", ""); });
+    await quickRoll(b.dataset.m, `⚔ Second attack · ${b.dataset.r} · second weapon ${d?.two ?? -1}`, "", ""); });
 }
 // ---- Lasting Combat Option effects, shared with the table (room metadata, a short list) ----
 const COFX = "com.newscolos.cofx";
