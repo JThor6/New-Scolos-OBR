@@ -670,7 +670,8 @@
   #iEnd[hidden] { display:none !important; }
   /* monster dailies and group hide (Nov 29) */
   .mdaily { display:flex; flex-wrap:wrap; gap:5px; margin:5px 0 3px; } .mdb { display:flex; flex-direction:column; align-items:flex-start; flex:1 1 40%; min-width:0; padding:4px 8px; border-radius:7px; border:1px solid #4a4466; background:#1e1830; color:#d9d2f5; font:700 12px system-ui; cursor:pointer; text-align:left; }
-  .mdb small { font:700 9px system-ui; letter-spacing:.6px; color:#8b84a8; } .mdb:disabled { opacity:.45; cursor:default; } .mdb.used { text-decoration:line-through; }
+  .mdb small { font:700 9px system-ui; letter-spacing:.6px; color:#8b84a8; } .mdb:disabled { opacity:.45; cursor:default; } .mdb.used { opacity:.6; } .mdb.used:not(.arm) { text-decoration:line-through; } .mdb.arm { opacity:1; border-color:#a58cf0; background:#2e2450; text-decoration:none; }
+  #mo .ugb { font:800 9px system-ui; letter-spacing:.4px; padding:1px 5px; border-radius:5px; border:1px solid #4a4466; background:transparent; color:#a9a2c8; cursor:pointer; font-style:normal; } #mo .ugb.arm { border-color:#a58cf0; color:#e4defa; background:#2e2450; }
   #mo .ghide { display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin:4px 0 8px; } #mo .ghide small { font:800 10px system-ui; letter-spacing:.8px; color:var(--dim); }
   #mo .ghb { font:700 11px system-ui; padding:3px 8px; border-radius:6px; border:1px solid #3a3d58; background:transparent; color:#a9a2c8; cursor:pointer; } #mo .ghb.on { background:#24223a; border-color:#5b4f9a; color:#d9d2f5; }
   /* ON / OFF TABLE (Nov 29) */
@@ -3640,7 +3641,11 @@ const USEK = () => "ns.monUses." + (monId() || "");
 const usesGet = () => { try { return JSON.parse(store.get(USEK()) || "{}"); } catch { return {}; } };
 const useKey = (name, a) => nm(name) + "|" + nm(a.name || "attack");
 const usesLeft = (name, a) => a.uses ? Math.max(0, a.uses - (usesGet()[useKey(name, a)] || 0)) : null;
-const usesReset = () => store.set(USEK(), "{}");
+// every reset (New Day, Reset for Battle, the test bar) gives back limited attacks AND monster dailies, and the cards
+// show it at once, on every New Scolos window in this browser (Jake, Nov 29)
+const usesRedraw = () => { try { keepScroll(drawMonsters); } catch {} try { testMonDraw(); } catch {} };
+const usesReset = () => { store.set(USEK(), "{}"); setTimeout(usesRedraw, 0); };
+window.addEventListener("storage", (e) => { if (e.key && e.key.startsWith("ns.monUses.")) usesRedraw(); });
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-use]"); if (!b || b.disabled || rollBusy) return; // busy: that tap won't roll, so it doesn't count
   const u = usesGet(), k = b.dataset.use, max = Number(b.dataset.uses) || 0;
   if ((u[k] || 0) >= max) { e.preventDefault(); e.stopPropagation(); return; } // used up: no roll
@@ -3654,14 +3659,23 @@ function dailyRow(name, list, hurt) {
   if (!list.length) return "";
   const used = usesGet();
   return `<div class="mdaily">${list.map(d => { const u = (used[dKey(name, d)] || 0) >= 1, wait = d.hurt && !hurt;
-    return `<button class="mdb ${u ? "used" : ""}" data-dn="${esc2(name)}" data-dd="${esc2(d.name)}" data-dt="${esc2(d.text)}" data-drw="${d.rewind ? 1 : ""}" ${u || wait ? "disabled" : ""} title="${esc2(d.text)}${d.hurt ? " (only after it's taken damage)" : ""}">⚡ ${esc2(d.name)}<small>${u ? "USED TODAY" : wait ? "after hurt" : "daily"}</small></button>`; }).join("")}</div>`;
+    return `<button class="mdb ${u ? "used" : ""}" data-dn="${esc2(name)}" data-dd="${esc2(d.name)}" data-dt="${esc2(d.text)}" data-drw="${d.rewind ? 1 : ""}" ${wait && !u ? "disabled" : ""} title="${u ? "Used today. Tap twice to give it back" : esc2(d.text) + (d.hurt ? " (only after it's taken damage)" : "")}">⚡ ${esc2(d.name)}<small>${u ? "USED TODAY · tap to give back" : wait ? "after hurt" : "daily"}</small></button>`; }).join("")}</div>`;
 }
 document.addEventListener("click", async (e) => { const b = e.target.closest(".mdb"); if (!b || b.disabled) return; e.preventDefault(); e.stopPropagation();
-  const name = b.dataset.dn, d = { name: b.dataset.dd }, u = usesGet(); u[dKey(name, d)] = 1; store.set(USEK(), JSON.stringify(u)); b.disabled = true;
+  const name = b.dataset.dn, d = { name: b.dataset.dd }, u = usesGet();
+  // used: tap once = "Sure? Tap again", tap again within 4 s = the daily comes back (same-button confirm, Jake's GM rule)
+  if (b.classList.contains("used")) {
+    if (!b.classList.contains("arm")) { b.classList.add("arm"); b.querySelector("small").textContent = "SURE? TAP AGAIN TO GIVE IT BACK"; setTimeout(() => { if (b.isConnected) { b.classList.remove("arm"); b.querySelector("small").textContent = "USED TODAY · tap to give back"; } }, 4000); return; }
+    delete u[dKey(name, d)]; store.set(USEK(), JSON.stringify(u)); obrNote(`${name}: ${d.name} is back.`, "INFO"); usesRedraw(); return; }
+  u[dKey(name, d)] = 1; store.set(USEK(), JSON.stringify(u)); b.disabled = true;
   announceCop(null, null, `${name}: ${d.name}`.slice(0, 40), b.dataset.dt, true).catch(() => {});
   if (b.dataset.drw) { const gone = replacedIds(lastRolls), last = (lastRolls || []).find(r => r.sd && r.att && r.ar && r.dr && !gone.has(r.id));
     if (last) await sdReroll(last.id, "b", name + " · " + d.name); else obrNote("Nothing to re-roll yet: no attack result with its rolls saved.", "WARNING"); }
   setTimeout(() => { try { keepScroll(drawMonsters); } catch {} try { testMonDraw(); } catch {} }, 300); }, true);
+// a used-up limited attack (Arc Burst ... once): tap twice to give it back
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-ugb]"); if (!b) return; e.preventDefault(); e.stopPropagation();
+  if (!b.classList.contains("arm")) { b.classList.add("arm"); b.textContent = "SURE? TAP AGAIN"; setTimeout(() => { if (b.isConnected) { b.classList.remove("arm"); b.textContent = "USED · give back"; } }, 4000); return; }
+  const u = usesGet(); delete u[b.dataset.ugb]; store.set(USEK(), JSON.stringify(u)); usesRedraw(); }, true);
 // GROUP HIDE (Jake, Nov 29): a group of the same monster (Cyber Scorpion 1-4) hidden or shown in one tap
 function groupHideRow() {
   const v = monVals || [], hdr = Math.max(0, v.findIndex(r => String(r?.[0] || "").trim().toLowerCase() === "name")), g = new Map();
@@ -3762,7 +3776,7 @@ function drawMonsters() {
         <button class="sbtn mdead ${dead ? "on" : ""}" data-r="${sheetRow}" data-on="${dead ? "" : "1"}">${dead ? SKULL + "DEAD" : "DEAD?"}</button></div>
       <div class="g4 matt">${attrs}</div>
       <div class="mrow2">${monArtCell(name)}<div class="matks">${monAttackList(v[row], v[hdr]).map(a => { const left = usesLeft(name, a);
-        return `<div class="skc matk ${left === 0 ? "used" : ""}"><span><small>${esc2(a.name ? a.name.toUpperCase() : "ATTACK")}${left != null ? ` <i class="ul">${left === 0 ? "USED" : left + "/" + a.uses + " left"}</i>` : ""}</small></span><b>${esc2(a.val || "-")}</b>${a.val ? roll(a.name ? "Attack · " + a.name : "Attack", a.val).replace(`data-o="${esc2(c(row, 8))}"`, `data-o="${esc2(a.off)}"${a.uses ? ` data-use="${esc2(useKey(name, a))}" data-uses="${a.uses}"` : ""}`) : ""}</div>`; }).join("")}</div>
+        return `<div class="skc matk ${left === 0 ? "used" : ""}"><span><small>${esc2(a.name ? a.name.toUpperCase() : "ATTACK")}${left != null ? (left === 0 ? ` <button class="ul ugb" data-ugb="${esc2(useKey(name, a))}" title="Used. Tap twice to give it back">USED · give back</button>` : ` <i class="ul">${left + "/" + a.uses + " left"}</i>`) : ""}</small></span><b>${esc2(a.val || "-")}</b>${a.val ? roll(a.name ? "Attack · " + a.name : "Attack", a.val).replace(`data-o="${esc2(c(row, 8))}"`, `data-o="${esc2(a.off)}"${a.uses ? ` data-use="${esc2(useKey(name, a))}" data-uses="${a.uses}"` : ""}`) : ""}</div>`; }).join("")}</div>
         <div class="fld c"><small>Offense</small><div>${esc2(c(row, 8) || "-")}</div></div>
         <div class="fld c"><small>Defense</small><div>${esc2(c(row, 9) || "-")}</div></div>
         <div class="fld c"><small>Armor</small><div>${esc2(c(row, 10) || "-")}</div></div></div>
