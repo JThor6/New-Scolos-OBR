@@ -658,6 +658,14 @@
   /* Priest Heal: who to heal (Nov 29) */
   .healpick { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; padding:6px; border:1px solid #4a4466; border-radius:8px; background:#1e1830; }
   .healpick[hidden] { display:none; }
+  /* GM tab layout (Nov 29) */
+  #mo .glay { margin:0 0 12px; } #mo .gsec { font:800 12px system-ui; letter-spacing:1.2px; color:#a99be0; margin:4px 0 6px; padding-bottom:4px; border-bottom:1px solid #2f3350; cursor:default; }
+  #mo details.glay > summary.gsec { cursor:pointer; list-style:none; } #mo details.glay > summary.gsec::before { content:"▸ "; } #mo details.glay[open] > summary.gsec::before { content:"▾ "; }
+  #mo .grow { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:5px; } #mo .grow > * { flex:1 1 auto; }
+  #mo .grow #gmHealW { display:contents !important; }
+  #mo .grow .sref.hist { display:inline-flex; align-items:center; justify-content:center; gap:5px; padding:7px 10px; border:1px solid #3a3d55; border-radius:7px; background:rgba(40,36,64,.9); color:#d6d9ea; font:800 11.5px system-ui; letter-spacing:.3px; text-decoration:none; }
+  #mo .grow .sref.hist:hover { background:rgba(58,47,94,.95); }
+  #iEnd[hidden] { display:none !important; }
   /* ON / OFF TABLE (Nov 29) */
   .pcard .offb { margin-left:4px; vertical-align:1px; padding:1px 6px; border-radius:6px; border:1px solid #3a3d55; background:transparent; color:#6f7590; font:800 9.5px system-ui; letter-spacing:.6px; cursor:pointer; }
   .pcard .offb.isoff { border-color:#5a5280; color:#a99be0; }
@@ -3022,12 +3030,12 @@ async function showMonsters() {
   refreshEncList();
   refreshCampList();
   refreshStList();
-  if (!monId()) { box.innerHTML = pickers() + `<div class="empty">No encounters in the "${esc2(campaign)}" campaign yet. Put encounter sheets in the "${esc2(campaign)}" folder inside New Scolos Game Master Files.</div>` + stasisBox(); bindPicker(); bindStasis(); bindNuke(); return; }
-  if (saved) { monVals = saved; drawMonsters(); } else { box.innerHTML = pickers() + `<div class="empty">Loading monsters…</div>` + stasisBox(); bindPicker(); bindStasis(); bindNuke(); }
+  if (!monId()) { box.innerHTML = pickers() + `<div class="empty">No encounters in the "${esc2(campaign)}" campaign yet. Put encounter sheets in the "${esc2(campaign)}" folder inside New Scolos Game Master Files.</div>` + stasisBox(); gmLayout(); bindPicker(); bindStasis(); bindNuke(); return; }
+  if (saved) { monVals = saved; drawMonsters(); } else { box.innerHTML = pickers() + `<div class="empty">Loading monsters…</div>` + stasisBox(); gmLayout(); bindPicker(); bindStasis(); bindNuke(); }
   sync(1);
   const r = await bridgeGet({ id: monId(), tab: "Extension Tracker" }).catch(e => ({ ok: false, error: e.message }));
   sync(-1);
-  if (!r.ok) { if (!saved) box.innerHTML = `${pickers()}<div class="err">Couldn't load monsters: ${esc2(r.error)}</div>` + stasisBox(); bindPicker(); bindStasis(); bindNuke(); return; }
+  if (!r.ok) { if (!saved) box.innerHTML = `${pickers()}<div class="err">Couldn't load monsters: ${esc2(r.error)}</div>` + stasisBox(); gmLayout(); bindPicker(); bindStasis(); bindNuke(); return; }
   cache.set("mon." + monId(), r.values);
   if (JSON.stringify(r.values) !== JSON.stringify(monVals)) { monVals = r.values; drawMonsters(); }
   premarkMooks();
@@ -3058,7 +3066,7 @@ const pickers = () => gmTools() + encounterPicker();
 let stList = cache.get(ck("stList")) || [];
 function stasisBox() {
   // the campaign dropdown sits down here, between the monsters and Clean Up, since it's rarely changed
-  return `<div style="margin-top:18px">${campaignPicker()}</div><div id="stBox"><div class="sec">CLEAN UP CHARACTERS</div>
+  return `<div style="margin-top:18px" id="campWrap">${campaignPicker()}</div><div id="stBox"><div class="sec">CLEAN UP CHARACTERS</div>
     <div class="help">Moves a character sheet (and its PDF) into "New Scolos Stasis", a private folder in your own My Drive. Only you can see it: players lose all access and the extension can't change it. To bring one back, drag it into New Scolos Characters in Google Drive. Empty it by hand when you're ready.</div>
     <div class="encpick"><small>CHARACTER</small><select id="stSel"><option value="">Pick a character…</option>${
       stList.map(c => `<option value="${esc2(c.id)}">${esc2(c.name)}</option>`).join("")}</select></div>
@@ -3611,6 +3619,34 @@ async function hideApply(names, on) { // those monsters' tokens hidden or shown 
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-hide]"); if (!b) return; e.preventDefault(); e.stopPropagation();
   const n = b.dataset.hide, l = toggleHidden(hidList(), n); hidSave(l); hideDraw(); hideApply([n], isHidden(l, n)); }, true);
 window.addEventListener("storage", (e) => { if (e.key === HID) hideDraw(); });
+// GM tab layout (Jake picked "fight first", Nov 29): the same buttons, regrouped after drawing so every binding stays:
+// FIGHT (initiative), MONSTERS (encounter, table buttons, cards), PARTY & RESET, then SETTINGS and STASIS folded away.
+function gmLayout() {
+  const mo = $("mo"); if (!mo || mo.querySelector(":scope > .glay")) return;
+  const mk = (cls, title, fold) => { const d = document.createElement(fold ? "details" : "div"); d.className = "glay " + cls;
+    d.innerHTML = fold ? `<summary class="gsec">${title}</summary>` : `<div class="gsec">${title}</div>`; return d; };
+  const fight = mk("gfight", "⚔ FIGHT"), mons = mk("gmons", "👹 MONSTERS"), party = mk("gparty", "🧑 PARTY &amp; RESET"),
+    set = mk("gset", "⚙ SETTINGS", true), stas = mk("gstas", "STASIS / CLEAN UP CHARACTERS", true);
+  const take = (to, el) => { if (el) to.appendChild(el); };
+  const initbox = mo.querySelector(".initbox"), tools = initbox?.querySelector(".inittools");
+  // PARTY & RESET: Party, Roll History, GM screen / Reset, New Day, COP / clear wounds and conditions, party pogs
+  const r1 = document.createElement("div"), r2 = document.createElement("div"), r3 = document.createElement("div");
+  r1.className = r2.className = r3.className = "grow";
+  take(r1, $("gmPty")); take(r1, tools?.querySelector('[data-k="__rolls"]')); take(r1, $("gmScr"));
+  take(r2, $("gmReset")); take(r2, $("gmDay")); take(r2, $("gmCop")); take(r2, $("gmCop0"));
+  take(r3, $("gmHealW")); take(r3, $("gmClr")); take(r3, $("pcAll"));
+  party.append(r1, r2, r3); take(party, $("gmMsg")); take(party, $("gmFx"));
+  // SETTINGS: campaign, Target Lock, Skip KO'd, Camera follow, Auto damage
+  take(set, $("campWrap")); take(set, $("gmTgt")); take(set, $("gmSkipKo")); take(set, $("gmCam")); take(set, $("adWrap"));
+  take(stas, $("stBox"));
+  // FIGHT: the initiative box, without its old heading and tool row
+  if (initbox) { initbox.querySelector(".initsec")?.remove(); fight.appendChild(initbox); }
+  // MONSTERS: encounter picker, the table buttons, then the cards and whatever else is left
+  take(mons, $("encBox")); take(mons, $("monAll")?.parentElement);
+  const rest = [...mo.childNodes]; mons.append(...rest);
+  mo.append(fight, mons, party, set, stas);
+  mo.querySelectorAll(".g3:empty, .grow:empty").forEach(e => e.remove());
+}
 function drawMonsters() {
   const v = monVals || [], c = (row, i) => String(v[row]?.[i] ?? "").trim();
   // INITIATIVE, then the tools in order of use (Jake, Nov 25). Auto-roll monsters moved to the bottom, under AUTO DAMAGE.
@@ -3656,6 +3692,7 @@ function drawMonsters() {
   if (touchDev) html += `<div class="mlockrow"><button id="mLock" class="mlock ${locked ? "on" : ""}" title="${locked ? "Monsters locked (tap to unlock)" : "Lock monsters so they don't move"}">${locked ? LOCK_SVG : UNLOCK_SVG}</button></div>`;
   html += `<div id="mlist" class="${locked ? "mlocked" : ""}">${cards.map(x => x[1]).join("")}</div>`;
   $("mo").innerHTML = pickers() + html + adBox() + stasisBox();
+  gmLayout();
   // living monsters on this encounter, for the GM's "defend with" bar over the map (gmdef.html)
   { const live = [...document.querySelectorAll("#mo .mcard:not(.dead)")].map(c => c.dataset.n).filter(Boolean);
     const j = JSON.stringify(live); if (store.get("ns.monLive") !== j) store.set("ns.monLive", j); }
@@ -3837,6 +3874,7 @@ function drawInitList() {
     : list.length ? list.map((e, i) => `<div class="irow ${e.id === st.cur ? "cur" : ""}"><span class="n">${i + 1}</span><b>${esc2(e.name)}</b><small>${e.pc ? "player" : ""}</small><span class="t">${big(e.total)}</span><button class="ix" data-id="${esc2(e.id)}" title="Remove">✕</button></div>`).join("")
     : `<div class="empty" style="font-size:12px">Waiting for rolls… Players roll Adroitness on their CHARACTER SHEET tab.</div>`;
   if ($("iStep")) { $("iStep").hidden = !list.length; $("iRound").textContent = list.length ? "Round " + (st.round || 1) : ""; }
+  if ($("iEnd")) $("iEnd").hidden = !st?.open; // combat-only (Jake's handoff, Nov 29)
   box.querySelectorAll(".ix").forEach(b => b.onclick = async () => {
     const s = (await OBR.room.getMetadata())[INIT]; if (!s) return;
     await OBR.room.setMetadata({ [INIT]: { ...s, removed: [...(s.removed || []), b.dataset.id] } });
@@ -5151,9 +5189,9 @@ const adSince = (md) => { const v = (md || {})[AUTOD]; return v === undefined ||
 const adOn = () => adSince(lastMd);
 function adBox() {
   const on = !!adOn();
-  return `<div class="sec" style="margin-top:10px">AUTO DAMAGE</div><button id="adBtn" class="sbtn ${on ? "on" : ""}" style="width:100%">AUTO DAMAGE: ${on ? "ON" : "OFF"}</button>
+  return `<div id="adWrap"><div class="sec" style="margin-top:10px">AUTO DAMAGE</div><button id="adBtn" class="sbtn ${on ? "on" : ""}" style="width:100%">AUTO DAMAGE: ${on ? "ON" : "OFF"}</button>
     ${on ? `<div class="help" id="adLast">${esc2(adLast())}</div>` : ""}
-    <div class="help">${on ? "Hits mark wounds on sheets and monster cards by themselves; KO and Dead go on the tokens. Anyone can untick a box to fix a mistake. Keep this panel open during fights." : "Off: players and the GM mark wounds by hand."}</div>`;
+    <div class="help">${on ? "Hits mark wounds on sheets and monster cards by themselves; KO and Dead go on the tokens. Anyone can untick a box to fix a mistake. Keep this panel open during fights." : "Off: players and the GM mark wounds by hand."}</div></div>`;
 }
 function bindAd() {
   if ($("adBtn")) $("adBtn").onclick = async () => {
