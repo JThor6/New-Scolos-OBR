@@ -35,4 +35,5 @@ export const healStep = (v) => { const was = trackOf(v); return was.slice(0, 6).
 // Automatic condition labels (Nov 29): Dead alone; otherwise Unconscious while KO'd and Wounded while the wound
 // penalty lasts (Critical Wound or KO'd box marked). Stopped is a hand-placed condition, never touched by these.
 export const AUTO_MARKS = ["Dead ☠️", "Unconscious 💤", "Wounded 🩸"];
-export const autoMarks = (ko, dead, wounded) => dead ? [AUTO_MARKS[0]] : [...(ko ? [AUTO_MARKS[1]] : []), ...(wounded ? [AUTO_MARKS[2]] : [])];
+// Dead overrides everything; Unconscious overrides Wounded (Jake, Nov 29): only one label on a downed token
+export const autoMarks = (ko, dead, wounded) => dead ? [AUTO_MARKS[0]] : ko ? [AUTO_MARKS[1]] : wounded ? [AUTO_MARKS[2]] : [];
