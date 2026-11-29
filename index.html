@@ -2860,16 +2860,18 @@ document.addEventListener("click", (e) => { const b = e.target.closest(".tref, .
   if (!b.dataset.k) return;
   // GM screen (full window): the REFERENCE pop-out would open behind it, so the rules take over this column instead,
   // with a BACK button (Jake, Nov 27 #27)
-  if (GMS) return refTakeover(b, b.dataset.k);
+  if (GMS && !b.dataset.k.startsWith("__")) return refTakeover(b, b.dataset.k); // Roll History etc. keep the pop-out
   popOut(b.dataset.k); }, true);
 async function refTakeover(b, k) {
-  const col = b.closest(".gmsc") || b.closest("#shbody") || document.body;
+  const col = b.closest(".gmsc") || b.closest("#sheet") || document.body;
   col.querySelector(":scope > .refover")?.remove();
   if (getComputedStyle(col).position === "static") col.style.position = "relative";
+  // the column scrolls: jump it to the top and hold it there while the rules cover it (else they could open off-screen)
+  const keepTop = col.scrollTop, keepOv = col.style.overflow; col.scrollTop = 0; col.style.overflow = "hidden";
   const ov = document.createElement("div"); ov.className = "refover";
   const title = (SECTIONS.find(x => x[1] === k) || [k.replace(/^tab:/, "")])[0];
   ov.innerHTML = `<div class="rohd"><button class="roback">◀ BACK</button><b>${esc2(String(title).toUpperCase())}</b></div><div class="robody"><div class="rr">Loading…</div></div>`;
-  col.appendChild(ov); ov.querySelector(".roback").onclick = (e) => { e.stopPropagation(); ov.remove(); };
+  col.appendChild(ov); ov.querySelector(".roback").onclick = (e) => { e.stopPropagation(); ov.remove(); col.style.overflow = keepOv; col.scrollTop = keepTop; };
   try { ov.querySelector(".robody").innerHTML = await sectionHtml(k) || "<div class='rr'>Nothing here yet.</div>"; }
   catch (x) { ov.querySelector(".robody").innerHTML = `<div class="rr err">Couldn't load: ${esc2(x?.message || x)}</div>`; }
 }
@@ -3554,7 +3556,7 @@ const usesGet = () => { try { return JSON.parse(store.get(USEK()) || "{}"); } ca
 const useKey = (name, a) => nm(name) + "|" + nm(a.name || "attack");
 const usesLeft = (name, a) => a.uses ? Math.max(0, a.uses - (usesGet()[useKey(name, a)] || 0)) : null;
 const usesReset = () => store.set(USEK(), "{}");
-document.addEventListener("click", (e) => { const b = e.target.closest("[data-use]"); if (!b || b.disabled) return;
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-use]"); if (!b || b.disabled || rollBusy) return; // busy: that tap won't roll, so it doesn't count
   const u = usesGet(), k = b.dataset.use, max = Number(b.dataset.uses) || 0;
   if ((u[k] || 0) >= max) { e.preventDefault(); e.stopPropagation(); return; } // used up: no roll
   u[k] = (u[k] || 0) + 1; store.set(USEK(), JSON.stringify(u));
