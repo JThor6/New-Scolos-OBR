@@ -66,7 +66,7 @@ function drawRolls() {
   if (cur !== "__rolls") return;
   const d = detail(), m = document.getElementById("m");
   m.innerHTML = `<div style="display:flex;gap:6px;align-items:center"><button id="det" class="histdet" style="flex:1">${d ? "DETAILED ▲ (tap for simple)" : "SIMPLE ▼ (tap for detailed)"}</button>${gm ? clearBtn("rs", "CLEAR HISTORY") : ""}</div>` +
-    (rolls.length ? rolls.slice(0, LOG_MAX).map(r => rollLine(r, d)).join("") : `<div class="empty">No rolls yet.</div>`);
+    (rolls.filter(r => gm || !r.gmo).length ? rolls.filter(r => gm || !r.gmo).slice(0, LOG_MAX).map(r => rollLine(r, d)).join("") : `<div class="empty">No rolls yet.</div>`);
   document.getElementById("det").onclick = () => { try { localStorage.setItem("ns.histDetail", d ? "off" : "on"); } catch {} drawRolls(); };
   if (gm) bindClear(m, OBR);
 }

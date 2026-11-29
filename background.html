@@ -32,6 +32,7 @@ async function critBanner(r, k) {
     transformOrigin: { horizontal: "CENTER", vertical: "TOP" }, disableClickAway: true, hidePaper: true });
 }
 async function showRoll(r, spin) {
+  if (r.gmo && !amGM) return; // a hidden monster's secret roll: GM only (#46)
   { const k = isCrit(r); if (k) setTimeout(() => critBanner(r, k).catch(() => {}), spin ? 1900 : 300); }
   const now = Date.now();
   let slot = busyUntil.findIndex((t, i) => t < now && !held(TOAST + "/" + i));

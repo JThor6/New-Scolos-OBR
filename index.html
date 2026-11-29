@@ -974,6 +974,7 @@ window.addEventListener("storage", (e) => { if (e.key === "ns.histDetail") { his
 window.addEventListener("storage", (e) => { try { if (!standalone && e.key && e.key.startsWith("ns.rollLog@") && OBR.room.id && e.key === "ns.rollLog@" + OBR.room.id) render(rollLog(OBR.room.id, [])); } catch {} });
 let lastRolls = [];
 function render(rolls) {
+  if (!isGM) rolls = (rolls || []).filter(r => !r.gmo); // hidden monsters' secret rolls (#46)
   lastRolls = rolls; setTimeout(sdHistDraw, 0); // Success Delta History keeps up too (#40)
   const html = `<div style="display:flex;gap:6px;align-items:center"><button class="histdet" style="flex:1">${histDetail ? "DETAILED ▲ (tap for simple)" : "SIMPLE ▼ (tap for detailed)"}</button>${isGM && !standalone ? clearBtn("rs", "CLEAR HISTORY") : ""}</div>` +
     (rolls.length ? rolls.slice(0, LOG_MAX).map(line).join("") : `<div class="empty">No rolls yet.</div>`);
@@ -1076,6 +1077,8 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
   const who = whoName || (standalone ? "Test" : await OBR.player.getName());
   const r = { id: crypto.randomUUID().slice(0, 8), pid: me || "local", who, label: String(label || "").slice(0, 60), dice, mod: m, total: dice.reduce((a, b) => a + b, 0) + m, ts: Date.now() };
   if (pen) r.pen = pen; if (nb) r.nb = nb; // shown separately on the Success Delta breakdown (Nov 29)
+  // a hidden monster's non-attack roll (Sneak, Perception...) is for the GM's eyes only (Jake, Nov 29 #46)
+  if (whoName && isGM && isHidden(hidList(), whoName) && !/attack|spell|smite/i.test(label) && !sdWait()) r.gmo = 1;
   if (ks) r.ks = 1; else if (!whoName && /^⚡/.test(r.label)) r.pw = 1; // Kill Shot shows red, other daily power rolls gold
   if (pen) r.wnd = pen;
   if (!whoName && myChar()) r.char = myChar(); // the character's name, with the player's name small beside it
