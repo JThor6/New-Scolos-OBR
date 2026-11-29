@@ -3680,7 +3680,9 @@ async function skipDeadTurn() {
   if (skipping || !isGM) return; const st = initMd[INIT]; if (!st?.open || !st.cur) return;
   if (!monDeadName(turnNames(initMd).cur)) return;
   skipping = true;
-  try { let m = initMd, nx = null;
+  // Nov 29 (turn jumped back): decide from the room's turn right now, not this page's last copy, and only if it's unchanged
+  try { const fresh = await OBR.room.getMetadata(); if (turnKeyOf(fresh[INIT]) !== turnKeyOf(st)) return;
+    let m = fresh, nx = null;
     for (let k = 0; k < 60; k++) { nx = initMove(m, 1); if (!nx) break; m = { ...m, [INIT]: nx }; if (!monDeadName(turnNames(m).cur)) break; }
     if (nx && !monDeadName(turnNames(m).cur)) await OBR.room.setMetadata({ [INIT]: nx });
   } catch {} finally { setTimeout(() => { skipping = false; }, 500); }
@@ -3690,8 +3692,10 @@ async function skipDeadTurn() {
 let autoBusy = false;
 async function autoFirst() {
   if (!isGM || PARTYPOP || UPLINK || autoBusy) return;
-  const nx = autoFirstTurn(initMd); if (!nx) return;
-  autoBusy = true; try { await OBR.room.setMetadata({ [INIT]: nx }); } catch {} finally { autoBusy = false; }
+  if (!autoFirstTurn(initMd)) return;
+  // Nov 29 (turn jumped back to the first monster after NEXT TURN): a page with an old copy could put the first turn back.
+  // Re-read the room right before writing; once anyone has moved the turn (auto off), this never touches it again.
+  autoBusy = true; try { const fresh = await OBR.room.getMetadata(), nx = autoFirstTurn(fresh); if (nx) await OBR.room.setMetadata({ [INIT]: nx }); } catch {} finally { autoBusy = false; }
 }
 let turnScrolled = ""; // the turn whose card was last scrolled to the top
 function markTurn() {
