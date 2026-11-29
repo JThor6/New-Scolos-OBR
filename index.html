@@ -3000,13 +3000,24 @@ async function save(body, apply) {
 setInterval(() => { if ($("sheet").hidden || busy || !$("shbody") || mgrOn) return; partyOn ? showParty() : (sheetVals && loadSheet(true)); }, 30000);
 
 // Only real characters: a Main Sheet titled "New Scolos Character Sheet" with a name filled in, and not the Master file
-async function characterSheets() {
-  const one = async (id) => { const r = await bridgeGet({ id }).catch(() => null);
+// Lazy loading (Jake, Nov 29): a caller can pass onPart, which gets the list so far each time one more sheet arrives, so
+// cards / names show up one by one instead of after the slowest sheet. Those callers share one load.
+let csRun = null; const csParts = new Set();
+function characterSheets(onPart) {
+  if (!onPart) return characterSheetsLoad(); // a plain refresh (after a change) never joins an older load
+  if (onPart) csParts.add(onPart);
+  if (!csRun) csRun = characterSheetsLoad().finally(() => { csRun = null; csParts.clear(); });
+  return csRun;
+}
+async function characterSheetsLoad() {
+  const got = new Map(), tell = () => { const l = [...got.values()].filter(Boolean).sort((a, b) => a.name.localeCompare(b.name)); for (const f of csParts) try { f(l); } catch {} };
+  const one0 = async (id) => { const r = await bridgeGet({ id }).catch(() => null);
     if (!r || !r.ok) return null;
     notePt(id, r);
     const v = r.values, title = String(v[1]?.[1] || "").trim(), name = String(v[2]?.[2] || "").trim();
     return /character sheet/i.test(title) && name ? { id, name, values: v } : null; };
   // the sheets we already know start loading at once, alongside the list (one Google round trip saved)
+  const one = (id) => one0(id).then(c => { got.set(id, c); if (c) tell(); return c; });
   const early = new Map((cache.get(ck("chars")) || []).map(c => [c.id, one(c.id)]));
   const list = await bridgeGet({ list: 1 });
   if (!list.ok) throw new Error(list.error);
@@ -4448,7 +4459,7 @@ async function showParty() {
   else body.innerHTML = `<div class="empty">Loading party…</div>`;
   sync(1);
   try {
-    const chars = await characterSheets();
+    const chars = await characterSheets(saved?.length ? null : (l) => { if (partyOn && l.length) drawParty(body, l); });
     if (!partyOn) return;
     drawParty(body, chars);
   } catch (e) { if (!saved?.length) body.innerHTML = `<div class="err">Couldn't load the party: ${esc2(e.message || e)}</div>`; }
@@ -4836,7 +4847,7 @@ let offChipsLoad = false;
 function offChipsDraw() {
   const box = $("offChips"); if (!box || !isGM) return;
   const chars = cache.get(ck("chars")) || [];
-  if (!chars.length) { if (!offChipsLoad) { offChipsLoad = true; characterSheets().then(offChipsDraw).catch(() => {}); } box.innerHTML = ""; return; }
+  if (!chars.length) { if (!offChipsLoad) { offChipsLoad = true; characterSheets().then(offChipsDraw).catch(() => { offChipsLoad = false; }); } box.innerHTML = ""; return; }
   const off = offList();
   box.innerHTML = `<small title="Tap a name to mark them off the table today (not in targets, heals or still-to-roll)">AT THE TABLE</small>` + chars.map(c => { const n = pCell(c.values || [], "C3") || c.name, o = off.includes(c.id);
     return `<button class="ofc ${o ? "isoff" : ""}" data-oc="${esc2(c.id)}" title="${o ? "Off the table today: tap to bring back" : "At the table: tap if they're not here today"}">${esc2(n)}</button>`; }).join("");
@@ -5541,12 +5552,16 @@ async function offSet(list) {
   await OBR.room.setMetadata({ [OFFT]: list.slice(0, 40) }); if (actMd) actMd = { ...actMd, [OFFT]: list }; if (lastMd) lastMd = { ...lastMd, [OFFT]: list };
   lastParty = null; try { drawInitList(); } catch {} gmsOnline();
 }
-let gmsOnLoad = false;
+let gmsOnLoad = false, gmsOnPart = null;
 async function gmsOnline() {
   const box = $("gmsOn"); if (!box) return;
   try {
-    const chars = cache.get(ck("chars")) || [];
-    if (!chars.length) { box.innerHTML = `<div class="empty">Loading characters…</div>`; if (!gmsOnLoad) { gmsOnLoad = true; characterSheets().then(gmsOnline).catch(() => {}); } return; }
+    const chars = (cache.get(ck("chars")) || []).length ? cache.get(ck("chars")) : gmsOnPart || [];
+    if (!chars.length || gmsOnPart) { if (!box.innerHTML.includes("gmsot")) box.innerHTML = `<div class="empty">Loading characters…</div>`;
+      if (!gmsOnLoad) { gmsOnLoad = true; gmsOnPart = null;
+        characterSheets((l) => { gmsOnPart = l; gmsOnline(); }).then((l) => { gmsOnPart = null; if (!l.length) box.innerHTML = `<div class="empty">No character sheets in this campaign's folder.</div>`; else gmsOnline(); })
+          .catch((e) => { gmsOnLoad = false; box.innerHTML = `<div class="err">Couldn't load the characters: ${esc2(e?.message || e)} <button class="sref" id="gmsOnRetry">Try again</button></div>`; $("gmsOnRetry").onclick = () => gmsOnline(); }); }
+      if (!gmsOnPart?.length) return; }
     const md0 = await OBR.room.getMetadata().catch(() => ({})), off = Array.isArray(md0[OFFT]) ? md0[OFFT] : offList(), others = await OBR.party.getPlayers().catch(() => []);
     const online = new Set(others.map(p => p.id)), byChar = new Map();
     for (const r of lastRolls || []) if (r.char && r.pid && !byChar.has(nm(r.char))) byChar.set(nm(r.char), r.pid);
