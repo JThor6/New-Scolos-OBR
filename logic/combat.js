@@ -111,3 +111,15 @@ export function turnSkip(name, monRows, party, koSkip) {
   if (row > 0) { const r = v[row]; return monDeadCell(r) || (koSkip && monDown(r)); }
   const c = partyMatch(party, name); return !!(koSkip && c && pcDown(c.values));
 }
+// GM re-roll of a Success Delta result (Jake, Nov 29): roll the attack ("a") or the defense ("d") again with the same
+// modifier, and work the result out again. Returns a new result that replaces the old one (rrOf), or null if the old
+// one doesn't carry how its rolls were built (results from before Nov 29).
+export function rerollDelta(e, side, dice, now, id) {
+  const src = side === "a" ? e?.ar : e?.dr; if (!src || !Array.isArray(dice) || dice.length !== 4) return null;
+  const tot = dice.reduce((x, y) => x + y, 0) + (Number(src.m) || 0);
+  const at = side === "a" ? tot : e.at, dt = side === "d" ? tot : e.dt;
+  const n = { ...e, id, ts: now, rrOf: e.id, rr: side, at, dt, delta: at - dt, total: at - dt,
+    ar: side === "a" ? { ...src, d: dice.slice() } : e.ar, dr: side === "d" ? { ...src, d: dice.slice() } : e.dr };
+  if (at - dt < 0) delete n.blk; // Stone Skin / Deflect only stop a hit; a miss doesn't use them
+  return n;
+}

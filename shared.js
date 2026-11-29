@@ -174,7 +174,7 @@ export function labelParts(label) {
   }
   return out;
 }
-export function rollLine(r, histDetail) {
+export function rollLine(r, histDetail, opt = {}) {
   const face = (d) => d > 0 ? "+" : d < 0 ? "−" : "", cls = (d) => `die ${d > 0 ? "p" : d < 0 ? "m" : ""}`;
   const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const time = new Date(r.ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -185,7 +185,7 @@ export function rollLine(r, histDetail) {
   const wm = label.match(/\s*\((w(?:o(?:u(?:n(?:d(?:e(?:d)?)?)?)?)?)?)\b([^)]*)\)?\s*$/i);
   if (wm && (wm[1].length >= 4 || !wm[2])) { if (pen == null) pen = n((wm[2] || "").match(/-\d+/)?.[0]) ?? -1; label = label.slice(0, wm.index).trim(); }
   const wtag = pen ? `<span class="wtag">wounded ${fmt(pen)}</span>` : "";
-  if (r.sd) return sdLine(r, time, histDetail, esc);
+  if (r.sd) return sdLine(r, time, histDetail, esc, opt);
   if (r.bs) r = { ...r, ap: "bullet stop" }; // the first Bullet Stop cards (Nov 24) used their own flag
   if (r.ap) { const pc = powerCard(r.ap, r.label);
     return `<div class="hl ap ${pc.c}">${head0(r, time, esc)}<div class="hr"><span class="hlbl">⚡ ${esc(pc.t)}${pc.s ? `: ${esc(pc.s)}` : ""}</span></div></div>`; }
@@ -214,26 +214,45 @@ export function rollLine(r, histDetail) {
   return `<div class="hl det${xc}">${head}<div class="hlbl full">${esc(label || "Roll")}</div><div class="hr">${dice}<span class="hlbl"></span><span class="tot">${fmt(r.total)}</span></div><div class="brk">${table}</div></div>`;
 }
 // Success Delta in Roll History: who hit whom, the damage math as a row of numbers, and the wound it lands on.
-function sdLine(e, time, detail, esc) {
+// opt.gm: the GM gets a small ⚙ to re-roll the attack or the defense (Jake, Nov 29). opt.gone: ids of results a re-roll
+// replaced (crossed out). bindReroll() wires the ⚙ and the two buttons on any page that shows these lines.
+function sdLine(e, time, detail, esc, opt = {}) {
   const R = sdResult(e), w = R.w ? WOUND_STEPS[R.w - 1] : null;
   const col = !R.hit ? "#9aa0b8" : w ? w.c : "#d5d9e8";
-  const head = `<div class="hn">${esc(e.att)} <span class="sdvs">▸</span> ${esc(e.def)} <span class="t">${time}</span></div>`;
+  const gone = !!opt.gone?.has?.(e.id), can = opt.gm && !gone && e.ar && e.dr;
+  const head = `<div class="hn">${can ? `<button class="sdgear" data-rrg="${esc(e.id)}" title="GM: re-roll the attack or the defense">⚙</button>` : ""}${esc(e.att)} <span class="sdvs">▸</span> ${esc(e.def)} <span class="t">${time}</span>${e.rr ? ` <span class="sdrrt" title="The GM re-rolled the ${e.rr === "a" ? "attack" : "defense"}">RE-ROLL</span>` : ""}${gone ? ` <span class="sdrrt">REPLACED</span>` : ""}</div>` +
+    (can ? `<div class="sdrr" data-rrb="${esc(e.id)}" hidden><button data-rr="${esc(e.id)}" data-side="a" title="Roll ${esc(e.att)}'s attack again, same modifier">↻ Attack · ${esc(e.att)}</button><button data-rr="${esc(e.id)}" data-side="d" title="Roll ${esc(e.def)}'s defense again, same modifier">↻ Defense · ${esc(e.def)}</button></div>` : "");
+  const old = gone ? " sdold" : "";
   const tag = `<span class="sdtag" style="color:${col};border-color:${col}">${esc(R.headline)}</span>`;
   const bk = (BONUS_NAME[e.dbk] || (e.sp ? "Spell" : "")) + " Damage Bonus";
   const math = !R.hit ? `<span class="sdeq">${fmt(e.at)} vs ${fmt(e.dt)} = <b>${e.delta}</b></span>`
     : R.dmg == null ? `<span class="sdeq"><b>${e.delta}</b> Δ + ? ${e.ab != null ? `− ${e.ab} armor bonus` : ""}</span>`
     : `<span class="sdeq"><b>${e.delta}</b> Δ + ${e.db} <small>${esc((BONUS_NAME[e.dbk] ? BONUS_NAME[e.dbk] + " " : "").toLowerCase())}damage bonus</small> − ${e.ab ?? 0} <small>armor bonus</small> = <b style="color:${col}">${R.dmg}</b></span>`;
-  if (!detail) return `<div class="hl sd">${head}<div class="hr"><span class="sdic">Δ</span>${math}${tag}</div></div>`;
+  if (!detail) return `<div class="hl sd${old}">${head}<div class="hr"><span class="sdic">Δ</span>${math}${tag}</div></div>`;
   const rows = [[`${esc(e.att)} <small>attack</small>`, fmt(e.at)], [`${esc(e.def)} <small>defense (Adroitness)</small>`, fmt(e.dt)],
     [`Success Delta <small>${R.tie ? "tie: attacker wins" : "attack − defense"}</small>`, String(e.delta)]];
   if (R.hit) { rows.push([`+ ${esc(bk)}`, e.db != null ? `+${e.db}` : "?"]); rows.push([`− ${esc(e.def)}'s Armor Bonus`, e.ab != null ? `−${e.ab}` : "?"]); }
   const table = rows.map(([k, v]) => `<div class="br"><span>${k}</span><b>${v}</b></div>`).join("") +
     `<div class="br res"><span>${R.hit ? (R.dmg != null ? "Damage" : "Damage <small>add the spell's bonus</small>") : "Result"}</span><b style="color:${col}">${R.hit ? (R.dmg ?? "?") : "Miss"}</b></div>` +
     (R.hit && R.dmg != null ? `<div class="br"><span>Vitality Track</span><b style="color:${col}">${w ? `${esc(w.n)} (${w.r})` : "No wound"}</b></div>` : "");
-  return `<div class="hl sd det">${head}<div class="hr"><span class="sdic">Δ</span>${math}${tag}</div><div class="brk">${table}</div></div>`;
+  return `<div class="hl sd det${old}">${head}<div class="hr"><span class="sdic">Δ</span>${math}${tag}</div><div class="brk">${table}</div></div>`;
 }
 // Styles for rollLine (dice colors come from each page's .die rules)
+// ⚙ opens the two re-roll buttons under that line; a re-roll button calls pick(id, side)
+export function bindReroll(root, pick) {
+  if (!root || root.dataset.rrb) return; root.dataset.rrb = "1";
+  root.addEventListener("click", (ev) => {
+    const g = ev.target.closest("[data-rrg]"); if (g) { ev.stopPropagation(); const b = root.querySelector(`[data-rrb="${CSS.escape(g.dataset.rrg)}"]`); if (b) b.hidden = !b.hidden; return; }
+    const r = ev.target.closest("[data-rr]"); if (r) { ev.stopPropagation(); r.disabled = true; r.textContent = "Rolling…"; pick(r.dataset.rr, r.dataset.side); }
+  });
+}
+export const replacedIds = (rolls) => new Set((rolls || []).filter(r => r.rrOf).map(r => r.rrOf));
 export const ROLL_CSS = `
+  .hl .sdgear { float:right; margin-left:6px; width:20px; height:18px; padding:0; border-radius:5px; border:1px solid #3a3d58; background:transparent; color:#8b84a8; font-size:11px; line-height:16px; cursor:pointer; }
+  .hl .sdgear:hover { color:#c9c0f0; border-color:#5b4f9a; background:#24223a; }
+  .hl .sdrr { display:flex; gap:6px; margin:5px 0 2px; } .hl .sdrr button { flex:1; min-width:0; font:700 11px system-ui; padding:4px 6px; border-radius:6px; border:1px solid #4a4466; background:#1e1830; color:#c9c0f0; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .hl .sdrrt { margin-left:4px; padding:0 5px; border-radius:4px; border:1px solid #5a4b8a; color:#b9a9ee; font-size:9px; font-weight:800; letter-spacing:.5px; }
+  .hl.sdold { opacity:.45; } .hl.sdold .sdeq { text-decoration:line-through; }
   /* roll history */
   .hl { padding:6px 2px; border-bottom:1px solid #333a55; }
   .hl .hn { font-size:12px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }

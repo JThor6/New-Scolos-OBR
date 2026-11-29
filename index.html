@@ -931,14 +931,14 @@
 </main>
 <script type="module">
 import OBR, { buildImage, buildImageUpload, buildLabel } from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
-import { NS, KEEP, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, POWER_CARDS, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, HIDDEN } from "./shared.js";
+import { NS, KEEP, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, POWER_CARDS, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, HIDDEN } from "./shared.js";
 document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}</style>`);
 import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml } from "./rules.js";
 // Pure game logic, unit tested in test/ (npm test)
 import { num, sgn, nm, tc, pCell } from "./logic/util.js";
 import { BOX_START, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, woundSaid, trackOf, healTrack, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS } from "./logic/wounds.js";
 import { SPELL_SIZES, FUDGE, castOdds, schoolsFromNotes, spellMath, SPELL_FX, spellFx } from "./logic/spells.js";
-import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip } from "./logic/combat.js";
+import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip, rerollDelta } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct } from "./logic/effects.js";
 import { levelOf, ptMaxOf, copEmpty, newDayChanges, partySkills, skillRefund } from "./logic/sheet.js";
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing } from "./logic/chargen.js";
@@ -1006,7 +1006,7 @@ function spin(r) {
 // DETAIL ON: same top line, the full skill name, then a little table of how the result was built:
 // Dice +2 / Adroitness (attribute) +1 / Skill rank +1 / Wounded -1 / Result +3
 let histDetail = (() => { try { return localStorage.getItem("ns.histDetail") === "on"; } catch { return false; } })();
-const line = (r) => rollLine(r, histDetail);
+const line = (r) => rollLine(r, histDetail, { gm: isGM, gone: replacedIds(lastRolls) });
 // Pop-out: roll history opens as the "Roll History" choice of the Reference pop-out window
 $("dicepop").onclick = () => popOut("__rolls");
 // the pop-out's SIMPLE/DETAILED switch and this one stay in step
@@ -5343,6 +5343,53 @@ async function premarkMooks() {
     }
   } finally { premarking = false; }
 }
+// ---- GM re-roll of a Success Delta result (Jake, Nov 29) ----
+// ⚙ on a result (Roll History, Success Delta History, the GM screen, the pop-out): re-roll the attack or the defense with
+// the same modifier. The wound the old result marked comes off, the new result goes to the whole table (marked RE-ROLL,
+// the old line crossed out), and auto damage marks the new wound.
+const adBoxKey = () => "ns.adBox:" + (standalone ? "" : OBR.room.id);
+const adBoxes = () => { try { return JSON.parse(localStorage.getItem(adBoxKey()) || "{}"); } catch { return {}; } };
+const adBoxesSave = (b) => { const k = Object.keys(b); for (const x of k.slice(0, Math.max(0, k.length - 60))) delete b[x]; store.set(adBoxKey(), JSON.stringify(b)); };
+async function unmarkBox(rec) {
+  if (rec.k === "mon") {
+    if (!monVals && monId()) { const r = await bridgeGet({ id: monId(), tab: "Extension Tracker" }).catch(() => null); if (r?.ok) monVals = r.values; }
+    const row = monRowOf(monVals || [], rec.name); if (row <= 0) throw new Error(`couldn't find ${rec.name} on the GM tab`);
+    await monSet(row + 1, 13 + rec.i, false); if (rec.dead) await monSet(row + 1, 20, false); monCond(row + 1); hurtPing("mon", rec.name); return;
+  }
+  const res = await fetch(BRIDGE, { method: "POST", body: JSON.stringify({ code: store.get("ns.code"), id: rec.id, wound: rec.i, on: false }) }).then(x => x.json());
+  if (!res.ok) throw new Error(res.error || "the sheet didn't change");
+  await OBR.room.setMetadata({ [SHEETPING]: { id: rec.id, ts: Date.now() } }).catch(() => {});
+  if (sheetId() === rec.id && !mgrOn) loadSheet(true);
+  const r = await bridgeGet({ id: rec.id }).catch(() => null);
+  if (r?.ok) { const m = "BCDEFGH".split("").map((_, k) => !!String(r.values?.[15]?.[k + 1] ?? "").trim()); applyCond(rec.name, m[5], m[6], m[4] || m[5]); }
+}
+let rrBusy = false;
+async function sdReroll(id, side) {
+  if (!isGM || standalone || rrBusy) return; rrBusy = true;
+  try {
+    const all = rollLog(OBR.room.id, allRolls(await OBR.room.getMetadata())), e = all.find(x => x.id === id);
+    if (!e) return obrNote("Couldn't find that result any more.", "WARNING");
+    if (replacedIds(all).has(id)) return obrNote("That result was already re-rolled: use the newer one.", "INFO");
+    const dice = [rollDie(), rollDie(), rollDie(), rollDie()];
+    const n = rerollDelta(e, side, dice, Date.now(), (e.id + "~r" + crypto.randomUUID().slice(0, 4)).slice(0, 60));
+    if (!n) return obrNote("This result is too old to re-roll (it doesn't have its rolls saved).", "WARNING");
+    n.pid = "gm-rr"; // not this player's id, so this screen's background page picks it up like any other result too
+    // the old wound off first, so the new one lands on the right box
+    const boxes = adBoxes(), rec = boxes[e.id]; let note = "";
+    if (rec) { try { await unmarkBox(rec); delete boxes[e.id]; adBoxesSave(boxes); note = ` Took the old wound off ${rec.name}.`; }
+      catch (x) { note = ` Couldn't take the old wound off (${x?.message || x}): fix it by hand.`; } }
+    else if (sdResult(e).hit && sdResult(e).w) note = " The old wound wasn't marked by auto damage here: check the sheet by hand.";
+    const key = rollKey(me) + "~sd", md = await OBR.room.getMetadata(), list = Array.isArray(md[key]) ? md[key] : [];
+    await OBR.room.setMetadata({ [key]: [n, ...list].slice(0, 3) });
+    const R = sdResult(n); obrNote(`Re-rolled ${side === "a" ? e.att + "'s attack" : e.def + "'s defense"}: ${R.headline}.${note}`, "INFO");
+  } catch (x) { obrNote("Re-roll didn't go through: " + (x?.message || x), "ERROR"); }
+  finally { rrBusy = false; }
+}
+if (!standalone) OBR.onReady(async () => { if ((await OBR.player.getRole()) !== "GM") return;
+  bindReroll(document.body, (id, side) => sdReroll(id, side));
+  // the REFERENCE pop-out asks through localStorage; only one of this browser's New Scolos windows answers
+  window.addEventListener("storage", (ev) => { if (ev.key !== "ns.rrReq" || !ev.newValue) return; let q = null; try { q = JSON.parse(ev.newValue); } catch {} if (!q?.id) return;
+    if (store.get("ns.rrTaken") === q.t) return; store.set("ns.rrTaken", q.t); sdReroll(q.id, q.side); }); });
 // The engine: new Success Delta results (this screen's list, written by the background page) -> wounds
 let adBusy = false, adAgain = false;
 async function autoDamage() {
@@ -5361,12 +5408,15 @@ async function autoDamage() {
       if (!e.ts || e.ts < since || Date.now() - e.ts > 10 * 60e3) continue;
       const R = sdResult(e); if (!R.hit || !R.w) continue; // miss, armor held, or spell damage unknown
       const t = await applyWound(e.def, R.w).catch(x => "Auto damage failed: " + (x?.message || x));
+      if (lastBox) { const b = adBoxes(); b[e.id] = lastBox; adBoxesSave(b); }
       if (t) { const md = await OBR.room.getMetadata(), ap = Array.isArray(md[APPLIED]) ? md[APPLIED] : [];
         await OBR.room.setMetadata({ [APPLIED]: [{ id: e.id, t }, ...ap].slice(0, 8) }).catch(() => {}); }
     }
   } finally { adBusy = false; if (adAgain) { adAgain = false; autoDamage(); } }
 }
+let lastBox = null; // the box applyWound just marked, so a GM re-roll can take it off again
 async function applyWound(name, w) {
+  lastBox = null;
   const pick = (marks) => pickWoundBox(marks, w), said = (i) => woundSaid(name, i, w);
   // a monster on the GM tab's encounter?
   // (Nov 27 fix: "couldn't find Hive Runner 1": this page's copy of the encounter was old. Not found: read it again once.)
@@ -5376,6 +5426,7 @@ async function applyWound(name, w) {
   if (row > 0) {
     const r = v[row], on = (i) => !!String(r[i] ?? "").trim() && !/^false$/i.test(String(r[i]));
     const i = pick([12, 13, 14, 15, 16, 17, 18].map(on));
+    lastBox = i >= 0 ? { k: "mon", name, i, dead: i === 6 && !on(19) } : null;
     if (i >= 0) { await monSet(row + 1, 13 + i, true); if (i === 6 && !on(19)) await monSet(row + 1, 20, true); }
     monCond(row + 1); hurtPing("mon", name); return said(i);
   }
@@ -5386,6 +5437,7 @@ async function applyWound(name, w) {
   const r = await bridgeGet({ id: c.id }); if (!r?.ok) throw new Error(r?.error || "couldn't read the sheet");
   const marks = "BCDEFGH".split("").map((_, k) => !!String(r.values?.[15]?.[k + 1] ?? "").trim());
   const i = pick(marks);
+  lastBox = i >= 0 ? { k: "pc", id: c.id, name, i } : null;
   if (i >= 0) {
     const res = await fetch(BRIDGE, { method: "POST", body: JSON.stringify({ code: store.get("ns.code"), id: c.id, wound: i, on: true }) }).then(x => x.json());
     if (!res.ok) throw new Error(res.error + (/permission|access|denied/i.test(res.error || "") ? " (the sheet must be shared with Jake as Editor)" : ""));
@@ -5649,7 +5701,7 @@ function gmsSd() {
   let i = gmsSdId ? sds.findIndex(r => r.id === gmsSdId) : 0; if (i < 0) { i = 0; gmsSdId = ""; }
   const cur = sds[i];
   box.innerHTML = `<div class="sdnav"><button id="sdOld" ${i >= sds.length - 1 ? "disabled" : ""} title="Older">‹ older</button><span>${i + 1} of ${sds.length}${i ? "" : " · newest"}</span><button id="sdNew" ${i <= 0 ? "disabled" : ""} title="Newer">newer ›</button></div>
-    <div class="sdbig">${rollLine(cur, true)}</div>${i ? `<div class="sdnav"><button id="sdTop">Back to the newest</button></div>` : ""}
+    <div class="sdbig">${rollLine(cur, true, { gm: isGM, gone: replacedIds(sds) })}</div>${i ? `<div class="sdnav"><button id="sdTop">Back to the newest</button></div>` : ""}
     <div class="sub">All results</div><div class="sdlist">${sds.slice(0, 60).map((r, k) => rollLine(r, false).replace('class="hl', `data-k="${k}" class="hl${k === i ? " cur" : ""}`)).join("")}</div>`;
   const go = (k) => { gmsSdId = k <= 0 ? "" : sds[k].id; gmsSd(); };
   $("sdOld").onclick = () => go(i + 1); $("sdNew").onclick = () => go(i - 1);

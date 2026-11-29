@@ -250,3 +250,14 @@ test("turnSkip: dead or KO'd monsters and KO'd characters are skipped; mooks' pr
   assert.equal(turnSkip("Raxx", mon, party, true), true);
   assert.equal(turnSkip("Mort", mon, party, true), false);
 });
+
+import { rerollDelta } from "../logic/combat.js";
+test("rerollDelta: new defense dice, same modifier, result worked out again", () => {
+  const e = { id: "sd-a-b", at: 3, dt: 1, delta: 2, total: 2, db: 4, ab: 1, blk: "Stone Skin", ar: { d: [1, 1, 0, 0], m: 1, l: "Melee" }, dr: { d: [0, 0, 0, 0], m: 1, l: "Adroitness" } };
+  const n = rerollDelta(e, "d", [1, 1, 1, 1], 99, "sd-a-b-r1");
+  assert.equal(n.dt, 5); assert.equal(n.at, 3); assert.equal(n.delta, -2); assert.equal(n.rrOf, "sd-a-b");
+  assert.equal(n.blk, undefined); assert.deepEqual(n.dr.d, [1, 1, 1, 1]); assert.deepEqual(n.ar, e.ar);
+  const a = rerollDelta(e, "a", [-1, -1, 0, 0], 99, "x");
+  assert.equal(a.at, -1); assert.equal(a.delta, -2);
+  assert.equal(rerollDelta({ id: "old", at: 1, dt: 0 }, "a", [0, 0, 0, 0], 1, "y"), null);
+});
