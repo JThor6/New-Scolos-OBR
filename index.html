@@ -1023,10 +1023,11 @@ window.addEventListener("storage", (e) => { if (e.key === "ns.histDetail") { his
 // the background page adds Success Delta lines straight into this room's log: pick them up
 window.addEventListener("storage", (e) => { try { if (!standalone && e.key && e.key.startsWith("ns.rollLog@") && OBR.room.id && e.key === "ns.rollLog@" + OBR.room.id) render(rollLog(OBR.room.id, [])); } catch {} });
 let lastRolls = [];
+const roomSafe = () => { try { return standalone ? "" : OBR.room.id || ""; } catch { return ""; } };
 function render(rolls) {
   if (!isGM) rolls = (rolls || []).filter(r => !r.gmo); // hidden monsters' secret rolls (#46)
   lastRolls = rolls; setTimeout(sdHistDraw, 0); // Success Delta History keeps up too (#40)
-  const html = `<div style="display:flex;gap:6px;align-items:center"><button class="histdet" style="flex:1">${histDetail ? "DETAILED ▲ (tap for simple)" : "SIMPLE ▼ (tap for detailed)"}</button>${!standalone ? clearBtn("rs", "CLEAR HISTORY", OBR.room.id) : ""}</div>` +
+  const html = `<div style="display:flex;gap:6px;align-items:center"><button class="histdet" style="flex:1">${histDetail ? "DETAILED ▲ (tap for simple)" : "SIMPLE ▼ (tap for detailed)"}</button>${!standalone ? clearBtn("rs", "CLEAR HISTORY", roomSafe()) : ""}</div>` +
     (rolls.length ? rolls.slice(0, LOG_MAX).map(line).join("") : `<div class="empty">No rolls yet.</div>`);
   // same list on the DICE tab and in REFERENCE → ROLL HISTORY
   for (const el of [$("history"), $("refRolls")]) if (el) el.innerHTML = html;

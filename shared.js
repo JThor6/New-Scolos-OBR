@@ -252,7 +252,7 @@ export function bindReroll(root, pick) {
   root.addEventListener("click", (ev) => {
     const g = ev.target.closest("[data-rrg]"); if (g) { ev.stopPropagation(); const b = root.querySelector(`[data-rrb="${CSS.escape(g.dataset.rrg)}"]`); if (b) b.hidden = !b.hidden; return; }
     const r = ev.target.closest("[data-rr]"); if (r) { ev.stopPropagation(); r.disabled = true; r.textContent = "Rolling…"; pick(r.dataset.rr, r.dataset.side); }
-  });
+  }, true); // capture: runs before a line's own tap (the GM screen's result list jumps to the tapped line and redraws)
 }
 // a re-roll asked for by anyone: the GM's panel does it (wounds, the room). { id, side, t, by }
 export const RRREQ = "com.newscolos.dice/rrreq";
