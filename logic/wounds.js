@@ -30,3 +30,5 @@ export const pcDown = (v) => { const t = trackOf(v); return t[5] || t[6]; };
 export const monDown = (r) => monDeadCell(r) || onCell(r?.[18]) || (!isMook(r) && onCell(r?.[17]));
 // Reset for Battle (Nov 27): every Vitality Track box off, Dead included. null when the track is already clean.
 export const battleReset = (v) => trackOf(v).some(Boolean) ? { track: Array(7).fill(false) } : null;
+// Priest Heal (Nov 29): one step of healing (healTrack), or null when there's no wound to heal (Dead never counts)
+export const healStep = (v) => { const was = trackOf(v); return was.slice(0, 6).some(Boolean) ? { track: healTrack(was, false) } : null; };

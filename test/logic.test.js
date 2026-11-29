@@ -161,3 +161,12 @@ test("battleReset: clears the whole Vitality Track including Dead; nothing to do
   assert.deepEqual(battleReset(pcVals(["x", "", "", "x", "", "", "x"])), { track: Array(7).fill(false) });
   assert.equal(battleReset(pcVals(["", "", "", "", "", "", ""])), null);
 });
+
+// ---- Priest Heal (Jake, Nov 29): 1 Invocation, heals 1 (one step: every box slides left); nothing to heal -> null
+import { healStep } from "../logic/wounds.js";
+test("healStep: one step of healing, Dead stays; null when there are no wounds to heal", () => {
+  assert.deepEqual(healStep(pcVals(["x", "x", "", "", "", "", ""])), { track: [true, false, false, false, false, false, false] });
+  assert.deepEqual(healStep(pcVals(["", "", "", "", "x", "", ""])), { track: [false, false, false, true, false, false, false] });
+  assert.equal(healStep(pcVals(["", "", "", "", "", "", ""])), null);
+  assert.equal(healStep(pcVals(["", "", "", "", "", "", "x"])), null); // only Dead: healing can't undo that
+});
