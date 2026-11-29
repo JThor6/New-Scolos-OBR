@@ -5811,7 +5811,9 @@ function gmsBarDraw(md) {
     <button class="gbb" id="gbPrev" title="Previous turn">◀</button><button class="gbb gbn" id="gbNext" title="Next turn">NEXT TURN ▶</button>`;
   $("gbPrev").onclick = () => initStep(-1); $("gbNext").onclick = () => initStep(1);
   $("gbRb").onclick = async () => { const m = await OBR.room.getMetadata(), nx = roundBack(m); if (nx) await OBR.room.setMetadata({ [INIT]: nx }); };
-  el.querySelector(".gbc.cur")?.scrollIntoView({ inline: "center", block: "nearest" });
+  { const l = el.querySelector(".gbl"), c = el.querySelector(".gbc.cur"); // same fix as the initiative bar: never cut off the first names
+    const fit = () => { if (!l) return; if (!c) { l.scrollLeft = 0; return; } const want = (c.offsetLeft - l.offsetLeft) - (l.clientWidth - c.offsetWidth) / 2;
+      l.scrollLeft = Math.max(0, Math.min(want, l.scrollWidth - l.clientWidth)); }; fit(); requestAnimationFrame(fit); }
 }
 // test mode sheet button: only while a fight is going (Jake's handoff, Nov 29), END TURN when it's this character's turn
 function shNextSync() { const b = $("shNext"); if (!b) return; const md = actMd || lastMd || {}, st = md[INIT];

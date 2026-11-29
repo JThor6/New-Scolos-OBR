@@ -22,7 +22,7 @@
   .chip.mon { border-color:#000; }
   .chip .x { color:#9aa0b8; font-size:11px; margin-left:2px; cursor:pointer; padding:0 2px; }
   .chip .x:hover { color:#ff6b6b; }
-  .chip { cursor:pointer; }
+  .chip { cursor:pointer; flex-shrink:0; }
   .chip.cur { background:#bb99ff; border-color:#000; color:#000; }
   .chip.cur .n, .chip.cur .t { color:#000; }
   button { background:#bb99ff; color:#000; border:2px solid #000; border-radius:8px; height:32px; min-width:38px; font-weight:900; font-size:16px; cursor:pointer; }
@@ -65,8 +65,18 @@ function draw() {
   document.getElementById("list").innerHTML = list.map((e, i) =>
     `<div class="chip ${e.pc ? "" : "mon"} ${e.id === st.cur ? "cur" : ""}" data-id="${esc(e.id)}" ${e.id === st.cur ? 'id="curchip"' : ""}><span class="n">${i + 1}</span>${esc(e.name)}<span class="t">${fmt(e.total)}</span>${gm ? `<span class="x" data-x="${esc(e.id)}" title="Remove">✕</span>` : ""}</div>`).join("");
   document.getElementById("endturn").hidden = gm || !me || st.cur !== me; // only the player whose turn it is
-  document.getElementById("curchip")?.scrollIntoView({ inline: "center", block: "nearest" });
+  showCur(); requestAnimationFrame(showCur);
 }
+// Nov 29 fix: the current turn sits in the middle of the bar, and the first chips can't scroll under ROUND n any more
+// (scrollIntoView ran before the fonts loaded, so the bar was scrolled too far and the first name was cut off)
+function showCur() {
+  const l = document.getElementById("list"), c = document.getElementById("curchip"); if (!l) return;
+  if (!c) { l.scrollLeft = 0; return; }
+  const want = (c.offsetLeft - l.offsetLeft) - (l.clientWidth - c.offsetWidth) / 2;
+  l.scrollLeft = Math.max(0, Math.min(want, l.scrollWidth - l.clientWidth));
+}
+try { document.fonts?.ready?.then(showCur); } catch {}
+window.addEventListener("resize", showCur);
 // Minimize is per person; the background page shrinks the panel to match
 document.getElementById("min").onclick = () => { try { localStorage.setItem("ns.barMin", small() ? "" : "1"); } catch {} draw(); };
 // ☰ opens the order as a top-to-bottom list in the reference panel spot (upper right), solid, covering it
