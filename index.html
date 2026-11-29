@@ -940,7 +940,7 @@ import { BOX_START, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, woundSaid, trackO
 import { SPELL_SIZES, FUDGE, castOdds, schoolsFromNotes, spellMath, SPELL_FX, spellFx } from "./logic/spells.js";
 import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip, rerollDelta } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct } from "./logic/effects.js";
-import { levelOf, ptMaxOf, copEmpty, newDayChanges, partySkills, skillRefund } from "./logic/sheet.js";
+import { levelOf, ptMaxOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTable } from "./logic/sheet.js";
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing } from "./logic/chargen.js";
 import { barTap, BAR_CONFIRM } from "./logic/confirm.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll } from "./logic/turns.js";
@@ -1705,7 +1705,7 @@ async function spellCast(sp) {
   let to = [];
   if (fx.who === "self") to = [me2];
   else if (fx.who === "foe") to = await coFoes();
-  else if (fx.who === "party") to = (lastParty || []).map(c => pCell(c.values, "C3")).filter(Boolean).concat(me2);
+  else if (fx.who === "party") to = partyNow().map(c => pCell(c.values, "C3")).filter(Boolean).concat(me2);
   else if (fx.who === "ally" || fx.who === "self+") { const pk = testOn() && testTgt.length ? testTgt : await coFoes();
     to = pk.filter(n => !sameName(n, me2)); if (fx.who === "self+" || !to.length) to = [me2, ...to]; }
   to = [...new Set(to)].slice(0, 8);
@@ -4511,13 +4511,13 @@ function testBarUpdate() {
   // combat-only buttons only while a fight / an attack is going (Jake's handoff, Nov 29)
   document.querySelectorAll('#tbar [data-t="prev"], #tbar [data-t="next"], #tbar [data-t="end"]').forEach(b => { b.hidden = !st?.open; });
   document.querySelectorAll('#tbar [data-t="def"]').forEach(b => { b.hidden = !w; });
-  const need = st?.open ? (lastParty || []).filter(c => !initEntries(md).some(e => e.pc && sameName(e.name, pCell(c.values, "C3")))).length : 0;
-  const defs = w ? (lastParty || []).filter(c => canDefend(w, pCell(c.values, "C3"))).length : 0;
+  const need = st?.open ? partyNow().filter(c => !initEntries(md).some(e => e.pc && sameName(e.name, pCell(c.values, "C3")))).length : 0;
+  const defs = w ? partyNow().filter(c => canDefend(w, pCell(c.values, "C3"))).length : 0;
   el.innerHTML = st?.open ? `Round <b>${esc2(String(st.round || 1))}</b> · Turn: <b>${esc2(t?.cur || "not started")}</b>${t?.deck ? ` · On deck: ${esc2(t.deck)}` : ""}${need ? ` · <span class="tneed">${need} still to roll initiative</span>` : ""}${w ? ` · <span class="tneed">${esc2(w.att)} is attacking${defs ? `: ${defs} can defend` : ""}</span>` : ""}`
     : `No fight going.${w ? ` <span class="tneed">${esc2(w.att)} is attacking${defs ? `: ${defs} can defend` : ""}</span>` : ""}`;
   // the banner on top: whatever needs doing right now, as one big button (Jake, Nov 26)
   const ban = $("tban");
-  if (ban) { const cur = t?.cur || "", pc = cur && (lastParty || []).some(c => sameName(pCell(c.values, "C3"), cur));
+  if (ban) { const cur = t?.cur || "", pc = cur && partyNow().some(c => sameName(pCell(c.values, "C3"), cur));
     let h = "";
     if (!st?.open) h += `<button data-tb="all">⚔ START A FIGHT · <b>ROLL ALL INITIATIVE</b><small>party + monsters</small></button>`;
     if (need) h += `<div class="tbrow"><button data-tb="all">⚔ ROLL ALL INITIATIVE <small>party + monsters</small></button><button data-tb="init">ROLL PARTY INITIATIVE <small>${need} still to roll</small></button></div>`;
@@ -4527,7 +4527,7 @@ function testBarUpdate() {
     if (ban.dataset.h !== h) { ban.dataset.h = h; ban.innerHTML = h; ban.hidden = !h;
       ban.querySelectorAll("button[data-tb]").forEach(x => x.onclick = (e) => { e.stopPropagation(); document.querySelector(`#tbar [data-t="${x.dataset.tb}"]`)?.click(); });
       bindDefend(ban); }
-    document.querySelectorAll(".pcard[data-cid]").forEach(k => { const c = (lastParty || []).find(x => x.id === k.dataset.cid);
+    document.querySelectorAll(".pcard[data-cid]").forEach(k => { const c = partyNow().find(x => x.id === k.dataset.cid);
       k.classList.toggle("turn", !!(pc && c && sameName(pCell(c.values, "C3"), cur))); }); }
   const b = (k) => document.querySelector(`#tbar [data-t="${k}"]`);
   if (b("init")) b("init").disabled = !need; if (b("def")) b("def").disabled = !defs;
@@ -4559,7 +4559,7 @@ function bindTestBar(body) {
         if (!(await OBR.room.getMetadata())[INIT]?.open) { obrNote("The fight didn't start. Tap START FIGHT again.", "ERROR"); return; }
         // test mode: the GM runs everyone, so START FIGHT rolls the whole party's initiative too (Jake, Nov 29)
         const have = initEntries(await OBR.room.getMetadata());
-        for (const c of partyNow()) { const n = pCell(c.values, "C3");
+        for (const c of await partyLoad()) { const n = pCell(c.values, "C3");
           if (!have.some(x => x.pc && sameName(x.name, n))) await rollAs(c, num(pCell(c.values, "C7")) ?? 0, "Adroitness"); } }
       else if (k === "prev" || k === "next") await initStep(k === "next" ? 1 : -1);
       else if (k === "heal1" || k === "healall") { await healAll(k === "healall"); afterGmAll(); }
@@ -4571,13 +4571,13 @@ function bindTestBar(body) {
         if (!monVals && monId()) { const r = await bridgeGet({ id: monId(), tab: "Extension Tracker" }).catch(() => null); if (r?.ok) monVals = r.values; }
         if (monVals?.length) await rollMonsterInit(); else obrNote("No encounter picked on the GM tab, so only the party rolled.", "WARNING");
         const md = await OBR.room.getMetadata(), have = initEntries(md);
-        for (const c of lastParty || []) { const n = pCell(c.values, "C3");
+        for (const c of await partyLoad()) { const n = pCell(c.values, "C3");
           if (!have.some(x => x.pc && sameName(x.name, n))) await rollAs(c, num(pCell(c.values, "C7")) ?? 0, "Adroitness"); } }
       else if (k === "init") { const md = await OBR.room.getMetadata(), have = initEntries(md);
-        for (const c of lastParty || []) { const n = pCell(c.values, "C3");
+        for (const c of await partyLoad()) { const n = pCell(c.values, "C3");
           if (!have.some(x => x.pc && sameName(x.name, n))) await rollAs(c, num(pCell(c.values, "C7")) ?? 0, "Adroitness"); } }
       else if (k === "def") { const w = sdWait(); if (w) { const a = defAttr(w);
-        for (const c of lastParty || []) { const n = pCell(c.values, "C3"); if (!canDefend(sdWait() || w, n)) continue;
+        for (const c of partyNow()) { const n = pCell(c.values, "C3"); if (!canDefend(sdWait() || w, n)) continue;
           await rollAs(c, num(pCell(c.values, ATTR_CELL[a] || "C7")) ?? 0, a + " · Defense"); } } }
     } catch (x) { obrNote("Didn't go through: " + (x?.message || x), "ERROR"); }
     finally { b.disabled = false; testBarUpdate(); } });
@@ -4601,7 +4601,7 @@ function testMonDraw() {
   const on = (n) => testTgt.some(t => sameName(t, n)) ? "on" : "";
   const mons = tmonRows();
   const h = `<div class="tmh">TARGETS <span>${testTgt.length ? esc2(testTgt.join(", ")) : "none: tap ◎ to aim attacks"}</span>${testTgt.length ? `<button data-tclr="1">CLEAR</button>` : ""}</div>
-    <div class="tmr tparty"><small>Party:</small>${(lastParty || []).map(ch => pCell(ch.values, "C3")).filter(Boolean).map(n => `<button class="ttg ${on(n)}" data-tg="${esc2(n)}">◎ ${esc2(n)}</button>`).join("")}</div>
+    <div class="tmr tparty"><small>Party:</small>${partyNow().map(ch => pCell(ch.values, "C3")).filter(Boolean).map(n => `<button class="ttg ${on(n)}" data-tg="${esc2(n)}">◎ ${esc2(n)}</button>`).join("")}</div>
     <div class="tmh" style="margin-top:6px">MONSTERS <span>${monId() ? (v.length ? "" : "loading…") : "pick an encounter on the GM tab"}</span></div>${mons}`;
   if (box.dataset.h === h) return; box.dataset.h = h; box.innerHTML = h; bindTmon(box);
 }
@@ -4645,7 +4645,7 @@ function testFollow() {
   const cur = st?.open && st.cur ? turnNames(md).cur || "" : "", key = cur ? `${st.sid}|${st.round || 1}|${st.cur}|${st.sub || 0}` : "";
   turnNow = cur;
   if (key === turnKey) return; turnKey = key; if (!cur) return;
-  const ch = (lastParty || []).find(c => sameName(pCell(c.values, "C3"), cur));
+  const ch = partyNow().find(c => sameName(pCell(c.values, "C3"), cur));
   if (ch) {
     if (testSplit()) { if (sheetOverride !== ch.id) testOpen(ch.id); }
     else if (ptyOpen !== ch.id) { const card = document.querySelector(`.pcard[data-cid="${CSS.escape(ch.id)}"]`); if (card) { ptyOpen = ""; card.querySelector(".ptn")?.click(); card.scrollIntoView({ behavior: "smooth", block: "start" }); } }
@@ -4655,7 +4655,7 @@ function testFollow() {
 // the monster whose turn it is, in the middle of the GM screen
 function testTurnDraw(refresh) {
   if (!testSplit() || !$("tside")) return;
-  const cur = turnNow; if (!cur || (lastParty || []).some(c => sameName(pCell(c.values, "C3"), cur))) return;
+  const cur = turnNow; if (!cur || partyNow().some(c => sameName(pCell(c.values, "C3"), cur))) return;
   if (refresh && !$("tside").querySelector(".tmturn")) return;
   const rows = tmonRows(cur);
   if (!refresh) { sheetOverride = ""; sheetVals = null; ptyOpen = ""; }
@@ -4664,7 +4664,7 @@ function testTurnDraw(refresh) {
   const html = `<div class="tmturn"><div class="tmth">▶ ${esc2(cur.toUpperCase())}'S TURN</div>
     ${rows ? `<div class="tmon">${rows}</div>` : `<div class="empty">${esc2(cur)} isn't on the GM tab's encounter (added by hand?). Roll for it on the GM tab, or NEXT TURN.</div>`}
     <div class="tmh" style="margin-top:10px">ATTACK WHO? <span>${testTgt.length ? esc2(testTgt.join(", ")) : "tap a name"}</span></div>
-    <div class="tmr">${(lastParty || []).map(ch => pCell(ch.values, "C3")).filter(Boolean).map(n => `<button class="ttg ${on(n)}" data-tg="${esc2(n)}">◎ ${esc2(n)}</button>`).join("")}${testTgt.length ? `<button data-tclr="1">CLEAR</button>` : ""}</div>
+    <div class="tmr">${partyNow().map(ch => pCell(ch.values, "C3")).filter(Boolean).map(n => `<button class="ttg ${on(n)}" data-tg="${esc2(n)}">◎ ${esc2(n)}</button>`).join("")}${testTgt.length ? `<button data-tclr="1">CLEAR</button>` : ""}</div>
     <button class="tmnext" data-tnext="1">DONE · NEXT TURN ▶</button></div>`;
   const h = html, side = $("tside"); if (side.dataset.h === h && side.querySelector(".tmturn")) return; side.dataset.h = h; side.innerHTML = h;
   bindTmon($("tside"));
@@ -4675,7 +4675,11 @@ function testTurnDraw(refresh) {
 // after the attack (its dice have landed), one after another. Party members and monsters both; anyone KO'd or Dead is
 // left out (tgtDown). The defense is whatever the attack calls for (usually Adroitness).
 // the party's sheets: the Party view's list, or the campaign's characters this browser already loaded
-const partyNow = () => (lastParty && lastParty.length ? lastParty : (cache.get(ck("chars")) || [])).filter(c => !offList().includes(c.id));
+// the party at the table right now: the campaign's characters (newest values from the Party view when it has them),
+// minus anyone OFF TABLE. Nov 29 fix: it used the Party view's last list alone, which went empty (or stale) after an
+// ON / OFF TABLE tap, so ROLL ALL / ROLL PARTY INITIATIVE only rolled the monsters.
+const partyNow = () => partyAtTable(cache.get(ck("chars")), lastParty, offList());
+const partyLoad = async () => { if (!partyNow().length) await characterSheets().catch(() => {}); return partyNow(); };
 function tgtDown(n) {
   const c = partyMatch(partyNow(), n); if (c) return pcDown(c.values);
   const v = monVals || [], row = monRowOf(v, n); return row > 0 && monDown(v[row]);
@@ -4705,7 +4709,7 @@ async function autoDefend(id, tg) {
 function defendBtns() {
   const w = sdWait(); if (!w) return "";
   const a = defAttr(w), sg = (x) => (x > 0 ? "+" : "") + x; let h = "";
-  for (const c of lastParty || []) { const n = pCell(c.values, "C3"); if (!canDefend(w, n)) continue;
+  for (const c of partyNow()) { const n = pCell(c.values, "C3"); if (!canDefend(w, n)) continue;
     const m = defenseFloor((num(pCell(c.values, ATTR_CELL[a] || "C7")) ?? 0) + (num(pCell(c.values, "C12")) || 0), num(pCell(c.values, "H25"))); // armor floor
     h += `<button class="tdb" data-dp="${esc2(c.id)}">🛡 ${esc2(n)} <small>${esc2(a)}</small> <b>${sg(m)}</b></button>`; }
   const v = monVals || [], col = { Adroitness: 4, "Raw Strength": 3, Intellect: 5, Charm: 6 }[a] ?? 4;
@@ -4719,7 +4723,7 @@ function defendBtns() {
 function bindDefend(root) {
   const w = sdWait(), a = defAttr(w);
   root.querySelectorAll("[data-dp]").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (b.disabled) return; b.disabled = true;
-    const c = (lastParty || []).find(x => x.id === b.dataset.dp);
+    const c = partyNow().find(x => x.id === b.dataset.dp);
     try { if (c) await rollAs(c, num(pCell(c.values, ATTR_CELL[a] || "C7")) ?? 0, a + " · Defense"); } finally { if (b.isConnected) b.disabled = false; } });
   root.querySelectorAll("[data-dm]").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (b.disabled) return; b.disabled = true;
     await rollQ; for (let i = 0; i < 30 && rollBusy; i++) await new Promise(r => setTimeout(r, 100));
@@ -4829,7 +4833,7 @@ function gmOpenSheet(id) {
 }
 function bindPartyRolls(body) {
   body.querySelectorAll(".pcard[data-cid]").forEach(card => {
-    const c = (lastParty || []).find(x => x.id === card.dataset.cid); if (!c) return;
+    const c = partyNow().find(x => x.id === card.dataset.cid); if (!c) return;
     card.onclick = (e) => { if (e.target.closest("button, a, input, .prl, .pti")) return;
       if (testSplit()) return testOpen(c.id);
       ptyOpen = ptyOpen === c.id ? "" : c.id;
@@ -4873,7 +4877,7 @@ function offChipsDraw() {
   const off = offList();
   box.innerHTML = `<small title="Tap a name to mark them off the table today (not in targets, heals or still-to-roll)">AT THE TABLE</small>` + chars.map(c => { const n = pCell(c.values || [], "C3") || c.name, o = off.includes(c.id);
     return `<button class="ofc ${o ? "isoff" : ""}" data-oc="${esc2(c.id)}" title="${o ? "Off the table today: tap to bring back" : "At the table: tap if they're not here today"}">${esc2(n)}</button>`; }).join("");
-  box.querySelectorAll("[data-oc]").forEach(b => b.onclick = async () => { b.disabled = true; try { await offToggle(b.dataset.oc); } finally { lastParty = null; drawInitList(); } });
+  box.querySelectorAll("[data-oc]").forEach(b => b.onclick = async () => { b.disabled = true; try { await offToggle(b.dataset.oc); } finally { drawInitList(); } });
 }
 // ON TABLE / OFF TABLE roster (Jake's handoff, Nov 29, GM only): characters whose players aren't here today. They move
 // to the bottom of the Party view, dimmed, and drop out of everything that lists the party (targets, heals, DEFEND
@@ -5622,14 +5626,14 @@ function gmsSetup() {
   // Conditions (Jake, Nov 26): every condition label on the map, by token. Dead is left out (easy to see on the GM tab).
   if (!standalone) OBR.onReady(async () => { gmsCond(); OBR.scene.items.onChange(() => gmsCondSoon()); OBR.scene.onReadyChange(() => gmsCond());
     gmsOnline(); OBR.party.onChange(() => gmsOnline());
-    let offK = ""; OBR.room.onMetadataChange((md) => { const k = JSON.stringify(md[OFFT] || []); if (k !== offK) { offK = k; if (actMd) actMd = { ...actMd, [OFFT]: md[OFFT] }; if (lastMd) lastMd = { ...lastMd, [OFFT]: md[OFFT] }; lastParty = null; gmsOnline(); } }); });
+    let offK = ""; OBR.room.onMetadataChange((md) => { const k = JSON.stringify(md[OFFT] || []); if (k !== offK) { offK = k; if (actMd) actMd = { ...actMd, [OFFT]: md[OFFT] }; if (lastMd) lastMd = { ...lastMd, [OFFT]: md[OFFT] }; gmsOnline(); } }); });
 }
 // At the Table (Jake, Nov 29): the campaign's characters, ON or OFF the table today (same list as the GM tab chips and
 // the Party view tag), not who's logged into Owlbear. Tap a name to switch. ALL HERE puts everyone on; LOGGED IN keeps
 // only the characters whose player is in the room right now (known from the character they last rolled as).
 async function offSet(list) {
   await OBR.room.setMetadata({ [OFFT]: list.slice(0, 40) }); if (actMd) actMd = { ...actMd, [OFFT]: list }; if (lastMd) lastMd = { ...lastMd, [OFFT]: list };
-  lastParty = null; try { drawInitList(); } catch {} gmsOnline();
+  try { drawInitList(); } catch {} gmsOnline();
 }
 let gmsOnLoad = false, gmsOnPart = null;
 async function gmsOnline() {
@@ -5649,7 +5653,7 @@ async function gmsOnline() {
     box.innerHTML = `<div class="gmsoff"><button data-oa="all" title="Everyone on the table">ALL HERE</button><button data-oa="live" title="Only characters whose player is logged into Owlbear right now (from the character they last rolled as)">LOGGED IN ONLY</button></div>` +
       chars.map(c => { const o = off.includes(c.id);
         return `<div class="gmscond gmsot ${o ? "isoff" : ""}" data-oc="${esc2(c.id)}" title="${o ? "Off the table today: tap to bring back" : "On the table: tap if they're not here today"}"><span class="ondot"></span><b>${esc2(nameOf(c))}</b><small>${o ? "OFF TABLE" : here(c) ? "logged in" : ""}</small></div>`; }).join("");
-    box.querySelectorAll("[data-oc]").forEach(el => el.onclick = async () => { el.style.opacity = ".5"; await offToggle(el.dataset.oc).catch(() => {}); lastParty = null; try { drawInitList(); } catch {} gmsOnline(); });
+    box.querySelectorAll("[data-oc]").forEach(el => el.onclick = async () => { el.style.opacity = ".5"; await offToggle(el.dataset.oc).catch(() => {}); try { drawInitList(); } catch {} gmsOnline(); });
     box.querySelector('[data-oa="all"]').onclick = () => offSet([]);
     box.querySelector('[data-oa="live"]').onclick = () => offSet(chars.filter(c => !here(c)).map(c => c.id));
   } catch (e) { box.innerHTML = `<div class="err">Couldn't read the party: ${esc2(e?.message || e)}</div>`; }

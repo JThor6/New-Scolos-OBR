@@ -261,3 +261,11 @@ test("rerollDelta: new defense dice, same modifier, result worked out again", ()
   assert.equal(a.at, -1); assert.equal(a.delta, -2);
   assert.equal(rerollDelta({ id: "old", at: 1, dt: 0 }, "a", [0, 0, 0, 0], 1, "y"), null);
 });
+
+import { partyAtTable } from "../logic/sheet.js";
+test("partyAtTable: someone switched back ON shows up, the Party view's newer values win", () => {
+  const all = [{ id: "a", v: 1 }, { id: "b", v: 1 }], last = [{ id: "a", v: 2 }]; // b was OFF when the Party view last drew
+  assert.deepEqual(partyAtTable(all, last, []), [{ id: "a", v: 2 }, { id: "b", v: 1 }]);
+  assert.deepEqual(partyAtTable(all, null, ["a"]), [{ id: "b", v: 1 }]);
+  assert.deepEqual(partyAtTable([], last, []), [{ id: "a", v: 2 }]);
+});

@@ -30,3 +30,6 @@ export function partySkills(v) {
 // Removing a skill outright (Jake, Nov 29): give back every step paid from Untrained (-4) up to its rank.
 // costOf(r) = cost of r -> r+1 (from the sheet's chart); a missing step counts 0.
 export function skillRefund(rank, costOf) { let t = 0; const top = Number.isFinite(Number(rank)) ? Number(rank) : -4; for (let r = -4; r < top; r++) t += Number(costOf(r)) || 0; return t; }
+// The party at the table (Nov 29 fix): every campaign character, newest values from the Party view's list, minus OFF TABLE
+export function partyAtTable(all, last, off) { const lp = new Map((last || []).map(c => [c.id, c]));
+  return ((all || []).length ? all.map(c => lp.get(c.id) || c) : (last || [])).filter(c => !(off || []).includes(c.id)); }
