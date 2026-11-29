@@ -7,7 +7,6 @@ export function rollKey(playerId) { return `${NS}/rolls/${playerId}`; }
 
 // GM SCREEN's CLEAR buttons (Jake, Nov 26) put a time here for the whole room: { r: rolls cleared at, s: Success Deltas cleared at }
 export const CLEARED = `${NS}/cleared`;
-const clrKey = (roomId) => "ns.rollClr@" + (roomId || "local");
 // Each browser's clock can be a little off, so a clear is cut per player, by that player's own newest roll at the time
 // (cut.p[pid]). Players with nothing in the room then: anything over 5 minutes older than the clear. (Nov 26 fix: a GM clock
 // ahead of a player's made that player's next rolls look "cleared", so their defense rolls went missing.)
@@ -17,10 +16,24 @@ export const isCleared = (r, c) => { if (!c || !r) return false; const cut = r.s
 // GM-only CLEAR button (Jake, Nov 26): k "r" = rolls, "s" = Success Delta results, "rs" = both. Tap, then ARE YOU SURE? within 4 s.
 // Clears it for everyone in the room: a time mark in room metadata (every browser drops older entries from its own log) and
 // the saved rolls in the room are emptied too.
-export const clearBtn = (k, label = "CLEAR") => `<button class="gmsclr" data-clr="${k}" data-lab="${label}" title="Clears it for everyone at the table">${label}</button>`;
+// CLEAR (Jake, Nov 29): only on your own screen, never for the table. Anyone can clear, and ↶ UNDO brings it all back.
+// What's hidden is a list of roll ids per screen (no clocks involved), so new rolls always show.
+const myClrKey = (roomId) => "ns.myClr@" + (roomId || "local");
+export function myClr(roomId) { try { const c = JSON.parse(localStorage.getItem(myClrKey(roomId)) || "{}"); return { r: c.r || [], s: c.s || [] }; } catch { return { r: [], s: [] }; } }
+export const visibleRolls = (log, c) => { const r = new Set(c?.r || []), s = new Set(c?.s || []); return (log || []).filter(x => !(x.sd ? s : r).has(x.id)); };
+export function clearCut(log, k, c) { const n = { r: [...(c?.r || [])], s: [...(c?.s || [])] };
+  for (const x of log || []) if (x?.id && k.includes(x.sd ? "s" : "r") && !n[x.sd ? "s" : "r"].includes(x.id)) n[x.sd ? "s" : "r"].push(x.id);
+  n.r = n.r.slice(-400); n.s = n.s.slice(-400); return n; }
+const hasClr = (roomId, k) => { const c = myClr(roomId); return [...k].some(x => (c[x] || []).length); };
+export const clearBtn = (k, label = "CLEAR", roomId = "") => `<button class="gmsclr" data-clr="${k}" data-lab="${label}" title="Clears it on your screen only (not for anyone else)">${label}</button>` +
+  `<button class="gmsundo" data-undo="${k}" ${hasClr(roomId, k) ? "" : "hidden"} title="Bring back everything you cleared">↶ UNDO</button>`;
 export const CLEAR_CSS = `.gmsclr { font:800 11px system-ui; letter-spacing:.5px; background:rgba(40,36,64,.8); border:1px solid #4a4170; color:#b9aee0; border-radius:6px; padding:3px 8px; cursor:pointer; }
+  .gmsundo { font:800 11px system-ui; letter-spacing:.5px; background:transparent; border:1px solid #4a4170; color:#b9aee0; border-radius:6px; padding:3px 8px; cursor:pointer; margin-left:4px; } .gmsundo[hidden] { display:none; }
   .gmsclr.armed { background:rgba(91,63,158,.75); border-color:#9d86ff; color:#f0eaff; } .gmsclr:disabled { opacity:.6; cursor:default; }`;
 export function bindClear(root, OBR, after) {
+  root.querySelectorAll(".gmsundo").forEach(b => { if (b._bound) return; b._bound = 1; b.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation();
+    const room = OBR?.room?.id || "", c = myClr(room); for (const x of b.dataset.undo) c[x] = [];
+    try { localStorage.setItem(myClrKey(room), JSON.stringify(c)); } catch {} b.hidden = true; after?.(b.dataset.undo); }; });
   root.querySelectorAll(".gmsclr").forEach(b => { if (b._bound) return; b._bound = 1; b.onclick = async (ev) => {
     ev.preventDefault(); ev.stopPropagation();
     const k = b.dataset.clr, lab = b.dataset.lab || "CLEAR";
@@ -28,25 +41,20 @@ export function bindClear(root, OBR, after) {
       clearTimeout(b._t); b._t = setTimeout(() => { delete b.dataset.armed; b.textContent = lab; b.classList.remove("armed"); }, 4000); return; }
     clearTimeout(b._t); delete b.dataset.armed; b.classList.remove("armed"); b.disabled = true; b.textContent = "CLEARING…";
     try {
-      const md = await OBR.room.getMetadata(), now = Date.now(), c = { ...(md[CLEARED] || {}) };
-      const cuts = (sd) => { const p = {}; for (const [key, v] of Object.entries(md)) if (key.startsWith(`${NS}/rolls/`) && Array.isArray(v) && key.endsWith("~sd") === sd)
-        for (const r of v) if (r?.pid) p[r.pid] = Math.max(p[r.pid] || 0, r.ts || 0); return { t: now, p }; };
-      if (k.includes("r")) c.r = cuts(false); if (k.includes("s")) c.s = cuts(true);
-      const upd = { [CLEARED]: c };
-      for (const key of Object.keys(md)) if (key.startsWith(`${NS}/rolls/`) && Array.isArray(md[key]) && (key.endsWith("~sd") ? k.includes("s") : k.includes("r"))) upd[key] = null;
-      await OBR.room.setMetadata(upd);
+      const room = OBR?.room?.id || "", key = "ns.rollLog@" + (room || "local");
+      let log = []; try { log = JSON.parse(localStorage.getItem(key) || "[]"); } catch {}
+      localStorage.setItem(myClrKey(room), JSON.stringify(clearCut(log, k, myClr(room))));
       b.textContent = "✓ CLEARED"; after?.(k);
     } catch { b.textContent = "DIDN'T CLEAR"; }
     setTimeout(() => { b.disabled = false; b.textContent = lab; }, 2000);
   }; });
 }
 export function allRolls(metadata) {
-  const out = [], c = metadata?.[CLEARED] || null;
+  const out = [];
   for (const [k, v] of Object.entries(metadata || {})) {
-    if (k.startsWith(`${NS}/rolls/`) && Array.isArray(v)) out.push(...v.filter(r => !isCleared(r, c)));
+    if (k.startsWith(`${NS}/rolls/`) && Array.isArray(v)) out.push(...v);
   }
   out.sort((a, b) => b.ts - a.ts);
-  out.clr = c; // rollLog uses it to clear this browser's own log too
   return out;
 }
 
@@ -305,12 +313,10 @@ export function rollLog(roomId, roomRolls) {
   let log = [];
   try { log = JSON.parse(localStorage.getItem(key) || "[]"); if (!Array.isArray(log)) log = []; } catch { log = []; }
   // the GM cleared the history: drop what's older than that from this browser's log as well
-  let c = roomRolls?.clr; try { if (c) localStorage.setItem(clrKey(roomId), JSON.stringify(c)); else c = JSON.parse(localStorage.getItem(clrKey(roomId)) || "null"); } catch {}
-  let added = false;
-  if (c) { const n = log.length; log = log.filter(r => !isCleared(r, c)); if (log.length !== n) added = true; roomRolls = (roomRolls || []).filter(r => !isCleared(r, c)); }
+  let added = false; // (the old room-wide clear is gone: Nov 29, clearing is per screen and can be undone)
   const ids = new Set(log.map(r => r.id));
   for (const r of roomRolls || []) if (r?.id && !ids.has(r.id)) { log.push(r); ids.add(r.id); added = true; }
   log.sort((a, b) => b.ts - a.ts); log = log.slice(0, LOG_MAX);
   if (added) try { localStorage.setItem(key, JSON.stringify(log)); } catch {}
-  return log;
+  return visibleRolls(log, myClr(roomId)); // this screen's CLEAR hides what was there; the log keeps it for ↶ UNDO
 }

@@ -62,3 +62,14 @@ test("rollLine detailed: base + each bonus adds up to the modifier", () => {
   assert.match(h, /\+ Encourage<\/span><b>\+1/);
   assert.match(h, /\+ Next roll<\/span><b>\+1/);
 });
+
+import { visibleRolls, clearCut } from "../shared.js";
+test("personal clear: hides only on this screen, undo brings it all back", () => {
+  const log = [{ id: "a" }, { id: "b", sd: 1 }, { id: "c" }];
+  const c = clearCut(log, "r", { r: [], s: [] });
+  assert.deepEqual(visibleRolls(log, c).map(x => x.id), ["b"]);
+  const c2 = clearCut(log, "s", c);
+  assert.deepEqual(visibleRolls(log, c2).map(x => x.id), []);
+  assert.deepEqual(visibleRolls([...log, { id: "d" }], c2).map(x => x.id), ["d"]); // new rolls show
+  assert.deepEqual(visibleRolls(log, { r: [], s: [] }).length, 3); // undo
+});

@@ -1018,6 +1018,7 @@ const line = (r) => rollLine(r, histDetail, { rr: true, gone: replacedIds(lastRo
 // Pop-out: roll history opens as the "Roll History" choice of the Reference pop-out window
 $("dicepop").onclick = () => popOut("__rolls");
 // the pop-out's SIMPLE/DETAILED switch and this one stay in step
+window.addEventListener("storage", (e) => { try { if (!standalone && e.key === "ns.myClr@" + OBR.room.id) render(rollLog(OBR.room.id, [])); } catch {} });
 window.addEventListener("storage", (e) => { if (e.key === "ns.histDetail") { histDetail = e.newValue === "on"; render(lastRolls); } });
 // the background page adds Success Delta lines straight into this room's log: pick them up
 window.addEventListener("storage", (e) => { try { if (!standalone && e.key && e.key.startsWith("ns.rollLog@") && OBR.room.id && e.key === "ns.rollLog@" + OBR.room.id) render(rollLog(OBR.room.id, [])); } catch {} });
@@ -1025,12 +1026,12 @@ let lastRolls = [];
 function render(rolls) {
   if (!isGM) rolls = (rolls || []).filter(r => !r.gmo); // hidden monsters' secret rolls (#46)
   lastRolls = rolls; setTimeout(sdHistDraw, 0); // Success Delta History keeps up too (#40)
-  const html = `<div style="display:flex;gap:6px;align-items:center"><button class="histdet" style="flex:1">${histDetail ? "DETAILED ▲ (tap for simple)" : "SIMPLE ▼ (tap for detailed)"}</button>${isGM && !standalone ? clearBtn("rs", "CLEAR HISTORY") : ""}</div>` +
+  const html = `<div style="display:flex;gap:6px;align-items:center"><button class="histdet" style="flex:1">${histDetail ? "DETAILED ▲ (tap for simple)" : "SIMPLE ▼ (tap for detailed)"}</button>${!standalone ? clearBtn("rs", "CLEAR HISTORY", OBR.room.id) : ""}</div>` +
     (rolls.length ? rolls.slice(0, LOG_MAX).map(line).join("") : `<div class="empty">No rolls yet.</div>`);
   // same list on the DICE tab and in REFERENCE → ROLL HISTORY
   for (const el of [$("history"), $("refRolls")]) if (el) el.innerHTML = html;
   if (GMS) try { gmsSd(); gmsRolls(); testLast(); } catch {}
-  if (!standalone) bindClear(document, OBR, () => { gmsSdId = ""; });
+  if (!standalone) bindClear(document, OBR, () => { gmsSdId = ""; render(rollLog(OBR.room.id, [])); });
   document.querySelectorAll(".histdet").forEach(btn => btn.onclick = (e) => { e.preventDefault(); histDetail = !histDetail; try { localStorage.setItem("ns.histDetail", histDetail ? "on" : "off"); } catch {} render(lastRolls); });
 }
 // Δ: bring back the Success Delta card (background.html opens it; ‹ › on it pages through the results)
@@ -5730,10 +5731,10 @@ function gmsSetup() {
   // initiative strip across the top (Jake, Nov 29 #26): the GM screen covers the initiative bar
   document.body.insertAdjacentHTML("afterbegin", `<div class="gmsc gmsbar" id="gmsBar"></div>`);
   document.body.insertAdjacentHTML("beforeend", `
-    <div class="gmsc" id="gmsSdCol"><h2><span>SUCCESS DELTA</span>${clearBtn("s")}</h2><div id="gmsSd"><div class="empty">No results yet. Attacks and their defense rolls land here and stay.</div></div></div>
-    <div class="gmsc"><h2><span>RIGHT NOW</span></h2><div id="gmsTurn" class="gmsturn"></div><div class="sub">Combat Options in play</div><div id="gmsFx" class="cofxbar"><div class="empty">Nothing in play.</div></div><div class="sub">Conditions</div><div id="gmsCond"><div class="empty">No conditions on the map.</div></div><div class="sub">At the Table</div><div id="gmsOn"><div class="empty">Checking…</div></div><div class="sub" style="display:flex;align-items:center">Dice Rolls<span style="margin-left:auto">${clearBtn("r")}</span></div><div id="gmsRolls"><div class="empty">No rolls yet.</div></div></div>
+    <div class="gmsc" id="gmsSdCol"><h2><span>SUCCESS DELTA</span><span>${clearBtn("s", "CLEAR", standalone ? "" : OBR.room.id)}</span></h2><div id="gmsSd"><div class="empty">No results yet. Attacks and their defense rolls land here and stay.</div></div></div>
+    <div class="gmsc"><h2><span>RIGHT NOW</span></h2><div id="gmsTurn" class="gmsturn"></div><div class="sub">Combat Options in play</div><div id="gmsFx" class="cofxbar"><div class="empty">Nothing in play.</div></div><div class="sub">Conditions</div><div id="gmsCond"><div class="empty">No conditions on the map.</div></div><div class="sub">At the Table</div><div id="gmsOn"><div class="empty">Checking…</div></div><div class="sub" style="display:flex;align-items:center">Dice Rolls<span style="margin-left:auto">${clearBtn("r", "CLEAR", standalone ? "" : OBR.room.id)}</span></div><div id="gmsRolls"><div class="empty">No rolls yet.</div></div></div>
     <div class="gmsc" id="gmsRefCol"><h2><span>REFERENCE</span><select id="gmsPick"></select></h2><div id="gmsRef"><div class="rr">Loading…</div></div></div>`);
-  if (!standalone) bindClear(document, OBR, () => { gmsSdId = ""; });
+  if (!standalone) bindClear(document, OBR, () => { gmsSdId = ""; render(rollLog(OBR.room.id, [])); });
   const pick = $("gmsPick");
   pick.innerHTML = REF_GROUPS.map(([g, keys]) => `<optgroup label="${esc2(g)}">${keys.map(k => SECTIONS.find(x => x[1] === k)).filter(Boolean).map(([t, k]) => `<option value="${esc2(k)}">${esc2(t)}</option>`).join("")}</optgroup>`).join("");
   const show = async (k) => { pick.value = k; store.set("ns.gmsRef", k); const m = $("gmsRef"); m.innerHTML = `<div class="rr">Loading…</div>`;

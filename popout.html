@@ -65,12 +65,13 @@ const detail = () => { try { return localStorage.getItem("ns.histDetail") === "o
 function drawRolls() {
   if (cur !== "__rolls" && cur !== "__sdh") return;
   const d = detail(), m = document.getElementById("m");
-  m.innerHTML = `<div style="display:flex;gap:6px;align-items:center"><button id="det" class="histdet" style="flex:1">${d ? "DETAILED ▲ (tap for simple)" : "SIMPLE ▼ (tap for detailed)"}</button>${gm ? clearBtn("rs", "CLEAR HISTORY") : ""}</div>` +
+  m.innerHTML = `<div style="display:flex;gap:6px;align-items:center"><button id="det" class="histdet" style="flex:1">${d ? "DETAILED ▲ (tap for simple)" : "SIMPLE ▼ (tap for detailed)"}</button>${clearBtn("rs", "CLEAR HISTORY", OBR.isAvailable ? OBR.room.id : "")}</div>` +
     (() => { const gone = replacedIds(rolls), l = rolls.filter(r => (gm || !r.gmo) && (cur !== "__sdh" || (r.sd && r.att))); return l.length ? l.slice(0, LOG_MAX).map(r => rollLine(r, d, { rr: true, gone })).join("") : `<div class="empty">${cur === "__sdh" ? "No attack results yet." : "No rolls yet."}</div>`; })();
   document.getElementById("det").onclick = () => { try { localStorage.setItem("ns.histDetail", d ? "off" : "on"); } catch {} drawRolls(); };
-  if (gm) bindClear(m, OBR);
+  bindClear(m, OBR, () => { rolls = rollLog(OBR.room.id, []); drawRolls(); });
 }
 window.addEventListener("storage", (e) => { if (e.key === "ns.histDetail") drawRolls(); });
+window.addEventListener("storage", (e) => { try { if (OBR.room.id && e.key === "ns.myClr@" + OBR.room.id) { rolls = rollLog(OBR.room.id, []); drawRolls(); } } catch {} });
 window.addEventListener("storage", (e) => { try { if (e.key && e.key.startsWith("ns.rollLog@") && OBR.room.id && e.key === "ns.rollLog@" + OBR.room.id) { rolls = rollLog(OBR.room.id, []); drawRolls(); } } catch {} });
 if (OBR.isAvailable) OBR.onReady(async () => {
   gm = (await OBR.player.getRole()) === "GM";
