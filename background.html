@@ -141,6 +141,10 @@ async function makeDelta(a, d) {
     att: nameOf(a), def: nameOf(d), at: a.total, dt: d.total, delta: a.total - d.total };
   if (a.db != null) { e.db = a.db; if (a.dbk) e.dbk = a.dbk; } else if (a.pwd) e.dbk = "power"; else if (a.sp) { e.sp = 1; e.dbk = "spell"; }
   if (d.ab != null) e.ab = d.ab;
+  // how each roll was built, for the card's breakdown (Jake, Nov 29: "I don't know how the attack and defense were made")
+  const kept = (r) => ({ d: (r.dice || []).slice(0, 4), m: Number(r.mod) || 0,
+    l: (String(r.label || "") + (r.pen ? ` · Wounded ${r.pen}` : "") + (r.nb ? ` · Next roll +${r.nb}` : "")).slice(0, 100) });
+  e.ar = kept(a); e.dr = kept(d);
   if (d.dbl) e.dbl = 1;
   if (d.blk) e.blk = String(d.blk).slice(0, 24); // Stone Skin / Deflect stopped the hit // Optical Illusion Double: tails, the attack hit the double
   seenIds.add(e.id);

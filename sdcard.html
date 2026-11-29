@@ -19,6 +19,9 @@
   .b:hover:not(:disabled) { background:rgba(255,255,255,.18); color:#fff; } .b:disabled { opacity:.3; cursor:default; }
   .b.on { background:rgba(255,255,255,.2); border-color:rgba(255,255,255,.45); color:#fff; }
   /* pin: PINNED (solid, bright) = stays until closed; UNPINNED (dim dashed outline) = fades 20 s after the last result */
+  .hows { margin:4px 0 2px; padding:4px 6px; border-radius:6px; background:rgba(255,255,255,.04); }
+  .how { font-size:10.5px; color:#a9b0c3; line-height:1.45; }
+  .how b { color:#d6daea; font-weight:800; letter-spacing:.3px; } .how i { font-style:normal; color:#e6e9f5; font-weight:800; }
   .b.pin { display:flex; align-items:center; gap:3px; padding:0 4px; font-size:9px; letter-spacing:.2px; flex:none; white-space:nowrap; }
   /* the top row must fit the 280 px card (Nov 27: ✕ was pushed off the edge): the title gives way first */
   .top > .b, .top > .cnt { flex:none; } .top > #prev, .top > #next { min-width:19px; padding:0 3px; }
@@ -75,6 +78,7 @@
 <script type="module">
   import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
   import { sdResult, WOUND_STEPS, BONUS_NAME } from "./shared.js";
+import { rollParts } from "./logic/combat.js";
   const q = new URLSearchParams(location.search), room = q.get("room") || "";
   const ID = "com.newscolos.dice/delta", SDN = "com.newscolos.dice/sdn", SDCANCEL = "com.newscolos.dice/sdcancel";
   const ALIVE = "ns.sdAlive:" + room + ":" + (new URLSearchParams(location.search).get("tab") || ""); // this tab's heartbeat
@@ -103,6 +107,10 @@
     let h = `<div class="vs"><div class="p"><b>${esc(e.att)}</b><span>ATTACK <i>${sg(e.at)}</i></span></div>` +
       `<div class="badge"><b>${esc(e.delta)}</b><small>DELTA</small></div>` +
       `<div class="p r"><b>${esc(e.def)}</b><span>DEFENSE <i>${sg(e.dt)}</i></span></div></div>`;
+    // how both rolls were built: dice + each bonus = total (Nov 29)
+    const how = (x, who) => { if (!x) return ""; const p = rollParts(x.d, x.m, x.l);
+      return `<div class="how"><b>${esc(who)}</b> 🎲 ${esc(p.faces || "-")} <i>${sg(p.dice)}</i>${p.parts.map(([n, v]) => ` + ${esc(n)} <i>${sg(v)}</i>`).join("")} = <i>${sg(p.total)}</i></div>`; };
+    h += (e.ar || e.dr) ? `<div class="hows">${how(e.ar, "Attack")}${how(e.dr, "Defense")}</div>` : "";
     if (!R.hit) return h + `<div class="eqn">${chip(sg(e.at), "Attack")}${op("−")}${chip(sg(e.dt), "Defense")}${op("=")}${chip(e.delta, "Delta", "res")}</div>` +
       `<div class="head"><span class="h1">MISS</span><span class="h2">${esc(R.sub)}</span></div>`;
     return h + `<div class="eqn">${chip(e.delta, "Delta", "d0")}${op("+")}${chip(e.db != null ? e.db : "?", bk, "wide")}${op("−")}${chip(e.ab != null ? e.ab : "?", "Armor Bonus")}${op("=")}${chip(R.dmg != null ? R.dmg : "?", "Damage", "res")}</div>` +

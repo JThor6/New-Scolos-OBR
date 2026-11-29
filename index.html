@@ -1075,6 +1075,7 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
   if (real) label = (String(label || "Roll").slice(0, 46) + " · analog").trim(); // rolled with physical dice, typed in
   const who = whoName || (standalone ? "Test" : await OBR.player.getName());
   const r = { id: crypto.randomUUID().slice(0, 8), pid: me || "local", who, label: String(label || "").slice(0, 60), dice, mod: m, total: dice.reduce((a, b) => a + b, 0) + m, ts: Date.now() };
+  if (pen) r.pen = pen; if (nb) r.nb = nb; // shown separately on the Success Delta breakdown (Nov 29)
   if (ks) r.ks = 1; else if (!whoName && /^⚡/.test(r.label)) r.pw = 1; // Kill Shot shows red, other daily power rolls gold
   if (pen) r.wnd = pen;
   if (!whoName && myChar()) r.char = myChar(); // the character's name, with the player's name small beside it

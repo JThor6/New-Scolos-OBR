@@ -88,3 +88,15 @@ export function monAttackList(row, hdr) {
   }));
   return out.length ? out : [{ name: "", val: "", off: String(r[8] ?? ""), uses: 0 }];
 }
+// How a roll was built (Jake, Nov 29): the four dice, then each named bonus from the roll's label (" · Encourage +1"
+// pieces), and whatever is left of the modifier goes to the skill / attribute named first. parts: [[name, value], ...]
+export function rollParts(dice, mod, label) {
+  const ds = (dice || []).map(Number), dsum = ds.reduce((a, b) => a + b, 0), faces = ds.map(d => d > 0 ? "+" : d < 0 ? "−" : "0").join(" ");
+  const segs = String(label || "").split(/\s*·\s*/).map(s => s.trim()).filter(Boolean), named = [];
+  let rest = Number(mod) || 0;
+  for (const s of segs.slice(1)) { const m = s.match(/^(.*?)\s+([+\-−]\d+)$/); if (m) { const v = Number(m[2].replace("−", "-")); named.push([m[1], v]); rest -= v; } }
+  const words = segs.filter(s => !/[+\-−]\d+$/.test(s) && !/^(attack|defense|auto|initiative|gm rolled)$/i.test(s));
+  const base = words.length ? words[words.length - 1] : segs[0] || "Modifier";
+  const parts = (rest || !named.length ? [[base, rest]] : []).concat(named);
+  return { dice: dsum, faces, parts, total: dsum + (Number(mod) || 0) };
+}

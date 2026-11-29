@@ -203,3 +203,15 @@ test("monAttackList: column H plus Attack 2-4 header columns; a trailing ×2 / (
   assert.equal(l[1].off, "2"); // the monster's Offense unless the attack says otherwise
   assert.deepEqual(monAttackList(["Rat", "", "", "", "", "", "", "Bite +1 once / Claw +2", "1"], null).map(a => [a.name, a.uses]), [["Bite", 1], ["Claw", 0]]);
 });
+
+// ---- How a roll was built (Jake, Nov 29: on the Success Delta card he couldn't see how attack/defense were made)
+import { rollParts } from "../logic/combat.js";
+test("rollParts: dice, the named bonuses from the label, and the base modifier", () => {
+  const p = rollParts([1, 1, -1, 0], 4, "Attack · Shock Maul · Encourage +1");
+  assert.equal(p.dice, 1); assert.equal(p.faces, "+ + − 0");
+  assert.deepEqual(p.parts, [["Shock Maul", 3], ["Encourage", 1]]);
+  assert.equal(p.total, 5);
+  const d = rollParts([0, 0, 1, 0], 1, "Adroitness · Defense · auto");
+  assert.deepEqual(d.parts, [["Adroitness", 1]]);
+  assert.equal(rollParts([], 2, "").total, 2);
+});
