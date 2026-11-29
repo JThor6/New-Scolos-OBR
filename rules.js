@@ -13,7 +13,7 @@ export const SECTIONS = [["Your Turn & Movement", "turn"], ["Attacking & Damage"
   ["Skill List", "tab:Skill List"], ["Dice Odds", "odds"], ["Setting the Difficulty", "difficulty"], ["The Gods", "gods"], ["Schools of Magic", "schools"], ["Spell Book", "spellbook"], ...TYPES.map(t => [t.trim(), "tab:" + t]), ["New Scolos Rules Work in Progress", "wip"]];
 // REFERENCE is shown in these groups (tab and pop-out dropdown). "__rolls" is Roll History.
 export const REF_GROUPS = [
-  ["Playing", ["__rolls", "turn", "attack", "tab:Combat Options", "odds", "difficulty"]],
+  ["Playing", ["__rolls", "__sdh", "turn", "attack", "tab:Combat Options", "odds", "difficulty"]],
   ["Lists", ["tab:Skill List", "gods", "schools", "spellbook"]],
   ["Character Types", TYPES.map(t => "tab:" + t)],
   ["Draft Rules WIP", ["wip"]],
