@@ -215,3 +215,15 @@ test("rollParts: dice, the named bonuses from the label, and the base modifier",
   assert.deepEqual(d.parts, [["Adroitness", 1]]);
   assert.equal(rollParts([], 2, "").total, 2);
 });
+
+// ---- Rules floors (Jake's handoff, Nov 29)
+import { defenseFloor } from "../logic/combat.js";
+import { sdResult } from "../shared.js";
+test("defenseFloor: with armor on, a defense modifier is never below +1; no armor, no floor", () => {
+  assert.equal(defenseFloor(-1, 1), 1); assert.equal(defenseFloor(0, 2), 1); assert.equal(defenseFloor(3, 1), 3);
+  assert.equal(defenseFloor(-1, 0), -1); assert.equal(defenseFloor(-1, null), -1);
+});
+test("sdResult: a negative damage bonus counts as 0 on a hit (melee offense floor)", () => {
+  assert.equal(sdResult({ delta: 2, db: -1, ab: 0, att: "A", def: "B" }).dmg, 2);
+  assert.equal(sdResult({ delta: 2, db: 3, ab: 1, att: "A", def: "B" }).dmg, 4);
+});

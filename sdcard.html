@@ -113,7 +113,7 @@ import { rollParts } from "./logic/combat.js";
     h += (e.ar || e.dr) ? `<div class="hows">${how(e.ar, "Attack")}${how(e.dr, "Defense")}</div>` : "";
     if (!R.hit) return h + `<div class="eqn">${chip(sg(e.at), "Attack")}${op("−")}${chip(sg(e.dt), "Defense")}${op("=")}${chip(e.delta, "Delta", "res")}</div>` +
       `<div class="head"><span class="h1">MISS</span><span class="h2">${esc(R.sub)}</span></div>`;
-    return h + `<div class="eqn">${chip(e.delta, "Delta", "d0")}${op("+")}${chip(e.db != null ? e.db : "?", bk, "wide")}${op("−")}${chip(e.ab != null ? e.ab : "?", "Armor Bonus")}${op("=")}${chip(R.dmg != null ? R.dmg : "?", "Damage", "res")}</div>` +
+    return h + `<div class="eqn">${chip(e.delta, "Delta", "d0")}${op("+")}${chip(e.db != null ? Math.max(0, e.db) : "?", bk, "wide")}${op("−")}${chip(e.ab != null ? e.ab : "?", "Armor Bonus")}${op("=")}${chip(R.dmg != null ? R.dmg : "?", "Damage", "res")}</div>` +
       `<div class="head"><span class="h1 ${R.w >= 4 ? "glow" : ""}">${esc(R.headline.toUpperCase())}</span><span class="h2">${esc(R.tie ? "Tie: attacker wins" : R.dmg == null ? "Add the Damage Bonus" : w ? w.r + " damage" : "No wound")}</span></div>` +
       `<div class="track">${WOUND_STEPS.map(s => `<div class="seg ${s.i === R.w ? "on" : ""}" style="--sc:${s.c};${s.i === R.w ? `background:${s.c}` : ""}">${esc(s.s.toUpperCase())}</div>`).join("")}</div>`;
   }

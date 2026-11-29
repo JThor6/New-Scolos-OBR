@@ -908,7 +908,7 @@ import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml } from "./rules.js";
 import { num, sgn, nm, tc, pCell } from "./logic/util.js";
 import { BOX_START, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, woundSaid, trackOf, healTrack, isMook, pcDown, monDown, battleReset, healStep } from "./logic/wounds.js";
 import { SPELL_SIZES, FUDGE, castOdds, schoolsFromNotes, spellMath, SPELL_FX, spellFx } from "./logic/spells.js";
-import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList } from "./logic/combat.js";
+import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct } from "./logic/effects.js";
 import { levelOf, ptMaxOf, copEmpty, newDayChanges, partySkills } from "./logic/sheet.js";
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing } from "./logic/chargen.js";
@@ -1139,6 +1139,11 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
     if (down.length) obrNote(`${down.join(", ")} ${down.length === 1 ? "is" : "are"} down: left out of the defense rolls. Mark the hit by hand.`, "INFO");
   }
   if (!standalone) try { fxApply(r, whoName); } catch {} // lasting Combat Options: Encourage, Defend a Friend, Marked, Weaken
+  // Armor floor (Jake, Nov 29): with armor on, a defense roll's modifier is never below +1. The label says by how much,
+  // so the Success Delta breakdown still adds up (Adroitness 0, Wounded -1, Armor floor +2 = +1)
+  if (!r.atk && (r.ab || 0) > 0) { const w = sdWait();
+    if (w && (/defen[cs]e/i.test(label) || String(label).trim().toLowerCase().startsWith(defAttr(w).toLowerCase()))) {
+      const fl = defenseFloor(r.mod, r.ab); if (fl !== r.mod) { r.total += fl - r.mod; r.label = `${r.label} · Armor floor +${fl - r.mod}`.slice(0, 80); r.mod = fl; } } }
   if (br) { const [at, av, sr] = String(br).split("|"); r.at = String(at || "").trim().slice(0, 14); r.av = String(av || "").trim(); if (sr !== undefined) r.sr = String(sr).trim(); }
   // the always-running background page shows it in the bottom-right roll cards
   try { localStorage.setItem("ns.toastReq", JSON.stringify(r)); } catch {}
@@ -4584,14 +4589,14 @@ function defendBtns() {
   const w = sdWait(); if (!w) return "";
   const a = defAttr(w), sg = (x) => (x > 0 ? "+" : "") + x; let h = "";
   for (const c of lastParty || []) { const n = pCell(c.values, "C3"); if (!canDefend(w, n)) continue;
-    const m = (num(pCell(c.values, ATTR_CELL[a] || "C7")) ?? 0) + (num(pCell(c.values, "C12")) || 0);
+    const m = defenseFloor((num(pCell(c.values, ATTR_CELL[a] || "C7")) ?? 0) + (num(pCell(c.values, "C12")) || 0), num(pCell(c.values, "H25"))); // armor floor
     h += `<button class="tdb" data-dp="${esc2(c.id)}">🛡 ${esc2(n)} <small>${esc2(a)}</small> <b>${sg(m)}</b></button>`; }
   const v = monVals || [], col = { Adroitness: 4, "Raw Strength": 3, Intellect: 5, Charm: 6 }[a] ?? 4;
   const hdr = Math.max(0, v.findIndex(r => String(r?.[0] || "").trim().toLowerCase() === "name"));
   for (let row = hdr + 1; row < v.length; row++) { const c = (i) => String(v[row]?.[i] ?? "").trim(), n = c(0);
     if (!n || /^(true|x|yes|dead)$/i.test(c(19)) || !canDefend(w, n)) continue;
     const mook = /\b(mook|minion)s?\b/i.test(n + " " + c(2)), pen = !mook && [16, 17].some(i => c(i)) ? -1 : 0, m = num(c(col)) ?? 0;
-    h += `<button class="tdb mon" data-dm="${esc2(n)}" data-dv="${m}" data-dpn="${pen}" data-dc="${esc2(JSON.stringify({ db: c(8), ab: c(10) }))}">🛡 ${esc2(n)} <small>${esc2(a)}</small> <b>${sg(m + pen)}</b></button>`; }
+    h += `<button class="tdb mon" data-dm="${esc2(n)}" data-dv="${m}" data-dpn="${pen}" data-dc="${esc2(JSON.stringify({ db: c(8), ab: c(10) }))}">🛡 ${esc2(n)} <small>${esc2(a)}</small> <b>${sg(defenseFloor(m + pen, num(c(10))))}</b></button>`; }
   return h ? `<div class="tdh">🛡 DEFEND vs ${esc2(w.att)} <small>tap who rolls</small></div><div class="tdbs">${h}</div>` : "";
 }
 function bindDefend(root) {

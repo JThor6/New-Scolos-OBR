@@ -92,7 +92,8 @@ export const BONUS_NAME = { melee: "Melee", ranged: "Ranged", offense: "Offense"
 // e: { att, def, at, dt, delta, db?, dbk?, sp?, ab? }
 export function sdResult(e) {
   const hit = e.delta >= 0 && !e.dbl && !e.blk, known = e.db != null; // dbl: the attack hit an Optical Illusion Double
-  const dmg = hit && known ? e.delta + e.db - (e.ab ?? 0) : null;
+  // a damage bonus below 0 counts as 0 once the attack has won (Jake, Nov 29: melee offense floor)
+  const dmg = hit && known ? e.delta + Math.max(0, e.db) - (e.ab ?? 0) : null;
   const w = dmg != null ? woundFor(dmg) : 0;
   const headline = e.blk ? `${e.blk}!` : e.dbl ? "Hit the double!" : !hit ? "Miss" : dmg == null ? "Hit" : w ? WOUND_STEPS[w - 1].n : "Armor holds";
   const sub = e.blk ? `${e.def}'s ${e.blk} stops the hit. No damage` : e.dbl ? `It was ${e.def}'s illusion double. The attack misses` : !hit ? `${e.def} beats the attack by ${-e.delta}` : dmg == null ? `Add the ${e.dbk === "power" ? "power's" : "spell's"} Damage Bonus, then subtract the Armor Bonus`

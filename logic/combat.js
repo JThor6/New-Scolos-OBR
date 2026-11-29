@@ -100,3 +100,5 @@ export function rollParts(dice, mod, label) {
   const parts = (rest || !named.length ? [[base, rest]] : []).concat(named);
   return { dice: dsum, faces, parts, total: dsum + (Number(mod) || 0) };
 }
+// Armor floor (Jake, Nov 29): with armor on (Armor Bonus above 0), a defense roll's modifier is never below +1
+export const defenseFloor = (mod, armor) => (Number(armor) || 0) > 0 ? Math.max(Number(mod) || 0, 1) : Number(mod) || 0;
