@@ -906,7 +906,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}</s
 import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml } from "./rules.js";
 // Pure game logic, unit tested in test/ (npm test)
 import { num, sgn, nm, tc, pCell } from "./logic/util.js";
-import { BOX_START, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, woundSaid, trackOf, healTrack, isMook, pcDown, monDown, battleReset, healStep } from "./logic/wounds.js";
+import { BOX_START, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, woundSaid, trackOf, healTrack, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS } from "./logic/wounds.js";
 import { SPELL_SIZES, FUDGE, castOdds, schoolsFromNotes, spellMath, SPELL_FX, spellFx } from "./logic/spells.js";
 import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct } from "./logic/effects.js";
@@ -3682,7 +3682,8 @@ function drawMonsters() {
     // the last wound box (D) also flips the DEAD button to match
     if (col === 19 && !!(monVals[row - 1] || [])[19] !== on) await monSet(row, 20, on);
     // DEAD turned off: take the Dead label off its tokens (auto damage on or off); the wound boxes stay as they are
-    if (col === 20 && !on) { const r = monVals[row - 1] || []; if (r[0]) applyCond(String(r[0]).trim(), adOn() && !isMook(r) && !!String(r[17] ?? "").trim(), false); return; }
+    if (col === 20 && !on) { const r = monVals[row - 1] || [], f = (i) => !!String(r[i] ?? "").trim() && !/^false$/i.test(String(r[i]).trim());
+      if (r[0]) applyCond(String(r[0]).trim(), adOn() && !isMook(r) && f(17), false, adOn() && !isMook(r) && (f(16) || f(17))); return; }
     monCond(row);
   });
 }
@@ -5134,15 +5135,15 @@ function adMeta(md, first) {
   if ($("adLast")) $("adLast").textContent = adLast();
   // GM: someone changed their track by hand: put their token's conditions in step
   for (const [k, v] of Object.entries(md)) if (k.startsWith(CONDREQ) && v?.ts && condSeen[k] !== v.ts) {
-    condSeen[k] = v.ts; if (!first && Date.now() - v.ts < 60e3) { if (v.dead) initDrop(v.name); if (adOn()) applyCond(v.name, v.ko, v.dead); } }
+    condSeen[k] = v.ts; if (!first && Date.now() - v.ts < 60e3) { if (v.dead) initDrop(v.name); if (adOn()) applyCond(v.name, v.ko, v.dead, v.wd ?? v.ko); } }
   if (first) autoDamage();
 }
 // Players (and the GM looking at a sheet): after a hand change on the vitality track, tell the GM's screen the KO / Dead state
 function condReport() {
   if (standalone || !sheetVals) return;
   const name = String(V("C3") || "").trim(); if (!name) return;
-  if (isGM && !PARTYPOP && !UPLINK) { if (V("H16")) initDrop(name); return adOn() ? applyCond(name, !!V("G16"), !!V("H16")) : undefined; }
-  OBR.room.setMetadata({ [CONDREQ + me]: { name, ko: !!V("G16"), dead: !!V("H16"), ts: Date.now() } }).catch(() => {});
+  if (isGM && !PARTYPOP && !UPLINK) { if (V("H16")) initDrop(name); return adOn() ? applyCond(name, !!V("G16"), !!V("H16"), !!(V("F16") || V("G16"))) : undefined; }
+  OBR.room.setMetadata({ [CONDREQ + me]: { name, ko: !!V("G16"), dead: !!V("H16"), wd: !!(V("F16") || V("G16")), ts: Date.now() } }).catch(() => {});
 }
 // Condition labels shrink with the map when zoomed out instead of staying full size over the tokens (Jake, Nov 25).
 // Owlbear grows labels as you zoom out so they stay readable; maxViewScale 1 stops that, so they shrink with the map.
@@ -5152,15 +5153,16 @@ async function fixMarkScale() { try { if (!isGM || !(await OBR.scene.isReady()))
   const old = await OBR.scene.items.getItems(i => !!i.metadata?.[MARK_ITEM] && (i.style?.maxViewScale !== MARK_MAX_VIEW || i.style?.minViewScale != null));
   if (old.length) await OBR.scene.items.updateItems(old.map(i => i.id), (ds) => ds.forEach(d => { d.style.maxViewScale = MARK_MAX_VIEW; delete d.style.minViewScale; })); } catch {} }
 // Unconscious 💤 / Dead ☠️ on every token with that name (the same labels as the right-click Mark menu)
-async function applyCond(name, ko, dead) {
+// wounded: the wound penalty is on (Critical Wound or KO'd marked); left out, KO'd counts (Nov 29: Wounded 🩸 condition)
+async function applyCond(name, ko, dead, wounded = ko) {
   try {
     if (!(await OBR.scene.isReady())) return;
-    const want = dead ? [DEFAULT_MARKS[0]] : ko ? [DEFAULT_MARKS[1]] : [];
+    const want = autoMarks(ko, dead, wounded);
     const toks = await OBR.scene.items.getItems(i => i.type === "IMAGE" && (i.layer === "CHARACTER" || i.layer === "MOUNT") && nm(i.name) === nm(name));
     const k = (await OBR.scene.grid.getDpi()) / 150;
     for (const t of toks) {
       const marks = await OBR.scene.items.getItems(i => i.metadata?.[MARK_ITEM]?.on === t.id);
-      const drop = marks.filter(m => DEFAULT_MARKS.includes(m.metadata[MARK_ITEM].text) && !want.includes(m.metadata[MARK_ITEM].text));
+      const drop = marks.filter(m => AUTO_MARKS.includes(m.metadata[MARK_ITEM].text) && !want.includes(m.metadata[MARK_ITEM].text));
       const have = new Set(marks.map(m => m.metadata[MARK_ITEM].text));
       if (drop.length) await OBR.scene.items.deleteItems(drop.map(m => m.id));
       const add = want.filter(w => !have.has(w));
@@ -5184,7 +5186,7 @@ async function applyCond(name, ko, dead) {
 // A monster card's KO / Dead state -> its tokens
 // Mooks (Nov 26 fix): their KO box comes pre-marked, so it never means Unconscious. A mook is up or Dead, nothing between.
 function monCond(row) { const r = (monVals || [])[row - 1] || [], on = (i) => !!String(r[i] ?? "").trim() && !/^false$/i.test(String(r[i]));
-  if (adOn() && r[0]) applyCond(String(r[0]).trim(), on(17) && !isMook(r), on(19)); }
+  if (adOn() && r[0]) applyCond(String(r[0]).trim(), on(17) && !isMook(r), on(19), (on(16) || on(17)) && !isMook(r)); }
 // Mooks / minions: MW, CW and KO come pre-marked (D stays empty), so any hit past their 3 Light boxes kills them
 let premarking = false;
 async function premarkMooks() {
@@ -5249,7 +5251,7 @@ async function applyWound(name, w) {
     await OBR.room.setMetadata({ [SHEETPING]: { id: c.id, ts: Date.now(), hurt: 1 } }).catch(() => {});
     if (sheetId() === c.id && !mgrOn) loadSheet(true);
   }
-  applyCond(name, marks[5], marks[6]);
+  applyCond(name, marks[5], marks[6], marks[4] || marks[5]);
   if (marks[6]) initDrop(name);
   return said(i);
 }
@@ -5304,7 +5306,7 @@ async function priestHeal(name) {
   if (!res?.ok) throw new Error((res?.error || "couldn't save") + (/permission|access|denied/i.test(res?.error || "") ? " (the sheet must be shared with Jake as Editor)" : ""));
   save({ points: have - 1 }, () => setCell("F13", String(have - 1)));
   await OBR.room.setMetadata({ [SHEETPING]: { id: c.id, ts: Date.now(), hurt: 1 } }).catch(() => {});
-  try { applyCond(pCell(r.values, "C3") || name, h.track[5], h.track[6]); } catch {}
+  try { applyCond(pCell(r.values, "C3") || name, h.track[5], h.track[6], h.track[4] || h.track[5]); } catch {}
   announcePower("heal", `✚ Heal: ${pCell(r.values, "C3") || name} (1 wound off)`);
   if (sheetId() === c.id && !mgrOn) loadSheet(true);
   return `✓ Healed ${pCell(r.values, "C3") || name}: 1 wound off.`;

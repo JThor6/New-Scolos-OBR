@@ -32,3 +32,7 @@ export const monDown = (r) => monDeadCell(r) || onCell(r?.[18]) || (!isMook(r) &
 export const battleReset = (v) => trackOf(v).some(Boolean) ? { track: Array(7).fill(false) } : null;
 // Priest Heal (Nov 29): one step of healing (healTrack), or null when there's no wound to heal (Dead never counts)
 export const healStep = (v) => { const was = trackOf(v); return was.slice(0, 6).some(Boolean) ? { track: healTrack(was, false) } : null; };
+// Automatic condition labels (Nov 29): Dead alone; otherwise Unconscious while KO'd and Wounded while the wound
+// penalty lasts (Critical Wound or KO'd box marked). Stopped is a hand-placed condition, never touched by these.
+export const AUTO_MARKS = ["Dead ☠️", "Unconscious 💤", "Wounded 🩸"];
+export const autoMarks = (ko, dead, wounded) => dead ? [AUTO_MARKS[0]] : [...(ko ? [AUTO_MARKS[1]] : []), ...(wounded ? [AUTO_MARKS[2]] : [])];

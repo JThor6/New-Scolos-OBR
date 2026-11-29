@@ -157,8 +157,9 @@ export function turnNames(md) {
 // Token conditions ("marks"): the list everyone can pick from, kept in room metadata
 export const MARKS = "com.newscolos.marks";
 export const MARK_ITEM = "com.newscolos.mark"; // metadata key on the label items stuck to tokens
-export const DEFAULT_MARKS = ["Dead ☠️", "Unconscious 💤"];
-export const markList = (md) => Array.isArray(md?.[MARKS]) ? md[MARKS] : DEFAULT_MARKS;
+// Nov 29: Wounded 🩸 (put on and taken off by the wound tracking) and Stopped 🕒 (time-stop effects, by hand)
+export const DEFAULT_MARKS = ["Dead ☠️", "Unconscious 💤", "Wounded 🩸", "Stopped 🕒"];
+export const markList = (md) => Array.isArray(md?.[MARKS]) ? [...md[MARKS], ...DEFAULT_MARKS.filter(m => !md[MARKS].includes(m))] : DEFAULT_MARKS;
 
 const head0 = (r, time, esc) => `<div class="hn">${esc(r.char || r.who)}${r.char ? ` <span class="pn">${esc(r.who)}</span>` : ""} <span class="t">${time}</span></div>`;
 // One roll in the roll history (DICE tab and its pop-out window). histDetail = the DETAILED view.

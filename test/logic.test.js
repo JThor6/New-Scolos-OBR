@@ -227,3 +227,13 @@ test("sdResult: a negative damage bonus counts as 0 on a hit (melee offense floo
   assert.equal(sdResult({ delta: 2, db: -1, ab: 0, att: "A", def: "B" }).dmg, 2);
   assert.equal(sdResult({ delta: 2, db: 3, ab: 1, att: "A", def: "B" }).dmg, 4);
 });
+
+// ---- Automatic condition labels (Jake's handoff, Nov 29): Dead, Unconscious, Wounded (while the wound penalty lasts)
+import { autoMarks, AUTO_MARKS } from "../logic/wounds.js";
+test("autoMarks: Dead alone; else Unconscious when KO'd and Wounded while the penalty lasts", () => {
+  assert.deepEqual(autoMarks(false, false, false), []);
+  assert.deepEqual(autoMarks(false, false, true), ["Wounded 🩸"]);
+  assert.deepEqual(autoMarks(true, false, true), ["Unconscious 💤", "Wounded 🩸"]);
+  assert.deepEqual(autoMarks(true, true, true), ["Dead ☠️"]); // dead: Wounded comes off
+  assert.ok(AUTO_MARKS.includes("Wounded 🩸") && !AUTO_MARKS.includes("Stopped 🕒")); // Stopped is put on by hand only
+});
