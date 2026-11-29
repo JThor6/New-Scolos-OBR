@@ -269,3 +269,9 @@ test("partyAtTable: someone switched back ON shows up, the Party view's newer va
   assert.deepEqual(partyAtTable(all, null, ["a"]), [{ id: "b", v: 1 }]);
   assert.deepEqual(partyAtTable([], last, []), [{ id: "a", v: 2 }]);
 });
+test("rerollDelta: everything again (both rolls)", () => {
+  const e = { id: "x", at: 3, dt: 1, delta: 2, ar: { d: [1, 1, 0, 0], m: 1 }, dr: { d: [0, 0, 0, 0], m: 1 } };
+  const n = rerollDelta(e, "b", [1, 1, 1, 1, -1, -1, 0, 0], 5, "x~r");
+  assert.equal(n.at, 5); assert.equal(n.dt, -1); assert.equal(n.delta, 6); assert.equal(n.rr, "b"); assert.equal(n.rrOf, "x");
+  assert.equal(rerollDelta(e, "b", [0, 0, 0, 0], 5, "y"), null);
+});

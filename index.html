@@ -5374,7 +5374,7 @@ async function sdReroll(id, side, by = "") {
     const all = rollLog(OBR.room.id, allRolls(await OBR.room.getMetadata())), e = all.find(x => x.id === id);
     if (!e) return obrNote("Couldn't find that result any more.", "WARNING");
     if (replacedIds(all).has(id)) return obrNote("That result was already re-rolled: use the newer one.", "INFO");
-    const dice = [rollDie(), rollDie(), rollDie(), rollDie()];
+    const dice = Array.from({ length: side === "b" ? 8 : 4 }, rollDie);
     const n = rerollDelta(e, side, dice, Date.now(), (e.id + "~r" + crypto.randomUUID().slice(0, 4)).slice(0, 60));
     if (!n) return obrNote("This result is too old to re-roll (it doesn't have its rolls saved).", "WARNING");
     n.pid = "gm-rr"; // not this player's id, so this screen's background page picks it up like any other result too
@@ -5385,7 +5385,7 @@ async function sdReroll(id, side, by = "") {
     else if (sdResult(e).hit && sdResult(e).w) note = " The old wound wasn't marked by auto damage here: check the sheet by hand.";
     const key = rollKey(me) + "~sd", md = await OBR.room.getMetadata(), list = Array.isArray(md[key]) ? md[key] : [];
     await OBR.room.setMetadata({ [key]: [n, ...list].slice(0, 3) });
-    const R = sdResult(n); obrNote(`${by ? by + ": r" : "R"}e-rolled ${side === "a" ? e.att + "'s attack" : e.def + "'s defense"}: ${R.headline}.${note}`, "INFO");
+    const R = sdResult(n); obrNote(`${by ? by + ": r" : "R"}e-rolled ${side === "a" ? e.att + "'s attack" : side === "d" ? e.def + "'s defense" : "everything"}: ${R.headline}.${note}`, "INFO");
   } catch (x) { obrNote("Re-roll didn't go through: " + (x?.message || x), "ERROR"); }
   finally { rrBusy = false; }
 }

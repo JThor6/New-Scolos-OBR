@@ -38,7 +38,7 @@
   .p span { font-size:10px; font-weight:700; color:#9aa2b8; letter-spacing:.4px; } .p span i { font-style:normal; color:#dfe3ef; font-weight:900; }
   .badge { display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:42px; height:38px; padding:0 6px; border-radius:9px; background:#1e2130; border:1px solid rgba(255,255,255,.16); }
   button.badge { font:inherit; color:inherit; cursor:default; } button.badge.rrok { cursor:pointer; } button.badge.rrok:hover { border-color:#7a6fb8; background:#262338; }
-  .rrrow { display:flex; gap:6px; margin:6px 0 2px; } .rrrow button { flex:1; min-width:0; font:700 11px system-ui; padding:6px; border-radius:7px; border:1px solid #4a4466; background:#1e1830; color:#c9c0f0; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .rrrow { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 2px; } .rrrow .rrall { flex-basis:100%; } .rrrow button { flex:1; min-width:0; font:700 11px system-ui; padding:6px; border-radius:7px; border:1px solid #4a4466; background:#1e1830; color:#c9c0f0; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .badge b { font-size:21px; font-weight:700; line-height:1; color:#fff; font-variant-numeric:tabular-nums; }
   .badge small { font-size:8px; font-weight:900; letter-spacing:1px; color:#9aa2b8; }
   .eqn { display:flex; align-items:stretch; justify-content:center; gap:3px; margin-top:7px; }
@@ -110,7 +110,7 @@ import { rollParts } from "./logic/combat.js";
     let h = `<div class="vs"><div class="p"><b>${esc(e.att)}</b><span>ATTACK <i>${sg(e.at)}</i></span></div>` +
       `<button class="badge ${e.ar && e.dr ? "rrok" : ""}" id="rrg" title="Re-roll the attack or the defense"><b>${esc(e.delta)}</b><small>DELTA${e.ar && e.dr ? " ⚙" : ""}</small></button>` +
       `<div class="p r"><b>${esc(e.def)}</b><span>DEFENSE <i>${sg(e.dt)}</i></span></div></div>` +
-      (rrOpen === e.id ? `<div class="rrrow"><button id="rra">↻ Attack · ${esc(e.att)}</button><button id="rrd">↻ Defense · ${esc(e.def)}</button></div>` : "");
+      (rrOpen === e.id ? `<div class="rrrow"><button id="rra">↻ Attack · ${esc(e.att)}</button><button id="rrd">↻ Defense · ${esc(e.def)}</button><button id="rrb" class="rrall">↻ Re-roll everything</button></div>` : "");
     // how both rolls were built: dice + each bonus = total (Nov 29)
     const how = (x, who) => { if (!x) return ""; const p = rollParts(x.d, x.m, x.l);
       return `<div class="how"><b>${esc(who)}</b> Roll <i>${sg(p.dice)}</i>${p.parts.map(([n, v]) => ` + ${esc(n)} <i>${sg(v)}</i>`).join("")} = <i>${sg(p.total)}</i></div>`; };
@@ -168,7 +168,7 @@ import { rollParts } from "./logic/combat.js";
     const $ = (id) => document.getElementById(id);
     $("x").onclick = close;
     if ($("rrg") && e?.ar && e?.dr) $("rrg").onclick = () => { rrOpen = rrOpen === e.id ? "" : e.id; render(); };
-    for (const [b, side] of [["rra", "a"], ["rrd", "d"]]) if ($(b)) $(b).onclick = () => { $(b).disabled = true; $(b).textContent = "Rolling…"; rrOpen = "";
+    for (const [b, side] of [["rra", "a"], ["rrd", "d"], ["rrb", "b"]]) if ($(b)) $(b).onclick = () => { $(b).disabled = true; $(b).textContent = "Rolling…"; rrOpen = "";
       ready.then(() => askReroll(OBR, e.id, side, "")).catch(() => {}); };
     // compact card: tap the names / result to open the full card; ⤡ on the full card shrinks it again
     if (MINI) { for (const g of ["grow", "grow2"]) if ($(g)) $(g).onclick = () => { big = true; ready.then(() => OBR.popover.setWidth(ID, 280)).catch(() => {}); render(); };

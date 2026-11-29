@@ -115,6 +115,12 @@ export function turnSkip(name, monRows, party, koSkip) {
 // modifier, and work the result out again. Returns a new result that replaces the old one (rrOf), or null if the old
 // one doesn't carry how its rolls were built (results from before Nov 29).
 export function rerollDelta(e, side, dice, now, id) {
+  // side "b" (Jake, Nov 29: re-roll everything): both rolls again, dice = 8 values (attack's 4, then defense's 4)
+  if (side === "b") {
+    if (!e?.ar || !e?.dr || !Array.isArray(dice) || dice.length !== 8) return null;
+    const a = rerollDelta(e, "a", dice.slice(0, 4), now, id); const n0 = a && rerollDelta(a, "d", dice.slice(4), now, id);
+    if (!n0) return null; n0.rrOf = e.id; n0.rr = "b"; if (n0.delta >= 0 && e.blk) n0.blk = e.blk; return n0;
+  }
   const src = side === "a" ? e?.ar : e?.dr; if (!src || !Array.isArray(dice) || dice.length !== 4) return null;
   const tot = dice.reduce((x, y) => x + y, 0) + (Number(src.m) || 0);
   const at = side === "a" ? tot : e.at, dt = side === "d" ? tot : e.dt;
