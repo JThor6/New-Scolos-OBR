@@ -81,19 +81,22 @@ const q = new URLSearchParams(location.search);
 const pick = document.getElementById("pick");
 pick.innerHTML = REF_GROUPS.map(([g, keys]) => `<optgroup label="${esc2(g)}">${keys.map(k => ALL.find(x => x[1] === k)).filter(Boolean).map(([t, k]) => `<option value="${esc2(k)}">${esc2(t)}</option>`).join("")}</optgroup>`).join("");
 // Tell the panel which section is open, so tapping the same button again closes this pop-out
-// Grow to fit what's in it (Jake, Nov 29): taller when there's data, never past the screen (top 70 + a little room at
-// the bottom), never under 300. Skipped while the Party pop-out / initiative list is up: those set a matching height.
-let vh = 0, lastH = 0, fitT = 0;
+// Grow to fit what's in it (Jake, Nov 29): with a lot in it, as tall as the screen allows (top 70 + a little room at the
+// bottom); never under 300. Nov 29 fix: it compared against the last height IT set, so when something else shrank the
+// window (a fight ending, the Party pop-out, the initiative list) it never grew back. Now it checks the real window
+// height every time the content or the window changes.
+let vh = 0, fitT = 0;
 async function fit() {
   if (!OBR.isAvailable) return;
   clearTimeout(fitT); fitT = setTimeout(async () => {
-    try { if (localStorage.getItem("ns.partyPop") === "1" || localStorage.getItem("ns.initList") === "1") return; } catch {}
-    try { if (!vh) vh = await OBR.viewport.getHeight(); } catch { return; }
+    try { vh = await OBR.viewport.getHeight(); } catch { if (!vh) return; }
     const hd = document.querySelector("header").getBoundingClientRect().height, mn = document.getElementById("m").getBoundingClientRect().height;
-    const h = Math.round(Math.max(300, Math.min(hd + mn + 6, vh - 100)));
-    if (Math.abs(h - lastH) < 8) return; lastH = h; OBR.popover.setHeight("com.newscolos.rules", h).catch(() => {});
-  }, 120);
+    const h = Math.round(Math.max(300, Math.min(hd + mn + 8, vh - 100)));
+    if (Math.abs(h - window.innerHeight) < 8) return; OBR.popover.setHeight("com.newscolos.rules", h).catch(() => {});
+  }, 150);
 }
+window.addEventListener("resize", fit);
+if (OBR.isAvailable) OBR.onReady(() => { fit(); try { OBR.viewport.onChange?.(fit); } catch {} });
 new ResizeObserver(fit).observe(document.getElementById("m"));
 const mark = (k) => { try { k ? localStorage.setItem("ns.popOpen", k) : localStorage.removeItem("ns.popOpen"); } catch {} };
 window.addEventListener("pagehide", () => mark(""));
