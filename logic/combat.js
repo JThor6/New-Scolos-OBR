@@ -71,3 +71,20 @@ export function partyMatch(chars, name) {
   }
   return null;
 }
+// Up to 4 attacks per monster (Jake, Nov 28 #42): column H (Attack) plus any header columns named "Attack 2", "Attack 3",
+// "Attack 4" (or "Attack 1" in place of H). A cell can still hold several attacks split by " / ".
+// Limited uses (#43): end an attack with ×2 / x2 / (2) / 2/fight / once and the GM tab counts it down. uses 0 = unlimited.
+const USES = /\s*(?:[×x]\s*(\d+)|\((\d+)\)|(\d+)\s*\/\s*(?:fight|combat|day|scene)|\b(once)\b)\s*$/i;
+export function monAttackList(row, hdr) {
+  const r = row || [], h = (hdr || []).map(x => String(x ?? "").trim().toLowerCase());
+  const col = (n) => h.indexOf(n), a1 = col("attack 1") >= 0 ? col("attack 1") : 7;
+  const cells = [r[a1], ...["attack 2", "attack 3", "attack 4"].map(n => col(n) >= 0 ? r[col(n)] : "")];
+  const split = (t) => String(t || "").split(/\s*(?:\n|;|\s\/\s)\s*/).map(x => x.trim()).filter(x => x && x !== "-");
+  const offs = split(r[8]), out = [];
+  cells.forEach((cell, ci) => split(cell).forEach(p => {
+    const u = p.match(USES), uses = u ? Number(u[1] || u[2] || u[3]) || (u[4] ? 1 : 0) : 0, clean = u ? p.slice(0, u.index).trim() : p;
+    const a = monAttacks(clean, "")[0], k = out.length;
+    out.push({ ...a, off: ci === 0 && offs.length > 1 ? (offs[k] ?? offs[0]) : String(offs[0] ?? r[8] ?? ""), uses });
+  }));
+  return out.length ? out : [{ name: "", val: "", off: String(r[8] ?? ""), uses: 0 }];
+}

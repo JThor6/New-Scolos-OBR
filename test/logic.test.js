@@ -192,3 +192,14 @@ test("roundBack: round goes down by one, the turn stays on the same person", () 
   assert.equal(nx.round, 1); assert.equal(nx.cur, "a"); assert.equal(nx.auto, 0);
   assert.equal(roundBack({ [INITK]: { open: true, cur: "a", round: 1 } }), null);
 });
+
+// ---- Monsters: up to 4 attacks (Attack 1-4 columns) and limited uses (Jake, Nov 28 #42 #43)
+import { monAttackList } from "../logic/combat.js";
+test("monAttackList: column H plus Attack 2-4 header columns; a trailing ×2 / (2) / once limits uses", () => {
+  const hdr = ["Name", "Group", "Type", "RS", "ADR", "INT", "CHA", "Attack", "Offense", "", "Armor"]; hdr[20] = "Attack 2"; hdr[21] = "Attack 3"; hdr[22] = "Attack 4";
+  const row = ["Odo Grisk", "", "Boss", "1", "2", "0", "0", "Shock Maul +3", "2"]; row[20] = "Fire Blast +4 ×1"; row[21] = "Net Gun +2 (2)"; row[22] = "";
+  const l = monAttackList(row, hdr);
+  assert.deepEqual(l.map(a => [a.name, a.val, a.uses]), [["Shock Maul", "+3", 0], ["Fire Blast", "+4", 1], ["Net Gun", "+2", 2]]);
+  assert.equal(l[1].off, "2"); // the monster's Offense unless the attack says otherwise
+  assert.deepEqual(monAttackList(["Rat", "", "", "", "", "", "", "Bite +1 once / Claw +2", "1"], null).map(a => [a.name, a.uses]), [["Bite", 1], ["Claw", 0]]);
+});

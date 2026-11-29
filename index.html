@@ -646,6 +646,9 @@
   /* Priest Heal: who to heal (Nov 29) */
   .healpick { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; padding:6px; border:1px solid #4a4466; border-radius:8px; background:#1e1830; }
   .healpick[hidden] { display:none; }
+  /* limited-use monster attacks (Nov 29 #43) */
+  .matk .ul { font-style:normal; color:#9a90c8; font-size:.9em; letter-spacing:.3px; }
+  .matk.used { opacity:.45; } .matk.used .rd { pointer-events:none; }
   /* GM screen: rules take over the column (Nov 29 #27) */
   .refover { position:absolute; inset:0; z-index:50; background:var(--paper, #222639); overflow:auto; padding:8px 10px; border-radius:8px; }
   .refover .rohd { position:sticky; top:0; display:flex; align-items:center; gap:10px; padding:4px 0 8px; background:inherit; z-index:1; }
@@ -894,7 +897,7 @@ import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml } from "./rules.js";
 import { num, sgn, nm, tc, pCell } from "./logic/util.js";
 import { BOX_START, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, woundSaid, trackOf, healTrack, isMook, pcDown, monDown, battleReset, healStep } from "./logic/wounds.js";
 import { SPELL_SIZES, FUDGE, castOdds, schoolsFromNotes, spellMath, SPELL_FX, spellFx } from "./logic/spells.js";
-import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch } from "./logic/combat.js";
+import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct } from "./logic/effects.js";
 import { levelOf, ptMaxOf, copEmpty, newDayChanges, partySkills } from "./logic/sheet.js";
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing } from "./logic/chargen.js";
@@ -3137,7 +3140,7 @@ function bindGmTools() {
   }; };
   // New Day: combat and utility uses back, Priests / Mages get their invocations / spell points refilled to max,
   // and everyone's COP goes to 0 (H29 spent = H28 max) until the next fight starts (Jake, Nov 25)
-  arm($("gmDay"), "☀ NEW DAY", () => newDayAll());
+  arm($("gmDay"), "☀ NEW DAY", () => { usesReset(); return newDayAll(); }); // limited monster attacks back too (#43)
   arm($("gmCop"), "⚡ FILL COP", () => fillAllCop());
   arm($("gmCop0"), "○ EMPTY COP", () => gmAll("Empty COP", copEmpty, (v, b) => { v[28] = v[28] || []; v[28][7] = String(b.copSpent); }));
 }
@@ -3529,6 +3532,18 @@ function bindMonArt() {
   });
   monArtEnsure();
 }
+// Limited-use monster attacks (Jake, Nov 28 #43): "Fire Blast +4 ×1" on the encounter sheet. Each roll of it counts one use
+// (per encounter, this browser); at 0 it's greyed out with USED. Reset for Battle and New Day give the uses back.
+const USEK = () => "ns.monUses." + (monId() || "");
+const usesGet = () => { try { return JSON.parse(store.get(USEK()) || "{}"); } catch { return {}; } };
+const useKey = (name, a) => nm(name) + "|" + nm(a.name || "attack");
+const usesLeft = (name, a) => a.uses ? Math.max(0, a.uses - (usesGet()[useKey(name, a)] || 0)) : null;
+const usesReset = () => store.set(USEK(), "{}");
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-use]"); if (!b || b.disabled) return;
+  const u = usesGet(), k = b.dataset.use, max = Number(b.dataset.uses) || 0;
+  if ((u[k] || 0) >= max) { e.preventDefault(); e.stopPropagation(); return; } // used up: no roll
+  u[k] = (u[k] || 0) + 1; store.set(USEK(), JSON.stringify(u));
+  setTimeout(() => { try { keepScroll(drawMonsters); } catch {} try { testMonDraw(); } catch {} }, 1600); }, true);
 // HIDE (Jake, Nov 26): a monster's token hidden from the players, off by default. The GM still sees it, faded.
 // The list is kept in this browser; the background page also hides any token put on the map later with a hidden name.
 const HID = "ns.monHidden";
@@ -3581,7 +3596,8 @@ function drawMonsters() {
       <div class="mtop" title="Drag to move this monster up or down"><span class="mgrip">⋮⋮</span>${monThumb(name)}<b>${esc2(name)}${dead ? ` <span class="deadtag">(DEAD)</span>` : ""}</b>${pen && !dead ? `<span class="mwnd">wounded ${pen}</span>` : ""}${c(row, 2) ? `<span class="mkind">${esc2(c(row, 2))}</span>` : ""}<span style="flex:1"></span>${dead ? "" : nbChips("mon:" + name, true)}${dead ? "" : hideBtn(name)}
         <button class="sbtn mdead ${dead ? "on" : ""}" data-r="${sheetRow}" data-on="${dead ? "" : "1"}">${dead ? SKULL + "DEAD" : "DEAD?"}</button></div>
       <div class="g4 matt">${attrs}</div>
-      <div class="mrow2">${monArtCell(name)}<div class="matks">${monAttacks(c(row, 7), c(row, 8)).map(a => `<div class="skc matk"><span><small>${esc2(a.name ? a.name.toUpperCase() : "ATTACK")}</small></span><b>${esc2(a.val || "-")}</b>${a.val ? roll(a.name ? "Attack · " + a.name : "Attack", a.val).replace(`data-o="${esc2(c(row, 8))}"`, `data-o="${esc2(a.off)}"`) : ""}</div>`).join("")}</div>
+      <div class="mrow2">${monArtCell(name)}<div class="matks">${monAttackList(v[row], v[hdr]).map(a => { const left = usesLeft(name, a);
+        return `<div class="skc matk ${left === 0 ? "used" : ""}"><span><small>${esc2(a.name ? a.name.toUpperCase() : "ATTACK")}${left != null ? ` <i class="ul">${left === 0 ? "USED" : left + "/" + a.uses + " left"}</i>` : ""}</small></span><b>${esc2(a.val || "-")}</b>${a.val ? roll(a.name ? "Attack · " + a.name : "Attack", a.val).replace(`data-o="${esc2(c(row, 8))}"`, `data-o="${esc2(a.off)}"${a.uses ? ` data-use="${esc2(useKey(name, a))}" data-uses="${a.uses}"` : ""}`) : ""}</div>`; }).join("")}</div>
         <div class="fld c"><small>Offense</small><div>${esc2(c(row, 8) || "-")}</div></div>
         <div class="fld c"><small>Defense</small><div>${esc2(c(row, 9) || "-")}</div></div>
         <div class="fld c"><small>Armor</small><div>${esc2(c(row, 10) || "-")}</div></div></div>
@@ -4409,7 +4425,7 @@ function bindTestBar(body) {
       else if (k === "prev" || k === "next") await initStep(k === "next" ? 1 : -1);
       else if (k === "heal1" || k === "healall") { await healAll(k === "healall"); afterGmAll(); }
       else if (k === "cop") { await fillAllCop(); afterGmAll(); }
-      else if (k === "day") { await newDayAll(); afterGmAll(); }
+      else if (k === "day") { usesReset(); await newDayAll(); afterGmAll(); }
       else if (k === "tgt") { flipTgt(); b.textContent = "TARGET LOCK: " + (tgtOn() ? "ON" : "OFF"); }
       else if (k === "all") { // monsters (the GM tab's encounter, loaded here if needed) and the party, in one go
         if (!(await OBR.room.getMetadata())[INIT]?.open) await startFight();
@@ -4462,7 +4478,7 @@ function tmonRows(only) {
     const mook = /\b(mook|minion)s?\b/i.test(name + " " + c(row, 2)), pen = !mook && [16, 17].some(i => c(row, i)) ? -1 : 0;
     const wi = [12, 13, 14, 15, 16, 17, 18].map(i => !!c(row, i)).lastIndexOf(true), hurt = wi >= 0 ? ["Light Wound", "Light Wound", "Light Wound", "Medium Wound", "Critical Wound", "KO'd", "Dead"][wi] : "";
     const adr = num(c(row, 4)) ?? 0, cs = esc2(JSON.stringify({ db: c(row, 8), ab: c(row, 10) }));
-    const atks = monAttacks(c(row, 7), c(row, 8)).filter(a => a.val).map(a => `<button data-mr="${esc2(a.val)}" data-ml="${esc2(a.name ? "Attack · " + a.name : "Attack")}" data-mn="${esc2(name)}" data-mp="${pen}" data-mc="${esc2(JSON.stringify({ db: a.off, ab: c(row, 10) }))}" title="Roll ${esc2(name)}'s ${esc2(a.name || "attack")}: 4 dice ${sg((num(a.val) ?? 0) + pen)}. If it hits, damage = Success Delta + Offense ${esc2(a.off || "0")} − the target's armor">⚔ Roll ${esc2(a.name ? a.name : "attack")} <b>${sg((num(a.val) ?? 0) + pen)}</b>${pen ? ` <small>(${esc2(a.val)} −1 wounded)</small>` : ""}</button>`).join("");
+    const atks = monAttackList(v[row], v[hdr]).filter(a => a.val).map(a => `<button ${usesLeft(name, a) === 0 ? "disabled" : ""} ${a.uses ? `data-use="${esc2(useKey(name, a))}" data-uses="${a.uses}"` : ""} data-mr="${esc2(a.val)}" data-ml="${esc2(a.name ? "Attack · " + a.name : "Attack")}" data-mn="${esc2(name)}" data-mp="${pen}" data-mc="${esc2(JSON.stringify({ db: a.off, ab: c(row, 10) }))}" title="Roll ${esc2(name)}'s ${esc2(a.name || "attack")}: 4 dice ${sg((num(a.val) ?? 0) + pen)}. If it hits, damage = Success Delta + Offense ${esc2(a.off || "0")} − the target's armor">⚔ Roll ${esc2(a.name ? a.name : "attack")} <b>${sg((num(a.val) ?? 0) + pen)}</b>${pen ? ` <small>(${esc2(a.val)} −1 wounded)</small>` : ""}</button>`).join("");
     const canDef = w && canDefend(w, name), da = defAttr(w), dv = num(c(row, { Adroitness: 4, "Raw Strength": 3, Intellect: 5, Charm: 6 }[da] ?? 4)) ?? adr;
     mons += `<div class="tmr ${turnNow && sameName(turnNow, name) ? "turn" : ""}" data-mrow="${esc2(name)}"><button class="ttg ${on(name)}" data-tg="${esc2(name)}" title="Target ${esc2(name)}">◎ ${esc2(name)}</button><small>Armor ${esc2(c(row, 10) || "0")} · Offense ${esc2(c(row, 8) || "0")}${hurt ? ` · ${hurt}` : ""}${pen ? " · wounded -1" : ""}</small>
       <span class="tmb">${atks}<button class="${canDef ? "hot" : ""}" data-mr="${dv}" data-ml="${esc2(da)}" data-mn="${esc2(name)}" data-mp="${pen}" data-mc="${cs}" title="Roll ${esc2(name)}'s ${esc2(da)} to dodge an attack">🛡 Roll dodge (${esc2(da)}) <b>${dv + pen >= 0 ? "+" : ""}${dv + pen}</b>${pen ? ` <small>(${sg(dv)} −1 wounded)</small>` : ""}</button></span></div>`;
@@ -5048,6 +5064,7 @@ async function resetBattle(b) {
     const marks = await OBR.scene.items.getItems(i => !!i.metadata?.[MARK_ITEM]); if (marks.length) await OBR.scene.items.deleteItems(marks.map(i => i.id));
     await OBR.room.setMetadata({ [COFX]: null });
     if ((await OBR.room.getMetadata())[INIT]?.open) await endInitiative(); });
+  usesReset(); // limited monster attacks come back (#43)
   await step("New Day…", () => newDayAll());
   await step("COP…", () => fillAllCop("Reset for Battle: COP"));
   try { afterGmAll(); } catch {}
