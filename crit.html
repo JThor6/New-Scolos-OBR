@@ -51,12 +51,13 @@
     linear-gradient(62deg, transparent 48%, #8d79d6 49%, transparent 50%), linear-gradient(-28deg, transparent 60%, #8d79d6 60.6%, transparent 61.4%); }
   .win .crack { display:none; }
   .out { animation: fade .5s forwards; }
-  @keyframes drop { from { transform:translateY(-70%) scale(.8); opacity:0 } to { transform:none; opacity:1 } }
+  .ban { cursor:pointer; } .bx { position:absolute; top:6px; right:8px; z-index:5; width:24px; height:24px; padding:0; border-radius:6px; border:1px solid rgba(200,190,240,.35); background:rgba(14,10,28,.55); color:#d9d2f5; font:800 12px system-ui; cursor:pointer; } .bx:hover { background:rgba(60,48,110,.8); }
+  @keyframes drop { from { transform:translateY(70%) scale(.8); opacity:0 } to { transform:none; opacity:1 } }
   @keyframes pop { from { transform:scale(0) rotate(-40deg) } to { transform:none } }
   @keyframes shine { to { transform:translateX(120%) } }
   @keyframes fade { to { opacity:0; transform:translateY(-20%) } }
 </style></head><body>
-<div id="b" class="ban"><div class="frost"></div><div class="shine"></div><div class="crack"></div><div class="dice" id="dice"></div><h1 id="h"></h1><div class="sub" id="s"></div></div>
+<div id="b" class="ban" title="Tap to close"><button id="bx" class="bx" title="Close">✕</button><div class="frost"></div><div class="shine"></div><div class="crack"></div><div class="dice" id="dice"></div><h1 id="h"></h1><div class="sub" id="s"></div></div>
 <script type="module">
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
 const q = new URLSearchParams(location.search), up = q.get("k") === "up", kill = q.get("k") === "kill", spell = q.get("k") === "spell";
@@ -74,4 +75,7 @@ const h = document.getElementById("h"); let fs = spell ? 34 : kill ? 40 : 38; wh
 let hover = false; b.onmouseenter = () => hover = true; b.onmouseleave = () => hover = false;
 const close = () => { if (hover) return setTimeout(close, 800); b.classList.add("out"); setTimeout(() => { if (OBR.isAvailable) OBR.popover.close(q.get("id")).catch(() => {}); }, kill || spell ? 900 : 500); };
 setTimeout(close, 6000);
+// close at once: the ✕, or a tap anywhere on the banner (Jake, Nov 29)
+const now = (e) => { e?.stopPropagation(); hover = false; b.classList.add("out"); setTimeout(() => { if (OBR.isAvailable) OBR.popover.close(q.get("id")).catch(() => {}); }, 250); };
+b.onclick = now; document.getElementById("bx").onclick = now;
 </script></body></html>
