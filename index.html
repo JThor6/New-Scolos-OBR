@@ -153,6 +153,7 @@
   .ctl button:disabled { opacity:.35; cursor:default; }
   .ctl button, .sbtn { background:var(--paper); color:var(--ink); border:2px solid #444a66; border-radius:6px; padding:3px 9px; font-weight:800; cursor:pointer; }
   .sbtn.on { background:var(--accent); color:#000; }
+  .skc.skgo { animation:skgo 2.4s ease-out; border-radius:6px; } @keyframes skgo { 0%, 60% { background:rgba(122,111,184,.28); box-shadow:0 0 0 1px #7a6fb8 inset; } 100% { background:transparent; box-shadow:none; } }
   .sk { display:flex; justify-content:space-between; font-size:13px; padding:2px 0; border-bottom:1px solid #2c3250; }
   .pre { white-space:pre-line; font-size:13px; }
   select { width:100%; padding:6px; border-radius:6px; background:var(--paper); color:var(--ink); border:2px solid #444a66; }
@@ -2707,10 +2708,22 @@ const actBadge = (name) => { const me2 = actGet(), list = me2 ? [...partyAct, { 
   const f = list.find(x => x.name && x.name.toLowerCase() === String(name).trim().toLowerCase() && ACTIVE[x.n]); if (!f) return "";
   const d = ACTIVE[f.n]; return `<div><span class="pact ${d.c}">${esc2(d.t)}${d.armor ? ` · +${d.armor} ARMOR BONUS` : ""}</span></div>`; };
 let actMd = null; // the last room metadata seen (the combat and its round)
+// A power that's used on the next attack (Kill Shot, Vanish, Corpse Walk, Death Mark; Avatar: Spellcasting) scrolls the
+// sheet to the skills that use it and gives them a soft glow, so the next tap is right there (Jake, Nov 29)
+const GO_SKILLS = { "kill shot": KS_ATTACK, "disappear completely": KS_ATTACK, "corpse walk": KS_ATTACK, "death mark": KS_ATTACK, "avatar": /spellcast/i };
+function goSkills(n) {
+  const re = GO_SKILLS[n]; if (!re) return;
+  setTimeout(() => {
+    const rows = [...document.querySelectorAll("#sh .skc")].filter(el => { const i = el.querySelector("[data-inf^='sk:']")?.dataset.inf.slice(3); return i && re.test(V("B" + i)); });
+    if (!rows.length) return;
+    rows[0].scrollIntoView({ block: "center", behavior: "smooth" });
+    rows.forEach(el => { el.classList.remove("skgo"); void el.offsetWidth; el.classList.add("skgo"); setTimeout(() => el.classList.remove("skgo"), 2400); });
+  }, 150);
+}
 function startActive(n) {
   const st = actMd?.[INIT];
   setActive(n, { sid: ACTIVE[n].until === "combat" && st?.open ? st.sid : "" });
-  announcePower(n);
+  announcePower(n); goSkills(n);
 }
 function endActive(note) {
   setActive("");
@@ -2865,7 +2878,7 @@ async function fillPowers() {
         (k[0] === "a" ? `<div>${esc2(x.text)}</div>` : (x.rules.map(([a, b]) => `<div>${a ? `<b>${esc2(a)}:</b> ` : ""}${esc2(b)}</div>`).join("") || `<div>No details on the type tab.</div>`) + powerRollBtns(x.name));
       box.querySelector(".pwx").onclick = () => { pwOpen = ""; show(); };
       const kd = x.kind || "combat";
-      box.querySelectorAll(".ksarm").forEach(b => b.onclick = (e) => { e.stopPropagation(); if (powerUsed(kd) && !ksArmed()) return; const arming = !ksArmed(); setKS(arming); if (arming) announcePower("kill shot", "Kill Shot"); show(); });
+      box.querySelectorAll(".ksarm").forEach(b => b.onclick = (e) => { e.stopPropagation(); if (powerUsed(kd) && !ksArmed()) return; const arming = !ksArmed(); setKS(arming); if (arming) announcePower("kill shot", "Kill Shot"); show(); if (arming) goSkills("kill shot"); });
       box.querySelectorAll(".bsaura").forEach(b => b.onclick = (e) => { e.stopPropagation();
         if (actGet()?.n === "bullet stop") return endActive();
         if (powerUsed(kd)) return;
