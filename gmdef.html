@@ -49,10 +49,14 @@
       if (lastKey === "__none") return; lastKey = "__none";
       $("bs").innerHTML = `<button id="og" title="Your monsters load from the GM tab">Open the GM tab</button>`;
       $("og").onclick = async () => { try { await OBR.action.open(); } catch {} }; return; }
-    const pool = w.tg?.length ? live.filter(n => w.tg.some(t => sameName(t, n))) : live;
-    const can = pool.filter(n => !sameName(n, w.att) && !(w.defs || []).some(d => sameName(d, n)));
+    // Nov 29 fix: a target whose name isn't on these lists (a token named differently from its card / sheet, or a
+    // leftover map selection) used to leave no buttons, and the bar closed without a word. Now it offers everyone instead.
+    const free = (l) => l.filter(n => !sameName(n, w.att) && !(w.defs || []).some(d => sameName(d, n)));
+    const tgHit = w.tg?.length ? free(live.filter(n => w.tg.some(t => sameName(t, n)))) : [];
+    const miss = !!(w.tg?.length && !tgHit.length), can = w.tg?.length && !miss ? tgHit : free(live);
+    if (miss && own && !test && !atkIsPc) return close(); // a monster aimed at a player's token, not in test mode: the player defends
     if (!can.length) return close();
-    $("t").innerHTML = `<span class="h">🛡 ROLL ${esc(at.toUpperCase())}</span><b>${esc(w.att)}</b> ${w.sp ? "casts" : "attacks"} ${sg(w.at)}<small>${w.tg?.length ? "Target:" : "No target picked: who defends?"}</small>`;
+    $("t").innerHTML = `<span class="h">🛡 ROLL ${esc(at.toUpperCase())}</span><b>${esc(w.att)}</b> ${w.sp ? "casts" : "attacks"} ${sg(w.at)}<small>${miss ? `Target ${esc(w.tg.join(", "))} isn't on the list: who defends?` : w.tg?.length ? "Target:" : "No target picked: who defends?"}</small>`;
     const key = can.join("|"); if (key === lastKey) return; lastKey = key;
     $("bs").innerHTML = can.map(n => `<button data-n="${esc(n)}" title="Roll ${esc(n)}'s ${esc(at)} to defend">🛡 ${esc(n)}</button>`).join("");
     fitH();

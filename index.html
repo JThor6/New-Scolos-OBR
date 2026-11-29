@@ -1085,7 +1085,7 @@ const curVals = () => proxy?.vals || sheetVals;
 const myChar = () => String(curVals()?.[2]?.[2] || "").trim().slice(0, 30);
 const sheetPen = () => num(curVals()?.[11]?.[2]) || 0;
 async function quickRoll(modText, label, whoName, br = "", monPen = 0, cs = null) {
-  if (rollBusy) return;
+  if (rollBusy) { if (whoName && /^attack\b/i.test(String(label || ""))) gmNote("Still finishing the last roll: tap the attack again in a second."); return; } // used to do nothing at all
   if (!isGM && !whoName && !standalone && pTgtOn() && !pTgt.length && ATK_LABEL(String(label || ""))) { // attack, then target
     const names = await pTgtNames(); if (names.length) { const pick = await askTarget(label, names); if (pick.length) pTgt = pick; }
     if (rollBusy) return; }
