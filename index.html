@@ -44,6 +44,17 @@
   body.gms > *:not(#sheet):not(.gmsc):not(.spov):not(.ptov):not(.pgov) { display:none !important; } /* pop-up windows (spell window, pictures) still open */
   body.gms #sheet, body.gms .gmsc { display:flex !important; flex-direction:column; min-height:0; overflow:hidden auto; background:#222639; border:1px solid #333a55; border-radius:10px; padding:0 10px 10px; }
   body.gms #sheet { padding-top:0; }
+  /* GM screen initiative strip (Nov 29 #26) */
+  body.gms { grid-template-rows:auto minmax(0,1fr); }
+  body.gms .gmsbar { grid-column:1 / -1; flex-direction:row !important; align-items:center; gap:8px; padding:6px 10px !important; overflow:hidden !important; }
+  .gmsbar .gbr { font:800 12px system-ui; letter-spacing:1px; color:#a99be0; flex:none; }
+  .gmsbar .gbe { color:#6f7590; font-size:12px; }
+  .gmsbar .gbl { display:flex; gap:5px; overflow-x:auto; flex:1; min-width:0; scrollbar-width:thin; }
+  .gmsbar .gbc { flex:none; padding:3px 9px; border-radius:6px; border:1px solid #3a3d55; color:#b8bdd6; font:700 12px system-ui; white-space:nowrap; }
+  .gmsbar .gbc.mon { color:#9aa1bd; } .gmsbar .gbc i { font-style:normal; color:#6f7590; margin-left:3px; }
+  .gmsbar .gbc.cur { background:#3a2d66; border-color:#9a83e0; color:#f0eaff; }
+  .gmsbar .gbb { flex:none; white-space:nowrap; width:auto !important; min-width:max-content; padding:4px 10px; border-radius:6px; border:1px solid #4a4466; background:#1e1830; color:#c9bff0; font:800 12px system-ui; cursor:pointer; }
+  .gmsbar .gbn { background:#2e2450; }
   .gmsc h2 { position:sticky; top:0; z-index:2; margin:0 -10px 6px; padding:7px 10px; background:#15172280; backdrop-filter:blur(4px); font-family:'Bangers', Impact, sans-serif; font-weight:400; font-size:20px; letter-spacing:1px; color:#bb99ff; display:flex; align-items:center; gap:6px; }
   .gmsc h2 span { flex:1; } .gmsc h2 select { font:600 12px system-ui; background:#15172b; color:var(--ink); border:1px solid #444a66; border-radius:6px; padding:3px; max-width:60%; }
   .gmsc .sub { font-size:11px; font-weight:800; letter-spacing:.6px; color:var(--dim); margin:8px 0 4px; text-transform:uppercase; }
@@ -902,7 +913,7 @@ import { fxAlive, fxMine, fxPlan, fxAct } from "./logic/effects.js";
 import { levelOf, ptMaxOf, copEmpty, newDayChanges, partySkills } from "./logic/sheet.js";
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing } from "./logic/chargen.js";
 import { barTap, BAR_CONFIRM } from "./logic/confirm.js";
-import { turnKey as turnKeyOf, stepTurn, autoFirstTurn } from "./logic/turns.js";
+import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack } from "./logic/turns.js";
 import { isToken, tokensOf, toggleHidden, isHidden, toHide, allHidden, setAllHidden } from "./logic/tokens.js";
 
 const $ = (id) => document.getElementById(id);
@@ -5365,6 +5376,8 @@ function gmsSetup() {
   $("ptyx").title = "Close the GM screen";
   $("ptyx").onclick = () => standalone ? window.close() : OBR.modal.close(GMS_ID).catch(() => {});
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !standalone) OBR.modal.close(GMS_ID).catch(() => {}); });
+  // initiative strip across the top (Jake, Nov 29 #26): the GM screen covers the initiative bar
+  document.body.insertAdjacentHTML("afterbegin", `<div class="gmsc gmsbar" id="gmsBar"></div>`);
   document.body.insertAdjacentHTML("beforeend", `
     <div class="gmsc" id="gmsSdCol"><h2><span>SUCCESS DELTA</span>${clearBtn("s")}</h2><div id="gmsSd"><div class="empty">No results yet. Attacks and their defense rolls land here and stay.</div></div></div>
     <div class="gmsc"><h2><span>RIGHT NOW</span></h2><div id="gmsTurn" class="gmsturn"></div><div class="sub">Combat Options in play</div><div id="gmsFx" class="cofxbar"><div class="empty">Nothing in play.</div></div><div class="sub">Conditions</div><div id="gmsCond"><div class="empty">No conditions on the map.</div></div><div class="sub">At the Table</div><div id="gmsOn"><div class="empty">Checking…</div></div><div class="sub" style="display:flex;align-items:center">Dice Rolls<span style="margin-left:auto">${clearBtn("r")}</span></div><div id="gmsRolls"><div class="empty">No rolls yet.</div></div></div>
@@ -5415,7 +5428,19 @@ async function gmsCond() {
       : `<div class="empty">No conditions on the map.</div>`;
   } catch (e) { box.innerHTML = `<div class="err">Couldn't read the map: ${esc2(e?.message || e)}</div>`; }
 }
+function gmsBarDraw(md) {
+  const el = $("gmsBar"); if (!el) return; const st = md[INIT];
+  if (!st?.open) { el.innerHTML = `<span class="gbr">INITIATIVE</span><span class="gbe">No fight going.</span>`; return; }
+  const list = initEntries(md), t = turnNames(md);
+  el.innerHTML = `<button class="gbb" id="gbRb" title="Back a round (same turn)">⏮</button><span class="gbr">ROUND ${esc2(String(st.round || 1))}</span>
+    <div class="gbl">${list.map(e => `<span class="gbc ${e.id === st.cur ? "cur" : ""} ${e.pc ? "" : "mon"}">${esc2(e.id === st.cur && !e.pc && t.cur ? t.cur : e.name)} <i>${(e.total > 0 ? "+" : "") + e.total}</i></span>`).join("")}</div>
+    <button class="gbb" id="gbPrev" title="Previous turn">◀</button><button class="gbb gbn" id="gbNext" title="Next turn">NEXT TURN ▶</button>`;
+  $("gbPrev").onclick = () => initStep(-1); $("gbNext").onclick = () => initStep(1);
+  $("gbRb").onclick = async () => { const m = await OBR.room.getMetadata(), nx = roundBack(m); if (nx) await OBR.room.setMetadata({ [INIT]: nx }); };
+  el.querySelector(".gbc.cur")?.scrollIntoView({ inline: "center", block: "nearest" });
+}
 function gmsTurn() {
+  try { gmsBarDraw(fxMd || lastMd || {}); } catch {}
   const el = $("gmsTurn"); if (!el) return;
   const md = fxMd || lastMd || {}, st = md[INIT];
   if (!st?.open) { el.innerHTML = `<div class="empty" style="padding:4px 0">No fight going.</div>`; return; }
