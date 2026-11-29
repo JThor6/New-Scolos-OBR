@@ -404,6 +404,9 @@
   .mnext:active { transform:scale(.98); }
   /* the monster whose turn it is: loud enough to spot while scrolling (Jake, Nov 25) */
   /* medium, still subtle (Jake, Nov 25: a little more than the original, not loud) */
+  /* KO'd monster (Nov 29, #32): cool slate-blue tint and a quiet KO'D tag, nothing red */
+  .mcard.ko { outline:2px solid #5d6a99; background:linear-gradient(180deg, rgba(110,125,190,.16), rgba(110,125,190,.06)); }
+  #mo .mcard.ko .mtop b::after { content:"  · KO'D"; color:#a9b4e0; font-size:.8em; letter-spacing:.5px; }
   .mcard.turn { outline:3px solid var(--accent); outline-offset:1px; box-shadow:0 0 10px rgba(187,153,255,.3); background:rgba(187,153,255,.14); }
   #mo .mcard.turn .mtop { background:linear-gradient(90deg, #2e2450, #3a2d66) !important; }
   #mo .mcard.turn .mtop b { color:#e6dcff !important; }
@@ -1400,7 +1403,7 @@ function drawSheet() {
       <div class="fld c epp"><small>${esc2(V("E13"))}${ptMaxV() ? ` <span>/ ${esc2(ptMaxV())}</span>` : ""}</small>${ptCtl()}${/^priest$/i.test(V("C4").trim()) ? `<button class="sref epref" data-k="gods" title="Open The Gods beside the map">${REF_SVG}The Gods</button>` : /^mage$/i.test(V("C4").trim()) ? `<button class="sref epref" data-k="schools" title="Open Schools of Magic beside the map">${REF_SVG}Schools</button><button class="sref epref" data-k="spellbook" title="Open the Spell Book beside the map">${REF_SVG}Spell Book</button>` : ""}${ptMaxV() ? `<button id="ptfill" class="ptfill" title="Fill back up to ${esc2(ptMaxV())} (after a long rest). Asks first">↻ refill</button>` : ""}</div>` : ""}</div>
     <div id="pwd" class="gpow pwd" hidden></div>
     ${V("E13") && !ptInEP() ? `<div class="g2">${ptMaxV() ? F(esc2(/\d/.test(V("G13")) || !V("G13") ? "Max " + V("E13") : V("G13")), ptMaxV()) : ""}<div class="fld"><small>${esc2(V("E13"))}</small>${ptCtl()}</div></div>` : ""}
-    <div class="stabrow"><div class="stab">COMBAT</div><span class="stabbtns">${camBtn()}${tgtBtn()}</span></div>
+    <div class="stabrow"><div class="stab">COMBAT</div><span class="stabbtns">${camBtn()}${isGM ? tgtBtn() : ""}</span></div>
     <div class="gcb3">${F("Melee Damage Bonus", V("H23"), "c", "cb:Melee Damage Bonus")}${F("Ranged Damage Bonus", V("H24"), "c", "cb:Ranged Damage Bonus")}${actDef()?.armor ? `<div class="fld c actarm ${actDef().c}"><small class="inft" data-inf="cb:Armor Bonus" data-sec="combat">Armor Bonus</small><div>${esc2(V("H25"))}<span class="actp ${actDef().c}" title="${esc2(actDef().t)}">+${actDef().armor}</span><button class="actarmx" title="Turn the +${actDef().armor} off (combat's over)">✕</button></div><em class="actnote">${esc2(POWER_CARDS[actGet().n]?.n || actDef().t)}: add +${actDef().armor}</em></div>` : F("Armor Bonus", V("H25"), "c", "cb:Armor Bonus")}</div>
     <div class="gcop"><div class="fld"><small>Combat Options</small><div class="cowrap"><div class="copl">${opts.length ? opts.map(o => `<button class="cob" data-inf="co:${esc2(o)}" data-sec="combat">${esc2(tc(o))}</button>`).join("<br>") : `<span class="dimn2">None yet</span>`}</div><div class="codesc" hidden></div></div></div>
       <div class="fld c"><small class="inft" data-inf="cop" data-sec="combat">COP${copMaxT !== "" ? ` <span class="dimn">/ ${esc2(copMaxT)}</span>` : ""}</small><div class="ctl"><button id="copm" title="Use a point">−</button><b id="copv" title="Points left this combat">${esc2((m => isNaN(m) ? (V("H29") || "0") : String(Math.max(0, m - (parseInt(V("H29")) || 0))))(parseInt(copMaxT)))}</b><button id="copp" title="Give a point back">+</button></div></div></div>
@@ -1666,15 +1669,16 @@ async function drawMgrCombat(err) {
   const room = Math.min(max, slots.length) - have.length;
   box.innerHTML = `<div class="mnote" style="color:var(--dim)">You can know <b>${max}</b> at level ${lvl} (level 1: 1, level 4: 2, level 10: 3, level 20: 4). You have <b>${have.length}</b>.${max > slots.length ? ` The sheet only has room for ${slots.length}.` : ""}</div>
     ${have.map((h, i) => { const d = (all.find(([n]) => n.toLowerCase() === strip(h)) || [])[1] || ""; return `<div class="mli mco1"><span><b>${esc2(h)}</b>${d ? `<small>${esc2(d)}</small>` : ""}</span><button class="mx" data-cox="${i}" title="Remove">✕</button></div>`; }).join("") || `<div class="empty" style="padding:4px">None yet.</div>`}
-    ${room > 0 ? `<div class="mrow"><select id="coPick"><option value="">Add a combat option…</option>${open.map(([n]) => `<option>${esc2(n)}</option>`).join("")}</select><button id="coGo" class="sbtn">ADD</button></div><div id="coDesc" class="mnote" style="color:var(--ink)"></div>`
+    ${room > 0 ? `<div class="mrow"><select id="coPick"><option value="">Add a combat option…</option>${open.map(([n]) => `<option>${esc2(n)}</option>`).join("")}</select></div><div id="coDesc" class="mnote" style="color:var(--ink)"></div>`
       : have.length >= max ? `<div class="mnote" style="color:var(--dim)">To swap one, remove it first, then add the new one.</div>` : ""}`;
   // write the whole list back packed from the top, so there are never gaps
   // only the boxes that actually change are sent (adding one option writes one box)
   const write = (list) => { const cells = {}; slots.forEach((a, i) => { if ((list[i] || "") !== V(a)) cells[a] = list[i] || ""; }); if (Object.keys(cells).length) mgrSave(cells); };
   box.querySelectorAll("[data-cox]").forEach(b => b.onclick = () => write(have.filter((_, i) => i !== +b.dataset.cox)));
   if ($("coPick")) {
-    $("coPick").onchange = () => { $("coDesc").textContent = (all.find(([n]) => n === $("coPick").value) || [])[1] || ""; };
-    $("coGo").onclick = () => { const v = $("coPick").value; if (!v) return; if (have.length >= max) return err(`You can only know ${max} combat options at level ${lvl}.`); write([...have, v]); };
+    // picking one adds it right away (Jake, Nov 28 #49: the separate ADD button was easy to forget)
+    $("coPick").onchange = () => { const v = $("coPick").value; $("coDesc").textContent = (all.find(([n]) => n === v) || [])[1] || ""; if (!v) return;
+      if (have.length >= max) return err(`You can only know ${max} combat options at level ${lvl}.`); write([...have, v]); };
   }
 }
 function drawManager() {
@@ -3066,7 +3070,8 @@ document.addEventListener("click", (e) => { const b = e.target.closest(".nbw .nb
   const k = b.closest(".nbw").dataset.k, v = +b.dataset.v; store.set("ns.nb." + k, nbGet(k) === v ? "" : String(v)); nbDraw(); }, true);
 // Per person (this browser): each player and the GM turns it on for their own attacks if they want it.
 // ON by default (Jake, Nov 25). Key "ns.tgt2" is new, so everyone starts ON even if they'd switched the old "ns.tgt" off.
-const tgtOn = () => store.get("ns.tgt2") !== "0";
+// Players: Target Lock is always on and has no switch (Jake, Nov 29 #35); only the GM can turn it off
+const tgtOn = () => !isGM || store.get("ns.tgt2") !== "0";
 const tgtBtn = () => standalone ? "" : `<button id="tgtme" class="tgtme ${tgtOn() ? "on" : ""}" title="Off: whoever rolls Adroitness next defends (fast). On: select the target token(s) on the map before you roll an attack, and only they defend.">TARGET LOCK: ${tgtOn() ? "ON" : "OFF"}</button>`;
 function drawTgt() {
   const g = $("gmTgt"); if (g) { g.textContent = tgtOn() ? "TARGET LOCK: ON (select targets, then roll the attack)" : "TARGET LOCK: OFF"; g.classList.toggle("on", tgtOn()); }
@@ -3532,7 +3537,8 @@ function drawMonsters() {
     // always Adroitness, Raw Strength, Intellect, Charm left to right (the tracker sheet's columns are in a different order)
     const attrs = [["Adroitness", 4, "Adroitness"], ["Raw Str.", 3, "Raw Strength"], ["Intellect", 5, "Intellect"], ["Charm", 6, "Charm"]].map(([n, i, full]) =>
       `<div class="att"><small>${n}</small><b>${esc2(c(row, i) || "-")}</b>${roll(full, c(row, i)).replace('class="rd"', 'class="rd ra"')}</div>`).join("");
-    cards.push([sheetRow, `<div class="mcard ${dead ? "dead" : ""}" data-row="${sheetRow}" data-n="${esc2(name)}" data-g="${esc2("m:" + (c(row, 1) || name))}">
+    const ko = !dead && !mook && !!c(row, 17) && !/^false$/i.test(c(row, 17)); // KO box checked (a mook's is pre-marked: not KO'd)
+    cards.push([sheetRow, `<div class="mcard ${dead ? "dead" : ""} ${ko ? "ko" : ""}" data-row="${sheetRow}" data-n="${esc2(name)}" data-g="${esc2("m:" + (c(row, 1) || name))}">
       <div class="mtop" title="Drag to move this monster up or down"><span class="mgrip">⋮⋮</span>${monThumb(name)}<b>${esc2(name)}${dead ? ` <span class="deadtag">(DEAD)</span>` : ""}</b>${pen && !dead ? `<span class="mwnd">wounded ${pen}</span>` : ""}${c(row, 2) ? `<span class="mkind">${esc2(c(row, 2))}</span>` : ""}<span style="flex:1"></span>${dead ? "" : nbChips("mon:" + name, true)}${dead ? "" : hideBtn(name)}
         <button class="sbtn mdead ${dead ? "on" : ""}" data-r="${sheetRow}" data-on="${dead ? "" : "1"}">${dead ? SKULL + "DEAD" : "DEAD?"}</button></div>
       <div class="g4 matt">${attrs}</div>
@@ -5339,7 +5345,8 @@ function gmsSd() {
 let ptyMaxH = 600, ptyLastH = 0;
 function ptyFit() {
   if (standalone || !PARTYPOP || GMS) return;
-  const want = Math.ceil(document.body.getBoundingClientRect().height) + 2, h = Math.max(120, Math.min(want, ptyMaxH));
+  // test mode pop-out: as tall as the screen allows (Jake, Nov 29 #33); otherwise it grows to fit, never truncated
+  const want = isGM && testOn() ? ptyMaxH : Math.ceil(document.body.getBoundingClientRect().height) + 2, h = Math.max(120, Math.min(want, ptyMaxH));
   if (Math.abs(h - ptyLastH) < 3) return; ptyLastH = h;
   OBR.popover.setHeight(PARTY_POP, h).catch(() => {});
   store.set("ns.spotH", String(h)); OBR.popover.setHeight("com.newscolos.rules", h).catch(() => {}); // REFERENCE behind it matches
@@ -5360,7 +5367,8 @@ async function popParty() {
 // forward, they stay), Roll History, what's in play right now, and REFERENCE, side by side. Same page in a different mode.
 const GMS = new URLSearchParams(location.search).get("gm") === "1", GMS_ID = "com.newscolos.gmscreen";
 const PARTYPOP = GMS || new URLSearchParams(location.search).get("party") === "1";
-if (!standalone && PARTYPOP && !GMS) OBR.onReady(async () => { try { ptyMaxH = Math.max(300, Math.round((await OBR.viewport.getHeight()) * 0.5)); } catch {}
+// Nov 29 #33: pop-outs grow to show everything (up to nearly the full screen), never cut off at half
+if (!standalone && PARTYPOP && !GMS) OBR.onReady(async () => { try { ptyMaxH = Math.max(300, Math.round(await OBR.viewport.getHeight()) - 40); } catch {}
   let t = 0; new ResizeObserver(() => { clearTimeout(t); t = setTimeout(ptyFit, 80); }).observe(document.body); ptyFit(); });
 if (PARTYPOP) {
   document.body.classList.add("pty");

@@ -184,3 +184,11 @@ test("visibleBar: hidden monsters left out; during a hidden turn the players' ba
   assert.equal(visibleBar(barMd("m:Hive Runner", 1), ["Hive Runner 2"]).cur, "m:Hive Runner"); // member 2 hidden: stay on member 1's chip
   assert.equal(visibleBar(barMd("m:Odo"), []).cur, "m:Odo");
 });
+
+// ---- Back a round (Jake, Nov 27 #28): same turn, one round earlier (never below round 1)
+import { roundBack } from "../logic/turns.js";
+test("roundBack: round goes down by one, the turn stays on the same person", () => {
+  const nx = roundBack(barMd("a"));
+  assert.equal(nx.round, 1); assert.equal(nx.cur, "a"); assert.equal(nx.auto, 0);
+  assert.equal(roundBack({ [INITK]: { open: true, cur: "a", round: 1 } }), null);
+});

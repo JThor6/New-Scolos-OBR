@@ -33,7 +33,7 @@
   .addf input.num { width:44px; text-align:center; }
 </style></head>
 <body>
-<div class="bar"><span class="rnd" id="rnd"></span><div class="list" id="list"></div><span class="gm" id="gm" hidden>
+<div class="bar"><button class="sm" id="rback" hidden title="Back a round: same turn, one round earlier">⏮</button><span class="rnd" id="rnd"></span><div class="list" id="list"></div><span class="gm" id="gm" hidden>
   <span class="addf" id="addf" hidden><input id="an" placeholder="Name"><input id="av" class="num" placeholder="+0"><button class="sm" id="aok" title="Add">✓</button></span>
   <button class="sm" id="add" title="Add to initiative">+</button>
   <button id="prev" title="Previous turn">|◀</button><button id="next" title="Next turn">▶|</button><button class="sm" id="end" title="End combat">END</button></span><button id="endturn" hidden title="Pass to the next in order">END TURN</button><button class="sm" id="lst" title="Show the order as a list">☰</button><button class="sm" id="min" title="Minimize">–</button></div>
@@ -41,7 +41,7 @@
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
 import { INIT, initEntries, HIDDEN } from "./shared.js";
 import { visibleBar } from "./logic/turns.js";
-import { turnKey, stepTurn, pickTurn } from "./logic/turns.js";
+import { turnKey, stepTurn, pickTurn, roundBack } from "./logic/turns.js";
 let endArmed = 0; // two taps to end combat (window.confirm doesn't work inside Owlbear)
 function confirmEnd() {
   const b = document.getElementById("end");
@@ -117,6 +117,9 @@ OBR.onReady(async () => {
     };
     document.getElementById("next").onclick = () => step(1);
     document.getElementById("prev").onclick = () => step(-1);
+    // ⏮ back a round (GM only, upper left; Nov 29 #28)
+    const rb = document.getElementById("rback"); rb.hidden = false;
+    rb.onclick = async () => { const m = await OBR.room.getMetadata(), nx = roundBack(m); if (nx) await OBR.room.setMetadata({ [INIT]: nx }); };
     document.getElementById("end").onclick = async () => {
       if (!confirmEnd()) return;
       const m = await OBR.room.getMetadata(), st = m[INIT]; if (st) await OBR.room.setMetadata({ [INIT]: { ...st, open: false } });

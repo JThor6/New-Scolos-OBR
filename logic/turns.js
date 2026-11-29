@@ -36,3 +36,8 @@ export function visibleBar(md, hidden) {
   let s = st; for (let k = 0; k < 60 && s?.cur && !turnShown(s); k++) s = initMove({ ...md, [INIT]: s }, -1);
   return { list: list.filter(shown), cur: s && turnShown(s) ? s.cur : "" };
 }
+// ⏮ back a round (Jake, Nov 27 #28): the same person's turn, one round earlier. null at round 1 or with no fight.
+export function roundBack(md) {
+  const st = md?.[INIT]; if (!st?.open || (st.round || 1) <= 1) return null;
+  return { ...st, round: (st.round || 1) - 1, auto: 0 };
+}
