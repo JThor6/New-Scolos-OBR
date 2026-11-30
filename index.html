@@ -1542,6 +1542,10 @@ function drawSheet() {
   if ($("smite")) $("smite").onclick = async (e) => { e.stopPropagation(); if (rollBusy) return;
     $("smite").disabled = true; if (!(await whenFree())) { if ($("smite")) $("smite").disabled = false; return; }
     const have = parseInt(V("F13")) || 0; if (have < 2) return;
+    // pick the target BEFORE the 2 invocations come off, so ◀ Back costs nothing (Nov 29)
+    if (!isGM && !standalone && pTgtOn() && !pTgt.length) { const names = await pTgtNames();
+      if (names.length) { const pick = await askTarget("Smite", names); if (pick === null) { if ($("smite")) $("smite").disabled = false; return; }
+        if (pick.length) pTgt = pick; else noAskOnce = true; } }
     const pm = powerMod("Prayer"); save({ points: have - 2 }, () => setCell("F13", String(have - 2)));
     quickRoll(pm ? pm.m : 0, "Smite · Prayer", "", pm?.br || ""); };
   // the whole attribute or skill box rolls, except its underlined name (that opens the info)
