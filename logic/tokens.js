@@ -44,3 +44,9 @@ export function orderTargets(toks, me, partyNames) {
 export function flipDraft(d, down, key) { d.metadata = d.metadata || {}; const was = d.metadata[key];
   if (down && was == null) { d.metadata[key] = { r: d.rotation || 0 }; d.rotation = ((d.rotation || 0) + 180) % 360; }
   else if (!down && was != null) { d.rotation = was.r || 0; delete d.metadata[key]; } }
+// Corpse Walk (Jake, Nov 29): the names of tokens wearing the Dead label (items = every scene item; mk = the label's
+// metadata key; dead = the Dead label's text). One name per body.
+export function deadBodies(items, mk, dead) {
+  const ids = new Set((items || []).filter(i => i.metadata?.[mk]?.text === dead).map(i => i.metadata[mk].on));
+  return [...new Set((items || []).filter(i => ids.has(i.id) && i.name).map(i => String(i.name).trim()))];
+}

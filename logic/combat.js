@@ -1,5 +1,5 @@
 // Combat: Combat Options, which skills are attacks, monster attack text, who can defend. Pure.
-import { sameName } from "../shared.js";
+import { sameName, woundFor } from "../shared.js";
 import { nm, pCell } from "./util.js";
 import { monDeadCell, monDown, pcDown } from "./wounds.js";
 export const CO = {
@@ -168,3 +168,5 @@ export function powerTimings(values) {
   }
   return out;
 }
+// Corpse Walk's death burst (Revenant tab): no roll, Damage Bonus +3 minus the target's Armor Bonus -> wound level (0 = none)
+export const deathBurstWound = (ab) => woundFor(3 - (Number(ab) || 0));

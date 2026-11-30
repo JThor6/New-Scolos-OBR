@@ -67,6 +67,7 @@ export const POWER_CARDS = {
   "mind over matter": { c: "mm", t: "MIND OVER MATTER", s: "The world starts to float" },
   "spirit walk": { c: "rv", t: "SPIRIT WALK", s: "The body falls still. Something cold moves through the walls" },
   "corpse walk": { c: "rv", t: "CORPSE WALK", s: "The dead get back up, and they don't feel pain" },
+  "death burst": { c: "rv", t: "DEATH BURST", s: "The corpse breaks apart in a ghostly shock" },
   "steady hold": { c: "mm", t: "STEADY HOLD", s: "Something huge stops dead in the air" },
   "hijack": { c: "dp", t: "HIJACK", s: "The tech in the room just changed sides" },
   // daily powers with no roll and nothing that stays on: a card so the table knows it was used
@@ -257,6 +258,8 @@ export function bindReroll(root, pick) {
 }
 // a re-roll asked for by anyone: the GM's panel does it (wounds, the room). { id, side, t, by }
 export const RRREQ = "com.newscolos.dice/rrreq";
+// Corpse Walk token work, asked by the Revenant's window and done by the GM's (players can't edit monster tokens)
+export const CWREQ = "com.newscolos.dice/cwreq";
 export const askReroll = (OBR, id, side, by) => OBR.room.setMetadata({ [RRREQ]: { id, side, t: Date.now() + "-" + Math.random().toString(36).slice(2, 6), by: String(by || "").slice(0, 30) } });
 export const replacedIds = (rolls) => new Set((rolls || []).filter(r => r.rrOf).map(r => r.rrOf));
 export const ROLL_CSS = `

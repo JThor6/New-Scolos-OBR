@@ -947,21 +947,21 @@
 </main>
 <script type="module">
 import OBR, { buildImage, buildImageUpload, buildLabel } from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
-import { NS, KEEP, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, askReroll, POWER_CARDS, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, HIDDEN } from "./shared.js";
+import { NS, KEEP, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, askReroll, POWER_CARDS, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, HIDDEN } from "./shared.js";
 document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}</style>`);
 import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml } from "./rules.js";
 // Pure game logic, unit tested in test/ (npm test)
 import { num, sgn, nm, tc, pCell } from "./logic/util.js";
 import { BOX_START, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, woundSaid, trackOf, healTrack, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF } from "./logic/wounds.js";
 import { SPELL_SIZES, FUDGE, castOdds, schoolsFromNotes, spellMath, SPELL_FX, spellFx } from "./logic/spells.js";
-import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monCatchphrase, SAY } from "./logic/combat.js";
+import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monCatchphrase, SAY, deathBurstWound } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct } from "./logic/effects.js";
 import { cellQueue } from "./logic/queue.js";
 import { levelOf, ptMaxOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTable, canLower, slotChoices, openSlot, skillTotal, isEmptySkillRow } from "./logic/sheet.js";
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
 import { barTap, BAR_CONFIRM } from "./logic/confirm.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll } from "./logic/turns.js";
-import { isToken, tokensOf, toggleHidden, isHidden, toHide, allHidden, setAllHidden, orderTargets, flipDraft } from "./logic/tokens.js";
+import { isToken, tokensOf, toggleHidden, isHidden, toHide, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies } from "./logic/tokens.js";
 
 const $ = (id) => document.getElementById(id);
 let mod = 0, me = null, standalone = !OBR.isAvailable, localRolls = [];
@@ -1507,7 +1507,7 @@ function drawSheet() {
     <div class="infp gpow" data-for="attr" hidden></div>
     <div class="stab">VITALITY TRACK</div><button id="heal" class="healb" title="Heal one step: every wound moves one box left; the leftmost Light Wound goes away. Dead stays until you uncheck it." ${"BCDEFG".split("").some(c => V(c + "16")) ? "" : "disabled"}>✚ HEAL 1 STEP</button><span class="healn"><button id="healGo" class="healb" title="Heal that many steps: every wound moves that many boxes left. Dead stays until you uncheck it." ${"BCDEFG".split("").some(c => V(c + "16")) ? "" : "disabled"}>✚ HEAL STEPS</button><button id="healDn" class="healb hstep" title="One less step" ${"BCDEFG".split("").some(c => V(c + "16")) ? "" : "disabled"}>−</button><input id="healN" type="number" min="1" max="6" inputmode="numeric" placeholder="#" value="${esc2(healNVal)}" title="How many steps to heal" ${"BCDEFG".split("").some(c => V(c + "16")) ? "" : "disabled"}><button id="healUp" class="healb hstep" title="One more step" ${"BCDEFG".split("").some(c => V(c + "16")) ? "" : "disabled"}>+</button></span>${(healUndo.get(sheetId()) || []).length ? `<button id="healUndo" class="healb undo" title="Put the vitality track back the way it was before the last heal">↶ UNDO (${healUndo.get(sheetId()).length})</button>` : ""}${"BCDEFGH".split("").some(c => V(c + "16")) ? `<button id="healClr" class="healb clr" title="Full heal: clear every wound on the vitality track, Dead too. Tap twice to confirm.">✚ FULL HEAL</button>` : ""}
     <div class="vit">${["B", "C", "D", "E", "F", "G", "H"].map((c, i) => { const t = V(c + "15"); const m = t.match(/^(\S+)\s+(.*)$/) || [, t, ""]; return `<button class="box ${V(c + "16") ? "x" : ""}" data-w="${i}"><b>${esc2(m[1])}</b>${esc2(m[2])}<span class="chk ${V(c + "16") ? "x" : ""}">${V(c + "16") ? "✕" : ""}</span></button>`; }).join("")}</div>
-    <div class="g2b ${ptInEP() ? "g2p" : ""}"><div class="fld"><div class="epl"><div class="ephd"><small>Extraordinary Power</small>${typeRefBtn()}</div><div id="pwname">${esc2(V("C5"))}</div><div id="pwlist" class="pwl"></div>${/^priest$/i.test(V("C4").trim()) ? `<button id="smite" class="pwroll" ${(parseInt(V("F13")) || 0) < 2 ? "disabled" : ""} title="${(parseInt(V("F13")) || 0) < 2 ? "Smite costs 2 invocations: not enough left" : "Prayer against the target's Adroitness. Damage = Success Delta + 4. Takes 2 invocations off by itself"}">⚔<span>Smite: roll Prayer (2 inv.)</span></button><button id="healb" class="pwroll pwsoft" ${(parseInt(V("F13")) || 0) < 1 ? "disabled" : ""} title="${(parseInt(V("F13")) || 0) < 1 ? "Heal costs 1 invocation: none left" : "Pick who to heal: 1 wound off (every box slides left). Takes 1 invocation off by itself"}">✚<span>Heal: pick who (1 inv.)</span></button><button id="mhealb" class="pwroll pwsoft" ${(parseInt(V("F13")) || 0) < 2 ? "disabled" : ""} title="${(parseInt(V("F13")) || 0) < 2 ? "Major Healing costs 2 invocations: not enough left" : "Pick who: 2 wounds off, then roll Prayer (difficulty +2): success 1 more, success by 3+ 2 more. Takes 2 invocations off by itself"}">✚✚<span>Major Heal: pick who (2 inv.)</span></button><div id="healpick" class="healpick" hidden></div>` : /^mage$/i.test(V("C4").trim()) ? `<button id="castsp" class="pwroll pwsoft" title="Open the spell window: pick a school, a size and a spell">✦<span>Cast a spell (Spellcasting)</span></button><button id="splist" class="pwroll pwsoft" title="Every spell your schools know, with what each one does">📖<span>My spell list</span></button><div id="splistbox" class="splistbox" hidden></div>` : ""}</div></div>
+    <div class="g2b ${ptInEP() ? "g2p" : ""}"><div class="fld"><div class="epl"><div class="ephd"><small>Extraordinary Power</small>${typeRefBtn()}</div><div id="pwname">${esc2(V("C5"))}</div><div id="pwlist" class="pwl"></div>${/^priest$/i.test(V("C4").trim()) ? `<button id="smite" class="pwroll" ${(parseInt(V("F13")) || 0) < 2 ? "disabled" : ""} title="${(parseInt(V("F13")) || 0) < 2 ? "Smite costs 2 invocations: not enough left" : "Prayer against the target's Adroitness. Damage = Success Delta + 4. Takes 2 invocations off by itself"}">⚔<span>Smite: roll Prayer (2 inv.)</span></button><button id="healb" class="pwroll pwsoft" ${(parseInt(V("F13")) || 0) < 1 ? "disabled" : ""} title="${(parseInt(V("F13")) || 0) < 1 ? "Heal costs 1 invocation: none left" : "Pick who to heal: 1 wound off (every box slides left). Takes 1 invocation off by itself"}">✚<span>Heal: pick who (1 inv.)</span></button><button id="mhealb" class="pwroll pwsoft" ${(parseInt(V("F13")) || 0) < 2 ? "disabled" : ""} title="${(parseInt(V("F13")) || 0) < 2 ? "Major Healing costs 2 invocations: not enough left" : "Pick who: 2 wounds off, then roll Prayer (difficulty +2): success 1 more, success by 3+ 2 more. Takes 2 invocations off by itself"}">✚✚<span>Major Heal: pick who (2 inv.)</span></button><button id="divb" class="pwroll pwsoft" ${(parseInt(V("F13")) || 0) < 3 ? "disabled" : ""} title="${(parseInt(V("F13")) || 0) < 3 ? "Divine Intervention costs 3 invocations: not enough left" : "Ask your god to act in the world: pick the tier, then roll Prayer at that difficulty. Takes 3 invocations off by itself. Never heals"}">✦<span>Divine Intervention (3 inv.)</span></button><div id="divpick" class="healpick" hidden></div><div id="healpick" class="healpick" hidden></div>` : /^mage$/i.test(V("C4").trim()) ? `<button id="castsp" class="pwroll pwsoft" title="Open the spell window: pick a school, a size and a spell">✦<span>Cast a spell (Spellcasting)</span></button><button id="splist" class="pwroll pwsoft" title="Every spell your schools know, with what each one does">📖<span>My spell list</span></button><div id="splistbox" class="splistbox" hidden></div>` : ""}</div></div>
       <div class="fld c"><small>Used Today</small>${hasUtility() ? `<div class="uses"><span>Combat</span><button id="pw" class="chk ${used ? "x" : ""}" title="Combat use spent today">${used ? "✕" : ""}</button><span>Utility</span><button id="pwu" class="chk ${usedU ? "x" : ""}" title="Utility use spent today">${usedU ? "✕" : ""}</button></div>` : `<button id="pw" class="chk ${used ? "x" : ""}">${used ? "✕" : ""}</button>`}</div>${ptInEP() ? `
       <div class="fld c epp"><small>${esc2(V("E13"))}${ptMaxV() ? ` <span>/ ${esc2(ptMaxV())}</span>` : ""}</small>${ptCtl()}${/^priest$/i.test(V("C4").trim()) ? `<button class="sref epref" data-k="gods" title="Open The Gods beside the map">${REF_SVG}The Gods</button>` : /^mage$/i.test(V("C4").trim()) ? `<button class="sref epref" data-k="schools" title="Open Schools of Magic beside the map">${REF_SVG}Schools</button><button class="sref epref" data-k="spellbook" title="Open the Spell Book beside the map">${REF_SVG}Spell Book</button>` : ""}${ptMaxV() ? `<button id="ptfill" class="ptfill" title="Fill back up to ${esc2(ptMaxV())} (after a long rest). Asks first">↻ refill</button>` : ""}</div>` : ""}</div>
     <div id="pwd" class="gpow pwd" hidden></div>
@@ -1556,6 +1556,17 @@ function drawSheet() {
         if (pick.length) pTgt = pick; else noAskOnce = true; } }
     const pm = powerMod("Prayer"); save({ points: have - 2 }, () => setCell("F13", String(have - 2)));
     quickRoll(pm ? pm.m : 0, "Smite · Prayer", "", pm?.br || ""); };
+  // Divine Intervention (Priest tab, Jake Nov 19/25): pick the tier, 3 invocations come off, roll Prayer at that difficulty
+  if ($("divb")) $("divb").onclick = (e) => { e.stopPropagation(); const box = $("divpick"); if (!box) return;
+    if (!box.hidden) { box.hidden = true; return; }
+    const T = [["+2", "Minor"], ["+4", "Great"], ["+6", "Lesser god-scale"], ["+8", "God-level"]];
+    box.innerHTML = `<div class="pwtn" style="white-space:normal">Pick the tier, then Prayer rolls at that difficulty. Fail: the god doesn't answer and the 3 invocations are spent.</div>` +
+      T.map(([d, n]) => `<button class="sbtn divt" data-d="${d}" data-n="${n}">${d} ${n}</button>`).join(" ");
+    box.hidden = false;
+    box.querySelectorAll(".divt").forEach(b => b.onclick = async (ev) => { ev.stopPropagation(); if (rollBusy) return;
+      if (!(await whenFree())) return; const have = parseInt(V("F13")) || 0; if (have < 3) return;
+      box.hidden = true; const pm = powerMod("Prayer"); save({ points: have - 3 }, () => setCell("F13", String(have - 3)));
+      quickRoll(pm ? pm.m : 0, `Divine Intervention · ${b.dataset.n} (difficulty ${b.dataset.d}) · Prayer`, "", pm?.br || ""); }); };
   // the whole attribute or skill box rolls, except its underlined name (that opens the info)
   document.querySelectorAll("#shbody .att, #shbody .skc").forEach(box => { const rd = box.querySelector(".rd"); if (!rd) return;
     box.classList.add("rollbox"); box.onclick = (e) => { if (e.target.closest(".inft, .rd")) return; rd.click(); }; });
@@ -2826,13 +2837,15 @@ function goSkills(n) {
     rows.forEach(el => { el.classList.remove("skgo"); void el.offsetWidth; el.classList.add("skgo"); setTimeout(() => el.classList.remove("skgo"), 2400); });
   }, 150);
 }
-function startActive(n) {
+function startActive(n, extra = {}) {
   const st = actMd?.[INIT];
-  setActive(n, { sid: ACTIVE[n].until === "combat" && st?.open ? st.sid : "" });
+  setActive(n, { sid: ACTIVE[n].until === "combat" && st?.open ? st.sid : "", ...extra });
   announcePower(n); goSkills(n);
 }
 function endActive(note) {
+  const was = actGet();
   setActive("");
+  if (was?.n === "corpse walk" && was.corpse) cwSend({ op: "end", who: myChar(), corpse: was.corpse }); // the Revenant reforms by the corpse
   if (note && !standalone) OBR.notification.show(note, "WARNING").then(id => setTimeout(() => OBR.notification.close(id).catch(() => {}), 4000)).catch(() => {});
   if (sheetVals) drawSheet();
 }
@@ -2853,8 +2866,15 @@ function updateActive() {
   const rrBtn = !d.reroll ? "" : outC
     ? `<br><button class="actrr ${sceneLeft ? "" : "on"}" ${sceneLeft ? "" : "disabled"}>${sceneLeft ? `Use a reroll (${sceneLeft} of ${d.scene} left this scene)` : "No rerolls left this scene"}</button>${a.sl ? ` <button class="actrr actun">Undo</button>` : ""}`
     : `<br><button class="actrr ${rr ? "on" : ""}">${rr ? `Reroll used (round ${rnd}). Tap to undo` : `Use this round's reroll`}</button>`;
-  bar.innerHTML = `<span><b>${esc2(d.t)}</b><br>${esc2(d.x)}${rrBtn}</span><button class="actx" title="End it">✕</button>`;
+  const cw = a.n === "corpse walk" && a.corpse ? `<br><b>In: ${esc2(a.corpse)}</b><br><button class="actrr cwboom" title="The corpse is destroyed: pick who's next to it for the death burst. Then you reform beside it, asleep.">💥 Corpse destroyed: death burst</button>` : "";
+  bar.innerHTML = `<span><b>${esc2(d.t)}</b><br>${esc2(d.x)}${cw}${rrBtn}</span><button class="actx" title="End it">✕</button>`;
   bar.querySelector(".actx").onclick = () => endActive();
+  const cb = bar.querySelector(".cwboom"); if (cb) cb.onclick = async () => { // Death burst: no roll, Damage Bonus +3 minus each one's Armor Bonus
+    const names = (await pTgtNames()).filter(n => !sameName(n, myChar()) && !sameName(n, a.corpse));
+    const pick = names.length ? await askTargets("Death burst: who is next to the corpse?", names) : [];
+    if (pick === null) return; // ◀ Back
+    announcePower("death burst"); cwSend({ op: "burst", who: myChar(), corpse: a.corpse, targets: pick || [] });
+    endActive("The corpse bursts. You reform beside it, asleep: a loud noise or a hard shake wakes you."); };
   const rb = bar.querySelector(".actrr:not(.actun)");
   if (rb) rb.onclick = () => { if (outC) { if (!sceneLeft) return; setActive(a.n, { ...a, sl: (a.sl || 0) + 1 }); } else setActive(a.n, { ...a, fr: rr ? "" : rnd }); updateActive(); };
   const ub = bar.querySelector(".actun"); if (ub) ub.onclick = () => { setActive(a.n, { ...a, sl: Math.max(0, (a.sl || 0) - 1) }); updateActive(); };
@@ -2989,7 +3009,14 @@ async function fillPowers() {
         if (actGet()?.n === "bullet stop") return endActive();
         if (powerUsed(kd)) return;
         markPowerUsed(kd); startActive("bullet stop"); drawSheet(); });
-      box.querySelectorAll(".pwuse").forEach(b => b.onclick = (e) => { e.stopPropagation(); if (powerUsed(kd)) return; markPowerUsed(kd);
+      box.querySelectorAll(".pwuse").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (powerUsed(kd)) return;
+        if (b.dataset.k === "corpse walk" && !standalone) { // Jake, Nov 29: pick the body first; the GM's window moves you into it
+          const bodies = await cwBodies();
+          if (!bodies.length) { b.insertAdjacentHTML("afterend", `<div class="pwused">No dead body on the map yet. Corpse Walk needs a fresh corpse (died in the last hour).</div>`); return; }
+          const pick = await askTarget("Corpse Walk: which body do you rise in?", bodies);
+          if (!pick || !pick.length) return;
+          markPowerUsed(kd); startActive("corpse walk", { corpse: pick[0] }); cwSend({ op: "start", who: myChar(), corpse: pick[0] }); drawSheet(); return; }
+        markPowerUsed(kd);
         if (b.dataset.act) { startActive(b.dataset.act); drawSheet(); } else { announcePower(b.dataset.k, b.dataset.n); show(); } }); // every daily gets a table card
       box.querySelectorAll(".pwtether").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (rollBusy || !powerUsed(kd)) return; await quickRoll(b.dataset.m, b.dataset.l, "", b.dataset.b); });
       box.querySelectorAll(".pwroll:not(.ksarm):not(.pwuse):not(.pwtether):not(.bsaura)").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (rollBusy || powerUsed(kd)) return;
@@ -5561,6 +5588,59 @@ async function catchphrase(name, text) {
   setTimeout(async () => { try { const m = await OBR.scene.items.getItems(i => i.metadata?.[MARK_ITEM]?.text === line);
     if (m.length) await OBR.scene.items.deleteItems(m.map(i => i.id)); } catch {} }, 30e3);
 }
+// ---- Corpse Walk on the map (Jake, Nov 29) ----
+// start: the corpse loses its Dead label (and turns upright), gets a "👻 <Revenant>" label, and the Revenant's token hides.
+// end: the Revenant's token comes back beside the corpse, the corpse is Dead again. burst: Damage Bonus +3 minus Armor
+// Bonus on each pick (no roll), then the Revenant reforms asleep. The GM's window does the token work.
+const GHOST = "👻 ", ASLEEP = "Asleep 💤", CWHID = "com.newscolos/cwhid";
+async function cwBodies() {
+  try { if (!(await OBR.scene.isReady())) return []; return deadBodies(await OBR.scene.items.getItems(), MARK_ITEM, AUTO_MARKS[0]); } catch { return []; }
+}
+function cwSend(q) {
+  if (standalone || !q.who) return;
+  q = { ...q, t: Date.now() + "-" + Math.random().toString(36).slice(2, 6) };
+  if (isGM) { store.set("ns.cwTaken", q.t); return cwHandle(q).catch(() => {}); }
+  OBR.room.setMetadata({ [CWREQ]: q }).catch(() => {});
+}
+const tokNamed = (name) => OBR.scene.items.getItems(i => i.type === "IMAGE" && (i.layer === "CHARACTER" || i.layer === "MOUNT") && nm(i.name) === nm(name));
+async function cwHandle(q) {
+  if (!(await OBR.scene.isReady())) return;
+  const corpse = await tokNamed(q.corpse), me2 = await tokNamed(q.who), cIds = corpse.map(t => t.id);
+  const marksOn = (pred) => OBR.scene.items.getItems(i => cIds.includes(i.metadata?.[MARK_ITEM]?.on) && pred(i.metadata[MARK_ITEM].text));
+  if (q.op === "start") {
+    // a monster on the GM tab: its card gets a fresh Vitality Track (a mook keeps its pre-marked boxes), so hits on the corpse mark it
+    const row = monRowOf(monVals || [], q.corpse);
+    if (row > 0) { const mk = isMook(monVals[row]); for (let i = 0; i < 7; i++) await monSet(row + 1, 13 + i, mk && i >= 3 && i <= 5); await monSet(row + 1, 20, false); }
+    const dead = await marksOn(x => x === AUTO_MARKS[0]); if (dead.length) await OBR.scene.items.deleteItems(dead.map(m => m.id));
+    for (const id of cIds) await flipToken(id, false).catch(() => {});
+    await applyCond(q.corpse, false, false, false, GHOST + q.who);
+    if (me2.length) await OBR.scene.items.updateItems(me2.map(t => t.id), ds => ds.forEach(d => { if (d.visible !== false) d.metadata[CWHID] = true; d.visible = false; }));
+    return;
+  }
+  if (q.op === "burst") {
+    const out = [];
+    for (const n of q.targets || []) {
+      let ab = null; const row = monRowOf(monVals || [], n);
+      if (row > 0) ab = num(String(monVals[row][10] ?? "")); else { const c = (cache.get(ck("chars")) || []).find(x => sameName(pCell(x.values || [], "C3"), n)); if (c) ab = num(pCell(c.values || [], "H25")); }
+      const w = deathBurstWound(ab ?? 0);
+      out.push(w ? await applyWound(n, w).catch(x => `${n}: ${x?.message || x}`) : `${n}: armor holds`);
+    }
+    if (out.length) OBR.notification.show("Death burst: " + out.join(" · "), "INFO").catch(() => {});
+  }
+  // end (and after a burst): the Revenant comes back beside the corpse; the corpse is Dead again
+  const ghost = await marksOn(x => x.startsWith(GHOST)); if (ghost.length) await OBR.scene.items.deleteItems(ghost.map(m => m.id));
+  if (me2.length) { let at = null; try { const b = cIds.length ? await OBR.scene.items.getItemBounds([cIds[0]]) : null; if (b) at = { x: b.max.x + (await OBR.scene.grid.getDpi()) / 2, y: b.center.y }; } catch {}
+    await OBR.scene.items.updateItems(me2.map(t => t.id), ds => ds.forEach(d => { if (d.metadata[CWHID] || d.visible === false) d.visible = true; delete d.metadata[CWHID]; if (at) d.position = at; })); }
+  if (cIds.length) await applyCond(q.corpse, false, true, true);
+  if (q.op === "burst") await applyCond(q.who, false, false, false, ASLEEP);
+}
+if (!standalone) OBR.onReady(async () => {
+  if ((await OBR.player.getRole()) !== "GM") return;
+  let seen = (await OBR.room.getMetadata())[CWREQ]?.t || "";
+  OBR.room.onMetadataChange((md) => { const q = md[CWREQ]; if (!q?.t || q.t === seen) return; seen = q.t;
+    if (store.get("ns.cwTaken") === q.t || Date.now() - parseInt(q.t) > 60e3) return; store.set("ns.cwTaken", q.t); // one GM window does it
+    cwHandle(q).catch(() => {}); });
+});
 // Dead tokens turn upside down (Jake, Nov 29). Only the token image turns; its labels ignore rotation (see below).
 // FLIP on the token remembers its rotation from before, so un-Dead puts it back exactly. Room setting, on unless turned off.
 const FLIP = "com.newscolos/flip", FLIP_ON = "com.newscolos.flipDead";
@@ -5590,6 +5670,8 @@ async function applyCond(name, ko, dead, wounded = ko, say = "") {
         .layer("TEXT").locked(true).disableHit(true)
         .metadata({ [MARK_ITEM]: { on: t.id, text, n: Date.now() } }).build()));
       if (!say) await flipToken(t.id, dead && flipOn()).catch(() => {}); // a catchphrase never turns anything
+      const gh = !say && dead && marks.find(m => String(m.metadata[MARK_ITEM].text).startsWith(GHOST)); // Corpse Walk's body just died again
+      if (gh) OBR.notification.show(`${name} is destroyed. ${String(gh.metadata[MARK_ITEM].text).slice(GHOST.length)}: tap "Corpse destroyed" for the death burst.`, "WARNING").catch(() => {});
       if (drop.length || add.length) { // re-stack the labels above the head, oldest closest
         const all = (await OBR.scene.items.getItems(i => i.metadata?.[MARK_ITEM]?.on === t.id)).sort((a, b) => (a.metadata[MARK_ITEM].n || 0) - (b.metadata[MARK_ITEM].n || 0));
         if (all.length) { const b = await OBR.scene.items.getItemBounds([t.id]);
