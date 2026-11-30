@@ -50,3 +50,6 @@ export function partyAtTable(all, last, off) { const lp = new Map((last || []).m
 // A skill's final total: its attribute's rank (looked up by name) + its level. null if the attribute isn't one of the four.
 export function skillTotal(attrName, level, attrs) { const k = Object.keys(attrs || {}).find(a => a.toLowerCase() === String(attrName || "").trim().toLowerCase());
   const a = k == null ? null : Number(attrs[k]), l = Number(level); return a == null || !Number.isFinite(a) || !Number.isFinite(l) ? null : a + l; }
+// A skill row a skill can move into: no name, and not an open free starting slot (column I above -4)
+export function isEmptySkillRow(name, freeCell) { const t = String(freeCell ?? "").trim(), f = t === "" ? NaN : Number.parseInt(t.replace("+", ""), 10);
+  return !String(name || "").trim() && !(Number.isFinite(f) && f > -4); }
