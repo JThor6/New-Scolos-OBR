@@ -3224,7 +3224,9 @@ async function characterSheetsLoad() {
   // Now it's tried 3 times, and if it still fails the picker says which and why (csFail).
   const one0 = async (id) => { let r = null;
     for (let k = 0; k < 3; k++) { r = await bridgeGet({ id }).catch(e => ({ ok: false, error: String(e?.message || e) })); if (r?.ok) break; await new Promise(x => setTimeout(x, 700 * (k + 1))); }
-    if (!r || !r.ok) { csFail.set(id, String(r?.error || "no answer from the Sheet Bridge")); return null; }
+    // Nov 30 ("can't find characters"): a sheet Google didn't answer for keeps its last saved copy instead of vanishing
+    if (!r || !r.ok) { csFail.set(id, String(r?.error || "no answer from the Sheet Bridge"));
+      const old = (cache.get(ck("chars")) || []).find(c => c.id === id); return old ? { ...old, stale: 1 } : null; }
     csFail.delete(id);
     notePt(id, r);
     const v = r.values, title = String(v[1]?.[1] || "").trim(), name = String(v[2]?.[2] || "").trim();
@@ -3232,7 +3234,10 @@ async function characterSheetsLoad() {
   // the sheets we already know start loading at once, alongside the list (one Google round trip saved)
   const one = (id) => one0(id).then(c => { got.set(id, c); if (c) tell(); return c; });
   const early = new Map((cache.get(ck("chars")) || []).map(c => [c.id, one(c.id)]));
-  const list = await bridgeGet({ list: 1 });
+  // the list of sheets: try twice; if Google still doesn't answer, use the last list (the sheets above are already loading)
+  let list = await bridgeGet({ list: 1 }).catch(e => ({ ok: false, error: String(e?.message || e) }));
+  if (!list.ok && !/code/i.test(list.error || "")) list = await bridgeGet({ list: 1 }).catch(e => ({ ok: false, error: String(e?.message || e) }));
+  if (!list.ok && early.size && !/code/i.test(list.error || "")) { const kept = (await Promise.all([...early.values()])).filter(Boolean); if (kept.length) return kept.sort((a, b) => a.name.localeCompare(b.name)); }
   if (!list.ok) throw new Error(list.error);
   const all = await Promise.all(list.sheets.filter(f => !/master/i.test(f.name)).map(f => early.get(f.id) || one(f.id)));
   const out = all.filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
@@ -3465,7 +3470,7 @@ async function gmAll(label, change, local) {
   try {
     const chars = await characterSheets();
     if (csFail.size) obrNote(`${label}: ${csFail.size} character sheet${csFail.size === 1 ? "" : "s"} couldn't be read, so ${csFail.size === 1 ? "it was" : "they were"} skipped (${[...new Set(csFail.values())].join("; ")}). Try again in a moment.`, "WARNING");
-    const todo = chars.map(c => ({ c, b: change(c.values) })).filter(x => x.b);
+    const todo = chars.filter(c => !c.stale).map(c => ({ c, b: change(c.values) })).filter(x => x.b); // never save from an old copy
     if (!todo.length) return say(`${label}: nothing to change. Everyone is already set.`);
     // One character at a time, with a second try: the bridge saves one sheet at a time, and firing all of them at once
     // made some give up waiting (Nov 25: New Day left 4 of 8 characters on "Power used")
