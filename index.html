@@ -1403,6 +1403,12 @@ async function bridgeGet(params) {
 // any other Sheet Bridge POST: same time limit (the answer can take a while on a cold start, so 45 s)
 const bfetch = (o) => { const ac = new AbortController(); return withTimeout(fetch(BRIDGE, { ...o, signal: ac.signal }), 45e3, "The Sheet Bridge").catch(e => { ac.abort(); throw e; }); };
 async function bridgePost(body) {
+  // the bridge saves one thing at a time: when it was busy ("lock", "too many"), wait a moment and try once more (Nov 30)
+  const r = await bridgePost1(body).catch(e => ({ ok: false, error: String(e?.message || e) }));
+  if (r?.ok || !/lock|too many|busy|timed? ?out|didn't answer|service invoked/i.test(r?.error || "")) return r;
+  await new Promise(x => setTimeout(x, 1500)); return bridgePost1(body);
+}
+async function bridgePost1(body) {
   const ac = new AbortController();
   return withTimeout(fetch(BRIDGE, { method: "POST", signal: ac.signal, body: JSON.stringify({ code: store.get("ns.code"), id: sheetId(), ...body }) }).then(res => res.json()), 45e3, "The Sheet Bridge").catch(e => { ac.abort(); throw e; });
 }
@@ -3195,7 +3201,11 @@ async function save(body, apply) {
 }
 
 // Keep the sheet current while it's open (picks up edits made in Google Sheets too)
-setInterval(() => { if ($("sheet").hidden || busy || !$("shbody") || mgrOn) return; partyOn ? showParty() : (sheetVals && loadSheet(true)); }, 30000);
+// Nov 30 (lag, "didn't save"): every open window polling Google kept the Sheet Bridge too busy to save. The open sheet
+// still checks every 30 s; the whole party (one read per character) every 60 s, and never while a save is going out.
+let partyPollAt = 0;
+setInterval(() => { if ($("sheet").hidden || busy || !$("shbody") || mgrOn || document.hidden) return;
+  if (!partyOn) return sheetVals && loadSheet(true); if (Date.now() - partyPollAt < 55e3) return; partyPollAt = Date.now(); showParty(); }, 30000);
 
 // Only real characters: a Main Sheet titled "New Scolos Character Sheet" with a name filled in, and not the Master file
 // Lazy loading (Jake, Nov 29): a caller can pass onPart, which gets the list so far each time one more sheet arrives, so
@@ -5059,7 +5069,7 @@ function testOpen(id) {
   $("tside").dataset.h = ""; $("tside").innerHTML = `<div id="shbody"></div>`; sheetVals = null; loadSheet();
 }
 // keep the list fresh while a sheet is open beside it (wounds, powers used, COP)
-setInterval(() => { if (testSplit() && $("tlist") && !rollBusy) characterSheets().then(ch => { if (testSplit() && $("tlist")) drawParty($("tlist"), ch); }).catch(() => {}); }, 20e3);
+setInterval(() => { if (testSplit() && $("tlist") && !rollBusy && !busy && !document.hidden) characterSheets().then(ch => { if (testSplit() && $("tlist")) drawParty($("tlist"), ch); }).catch(() => {}); }, 60e3); // was 20 s: one Google read per character each time (Nov 30 lag)
 // ---------------- GM: ROLL FOR A CHARACTER (Jake, Nov 26) ----------------
 // Tap a Party card (GM only) to open every roll that character has: attributes and skills (attacks first). The roll goes
 // out exactly as if their player rolled it from their own sheet: wound penalty, armor, damage bonus, Encourage and the
