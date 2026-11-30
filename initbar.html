@@ -132,7 +132,7 @@ OBR.onReady(async () => {
     rb.onclick = async () => { const m = await OBR.room.getMetadata(), nx = roundBack(m); if (nx) await OBR.room.setMetadata({ [INIT]: nx }); };
     document.getElementById("end").onclick = async () => {
       if (!confirmEnd()) return;
-      const m = await OBR.room.getMetadata(), st = m[INIT]; if (st) await OBR.room.setMetadata({ [INIT]: { ...st, open: false } });
+      const m = await OBR.room.getMetadata(), st = m[INIT]; if (st) await OBR.room.setMetadata({ [INIT]: { ...st, open: false, endAt: Date.now(), endBy: "END on the initiative bar" } });
     };
     const addf = document.getElementById("addf");
     document.getElementById("add").onclick = () => { addf.hidden = !addf.hidden; if (!addf.hidden) document.getElementById("an").focus(); };

@@ -4180,11 +4180,14 @@ function markTurn() {
 function drawInitList() {
   const box = $("iList"); if (!box) return;
   const st = initMd[INIT], list = st?.open ? initEntries(initMd) : [];
-  box.innerHTML = !st?.open ? `<div class="empty" style="font-size:12px">No combat running. Call for initiative to start.</div>`
+  const ended = !st?.open && st?.endAt && Date.now() - st.endAt < 30 * 60e3;
+  box.innerHTML = !st?.open ? `<div class="empty" style="font-size:12px">No combat running. Call for initiative to start.${ended ? `<br>Last fight ended by <b>${esc2(st.endBy || "an older version of the extension")}</b> at ${new Date(st.endAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}. <button id="iUndoEnd" class="sref hist" title="Open that fight again: same order, same round, same turn">↶ Undo end</button>` : ""}</div>`
     : list.length ? list.map((e, i) => `<div class="irow ${e.id === st.cur ? "cur" : ""}"><span class="n">${i + 1}</span><b>${esc2(e.name)}</b><small>${e.pc ? "player" : ""}</small><span class="t">${big(e.total)}</span><button class="ix" data-id="${esc2(e.id)}" title="Remove">✕</button></div>`).join("")
     : `<div class="empty" style="font-size:12px">Waiting for rolls… Players roll Adroitness on their CHARACTER SHEET tab.</div>`;
   if ($("iStep")) { $("iStep").hidden = !list.length; $("iRound").textContent = list.length ? "Round " + (st.round || 1) : ""; }
   if ($("iEnd")) $("iEnd").hidden = !st?.open; // combat-only (Jake's handoff, Nov 29)
+  const ub = $("iUndoEnd"); if (ub) ub.onclick = async () => { const s2 = (await OBR.room.getMetadata())[INIT]; if (!s2 || s2.open) return;
+    const { endAt, endBy, ...rest } = s2; await OBR.room.setMetadata({ [INIT]: { ...rest, open: true } }); };
   offChipsDraw();
   // who at the table hasn't rolled yet (Jake, Nov 29)
   const still = $("iStill"); if (still) { const need = st?.open ? stillToRoll(partyNow().map(c => pCell(c.values || [], "C3") || c.name), list) : [];
@@ -4214,8 +4217,9 @@ async function callInitiative(force = false) {
   const sid = crypto.randomUUID().slice(0, 8);
   await OBR.room.setMetadata({ [INIT]: { sid, open: true, cur: "", round: 1, removed: [], at: Date.now() }, [INIT + "/m"]: [] });
 }
-async function endInitiative() {
-  const s = (await OBR.room.getMetadata())[INIT]; if (s) await OBR.room.setMetadata({ [INIT]: { ...s, open: false } });
+// by: which button ended it (Jake, Nov 30: combat "turned off by itself"; now the GM tab says what ended it, with an undo)
+async function endInitiative(by = "GM tab END COMBAT") {
+  const s = (await OBR.room.getMetadata())[INIT]; if (s) await OBR.room.setMetadata({ [INIT]: { ...s, open: false, endAt: Date.now(), endBy: by } });
 }
 // Each monster group rolls once (4 dice + the first living member's Adroitness) and stays together in the order
 // Starting a fight the same way from either button: new initiative (players' next Adroitness roll counts, their banner and
@@ -4824,7 +4828,7 @@ function bindTestBar(body) {
     const tap = barTap(k, tbarArm.k === k && Date.now() < tbarArm.until);
     if (tap.arm) { tbarArm = { k, until: Date.now() + 4000 }; tbarArmShow(bar); setTimeout(() => tbarArmShow(document.querySelector("#tbar")), 4100); return; }
     tbarArm = { k: "", until: 0 }; tbarArmShow(bar);
-    if (k === "end") return endInitiative().catch(x => obrNote("Didn't go through: " + (x?.message || x), "ERROR"));
+    if (k === "end") return endInitiative("test bar END").catch(x => obrNote("Didn't go through: " + (x?.message || x), "ERROR"));
     b.disabled = true;
     try {
       if (k === "fight") { // Nov 29 fix: on the GM screen the encounter wasn't loaded in that window, so no monster rolled and
@@ -5575,7 +5579,7 @@ async function resetBattle(b) {
     if (hid.length) await OBR.scene.items.updateItems(hid.map(i => i.id), ds => ds.forEach(d => { d.visible = true; delete d.metadata[CWHID]; d.position = { x: d.position.x + dpi, y: d.position.y }; }));
     await OBR.room.setMetadata({ [CWSTATE]: {} }); cwMd = {};
     await OBR.room.setMetadata({ [COFX]: null });
-    if ((await OBR.room.getMetadata())[INIT]?.open) await endInitiative(); });
+    if ((await OBR.room.getMetadata())[INIT]?.open) await endInitiative("Reset for Battle"); });
   usesReset(); // limited monster attacks come back (#43)
   { const l = hidList(); if (l.length) { hidSave([]); hideDraw(); hideApply(l, false); } } // every hidden monster back on show (Jake, Nov 29)
   try { store.set(cpKey(), "[]"); } catch {} // catchphrases can be said again
