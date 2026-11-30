@@ -1514,6 +1514,20 @@ function liveSync(md) {
     if (testSplit() && $("tlist") && lastParty) drawParty($("tlist"), lastParty); else if (partyOn && $("shbody") && lastParty) drawParty($("shbody"), lastParty);
     testBarUpdate(); } catch {}
 }
+// Initiative bar backup (Jake, Nov 30: the fight was on, but no bar showed on the map). The background page opens the bar;
+// if a fight with names is on and the bar hasn't checked in for 8 s, this panel opens it too (one try per 15 s per browser).
+if (!standalone) setInterval(async () => { try {
+  if (UPLINK) return; const md = await OBR.room.getMetadata(); if (!md[INIT]?.open || !initEntries(md).length) return;
+  const alive = Number(store.get("ns.barAlive") || 0), tried = Number(store.get("ns.barTry") || 0);
+  if (Date.now() - alive < 8000 || Date.now() - tried < 15000) return; store.set("ns.barTry", String(Date.now()));
+  const small = store.get("ns.barMin") === "1"; let vw = 1200; try { vw = await OBR.viewport.getWidth(); } catch {}
+  const url = new URL("go.html", location.href); url.search = ""; url.searchParams.set("p", "initbar");
+  const ref = new URLSearchParams(location.search).get("obrref"); if (ref) url.searchParams.set("obrref", ref);
+  await OBR.popover.open({ id: "com.newscolos.initbar", url: url.href, width: small ? 54 : Math.max(300, vw - 545 - 110), height: 54, hidePaper: true,
+    anchorReference: "POSITION", anchorPosition: { left: small ? vw - 90 : 545, top: 12 },
+    anchorOrigin: { horizontal: small ? "RIGHT" : "LEFT", vertical: "TOP" }, transformOrigin: { horizontal: small ? "RIGHT" : "LEFT", vertical: "TOP" },
+    disableClickAway: true });
+} catch {} }, 4000);
 // GM's window: anything not saved to Google after a few seconds (the player's window closed?) gets saved from here.
 // Old saved entries are cleared after 10 minutes (Google has them).
 if (!standalone) setInterval(() => { if (!isGM || PARTYPOP || UPLINK) return; const now = Date.now();
