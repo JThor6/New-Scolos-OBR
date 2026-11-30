@@ -71,7 +71,7 @@ function createCharacter(c, campaign) {
   const tr = col.indexOf('trained skills') + 1;
   if (!tr) throw new Error('The Master sheet has no Trained Skills section.');
   skills.sort(function (a, b) { return b.level - a.level; }).forEach(function (s, i) {
-    sh.getRange('B' + (tr + 1 + i)).setValue(text(s.name)); sh.getRange('C' + (tr + 1 + i)).setValue(s.attr); sh.getRange('E' + (tr + 1 + i)).setValue(s.level);
+    sh.getRange('B' + (tr + 1 + i)).setValue(text(s.name)); sh.getRange('C' + (tr + 1 + i)).setValue(s.attr); sh.getRange('E' + (tr + 1 + i)).setValue(s.level); sh.getRange('I' + (tr + 1 + i)).setValue(s.level); // the free slot it started in (Nov 29)
   });
   // equipment: armor +2 Defense, melee +2 Offense (+ Raw Str), ranged +4 Offense; formulas follow Raw Strength later
   const eq = c.equip || {}, inv = col.indexOf('inventory') + 1 || 45;
@@ -177,6 +177,7 @@ function manageCells(sh) {
     // current layout: Inventory (B-D) | Equipped (E) | Notes (G) side by side, as many rows as needed
     return [['F', 'F', 3, 4], ['F', 'F', 7, 7], ['F', 'F', 10, 10], ['C', 'C', 7, 10],
       ['B', 'C', tr + 1, ut - 1], ['E', 'E', tr + 1, ut - 1], ['B', 'C', ut + 1, inv - 1], ['E', 'E', ut + 1, inv - 1],
+      ['I', 'I', tr + 1, inv - 1], // free starting slot of each skill (Nov 29)
       ['B', 'E', inv + 1, 300], ['G', 'G', inv + 1, 300]].concat(coCells);
   }
   const cr = at('combat rules', inv), notes = at('notes', cr); // older layout
@@ -186,6 +187,7 @@ function manageCells(sh) {
     ['C', 'C', 7, 10],                                      // attributes
     ['B', 'C', tr + 1, ut - 1], ['E', 'E', tr + 1, ut - 1], // trained skills
     ['B', 'C', ut + 1, inv - 1], ['E', 'E', ut + 1, inv - 1], // untrained skills
+    ['I', 'I', tr + 1, inv - 1],                              // free starting slot of each skill (Nov 29)
     ['B', 'D', inv + 1, cr - 1], ['E', 'E', inv + 1, cr - 1], // inventory, equipped
     ['B', 'B', notes + 1, notes + 30],                       // notes
   ].concat(coCells);

@@ -1,6 +1,7 @@
 // Reading a character sheet's values (rows of columns, as the Sheet Bridge sends them). Pure.
 import { num, tc, pCell } from "./util.js";
 import { KS_ATTACK } from "./combat.js";
+import { LEVEL_SLOTS } from "./chargen.js";
 
 export const levelOf = (spent) => Math.floor(spent / 10);
 // Spell / Prayer Points max: H13, or G13 on older sheets
@@ -29,7 +30,20 @@ export function partySkills(v) {
 }
 // Removing a skill outright (Jake, Nov 29): give back every step paid from Untrained (-4) up to its rank.
 // costOf(r) = cost of r -> r+1 (from the sheet's chart); a missing step counts 0.
-export function skillRefund(rank, costOf) { let t = 0; const top = Number.isFinite(Number(rank)) ? Number(rank) : -4; for (let r = -4; r < top; r++) t += Number(costOf(r)) || 0; return t; }
+// Free starting slots (Jake, Nov 29): the Creator gives one +1, three 0, two -2, two -3 for free. Column I of a skill
+// row keeps the slot it started in (-4 = bought with XP, blank = not recorded yet). Removing a skill gives back only the
+// XP bought above its slot (never more than XP Spent), and the free slot stays open for a new skill.
+export const FREE_COL = "I";
+export function skillRefund(rank, costOf, free = -4, spent = Infinity) { let t = 0;
+  const top = Number.isFinite(Number(rank)) ? Number(rank) : -4, base = Number.isFinite(Number(free)) ? Math.max(-4, Number(free)) : -4;
+  for (let r = base; r < top; r++) t += Number(costOf(r)) || 0; return Math.max(0, Math.min(t, spent)); }
+// − on a skill: only down to its free slot, and only once the slot is known
+export const canLower = (rank, free) => free != null && Number.isFinite(Number(free)) && rank > free;
+// slots a player can still say a skill started in (given the slots already recorded on the sheet), plus -4 (bought)
+export const slotChoices = (used) => [...LEVEL_SLOTS.filter(([, l, k]) => (used || []).filter(u => u === l).length < k).map(x => x[1]), -4];
+// the best free slot left open by a removed skill: { row, free } or null
+export function openSlot(rows) { const o = (rows || []).filter(r => !r.name && r.free != null && r.free > -4).sort((a, b) => b.free - a.free)[0];
+  return o ? { row: o.row, free: o.free } : null; }
 // The party at the table (Nov 29 fix): every campaign character, newest values from the Party view's list, minus OFF TABLE
 export function partyAtTable(all, last, off) { const lp = new Map((last || []).map(c => [c.id, c]));
   return ((all || []).length ? all.map(c => lp.get(c.id) || c) : (last || [])).filter(c => !(off || []).includes(c.id)); }
