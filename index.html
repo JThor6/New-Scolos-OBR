@@ -4937,13 +4937,13 @@ async function showParty() {
   const body = $("shbody") || ($("sh").insertAdjacentHTML("beforeend", `<div id="shbody"></div>`), $("shbody"));
   const saved = cache.get(ck("chars"));
   if (saved?.length) drawParty(body, saved);
-  else body.innerHTML = `<div class="empty">Loading party…</div>`;
+  else partyMsg(body, `<div class="empty">Loading party…</div>`);
   sync(1);
   try {
     const chars = await characterSheets(saved?.length ? null : (l) => { if (partyOn && l.length) drawParty(body, l); });
     if (!partyOn) return;
     drawParty(body, chars);
-  } catch (e) { if (!saved?.length) body.innerHTML = `<div class="err">Couldn't load the party: ${esc2(e.message || e)}</div>`; }
+  } catch (e) { if (!saved?.length) partyMsg(body, `<div class="err">Couldn't load the party: ${esc2(e.message || e)}</div>`); }
   finally { sync(-1); }
 }
 let lastParty = null;
@@ -5220,8 +5220,8 @@ async function testList() {
   partyOn = false;
   if (!$("tlist")) $("sh").innerHTML = `<div class="tsplit"><div id="tlist"></div><div class="tright"><div id="tdef" class="tdef" hidden></div><div id="tside">${sheetOverride ? `<div id="shbody"></div>` : `<div class="empty tsidehelp">Tap a character to run them here: every roll, their Extraordinary Powers, Combat Options, spells and wounds.</div>`}</div></div></div>`;
   const body = $("tlist"), saved = lastParty || cache.get(ck("chars"));
-  if (saved?.length) drawParty(body, saved); else body.innerHTML = `<div class="empty">Loading party…</div>`;
-  try { const chars = await characterSheets(); if (testSplit() && $("tlist")) drawParty($("tlist"), chars); } catch (e) { if (!saved?.length) body.innerHTML = `<div class="err">Couldn't load the party: ${esc2(e.message || e)}</div>`; }
+  if (saved?.length) drawParty(body, saved); else partyMsg(body, `<div class="empty">Loading party…</div>`);
+  try { const chars = await characterSheets(); if (testSplit() && $("tlist")) drawParty($("tlist"), chars); } catch (e) { if (!saved?.length) partyMsg(body, `<div class="err">Couldn't load the party: ${esc2(e.message || e)}</div>`); }
 }
 function testOpen(id) {
   ptyOpen = id; sheetOverride = id; mgrOn = false; partyOn = false;
@@ -5366,13 +5366,25 @@ async function offToggle(id) {
   const nx = l.includes(id) ? l.filter(x => x !== id) : [...l, id].slice(0, 40);
   await OBR.room.setMetadata({ [OFFT]: nx }); if (actMd) actMd = { ...actMd, [OFFT]: nx }; if (lastMd) lastMd = { ...lastMd, [OFFT]: nx };
 }
+// The GM's button row on top of the Party view (POP OUT, PUT PARTY ON THE TABLE, TEST MODE + the test bar). Drawn on its
+// own (Jake, Nov 30): it used to come only with the party cards, so while the party was loading, couldn't load, or one
+// card failed to draw, there was no TEST MODE switch at all.
+const partyTopHtml = () => (isGM && testOn() ? `<div class="tban" id="tban" hidden></div>` : "") + (isGM ? `<div class="ptpop">${PARTYPOP ? "" : `<button id="ptyPop" title="Pop the Party overview out beside the map (only you see it)">${PTY_POP_ICON} POP OUT</button>`}<button id="ptyDrop" title="Every character with a pog who isn't on the map yet, in the middle of your screen">⬇ PUT PARTY ON THE TABLE</button><button id="ptyTest" class="${testOn() ? "on" : ""}" title="Test mode: run the whole party yourself (initiative, defense, turns${GMS ? ", and each character's full sheet beside the list" : ""})">TEST MODE: ${testOn() ? "ON" : "OFF"}</button></div>${testOn() ? testBarHtml() : ""}` : "");
+function bindPartyTop(body) { if (!isGM) return;
+  if ($("ptyPop")) $("ptyPop").onclick = popParty;
+  if ($("ptyDrop")) $("ptyDrop").onclick = async () => { const b = $("ptyDrop"); b.disabled = true; try { await partyDrop(); } finally { b.disabled = false; } };
+  try { bindTestBar(body); } catch {} }
+// what shows under the button row while the party loads or when it can't
+function partyMsg(body, html) { body.innerHTML = (isGM ? partyTopHtml() : "") + html; bindPartyTop(body); }
 function drawParty(body, chars) {
   const off = offList(); chars = [...chars.filter(c => !off.includes(c.id)), ...chars.filter(c => off.includes(c.id))];
   lastParty = chars.filter(c => !off.includes(c.id)); // everything that lists the party skips who's off the table
   {
     const cell = (v, a1) => { const m = a1.match(/^([A-L])(\d+)$/); return String(v[+m[2] - 1]?.[m[1].charCodeAt(0) - 65] ?? "").trim(); };
-    const popBtn = (isGM && testOn() ? `<div class="tban" id="tban" hidden></div>` : "") + (isGM ? `<div class="ptpop">${PARTYPOP ? "" : `<button id="ptyPop" title="Pop the Party overview out beside the map (only you see it)">${PTY_POP_ICON} POP OUT</button>`}<button id="ptyDrop" title="Every character with a pog who isn't on the map yet, in the middle of your screen">⬇ PUT PARTY ON THE TABLE</button><button id="ptyTest" class="${testOn() ? "on" : ""}" title="Test mode: run the whole party yourself (initiative, defense, turns${GMS ? ", and each character's full sheet beside the list" : ""})">TEST MODE: ${testOn() ? "ON" : "OFF"}</button></div>${testOn() ? testBarHtml() : ""}` : "");
-    body.innerHTML = popBtn + (chars.length ? chars.map(c => { const v = c.values;
+    const popBtn = partyTopHtml();
+    const safeCard = (c, f) => { try { return f(c); } catch (e) { // one character's sheet can't break the whole list
+      return `<div class="pcard" data-cid="${esc2(c?.id || "")}"><div class="err">Couldn't show ${esc2(String(c?.values?.[2]?.[2] || c?.name || "a character"))}: ${esc2(e?.message || e)}</div></div>`; } };
+    body.innerHTML = popBtn + (chars.length ? chars.map(c0 => safeCard(c0, (c) => { const v = c.values;
       const marks = "BCDEFGH".split("").map(c => !!cell(v, c + "16"));
       const worst = marks.lastIndexOf(true);
       const status = worst < 0 ? "Unhurt" : cell(v, "BCDEFGH"[worst] + "15").replace(/^\S+\s+/, "");
@@ -5385,8 +5397,8 @@ function drawParty(body, chars) {
         ${isGM ? gmStrip(v, cell) : ""}${actBadge(cell(v, "C3"))}<div class="pvit">${marks.map((m, i) => `<i><small>${["LW", "LW", "LW", "MW", "CW", "KO", "D"][i]}</small><span class="${m ? "x" : ""}"></span></i>`).join("")}<em class="${worst >= 4 ? "bad" : ""}">${esc2(status)}</em></div>
         ${isGM ? `<div class="pstrip" data-ps="${esc2(c.id)}"></div><div class="prl" data-pr="${esc2(c.id)}" ${ptyOpen === c.id ? "" : "hidden"}>${ptyOpen === c.id ? partyRollsHtml(c) : ""}</div>` : ""}
       </div>`;
-    }).join("") : `<div class="empty">No characters found.</div>`);
-    if (isGM) { bindPartyRolls(body); bindTestBar(body); }
+    })).join("") : `<div class="empty">No characters found.</div>`);
+    if (isGM) { try { bindPartyRolls(body); } catch {} bindTestBar(body); }
     body.querySelectorAll("[data-off]").forEach(b => b.onclick = async (e) => { e.stopPropagation(); b.disabled = true;
       try { await offToggle(b.dataset.off); } finally { showParty(); } });
     if ($("ptyPop")) $("ptyPop").onclick = popParty;
