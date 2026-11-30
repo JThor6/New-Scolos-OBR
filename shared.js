@@ -72,6 +72,7 @@ export const POWER_CARDS = {
   // daily powers with no roll and nothing that stays on: a card so the table knows it was used
   "kill shot": { c: "ksa", t: "KILL SHOT ARMED", s: "Next attack: +, +, +, +" },
   "hive link": { c: "hv", t: "HIVE LINK", s: "The crew is linked mind to mind" },
+  "hit and fade": { c: "dm", t: "HIT AND FADE", s: "A blade from nowhere, then nothing" },
   "death mark": { c: "dm", t: "DEATH MARK", s: "Someone has been marked" },
   "echo of the dead": { c: "rv", t: "ECHO OF THE DEAD", s: "A ghost answers the call" },
   "appraiser's eye": { c: "dp", t: "APPRAISER'S EYE", s: "Sizing up what it's worth, and who'd pay" },
