@@ -958,6 +958,7 @@ import { SPELL_SIZES, FUDGE, castOdds, schoolsFromNotes, spellMath, SPELL_FX, sp
 import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monCatchphrase, SAY, deathBurstWound , fadeEnds, fadedPenalty } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct } from "./logic/effects.js";
 import { cellQueue, withTimeout, limiter } from "./logic/queue.js";
+import { liveOf, liveApply, liveDiff, liveFresh, isLiveBody } from "./logic/live.js";
 const BL = limiter(3); // Sheet Bridge: 3 calls at a time from this window, saves first (Nov 30)
 import { cwFreshBox, cwFor, cwBySid, cwIsCorpse, cwHit, cwToggle, cwEnded } from "./logic/corpse.js";
 import { levelOf, ptMaxOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTable, canLower, slotChoices, openSlot, skillTotal, isEmptySkillRow } from "./logic/sheet.js";
@@ -1455,12 +1456,76 @@ async function showSheetTab() {
   } catch (e) { $("sh").innerHTML = `<div class="err">Couldn't reach the sheet bridge: ${esc2(e.message || e)}</div>`; }
 }
 
+// ---------------- LIVE STATE (Jake, Nov 30: "at the table, this isn't going to work") ----------------
+// Wounds, Used Today, invocations / spell points and COP live in the Owlbear room (one entry per character, logic/live.js),
+// so a tap shows on every screen in under a second. Google Sheets is saved in the background a moment later (this window,
+// or the GM's window if this one closed first). Everything else (skills, XP, Manage Character) still saves to Google.
+const LIVE = "com.newscolos.live/";
+let liveMd = {}, liveKey = "";
+const gRaw = new Map(); // id -> the last values Google gave (before the room's state goes on top): what a background save compares to
+const withLive = (id, v) => { const e = liveMd[id]; return Array.isArray(v) && liveFresh(e, Date.now()) ? liveApply(v, e) : v; };
+async function liveSet(id, v, name) {
+  if (standalone || !id || id === "__party" || !Array.isArray(v)) return false;
+  const e = { ...liveOf(v), name: String(name || v?.[2]?.[2] || "").trim().slice(0, 40), t: Date.now(), saved: 0 };
+  liveMd = { ...liveMd, [id]: e }; liveKey = "";
+  await OBR.room.setMetadata({ [LIVE + id]: e }).catch(x => obrNote("Couldn't share that with the table: " + (x?.message || x), "WARNING"));
+  bgSaveSoon(id); return true;
+}
+// the newest values for a character: what this window has, with the room's state on top (Google only if nothing's here)
+async function liveBase(id) {
+  let v = gRaw.get(id) || cache.get("sheet." + id) || (cache.get(ck("chars")) || []).find(c => c.id === id)?.values;
+  if (!v) { const r = await bridgeGet({ id }).catch(() => null); if (!r?.ok) throw new Error(r?.error || "couldn't read the sheet"); gRaw.set(id, r.values); v = r.values; }
+  return withLive(id, v);
+}
+const bgT = new Map(), bgRun = new Set();
+function bgSaveSoon(id, ms = 600) { clearTimeout(bgT.get(id)); bgT.set(id, setTimeout(() => bgSave(id).catch(() => {}), ms)); }
+async function bgSave(id, tries = 0) {
+  if (standalone) return; if (bgRun.has(id)) return bgSaveSoon(id, 1000);
+  const e = liveMd[id]; if (!e || e.saved) return;
+  bgRun.add(id);
+  try {
+    let g = gRaw.get(id);
+    if (!g) { const r = await bridgeGet({ id }); if (!r?.ok) throw new Error(r?.error || "couldn't read the sheet"); g = r.values; gRaw.set(id, g); }
+    for (const body of liveDiff(e, g)) { const r = await bridgePost({ id, ...body }); if (!r?.ok) throw new Error(r?.error || "didn't save"); }
+    gRaw.set(id, liveApply(g, e)); // Google matches the room now
+    const now = liveMd[id];
+    if (now && now.t === e.t) { const done = { ...now, saved: 1, st: Date.now() }; liveMd = { ...liveMd, [id]: done }; await OBR.room.setMetadata({ [LIVE + id]: done }).catch(() => {}); }
+    else bgSaveSoon(id, 300); // changed again while saving
+  } catch (x) {
+    gRaw.delete(id); // read Google fresh next time
+    if (tries < 3) setTimeout(() => bgSave(id, tries + 1).catch(() => {}), 3000 * (tries + 1));
+    else obrNote(`${e.name || "A character"}: not saved to Google Sheets yet (${x?.message || x}). The table has it; saving again shortly.`, "WARNING");
+  } finally { bgRun.delete(id); }
+}
+// every window: the room's live state changed -> put it on the open sheet and the party lists
+function liveSync(md) {
+  const next = {}; for (const [k, v] of Object.entries(md || {})) if (k.startsWith(LIVE) && v) next[k.slice(LIVE.length)] = v;
+  const key = JSON.stringify(next); if (key === liveKey) return; liveKey = key;
+  const changed = Object.keys({ ...next, ...liveMd }).filter(id => JSON.stringify(next[id]) !== JSON.stringify(liveMd[id]));
+  liveMd = next; if (!changed.length) return;
+  try { const id = sheetId(); if (sheetVals && changed.includes(id) && liveFresh(liveMd[id], Date.now())) {
+    const hurtN = (v) => liveOf(v).w.split("").filter(x => x === "1").length, wasN = hurtN(sheetVals);
+    sheetVals = liveApply(sheetVals, liveMd[id]);
+    // took a hit: Spirit Walk / Disappear Completely end (what the old "hurt" ping did)
+    if (!isGM && hurtN(sheetVals) > wasN) { const ad = actDef(); if (ad?.hurt) { setActive(""); endActive(ad.c === "rv" ? "Your body was hit. Your spirit snaps back." : "You took damage and reappear."); } } cache.set("sheet." + id, sheetVals); if (!mgrOn) drawSheet(); fadeCheck(); } } catch {}
+  try { if (proxy?.vals && changed.includes(proxy.id)) proxy.vals = withLive(proxy.id, proxy.vals); } catch {}
+  try { const ch = cache.get(ck("chars")); if (Array.isArray(ch)) { cache.set(ck("chars"), ch.map(c => changed.includes(c.id) ? { ...c, values: withLive(c.id, c.values) } : c)); }
+    if (Array.isArray(lastParty)) lastParty.forEach(c => { if (changed.includes(c.id)) c.values = withLive(c.id, c.values); });
+    if (testSplit() && $("tlist") && lastParty) drawParty($("tlist"), lastParty); else if (partyOn && $("shbody") && lastParty) drawParty($("shbody"), lastParty);
+    testBarUpdate(); } catch {}
+}
+// GM's window: anything not saved to Google after a few seconds (the player's window closed?) gets saved from here.
+// Old saved entries are cleared after 10 minutes (Google has them).
+if (!standalone) setInterval(() => { if (!isGM || PARTYPOP || UPLINK) return; const now = Date.now();
+  for (const [id, e] of Object.entries(liveMd)) { if (!e.saved && now - e.t > 8e3 && !bgRun.has(id)) bgSave(id).catch(() => {});
+    else if (e.saved && now - (e.st || 0) > 10 * 60e3) { OBR.room.setMetadata({ [LIVE + id]: null }).catch(() => {}); } } }, 10e3);
+
 async function loadSheet(quiet) {
   if (!quiet) mgrOn = false;
   partyOn = false;
   const id = sheetId(), saved = cache.get("sheet." + id);
   if (!quiet) {
-    if (saved) { sheetVals = saved; drawSheet(); quiet = true; } // show the saved copy right away
+    if (saved) { sheetVals = withLive(id, saved); drawSheet(); quiet = true; } // show the saved copy right away
     else $("shbody").innerHTML = `<div class="empty">Loading character…</div>`;
   }
   sync(1);
@@ -1475,6 +1540,7 @@ async function loadSheet(quiet) {
     if (!isGM) setSheetId("");
     return connectForm(r.error);
   }
+  gRaw.set(id, r.values); r.values = withLive(id, r.values); // the room's live state wins over Google's copy until it's saved
   cache.set("sheet." + id, r.values);
   const ptWas = ptT(id), ptKnown = ptBridge; notePt(id, r);
   if (JSON.stringify(r.values) === JSON.stringify(sheetVals) && $("shbody")?.querySelector(".fld") && ptWas === ptT(id) && ptKnown === ptBridge) return; // nothing changed
@@ -3155,6 +3221,8 @@ async function setTrack(now) { // write a whole vitality track (7 true/false), o
   const cols = "BCDEFGH".split(""), was = cols.map(c => !!V(c + "16"));
   const changes = cols.map((c, i) => [i, now[i]]).filter(([i, on]) => on !== was[i]);
   if (!changes.length) return false;
+  if (!standalone && sheetVals) { const cols2 = "BCDEFGH".split(""); cols2.forEach((c, i) => setCell(c + "16", now[i] ? "X" : ""));
+    setCell("C12", now[4] || now[5] ? "-1" : "0"); healWait = Date.now() + 400; drawSheet(); sheetPush(); await liveSet(sheetId(), sheetVals, V("C3")); return true; }
   busy = true; writeGen++; healWait = Date.now() + 1200;
   const before = JSON.stringify(sheetVals);
   // nothing moves on screen until the save is finished; the buttons say so meanwhile
@@ -3186,6 +3254,8 @@ function sheetPush() {
 // Wound taps now show at once and go out together (the whole track) when the save finishes; other taps say to wait.
 let trackPending = false;
 async function save(body, apply) {
+  if (!standalone && isLiveBody(body) && sheetId() && sheetId() !== "__party" && sheetVals) { // live: instant, Google in the background
+    apply(); drawSheet(); sheetPush(); await liveSet(sheetId(), sheetVals, V("C3")); return; }
   if (busy) { if (body && body.wound != null) { apply(); drawSheet(); trackPending = true; return; }
     if ($("sherr")) { $("sherr").hidden = false; $("sherr").textContent = "Still saving the last change to Google. Tap again in a moment."; } return; }
   busy = true; writeGen++;
@@ -3239,7 +3309,7 @@ async function characterSheetsLoad() {
       const old = (cache.get(ck("chars")) || []).find(c => c.id === id); return old ? { ...old, stale: 1 } : null; }
     csFail.delete(id);
     notePt(id, r);
-    const v = r.values, title = String(v[1]?.[1] || "").trim(), name = String(v[2]?.[2] || "").trim();
+    gRaw.set(id, r.values); const v = withLive(id, r.values), title = String(v[1]?.[1] || "").trim(), name = String(v[2]?.[2] || "").trim();
     return /character sheet/i.test(title) && name ? { id, name, values: v } : null; };
   // the sheets we already know start loading at once, alongside the list (one Google round trip saved)
   const one = (id) => one0(id).then(c => { got.set(id, c); if (c) tell(); return c; });
@@ -3477,7 +3547,16 @@ async function gmAll(label, change, local) {
   const msg = $("gmMsg"); const say = (t) => { if (msg) { msg.hidden = false; msg.textContent = t; } const tm = $("tmsg"); if (tm) { tm.hidden = false; tm.textContent = t; } };
   say(`${label}: checking characters…`); sync(1);
   try {
-    const chars = await characterSheets();
+    // live (Nov 30): use the copies this window has (the room's live state on top) instead of reading every sheet first
+    let chars = (cache.get(ck("chars")) || []).filter(c => c?.values);
+    if (!standalone && chars.length) { chars = chars.map(c => ({ ...c, values: withLive(c.id, c.values) }));
+      const todo0 = chars.map(c => ({ c, b: change(c.values) })).filter(x => x.b);
+      if (todo0.every(x => (Array.isArray(x.b) ? x.b : [x.b]).every(isLiveBody))) {
+        if (!todo0.length) return say(`${label}: nothing to change. Everyone is already set.`);
+        for (const { c, b } of todo0) { const v = c.values.map(r => Array.isArray(r) ? [...r] : r); local(v, b); c.values = v; await liveSet(c.id, v, c.name); cache.set("sheet." + c.id, v); }
+        const all = (cache.get(ck("chars")) || []).map(c => todo0.find(x => x.c.id === c.id)?.c || c); cache.set(ck("chars"), all);
+        say(`${label}: updated ${todo0.map(x => x.c.name).join(", ")}.`); return; } }
+    chars = await characterSheets();
     if (csFail.size) obrNote(`${label}: ${csFail.size} character sheet${csFail.size === 1 ? "" : "s"} couldn't be read, so ${csFail.size === 1 ? "it was" : "they were"} skipped (${[...new Set(csFail.values())].join("; ")}). Try again in a moment.`, "WARNING");
     const todo = chars.filter(c => !c.stale).map(c => ({ c, b: change(c.values) })).filter(x => x.b); // never save from an old copy
     if (!todo.length) return say(`${label}: nothing to change. Everyone is already set.`);
@@ -5752,7 +5831,7 @@ function cwNoSync(md) { const q = md?.[CWNO]; if (!q?.t || String(q.t) === cwNoS
   const a = actGet(); if (a?.n === "corpse walk" && sameName(a.corpse, q.corpse)) setActive("");
   useToggle("combat", false); // the combat use comes back
   OBR.notification.show(`${q.corpse} is a machine. Corpse Walk needs a body that was once alive. Your combat use is back.`, "WARNING").catch(() => {}); }
-function cwSync(md) { try { cwNoSync(md); } catch {} if (md?.[MONTAGS]) montags = md[MONTAGS]; const k = JSON.stringify(md?.[CWSTATE] || {}); if (k === cwKey) return; cwKey = k; const was = cwMd; cwMd = md?.[CWSTATE] || {};
+function cwSync(md) { try { cwNoSync(md); } catch {} try { liveSync(md); } catch {} if (md?.[MONTAGS]) montags = md[MONTAGS]; const k = JSON.stringify(md?.[CWSTATE] || {}); if (k === cwKey) return; cwKey = k; const was = cwMd; cwMd = md?.[CWSTATE] || {};
   // the GM's Reset for Battle cleared it (Jake, Nov 30): this Revenant's Corpse Walk bar goes away too, quietly (no "end" sent)
   try { const a = actGet(); if (a?.n === "corpse walk" && myChar() && cwEnded(was, cwMd, myChar())) { setActive(""); updateActive(); } } catch {}
   try { if (!mgrOn) drawSheet(); } catch {} try { fillPts(document); } catch {} try { if (isGM) keepScroll(drawMonsters); } catch {} }
@@ -5894,6 +5973,8 @@ async function unmarkBox(rec) {
     const row = monRowOf(monVals || [], rec.name); if (row <= 0) throw new Error(`couldn't find ${rec.name} on the GM tab`);
     await monSet(row + 1, 13 + rec.i, false); if (rec.dead) await monSet(row + 1, 20, false); monCond(row + 1); hurtPing("mon", rec.name); return;
   }
+  if (!standalone) { const base = await liveBase(rec.id), w = liveOf(base).w.split(""); w[rec.i] = "0";
+    await liveSet(rec.id, liveApply(base, { ...liveOf(base), w: w.join("") }), rec.name); applyCond(rec.name, w[5] === "1", w[6] === "1", w[4] === "1" || w[5] === "1"); return; }
   const res = await bfetch({ method: "POST", body: JSON.stringify({ code: store.get("ns.code"), id: rec.id, wound: rec.i, on: false }) }).then(x => x.json());
   if (!res.ok) throw new Error(res.error || "the sheet didn't change");
   await OBR.room.setMetadata({ [SHEETPING]: { id: rec.id, ts: Date.now() } }).catch(() => {});
@@ -5989,6 +6070,12 @@ async function applyWound(name, w) {
   let chars = cache.get(ck("chars")) || [], c = chars.find(x => nm(x.name) === nm(name));
   if (!c) { chars = await characterSheets().catch(() => chars); c = chars.find(x => nm(x.name) === nm(name)); }
   if (!c) return `Auto damage: couldn't find "${name}" on the GM tab or in the campaign's characters. Mark it by hand.`;
+  // live (Nov 30): the box is picked from the room's copy and marked there at once; Google is saved in the background
+  if (!standalone) { const base = await liveBase(c.id), marks = "BCDEFGH".split("").map((_, k) => !!String(base?.[15]?.[k + 1] ?? "").trim());
+    const i = pick(marks); lastBox = i >= 0 ? { k: "pc", id: c.id, name, i } : null;
+    if (i >= 0) { marks[i] = true; await liveSet(c.id, liveApply(base, { ...liveOf(base), w: marks.map(x => x ? "1" : "0").join("") }), pCell(base, "C3") || name); }
+    applyCond(name, marks[5], marks[6], marks[4] || marks[5]); if (marks[6]) initDrop(name);
+    return said(i); }
   const r = await bridgeGet({ id: c.id }); if (!r?.ok) throw new Error(r?.error || "couldn't read the sheet");
   const marks = "BCDEFGH".split("").map((_, k) => !!String(r.values?.[15]?.[k + 1] ?? "").trim());
   const i = pick(marks);
@@ -6117,15 +6204,14 @@ async function priestMajorHeal(name) {
   let chars = cache.get(ck("chars")) || [], c = partyMatch(chars, name);
   if (!c) { chars = await characterSheets().catch(() => chars); c = partyMatch(chars, name); }
   if (!c) return `Couldn't find ${name} in this campaign's characters.`;
-  const r0 = await bridgeGet({ id: c.id }); if (!r0?.ok) throw new Error(r0?.error || "couldn't read the sheet");
+  const r0 = standalone ? await bridgeGet({ id: c.id }) : { ok: true, values: await liveBase(c.id) }; if (!r0?.ok) throw new Error(r0?.error || "couldn't read the sheet");
   if (!healSteps(r0.values || [], 1)) return `${name} has no wounds to heal. No invocations spent.`;
   save({ points: have - 2 }, () => setCell("F13", String(have - 2)));
   const pm = powerMod("Prayer"); await whenFree();
   const roll = await quickRoll(pm ? pm.m : 0, "✚✚ Major Healing · Prayer (difficulty +2)", "", pm?.br || "").catch(() => null);
   const n = majorHealSteps(roll?.total), h = healSteps(r0.values || [], n), who = pCell(r0.values, "C3") || name;
-  const res = await bridgePost({ id: c.id, track: h.track });
+  const res = standalone ? await bridgePost({ id: c.id, track: h.track }) : { ok: await liveSet(c.id, liveApply(r0.values, { ...liveOf(r0.values), w: h.track.map(x => x ? "1" : "0").join("") }), who) };
   if (!res?.ok) throw new Error((res?.error || "couldn't save") + (/permission|access|denied/i.test(res?.error || "") ? " (the sheet must be shared with Jake as Editor)" : ""));
-  await OBR.room.setMetadata({ [SHEETPING]: { id: c.id, ts: Date.now(), hurt: 1 } }).catch(() => {});
   try { applyCond(who, h.track[5], h.track[6], h.track[4] || h.track[5]); } catch {}
   const d = MAJOR_HEAL_DIFF, why = roll ? (roll.total - d >= 3 ? "success by 3+" : roll.total >= d ? "success" : "the prayer failed") : "no roll";
   announceInv(`✚✚ Major Heal: ${who} (${n} wound${n > 1 ? "s" : ""} off, ${why})`);
@@ -6137,9 +6223,9 @@ async function priestHeal(name) {
   let chars = cache.get(ck("chars")) || [], c = partyMatch(chars, name);
   if (!c) { chars = await characterSheets().catch(() => chars); c = partyMatch(chars, name); }
   if (!c) return `Couldn't find ${name} in this campaign's characters.`;
-  const r = await bridgeGet({ id: c.id }); if (!r?.ok) throw new Error(r?.error || "couldn't read the sheet");
+  const r = standalone ? await bridgeGet({ id: c.id }) : { ok: true, values: await liveBase(c.id) }; if (!r?.ok) throw new Error(r?.error || "couldn't read the sheet");
   const h = healStep(r.values || []); if (!h) return `${name} has no wounds to heal. No invocation spent.`;
-  const res = await bridgePost({ id: c.id, track: h.track });
+  const res = standalone ? await bridgePost({ id: c.id, track: h.track }) : { ok: await liveSet(c.id, liveApply(r.values, { ...liveOf(r.values), w: h.track.map(x => x ? "1" : "0").join("") }), pCell(r.values, "C3") || name) };
   if (!res?.ok) throw new Error((res?.error || "couldn't save") + (/permission|access|denied/i.test(res?.error || "") ? " (the sheet must be shared with Jake as Editor)" : ""));
   save({ points: have - 1 }, () => setCell("F13", String(have - 1)));
   await OBR.room.setMetadata({ [SHEETPING]: { id: c.id, ts: Date.now(), hurt: 1 } }).catch(() => {});
