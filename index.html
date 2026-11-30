@@ -97,6 +97,13 @@
   .hdie.p { color:var(--plus); border-color:var(--plus); } .hdie.m { color:var(--minus); border-color:var(--minus); } .hdie.q { color:var(--dim); border-style:dashed; border-color:#444a66; font-size:18px; }
   .hpw { display:flex !important; align-items:center; gap:6px; font-size:12.5px; text-transform:none; }
   .htot { margin:10px 0 6px; font-size:14px; } .htot b { font-size:20px; color:#ffc94d; } .htot span { color:var(--dim); font-size:12px; }
+  .hmods { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin-top:4px; }
+  .hmods .nbw { margin:0; }
+  .hex { display:inline-flex; align-items:center; gap:4px; font:800 10.5px system-ui; letter-spacing:.5px; color:var(--dim); }
+  .hex b { min-width:22px; text-align:center; font-size:13px; color:var(--ink); font-variant-numeric:tabular-nums; }
+  .hex.armed b { color:#0c1a12; background:#5fd38d; border-radius:5px; padding:1px 4px; box-shadow:0 0 8px rgba(95,211,141,.5); }
+  .hexb { width:24px; height:22px; padding:0; border:1px solid #4a4466; border-radius:6px; background:transparent; color:var(--ink); font:900 13px system-ui; cursor:pointer; }
+  .hexb:hover { background:rgba(61,52,96,.55); } .hex0 { width:20px; font-size:10px; color:var(--dim); }
   .hbtns { display:flex; gap:5px; } .hSend { flex:1; min-height:40px; } .hSend:disabled { opacity:.45; cursor:default; } .hClr { flex:none; width:70px; color:var(--dim); }
   .hsum { display:block; color:var(--dim); font-size:11.5px; margin-top:1px; }
   .hsent { margin-top:8px; padding:4px 8px; border-left:3px solid var(--plus); background:rgba(40,120,70,.25); color:#c9f0d7; font-size:12px; font-weight:700; border-radius:4px; }
@@ -1279,7 +1286,9 @@ async function announceCop(left, max, con = "", cos = "", nocp = false) {
 // For players who roll physical dice: pick what you rolled (from your sheet), tap each die to match yours, send it.
 // It goes out like any roll: card on everyone's screen, Roll History, wounds, initiative and Kill Shot all apply.
 let myDaily = []; // the open character's daily power names (filled when the sheet's power box loads)
-let hand = { dice: [0, 0, 0, 0], set: [false, false, false, false], pick: "", mod: "0", pw: false };
+let hand = { dice: [0, 0, 0, 0], set: [false, false, false, false], pick: "", mod: "0", pw: false, ex: 0 };
+// The uplink's NEXT ROLL chips use the same key as the roll itself (doQuickRoll): the GM rolling for someone → "pc:<id>"
+const handNbK = () => proxy ? "pc:" + proxy.id : "p";
 function handOptions() {
   const out = [];
   if (sheetVals) {
@@ -1308,11 +1317,13 @@ function drawHand() {
   const opts = handOptions(), o = opts.find(x => x.k === hand.pick);
   if (o && o.m != null) hand.mod = String(o.m);
   const pen = sheetVals && !isGM ? sheetPen() : 0, modN = parseInt(String(hand.mod).replace("−", "-"), 10) || 0;
-  const done = hand.set.every(Boolean), tot = hand.dice.reduce((a, b) => a + b, 0) + modN + pen;
+  // Modifiers row (Jake, Nov 30): NEXT ROLL −2…+2 (shared with the sheet) and a free EXTRA ± on top of any pick
+  const ex = Number(hand.ex) || 0, nbv = standalone ? 0 : nbGet(handNbK());
+  const done = hand.set.every(Boolean), tot = hand.dice.reduce((a, b) => a + b, 0) + modN + pen + ex + nbv;
   const groups = [...new Set(opts.map(x => x.g))];
   const face = (d, on) => !on ? "?" : d > 0 ? "+" : d < 0 ? "−" : "";
   const ready = done && hand.pick, dsum = hand.dice.reduce((a, b) => a + b, 0);
-  const sum = ready ? `<span class="hsum">${esc2(o ? (o.k === "other" ? "Something else" : o.n) : "")} ${modN >= 0 ? "+" : ""}${modN} · dice ${dsum >= 0 ? "+" : ""}${dsum}${pen ? ` · wounded ${pen}` : ""}</span>` : "";
+  const sum = ready ? `<span class="hsum">${esc2(o ? (o.k === "other" ? "Something else" : o.n) : "")} ${modN >= 0 ? "+" : ""}${modN} · dice ${dsum >= 0 ? "+" : ""}${dsum}${pen ? ` · wounded ${pen}` : ""}${nbv ? ` · next roll ${nbv > 0 ? "+" : ""}${nbv}` : ""}${ex ? ` · extra ${ex > 0 ? "+" : ""}${ex}` : ""}</span>` : "";
   const send = `<div class="htot">${ready ? `Total <b>${tot >= 0 ? "+" : ""}${tot}</b>${sum}` : `<span>${!done && !hand.pick ? "Set your four dice and pick what you rolled" : !done ? "Set all four dice" : "Pick what you rolled"}</span>`}</div>
     <div class="hbtns"><button class="sbtn hSend" ${ready ? "" : "disabled"}>TRANSMIT TO THE TABLE</button><button class="sbtn hClr" title="Clear the dice and the pick">CLEAR</button></div>`;
   box.innerHTML = `<div class="hnote">Rolling physical dice? Enter them here and the whole table sees the roll. Your Extraordinary Power rolls are in there too.</div>
@@ -1325,6 +1336,8 @@ function drawHand() {
     <label>What did you roll?</label>
     ${groups.map(g => `<div class="hgrp">${esc2(g)}</div><div class="hchips">${opts.filter(x => x.g === g).map(x => `<button class="hchip ${x.k === hand.pick ? "on" : ""}" data-k="${esc2(x.k)}" ${x.off ? "disabled" : ""}><span>${esc2(x.k === "other" ? "Something else" : x.n)}${x.off ? `<small>${x.start ? "used today" : "use the power first"}</small>` : ""}</span>${x.m != null ? `<b>${x.m >= 0 ? "+" : ""}${x.m}</b>` : ""}</button>`).join("")}</div>`).join("")}
     ${hand.pick === "other" ? `<label>Modifier</label><input id="hMod" inputmode="numeric" value="${esc2(hand.mod)}" placeholder="0">` : ""}
+    <label>Bonus / penalty <span class="hsub">(optional, added to the total)</span></label>
+    <div class="hmods">${nbChips(handNbK())}<span class="hex ${ex ? "armed" : ""}" title="A free bonus or penalty for this roll: cover, a clever plan, the GM says so. Clears after you transmit."><span>EXTRA</span><button class="hexb" data-d="-1" title="Lower">−</button><b>${ex > 0 ? "+" : ex < 0 ? "−" : ""}${Math.abs(ex)}</b><button class="hexb" data-d="1" title="Raise">+</button>${ex ? `<button class="hexb hex0" data-d="0" title="Back to 0">✕</button>` : ""}</span></div>
     ${sheetVals && !isGM && hand.pick === "other" ? `<label class="hpw"><input type="checkbox" id="hPw" ${hand.pw ? "checked" : ""} ${powerUsed() && !hand.pw ? "disabled" : ""}> Combat power roll${powerUsed() ? " (already used today)" : " (checks Combat Used Today)"}</label>` : ""}
     ${send}`;
   box.querySelectorAll(".hchip").forEach(b => b.onclick = () => { hand.pick = hand.pick === b.dataset.k ? "" : b.dataset.k; if (hand.pick === "other") hand.mod = "0"; drawHand(); });
@@ -1333,19 +1346,21 @@ function drawHand() {
     if (!hand.set[i]) { hand.set[i] = true; hand.dice[i] = 0; } else hand.dice[i] = hand.dice[i] === 0 ? 1 : hand.dice[i] === 1 ? -1 : 0; drawHand(); });
   box.querySelectorAll(".hpb").forEach(b => b.onclick = () => { const i = +b.dataset.i; hand.set[i] = true; hand.dice[i] = +b.dataset.v; drawHand(); });
   if ($("hPw")) $("hPw").onchange = () => { hand.pw = $("hPw").checked; drawHand(); };
-  box.querySelectorAll(".hClr").forEach(b => b.onclick = () => { hand = { dice: [0, 0, 0, 0], set: [false, false, false, false], pick: "", mod: "0", pw: false }; drawHand(); });
+  box.querySelectorAll(".hexb").forEach(b => b.onclick = () => { const d = +b.dataset.d; hand.ex = d ? Math.max(-6, Math.min(6, (Number(hand.ex) || 0) + d)) : 0; drawHand(); });
+  box.querySelectorAll(".hClr").forEach(b => b.onclick = () => { hand = { dice: [0, 0, 0, 0], set: [false, false, false, false], pick: "", mod: "0", pw: false, ex: 0 }; drawHand(); });
   box.querySelectorAll(".hSend").forEach(b => b.onclick = async () => {
     if (rollBusy) return;
     const o = handOptions().find(x => x.k === hand.pick); if (!o) return;
     if (o.off || (hand.pw && powerUsed())) return drawHand();
     const pwOther = o.k === "other" && hand.pw, label = o.label || ((pwOther ? "⚡ " : "") + (o.k === "other" ? "Roll" : o.n));
-    const mod = o.m != null ? o.m : (parseInt(String(hand.mod).replace("−", "-"), 10) || 0);
+    const ex = Number(hand.ex) || 0, mod = (o.m != null ? o.m : (parseInt(String(hand.mod).replace("−", "-"), 10) || 0)) + ex;
+    const lab = ex ? `${label} · Extra ${ex > 0 ? "+" : ""}${ex}` : label; // shows as its own line in the breakdown
     setRollBusy(true);
     if (!isGM && sheetId() && !standalone) { await loadSheet(true).catch(() => {}); } // last check for wounds marked on the sheet
-    try { await doQuickRoll(mod, label, "", sheetVals && !isGM ? sheetPen() : 0, o.br || "", [...hand.dice]); if (pwOther || (o.pw && o.start)) markPowerUsed(o.kind || "combat"); if (o.pw) fillPowers(); }
+    try { await doQuickRoll(mod, lab, "", sheetVals && !isGM ? sheetPen() : 0, o.br || "", [...hand.dice]); if (pwOther || (o.pw && o.start)) markPowerUsed(o.kind || "combat"); if (o.pw) fillPowers(); }
     finally { setTimeout(() => setRollBusy(false), 1500); }
     // stay open for the next roll: clear the dice and the pick, keep "Something else"'s modifier out of the way
-    hand = { dice: [0, 0, 0, 0], set: [false, false, false, false], pick: "", mod: "0", pw: false, sent: true }; drawHand();
+    hand = { dice: [0, 0, 0, 0], set: [false, false, false, false], pick: "", mod: "0", pw: false, ex: 0, sent: true }; drawHand();
     setTimeout(() => { if (hand.sent) { hand.sent = false; drawHand(); } }, 4000);
   });
 }
@@ -3536,7 +3551,8 @@ function gmTools() {
 const nbGet = (k) => parseInt(store.get("ns.nb." + k)) || 0;
 // k: "p" = this player's sheet, "mon:<name>" = one monster card (compact: no label, it sits on the card's name bar)
 const nbChips = (k, compact) => standalone ? "" : `<span class="nbw ${compact ? "nbc" : ""} ${nbGet(k) ? "armed" : ""}" data-k="${esc2(k)}" title="One-time bonus or penalty on ${k.startsWith("mon:") ? "this monster's" : "your"} next roll: hidden, flanking, a clever plan, or the GM says so. Used up after one roll; tap again to cancel.">${compact ? "" : "<span>NEXT ROLL</span>"}${[-2, -1, 1, 2].map(v => `<button class="nb ${v < 0 ? "neg" : ""} ${nbGet(k) === v ? "on" : ""}" data-v="${v}">${v > 0 ? "+" : "−"}${Math.abs(v)}</button>`).join("")}</span>`;
-function nbDraw() { document.querySelectorAll(".nbw").forEach(w => { const v = nbGet(w.dataset.k); w.classList.toggle("armed", !!v);
+function nbDraw() { try { if ($("hand") && !$("hand").hidden) setTimeout(drawHand, 0); } catch {}
+  document.querySelectorAll(".nbw").forEach(w => { const v = nbGet(w.dataset.k); w.classList.toggle("armed", !!v);
   w.querySelectorAll(".nb").forEach(b => b.classList.toggle("on", +b.dataset.v === v)); }); }
 document.addEventListener("click", (e) => { const b = e.target.closest(".nbw .nb"); if (!b) return; e.preventDefault(); e.stopPropagation();
   const k = b.closest(".nbw").dataset.k, v = +b.dataset.v; store.set("ns.nb." + k, nbGet(k) === v ? "" : String(v)); nbDraw(); }, true);
