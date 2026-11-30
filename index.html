@@ -1377,8 +1377,10 @@ async function pickCharacter(msg) {
   $("sh").innerHTML = `<div class="sec">WHICH CHARACTER IS YOURS?</div>
     <div class="help">Tap your character. New here? Make one in the <i>CHARACTER CREATOR</i> tab.</div>
     ${list.map(c => `<button class="histbtn pickc" data-id="${c.id}">${esc2(c.name)}</button>`).join("") || `<div class="empty">No characters found. Make a new character using the <i>CHARACTER CREATOR</i> tab.</div>`}
+    ${csFail.size ? `<div class="err">${csFail.size} character sheet${csFail.size === 1 ? "" : "s"} couldn't be read: ${esc2([...new Set(csFail.values())].join("; "))} <button id="chretry" class="sref">Try again</button></div>` : ""}
     <div class="err" ${msg ? "" : "hidden"}>${esc2(msg || "")}</div>
     <button id="chcode" class="sbtn" style="margin-top:10px">Use a different table code</button>`;
+  if ($("chretry")) $("chretry").onclick = () => { try { cache.set(ck("chars"), null); } catch {} pickCharacter(msg); };
   document.querySelectorAll(".pickc").forEach(b => b.onclick = () => { setSheetId(b.dataset.id); showSheetTab(); });
   $("chcode").onclick = () => { store.set("ns.code", ""); connectForm(); };
 }
@@ -3158,10 +3160,15 @@ function characterSheets(onPart) {
   if (!csRun) csRun = characterSheetsLoad().finally(() => { csRun = null; csParts.clear(); });
   return csRun;
 }
+const csFail = new Map(); // sheet id -> why it couldn't be read on the last load
 async function characterSheetsLoad() {
   const got = new Map(), tell = () => { const l = [...got.values()].filter(Boolean).sort((a, b) => a.name.localeCompare(b.name)); for (const f of csParts) try { f(l); } catch {} };
-  const one0 = async (id) => { const r = await bridgeGet({ id }).catch(() => null);
-    if (!r || !r.ok) return null;
+  // Jake, Nov 30: a sheet the bridge failed to read used to vanish from the list silently ("only Morty is showing up").
+  // Now it's tried 3 times, and if it still fails the picker says which and why (csFail).
+  const one0 = async (id) => { let r = null;
+    for (let k = 0; k < 3; k++) { r = await bridgeGet({ id }).catch(e => ({ ok: false, error: String(e?.message || e) })); if (r?.ok) break; await new Promise(x => setTimeout(x, 700 * (k + 1))); }
+    if (!r || !r.ok) { csFail.set(id, String(r?.error || "no answer from the Sheet Bridge")); return null; }
+    csFail.delete(id);
     notePt(id, r);
     const v = r.values, title = String(v[1]?.[1] || "").trim(), name = String(v[2]?.[2] || "").trim();
     return /character sheet/i.test(title) && name ? { id, name, values: v } : null; };
@@ -3400,6 +3407,7 @@ async function gmAll(label, change, local) {
   say(`${label}: checking characters…`); sync(1);
   try {
     const chars = await characterSheets();
+    if (csFail.size) obrNote(`${label}: ${csFail.size} character sheet${csFail.size === 1 ? "" : "s"} couldn't be read, so ${csFail.size === 1 ? "it was" : "they were"} skipped (${[...new Set(csFail.values())].join("; ")}). Try again in a moment.`, "WARNING");
     const todo = chars.map(c => ({ c, b: change(c.values) })).filter(x => x.b);
     if (!todo.length) return say(`${label}: nothing to change. Everyone is already set.`);
     // One character at a time, with a second try: the bridge saves one sheet at a time, and firing all of them at once
