@@ -46,6 +46,9 @@
   body.gms #sheet { padding-top:0; }
   /* GM screen initiative strip (Nov 29 #26) */
   body.gms { grid-template-rows:auto minmax(0,1fr); }
+  body.gms .gmsdef { grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:6px 10px !important; border:1px solid #6b5aa0 !important; background:#241e3a !important; }
+  body.gms .gmsdef[hidden] { display:none !important; } .gmsdef .gdk { font:800 13px system-ui; color:#e4defa; margin-right:4px; } .gmsdef .gdn { font:13px system-ui; color:#a9a2c8; }
+  .gmsdef button { font:700 13px system-ui; padding:6px 12px; border-radius:8px; border:1px solid #6b5aa0; background:#2e2450; color:#f1e9ff; cursor:pointer; } .gmsdef button:disabled { opacity:.5; }
   body.gms .gmsbar { grid-column:1 / -1; flex-direction:row !important; align-items:center; gap:8px; padding:6px 10px !important; overflow:hidden !important; }
   .gmsbar .gbr { font:800 12px system-ui; letter-spacing:1px; color:#a99be0; flex:none; }
   .gmsbar .gbe { color:#6f7590; font-size:12px; }
@@ -947,7 +950,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}</s
 import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml } from "./rules.js";
 // Pure game logic, unit tested in test/ (npm test)
 import { num, sgn, nm, tc, pCell } from "./logic/util.js";
-import { BOX_START, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, woundSaid, trackOf, healTrack, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps } from "./logic/wounds.js";
+import { BOX_START, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, woundSaid, trackOf, healTrack, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell } from "./logic/wounds.js";
 import { SPELL_SIZES, FUDGE, castOdds, schoolsFromNotes, spellMath, SPELL_FX, spellFx } from "./logic/spells.js";
 import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monCatchphrase, SAY } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct } from "./logic/effects.js";
@@ -5237,6 +5240,41 @@ function initReq() {
 // panel, or the Party pop-out if that's the one open), never twice for the same monster and attack.
 const AMD = "ns.autoMonDef", amdOn = () => store.get(AMD) === "1";
 let amdBusy = false;
+// one monster rolls its defense against the waiting attack (Adroitness unless the attack says otherwise)
+async function monDefRoll(n) {
+  if (!monVals && monId()) { const r = await bridgeGet({ id: monId(), tab: "Extension Tracker" }).catch(() => null); if (r?.ok) monVals = r.values; }
+  const v = monVals || [], row = monRowOf(v, n); if (row <= 0) return false;
+  const r = v[row], c = (i) => String(r?.[i] ?? "").trim(), at = defAttr(sdWait());
+  const mook = /\b(mook|minion)s?\b/i.test(c(0) + " " + c(2)), pen = !mook && [16, 17].some(i => c(i)) ? -1 : 0;
+  for (let i = 0; rollBusy && i < 30; i++) await new Promise(res => setTimeout(res, 100));
+  await quickRoll(c({ Adroitness: 4, "Raw Strength": 3, Intellect: 5, Charm: 6 }[at] ?? 4) || "0", at, c(0), "", pen, { db: c(8), ab: c(10) });
+  return true;
+}
+// GM screen (Jake, Nov 29): the "who defends?" bar opens over the map, and the GM screen covers the map, so the GM
+// screen shows the same choice itself, right under its initiative strip.
+async function gmsDefDraw() {
+  const el = $("gmsDef"); if (!el || !GMS) return;
+  const w = sdWait(); if (!w || Date.now() - (w.at0 || 0) > 3 * 60e3) { el.hidden = true; el.innerHTML = ""; return; }
+  if (!monVals && monId() && !gmsDefDraw.l) { gmsDefDraw.l = 1; bridgeGet({ id: monId(), tab: "Extension Tracker" }).then(r => { if (r?.ok) monVals = r.values; gmsDefDraw(); }).catch(() => {}); }
+  const v = monVals || [], hdr = Math.max(0, v.findIndex(r => String(r?.[0] || "").trim().toLowerCase() === "name"));
+  const mons = v.slice(hdr + 1).map(r => String(r?.[0] ?? "").trim()).filter(n => n && !monDeadCell(v[monRowOf(v, n)] || []));
+  const pcs = partyNow().map(c => pCell(c.values || [], "C3")).filter(Boolean);
+  const atkIsMon = monRowOf(v, w.att) > 0, pool = atkIsMon ? (testOn() ? pcs : []) : mons;
+  const can = [...new Set([...(w.tg?.length ? w.tg : pool)])].filter(n => canDefend(w, n) && (mons.some(m => sameName(m, n)) || (testOn() && pcs.some(p => sameName(p, n)))));
+  if (!can.length) { el.hidden = false; el.innerHTML = `<span class="gdk">⚔ ${esc2(w.att)} attacks ${w.at >= 0 ? "+" : ""}${esc2(String(w.at))}</span><span class="gdn">${atkIsMon && !testOn() ? "The players roll their own defense." : "Nobody left to defend."}</span>`; return; }
+  const key = w.id + "|" + can.join("|"); if (el.dataset.k === key && !el.hidden) return; el.dataset.k = key;
+  el.hidden = false;
+  el.innerHTML = `<span class="gdk">⚔ ${esc2(w.att)} attacks ${w.at >= 0 ? "+" : ""}${esc2(String(w.at))}: who defends?</span>` +
+    can.map(n => `<button data-gd="${esc2(n)}" title="Roll ${esc2(n)}'s ${esc2(defAttr(w))} to defend">🛡 ${esc2(n)}</button>`).join("");
+  el.querySelectorAll("[data-gd]").forEach(b => b.onclick = async () => { b.disabled = true; const n = b.dataset.gd;
+    try { if (mons.some(m => sameName(m, n))) await monDefRoll(n);
+      else { const c = partyNow().find(x => sameName(pCell(x.values, "C3"), n)); const a = defAttr(sdWait());
+        if (c) await rollAs(c, num(pCell(c.values, ATTR_CELL[a] || "C7")) ?? 0, a + " · Defense"); } }
+    catch (x) { obrNote("Defense didn't roll: " + (x?.message || x), "ERROR"); }
+    setTimeout(gmsDefDraw, 600); });
+}
+setTimeout(() => { if (!GMS) return; // GMS is set further down the page: wait for it
+  window.addEventListener("storage", (e) => { if (!standalone && e.key === "ns.sd:" + OBR.room.id) gmsDefDraw(); }); setInterval(gmsDefDraw, 2000); }, 0);
 async function autoMonDef() {
   if (standalone || !isGM || GMS || UPLINK || !amdOn() || amdBusy) return;
   const w = sdWait(); if (!w?.tg?.length || Date.now() - (w.at0 || 0) > 3 * 60e3) return;
@@ -5825,7 +5863,7 @@ function gmsSetup() {
   $("ptyx").onclick = () => standalone ? window.close() : OBR.modal.close(GMS_ID).catch(() => {});
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !standalone) OBR.modal.close(GMS_ID).catch(() => {}); });
   // initiative strip across the top (Jake, Nov 29 #26): the GM screen covers the initiative bar
-  document.body.insertAdjacentHTML("afterbegin", `<div class="gmsc gmsbar" id="gmsBar"></div>`);
+  document.body.insertAdjacentHTML("afterbegin", `<div class="gmsc gmsbar" id="gmsBar"></div><div class="gmsc gmsdef" id="gmsDef" hidden></div>`);
   document.body.insertAdjacentHTML("beforeend", `
     <div class="gmsc" id="gmsSdCol"><h2><span>SUCCESS DELTA</span><span>${clearBtn("s", "CLEAR", standalone ? "" : OBR.room.id)}</span></h2><div id="gmsSd"><div class="empty">No results yet. Attacks and their defense rolls land here and stay.</div></div></div>
     <div class="gmsc"><h2><span>RIGHT NOW</span></h2><div id="gmsTurn" class="gmsturn"></div><div class="sub">Combat Options in play</div><div id="gmsFx" class="cofxbar"><div class="empty">Nothing in play.</div></div><div class="sub">Conditions</div><div id="gmsCond"><div class="empty">No conditions on the map.</div></div><div class="sub">At the Table</div><div id="gmsOn"><div class="empty">Checking…</div></div><div class="sub" style="display:flex;align-items:center">Dice Rolls<span style="margin-left:auto">${clearBtn("r", "CLEAR", standalone ? "" : OBR.room.id)}</span></div><div id="gmsRolls"><div class="empty">No rolls yet.</div></div></div>
