@@ -322,7 +322,8 @@
   .tmh button { font:800 10px system-ui; padding:2px 6px; border-radius:5px; background:transparent; border:1px solid #4a4170; color:#cfc6ee; cursor:pointer; }
   .tmr { display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin-top:4px; } .tmr small { color:var(--dim); font-size:10px; }
   .tmr button, .tmb button { font:700 11px system-ui; padding:3px 7px; border-radius:6px; cursor:pointer; background:rgba(40,36,64,.9); border:1px solid #4a4170; color:#e6defa; }
-  .tmr button b { color:#c7b6ff; } .tmb { display:inline-flex; flex-wrap:wrap; gap:4px; margin-left:auto; }
+  .tmr button b { color:#c7b6ff; }
+  .tarea { display:inline-block; margin-left:4px; padding:0 5px; border-radius:5px; font:800 9.5px system-ui; letter-spacing:.4px; color:#ffd9a8; background:rgba(255,140,40,.18); border:1px solid rgba(255,160,70,.55); vertical-align:1px; } .tmb { display:inline-flex; flex-wrap:wrap; gap:4px; margin-left:auto; }
   .tmr button.ttg.on { background:rgba(91,63,158,.75); border-color:#b9a6ff; color:#fff; } .tmr button.hot { background:rgba(91,63,158,.7); border-color:#9d86ff; }
   .tmr button:disabled { opacity:.5; }
   .tmr.turn { outline:1px solid #b9a6ff; border-radius:6px; background:rgba(91,63,158,.25); padding:2px 4px; }
@@ -955,7 +956,7 @@ import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml } from "./rules.js";
 import { num, sgn, nm, tc, pCell } from "./logic/util.js";
 import { BOX_START, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, woundSaid, trackOf, healTrack, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF } from "./logic/wounds.js";
 import { SPELL_SIZES, FUDGE, castOdds, schoolsFromNotes, spellMath, SPELL_FX, spellFx } from "./logic/spells.js";
-import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monCatchphrase, SAY, deathBurstWound , fadeEnds, fadedPenalty } from "./logic/combat.js";
+import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monCatchphrase, SAY, deathBurstWound , fadeEnds, fadedPenalty, fadedWho, attackTargets, capTargets } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct } from "./logic/effects.js";
 import { cellQueue, withTimeout, limiter } from "./logic/queue.js";
 import { liveOf, liveApply, liveDiff, liveFresh, isLiveBody } from "./logic/live.js";
@@ -1110,7 +1111,10 @@ const sheetPen = () => num(curVals()?.[11]?.[2]) || 0;
 async function quickRoll(modText, label, whoName, br = "", monPen = 0, cs = null) {
   if (rollBusy) { if (whoName && /^attack\b/i.test(String(label || ""))) gmNote("Still finishing the last roll: tap the attack again in a second."); return; } // used to do nothing at all
   // area attack (monster or character, GM or player): pick everyone it hits, then roll (Jake, Nov 29)
-  if (!standalone && !pickTg?.length && AREA.test(String(label || "")) && (ATK_LABEL(String(label || "")) || /^attack\b/i.test(String(label || ""))) && !(isGM && testTgt.length) && !(!isGM && pTgt.length > 1)) {
+  // Monster attacks (Nov 30): only names that say area / everyone / cone / burst / "up to N targets" (attackTargets).
+  // A distance alone ("Chain Whip (15 ft…", "Snub Pistol (30 ft…") is one target. Characters' attacks keep the AREA words.
+  const monAtk = /^attack\b/i.test(String(label || "")), isArea = monAtk ? attackTargets(label) > 1 : AREA.test(String(label || "")) && ATK_LABEL(String(label || ""));
+  if (!standalone && !pickTg?.length && isArea && !(isGM && testTgt.length) && !(!isGM && pTgt.length > 1)) {
     try { let sel = 0; if (isGM && tgtOn()) try { sel = ((await OBR.player.getSelection()) || []).length; } catch {}
       if (!sel) { const names = await areaNames(whoName || myChar()); if (names.length) { const pick = await askTargets(label, names); if (!pick) return; pickTg = pick; } } }
     catch (x) { gmNote("Couldn't list the targets (" + (x?.message || x) + "): rolling without them."); }
@@ -1208,6 +1212,10 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
       if (names.length) r.tg = [...new Set(names)].slice(0, 12); else r.notg = 1; // Target Lock on, nothing picked: the card says so
     } } catch {}
   }
+  // One target or an area (Jake, Nov 30): a monster's attack hits only as many targets as its name allows (see
+  // attackTargets: "area", "everyone", "cone", "burst", "up to 4 targets"); extra picks are dropped, first picks kept
+  if (whoName && r.atk && r.tg?.length > 1) { const max = attackTargets(label), { keep, dropped } = capTargets(r.tg, max);
+    if (dropped.length) { r.tg = keep; obrNote(`${String(label).replace(/^attack\s*·?\s*/i, "").replace(/\s*\(.*$/, "") || "That attack"} hits ${max === 1 ? "one target" : "up to " + max}: ${keep.join(", ")}. Not ${dropped.join(", ")}. (Put "area" in its name on the encounter sheet to hit everyone picked.)`, "INFO"); } }
   // Test mode auto defense (Jake, Nov 27): targets picked with ◎ OR selected on the map with Target Lock. KO'd / Dead
   // targets are left out (no defense roll; the GM marks the hit by hand).
   if (r.tg && isGM && !standalone) { // a token "Tony" is the character "Test(Tony)": use the sheet name, so the defense roll counts
@@ -2931,7 +2939,8 @@ function publishActive() {
 }
 let partyAct = []; // [{name, n}] from the other players
 const FADED = "Faded 🌫️";
-const fadedNames = () => [...partyAct, ...(actGet() && myChar() ? [{ name: myChar(), n: actGet().n }] : [])].filter(p => p.n === "hit and fade").map(p => p.name);
+let selfAct = null; // this player's own published power (player metadata), the same in all their windows
+const fadedNames = () => fadedWho(partyAct, selfAct, actGet(), myChar());
 // GM window: a "Faded 🌫️" label on every Wraith with Hit and Fade on, off again when it ends (Jake, Nov 30)
 let fadeBusy = false, fadeKey = "";
 async function fadeSync() {
@@ -2939,7 +2948,9 @@ async function fadeSync() {
   fadeBusy = true;
   try { if (!(await OBR.scene.isReady())) return;
     const marks = await OBR.scene.items.getItems(i => i.metadata?.[MARK_ITEM]?.text === FADED), toks = await OBR.scene.items.getItems(isToken);
-    const gone = marks.filter(m => { const t = toks.find(x => x.id === m.metadata[MARK_ITEM].on); return !t || !want.some(n => nm(n) === nm(t.name)); });
+    const seen = new Set(); // two GM windows adding at once: keep one label per token
+    const gone = marks.sort((a, b) => (a.metadata[MARK_ITEM].n || 0) - (b.metadata[MARK_ITEM].n || 0)).filter(m => { const on = m.metadata[MARK_ITEM].on, t = toks.find(x => x.id === on);
+      if (!t || !want.some(n => nm(n) === nm(t.name)) || seen.has(on)) return true; seen.add(on); return false; });
     if (gone.length) await OBR.scene.items.deleteItems(gone.map(m => m.id));
     for (const n of want) { const t = toks.find(x => nm(x.name) === nm(n)); if (t && !marks.some(m => m.metadata[MARK_ITEM].on === t.id)) await applyCond(n, false, false, false, FADED); }
     fadeKey = k;
@@ -4145,7 +4156,7 @@ function drawMonsters() {
       ${dead ? "" : hideRow(name, grpOf(name))}
       <div class="g4 matt">${attrs}</div>
       <div class="mrow2">${monArtCell(name)}<div class="matks">${monAttackList(v[row], v[hdr]).map(a => { const left = usesLeft(name, a);
-        return `<div class="skc matk ${left === 0 ? "used" : ""}"><span><small>${esc2(a.name ? a.name.toUpperCase() : "ATTACK")}${left != null ? (left === 0 ? ` <button class="ul ugb" data-ugb="${esc2(useKey(name, a))}" title="Used. Tap twice to give it back">USED · give back</button>` : ` <i class="ul">${left + "/" + a.uses + " left"}</i>`) : ""}</small></span><b>${esc2(a.val || "-")}</b>${a.val ? roll(a.name ? "Attack · " + a.name : "Attack", a.val).replace(`data-o="${esc2(c(row, 8))}"`, `data-o="${esc2(a.off)}"${a.uses ? ` data-use="${esc2(useKey(name, a))}" data-uses="${a.uses}"` : ""}`) : ""}</div>`; }).join("")}</div>
+        return `<div class="skc matk ${left === 0 ? "used" : ""}"><span><small>${esc2(a.name ? a.name.toUpperCase() : "ATTACK")}${a.targets > 1 ? ` <span class="tarea" title="${a.targets >= 12 ? "Area attack: hits everyone you pick" : `Hits up to ${a.targets} targets`}">${a.targets >= 12 ? "💥 AREA" : `🎯 ×${a.targets}`}</span>` : ""}${left != null ? (left === 0 ? ` <button class="ul ugb" data-ugb="${esc2(useKey(name, a))}" title="Used. Tap twice to give it back">USED · give back</button>` : ` <i class="ul">${left + "/" + a.uses + " left"}</i>`) : ""}</small></span><b>${esc2(a.val || "-")}</b>${a.val ? roll(a.name ? "Attack · " + a.name : "Attack", a.val).replace(`data-o="${esc2(c(row, 8))}"`, `data-o="${esc2(a.off)}"${a.uses ? ` data-use="${esc2(useKey(name, a))}" data-uses="${a.uses}"` : ""}`) : ""}</div>`; }).join("")}</div>
         <div class="fld c"><small>Offense</small><div>${esc2(c(row, 8) || "-")}</div></div>
 
         <div class="fld c"><small>Armor</small><div>${esc2(c(row, 10) || "-")}</div></div></div>
@@ -5065,7 +5076,7 @@ function tmonRows(only) {
     const mook = /\b(mook|minion)s?\b/i.test(name + " " + c(row, 2)), pen = !mook && [16, 17].some(i => c(row, i)) ? -1 : 0;
     const wi = [12, 13, 14, 15, 16, 17, 18].map(i => !!c(row, i)).lastIndexOf(true), hurt = wi >= 0 ? ["Light Wound", "Light Wound", "Light Wound", "Medium Wound", "Critical Wound", "KO'd", "Dead"][wi] : "";
     const adr = num(c(row, 4)) ?? 0, cs = esc2(JSON.stringify({ db: c(row, 8), ab: c(row, 10) }));
-    const atks = monAttackList(v[row], v[hdr]).filter(a => a.val).map(a => `<button ${usesLeft(name, a) === 0 ? "disabled" : ""} ${a.uses ? `data-use="${esc2(useKey(name, a))}" data-uses="${a.uses}"` : ""} data-mr="${esc2(a.val)}" data-ml="${esc2(a.name ? "Attack · " + a.name : "Attack")}" data-mn="${esc2(name)}" data-mp="${pen}" data-mc="${esc2(JSON.stringify({ db: a.off, ab: c(row, 10) }))}" title="Roll ${esc2(name)}'s ${esc2(a.name || "attack")}: 4 dice ${sg((num(a.val) ?? 0) + pen)}. If it hits, damage = Success Delta + Offense ${esc2(a.off || "0")} − the target's armor">⚔ Roll ${esc2(a.name ? a.name : "attack")} <b>${sg((num(a.val) ?? 0) + pen)}</b>${pen ? ` <small>(${esc2(a.val)} −1 wounded)</small>` : ""}</button>`).join("");
+    const atks = monAttackList(v[row], v[hdr]).filter(a => a.val).map(a => `<button ${usesLeft(name, a) === 0 ? "disabled" : ""} ${a.uses ? `data-use="${esc2(useKey(name, a))}" data-uses="${a.uses}"` : ""} data-mr="${esc2(a.val)}" data-ml="${esc2(a.name ? "Attack · " + a.name : "Attack")}" data-mn="${esc2(name)}" data-mp="${pen}" data-mc="${esc2(JSON.stringify({ db: a.off, ab: c(row, 10) }))}" title="Roll ${esc2(name)}'s ${esc2(a.name || "attack")}${a.targets >= 12 ? " (area: hits everyone picked)" : a.targets > 1 ? ` (up to ${a.targets} targets)` : " (one target)"}: 4 dice ${sg((num(a.val) ?? 0) + pen)}. If it hits, damage = Success Delta + Offense ${esc2(a.off || "0")} − the target's armor">⚔ Roll ${esc2(a.name ? a.name : "attack")} <b>${sg((num(a.val) ?? 0) + pen)}</b>${a.targets > 1 ? ` <span class="tarea" title="${a.targets >= 12 ? "Area attack: hits everyone you pick" : `Hits up to ${a.targets} targets`}">${a.targets >= 12 ? "💥 AREA" : `🎯 ×${a.targets}`}</span>` : ""}${pen ? ` <small>(${esc2(a.val)} −1 wounded)</small>` : ""}</button>`).join("");
     const canDef = w && canDefend(w, name), da = defAttr(w), dv = num(c(row, { Adroitness: 4, "Raw Strength": 3, Intellect: 5, Charm: 6 }[da] ?? 4)) ?? adr;
     mons += `<div class="tmr ${turnNow && sameName(turnNow, name) ? "turn" : ""}" data-mrow="${esc2(name)}"><button class="ttg ${on(name)}" data-tg="${esc2(name)}" title="Target ${esc2(name)}">◎ ${esc2(name)}</button><small>Armor ${esc2(c(row, 10) || "0")} · Offense ${esc2(c(row, 8) || "0")}${hurt ? ` · ${hurt}` : ""}${pen ? " · wounded -1" : ""}</small>
       <span class="tmb">${atks}<button class="${canDef ? "hot" : ""}" data-mr="${dv}" data-ml="${esc2(da)}" data-mn="${esc2(name)}" data-mp="${pen}" data-mc="${cs}" title="Roll ${esc2(name)}'s ${esc2(da)} to dodge an attack">🛡 Roll dodge (${esc2(da)}) <b>${dv + pen >= 0 ? "+" : ""}${dv + pen}</b>${pen ? ` <small>(${sg(dv)} −1 wounded)</small>` : ""}</button></span>${dailyRow(name, monDailies(v[row], v[hdr]), (mook ? [12, 13, 14] : [12, 13, 14, 15, 16, 17]).some(i => c(row, i)))}</div>`;
@@ -6538,6 +6549,8 @@ if (standalone) {
     if (isGM && !UPLINK) { const beat = () => store.set("ns.adAlive:" + OBR.room.id, String(Date.now())); beat(); setInterval(beat, 2000); }
     const readAct = (ps) => { partyAct = ps.map(p => p.metadata?.[ACT_MD]).filter(Boolean); fadeSync(); if (partyOn && lastParty && $("shbody")) drawParty($("shbody"), lastParty); };
     readAct(await OBR.party.getPlayers()); OBR.party.onChange(readAct);
+    const readSelf = (md) => { const v = md?.[ACT_MD] || null; if (JSON.stringify(v) !== JSON.stringify(selfAct)) { selfAct = v; fadeSync(); } };
+    readSelf(await OBR.player.getMetadata()); OBR.player.onChange((p) => readSelf(p.metadata));
     if (!UPLINK) { let fT = 0; OBR.scene.items.onChange(() => { pogQuickSoon(); partyPogSoon(); clearTimeout(fT); fT = setTimeout(fadeSync, 800); }); /* a Wraith's token put on the map gets its label */ OBR.scene.onReadyChange(() => { pogQuickSoon(); partyPogSoon(); }); }
     if (isGM) OBR.broadcast.onMessage("com.newscolos.sheetv", ({ data }) => {
       const id = data?.id, v = data?.v; if (!id || !Array.isArray(v) || !Array.isArray(lastParty)) return;

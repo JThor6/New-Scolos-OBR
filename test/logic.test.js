@@ -319,3 +319,24 @@ test("healSteps: n steps left, nothing to heal is null", () => {
   assert.equal(one.filter(Boolean).length, 3); assert.equal(two.filter(Boolean).length, 2);
   const none = []; none[15] = ["", "", "", "", "", "", "", ""]; assert.equal(healSteps(none, 2), null);
 });
+
+import { attackTargets, capTargets } from "../logic/combat.js";
+test("attackTargets: one target unless the name says area / everyone / cone / burst / up to N targets (Nov 30)", () => {
+  assert.equal(attackTargets("Chain Whip (15 ft, pulls the target next to him, +3 dmg)"), 1);
+  assert.equal(attackTargets("Snub Pistol (ranged, 30 ft, +0 dmg)"), 1);
+  assert.equal(attackTargets("Scream Burst (everyone within 15 ft, +2 dmg)"), 12);
+  assert.equal(attackTargets("Micro-missile Salvo (10 ft area, +3 dmg)"), 12);
+  assert.equal(attackTargets("Arc Burst (10 ft, +2 dmg)"), 12);
+  assert.equal(attackTargets("Flame Cone"), 12);
+  assert.equal(attackTargets("Chain Lightning (up to 4 targets)"), 4);
+  assert.equal(attackTargets("Chain Lightning"), 1);
+  assert.equal(attackTargets(""), 1);
+  const row = ["Kessler", "", "", "", "", "", "", "4", "+4 Claws", "", "", "", "", "", "", "", "", "", "", "", "", "Scream Burst (everyone within 15 ft) +3"];
+  const hdr = ["Name", "", "", "", "", "", "", "Attack", "Offense", "", "", "", "", "", "", "", "", "", "", "", "", "Attack 2"];
+  assert.deepEqual(monAttackList(row, hdr).map(a => a.targets), [1, 12]);
+});
+test("capTargets: keeps the first picks up to what the attack can hit", () => {
+  assert.deepEqual(capTargets(["Bee", "Morty", "Jead"], 1), { keep: ["Bee"], dropped: ["Morty", "Jead"] });
+  assert.deepEqual(capTargets(["Bee", "Morty"], 12), { keep: ["Bee", "Morty"], dropped: [] });
+  assert.deepEqual(capTargets(null, 1), { keep: [], dropped: [] });
+});

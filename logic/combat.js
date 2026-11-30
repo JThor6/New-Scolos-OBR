@@ -76,6 +76,19 @@ export function partyMatch(chars, name) {
 // "Attack 4" (or "Attack 1" in place of H). A cell can still hold several attacks split by " / ".
 // Limited uses (#43): end an attack with ×2 / x2 / (2) / 2/fight / once and the GM tab counts it down. uses 0 = unlimited.
 const USES = /\s*(?:[×x]\s*(\d+)|\((\d+)\)|(\d+)\s*\/\s*(?:fight|combat|day|scene)|\b(once)\b)\s*$/i;
+// One target or several (Jake, Nov 30): a monster attack hits ONE target unless its name says otherwise.
+// "area", "everyone", "all within", "cone" or "burst" in the name = an area attack (up to 12 targets);
+// "up to 4 targets" = that many. Returns how many targets the attack can hit.
+export function attackTargets(name) {
+  const t = String(name || ""), up = t.match(/\bup to (\d+) (?:targets|people|enemies|foes)\b/i);
+  if (up) return Math.max(1, Math.min(12, Number(up[1])));
+  return /\barea\b|\beveryone\b|\ball within\b|\bcone\b|\bburst\b/i.test(t) ? 12 : 1;
+}
+// The targets an attack really hits: the first ones picked, up to what it can hit. dropped = the rest.
+export function capTargets(tg, max) {
+  const list = Array.isArray(tg) ? tg : [], n = Math.max(1, Number(max) || 1);
+  return { keep: list.slice(0, n), dropped: list.slice(n) };
+}
 export function monAttackList(row, hdr) {
   const r = row || [], h = (hdr || []).map(x => String(x ?? "").trim().toLowerCase());
   const col = (n) => h.indexOf(n), a1 = col("attack 1") >= 0 ? col("attack 1") : 7;
@@ -90,9 +103,9 @@ export function monAttackList(row, hdr) {
     // (Jake, Nov 30: Kessler's Chain Whip "+3 dmg" hits for +3, not his claws' +4 plus 3)
     const dm = String(a.name || "").match(/([+\-−]\d+)\s*(?:dmg|damage)\b/i);
     if (dm) { const v = parseInt(dm[1].replace("−", "-"), 10); off = (v >= 0 ? "+" : "") + v; }
-    out.push({ ...a, off, uses });
+    out.push({ ...a, off, uses, targets: attackTargets(a.name) });
   }));
-  return out.length ? out : [{ name: "", val: "", off: String(r[8] ?? ""), uses: 0 }];
+  return out.length ? out : [{ name: "", val: "", off: String(r[8] ?? ""), uses: 0, targets: 1 }];
 }
 // How a roll was built (Jake, Nov 29): the four dice, then each named bonus from the roll's label (" · Encourage +1"
 // pieces), and whatever is left of the modifier goes to the skill / attribute named first. parts: [[name, value], ...]
@@ -185,5 +198,14 @@ export const deathBurstWound = (ab) => woundFor(3 - (Number(ab) || 0));
 export const fadeEnds = (track) => !!(track?.[4] || track?.[5] || track?.[6]);
 // Attacks at a Faded Wraith are -2, unless the attacker doesn't hunt by sight (Blind). An area attack that also hits
 // someone else isn't changed (one roll for everyone): the GM takes the -2 off by hand for the Wraith.
+// Who has Hit and Fade on: the other players (party metadata), this player's published power (player metadata: the same
+// in every one of their windows), and this window's own sheet. Nov 30 fix: without the published one, the GM's other
+// windows disagreed with the main panel and took the Faded label off again and again (it blinked).
+export function fadedWho(partyAct, selfPub, localAct, myName) {
+  const out = [];
+  for (const p of [...(partyAct || []), selfPub, localAct && myName ? { name: myName, n: localAct.n } : null])
+    if (p?.n === "hit and fade" && p.name && !out.some(n => String(n).trim().toLowerCase() === String(p.name).trim().toLowerCase())) out.push(p.name);
+  return out;
+}
 export const fadedPenalty = (targets, isFaded, blindAttacker) =>
   !blindAttacker && targets?.length && targets.every(n => isFaded(n)) ? -2 : 0;

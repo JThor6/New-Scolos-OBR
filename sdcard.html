@@ -11,12 +11,13 @@
   #t { box-sizing:border-box; padding:8px 11px 9px; border-radius:14px;
     background:linear-gradient(180deg, rgba(52,57,72,.93), rgba(34,37,48,.93)); border:1px solid rgba(200,206,222,.38); box-shadow:0 4px 16px rgba(0,0,0,.5); }
   body.hold #t { border-color:rgba(255,255,255,.55); }
-  /* see-through (Jake, Nov 30): ◐ in the top row. The map shows through; hovering the card makes it solid again to read it */
+  /* see-through (Jake, Nov 30): one button in the top row, 3 settings: ○ see-through always, ◐ see-through until the mouse
+     is on it, ● solid (default). The map shows through; the text keeps a dark outline */
   body.see #t { background:linear-gradient(180deg, rgba(52,57,72,.38), rgba(34,37,48,.38)); box-shadow:none; transition:background .15s; }
   body.see #t .chip, body.see #t .badge, body.see #t .hows, body.see #t .seg:not(.on) { background:rgba(20,22,30,.35); }
   body.see #t * { text-shadow:0 1px 2px rgba(0,0,0,.9); }
-  body.see.hold #t { background:linear-gradient(180deg, rgba(52,57,72,.93), rgba(34,37,48,.93)); }
-  body.see.hold #t .chip, body.see.hold #t .badge, body.see.hold #t .hows { background:rgba(30,33,48,.95); }
+  body.see.seeh.hold #t { background:linear-gradient(180deg, rgba(52,57,72,.93), rgba(34,37,48,.93)); }
+  body.see.seeh.hold #t .chip, body.see.seeh.hold #t .badge, body.see.seeh.hold #t .hows { background:rgba(30,33,48,.95); }
   .top > .b.see { min-width:19px; padding:0 2px; font-size:12px; } .b.see.on { background:rgba(120,200,255,.2); border-color:rgba(150,210,255,.5); color:#dff2ff; }
   .top { display:flex; align-items:center; gap:3px; }
   .k { font-size:9.5px; font-weight:900; letter-spacing:1.2px; color:#9aa2b8; text-transform:uppercase; white-space:nowrap; }
@@ -100,7 +101,11 @@ import { rollParts } from "./logic/combat.js";
   const set = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
   const state = () => { try { return JSON.parse(get(KEY) || "{}"); } catch { return {}; } };
   const pinned = () => get(PIN) !== "0"; // default: stays up until you close it
-  const seeOn = () => get(SEE) === "1"; // default: solid
+  // "always" | "hover" | "" (solid, default). "1" from the first version meant hover.
+  const seeMode = () => { const v = get(SEE); return v === "always" ? "always" : v === "hover" || v === "1" ? "hover" : ""; };
+  const SEE_NEXT = { "": "always", always: "hover", hover: "" }; // Jake's order: see-through → see-through till hover → solid
+  const SEE_UI = { "": ["●", "Solid. Tap: see-through all the time"], always: ["○", "See-through all the time. Tap: see-through until your mouse is on it"],
+    hover: ["◐", "See-through until your mouse is on it, then solid. Tap: solid all the time"] };
   const ready = new Promise(res => OBR.isAvailable ? OBR.onReady(res) : null);
   // a plain drawn pin in the card's own grey/white, no emoji colour
   const PIN_SVG = `<svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path d="M9 3h6l-1 6 4 4v2h-5v6l-1 1-1-1v-6H6v-2l4-4z" fill="currentColor"/></svg>`;
@@ -172,7 +177,7 @@ import { rollParts } from "./logic/combat.js";
     if (MINI && !big) document.getElementById("t").innerHTML = miniHtml(e, w, list, i, waitOnly); else
     document.getElementById("t").innerHTML =
       `<div class="top"><span class="k">${waitOnly ? "Δ · Waiting" : e?.ar && e?.dr ? "Success Δ" : "Success Delta"}</span><span class="sp"></span>` +
-      `<button class="b see ${seeOn() ? "on" : ""}" id="see" title="${seeOn() ? "See-through: on (hover the card to read it solid). Tap for solid" : "Make the card see-through"}">◐</button>${nav}` +
+      `<button class="b see ${seeMode() ? "on" : ""}" id="see" title="${SEE_UI[seeMode()][1]}">${SEE_UI[seeMode()][0]}</button>${nav}` +
       (e?.ar && e?.dr ? `<button class="b rrgb ${rrOpen === e.id ? "on" : ""}" id="rrg2" title="Re-roll the attack, the defense, or everything (anyone can)">⚙</button>` : "") +
       `<button class="b pin ${pin ? "on" : ""}" id="pin" title="${pin ? "Stays up until you close it. Tap to make it fade 20 s after the last result" : "Fades 20 s after the last result. Tap to make it stay up until you close it"}"><span>${pin ? "PINNED" : "UNPINNED"}</span></button>` +
       `<button class="b" id="x" title="Close (opens again on the next attack, or from the DICE tab)">✕</button></div>` +
@@ -187,8 +192,8 @@ import { rollParts } from "./logic/combat.js";
       if (big && !$("shrink")) { $("x").insertAdjacentHTML("beforebegin", `<button class="b" id="shrink" title="Back to the small card">⤡</button>`);
         $("shrink").onclick = () => { big = false; ready.then(() => OBR.popover.setWidth(ID, MW)).catch(() => {}); render(); }; } }
     $("pin").onclick = () => { set(PIN, pinned() ? "0" : "1"); render(); arm(true); };
-    if ($("see")) $("see").onclick = () => { set(SEE, seeOn() ? "0" : "1"); render(); };
-    document.body.classList.toggle("see", seeOn());
+    if ($("see")) $("see").onclick = () => { set(SEE, SEE_NEXT[seeMode()] || "solid"); render(); };
+    document.body.classList.toggle("see", !!seeMode()); document.body.classList.toggle("seeh", seeMode() === "hover");
     if ($("prev")) $("prev").onclick = () => { idx = (waitOnly ? list.length : i) - 1; render(); };
     if ($("next")) $("next").onclick = () => { idx = i + 1 >= list.length ? -1 : i + 1; render(); };
     if ($("drop")) $("drop").onclick = () => ready.then(() => OBR.room.setMetadata({ [SDCANCEL]: { id: w.id, ts: Date.now() } })).catch(() => {});
