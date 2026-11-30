@@ -11,6 +11,13 @@
   #t { box-sizing:border-box; padding:8px 11px 9px; border-radius:14px;
     background:linear-gradient(180deg, rgba(52,57,72,.93), rgba(34,37,48,.93)); border:1px solid rgba(200,206,222,.38); box-shadow:0 4px 16px rgba(0,0,0,.5); }
   body.hold #t { border-color:rgba(255,255,255,.55); }
+  /* see-through (Jake, Nov 30): ◐ in the top row. The map shows through; hovering the card makes it solid again to read it */
+  body.see #t { background:linear-gradient(180deg, rgba(52,57,72,.38), rgba(34,37,48,.38)); box-shadow:none; transition:background .15s; }
+  body.see #t .chip, body.see #t .badge, body.see #t .hows, body.see #t .seg:not(.on) { background:rgba(20,22,30,.35); }
+  body.see #t * { text-shadow:0 1px 2px rgba(0,0,0,.9); }
+  body.see.hold #t { background:linear-gradient(180deg, rgba(52,57,72,.93), rgba(34,37,48,.93)); }
+  body.see.hold #t .chip, body.see.hold #t .badge, body.see.hold #t .hows { background:rgba(30,33,48,.95); }
+  .top > .b.see { min-width:19px; padding:0 2px; font-size:12px; } .b.see.on { background:rgba(120,200,255,.2); border-color:rgba(150,210,255,.5); color:#dff2ff; }
   .top { display:flex; align-items:center; gap:3px; }
   .k { font-size:9.5px; font-weight:900; letter-spacing:1.2px; color:#9aa2b8; text-transform:uppercase; white-space:nowrap; }
   .sp { flex:1; }
@@ -25,7 +32,8 @@
   .b.pin { display:flex; align-items:center; gap:3px; padding:0 4px; font-size:9px; letter-spacing:.2px; flex:none; white-space:nowrap; }
   /* the top row must fit the 280 px card (Nov 27: ✕ was pushed off the edge): the title gives way first */
   .top > .b, .top > .cnt { flex:none; } .top > #prev, .top > #next { min-width:19px; padding:0 3px; }
-  .top > .k { min-width:0; overflow:hidden; text-overflow:ellipsis; letter-spacing:.5px; }
+  .top > .k { min-width:0; overflow:hidden; text-overflow:ellipsis; letter-spacing:.3px; }
+  .top:has(#see) { gap:2px; } /* room for ◐ without cutting the title (Nov 30) */
   .top > .sp { min-width:2px; }
   .b.pin svg { flex:none; }
   .b.pin:not(.on) { color:#8a91a6; border-style:dashed; background:transparent; }
@@ -85,13 +93,14 @@ import { rollParts } from "./logic/combat.js";
   const q = new URLSearchParams(location.search), room = q.get("room") || "";
   const ID = "com.newscolos.dice/delta", SDN = "com.newscolos.dice/sdn", SDCANCEL = "com.newscolos.dice/sdcancel";
   const ALIVE = "ns.sdAlive:" + room + ":" + (new URLSearchParams(location.search).get("tab") || ""); // this tab's heartbeat
-  const KEY = "ns.sd:" + room, PIN = "ns.sdPin", WAIT = 3 * 60e3, AUTO = 20000;
+  const KEY = "ns.sd:" + room, PIN = "ns.sdPin", SEE = "ns.sdSee", WAIT = 3 * 60e3, AUTO = 20000;
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const sg = (n) => n > 0 ? "+" + n : String(n);
   const get = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
   const set = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
   const state = () => { try { return JSON.parse(get(KEY) || "{}"); } catch { return {}; } };
   const pinned = () => get(PIN) !== "0"; // default: stays up until you close it
+  const seeOn = () => get(SEE) === "1"; // default: solid
   const ready = new Promise(res => OBR.isAvailable ? OBR.onReady(res) : null);
   // a plain drawn pin in the card's own grey/white, no emoji colour
   const PIN_SVG = `<svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path d="M9 3h6l-1 6 4 4v2h-5v6l-1 1-1-1v-6H6v-2l4-4z" fill="currentColor"/></svg>`;
@@ -162,7 +171,8 @@ import { rollParts } from "./logic/combat.js";
     const pin = pinned();
     if (MINI && !big) document.getElementById("t").innerHTML = miniHtml(e, w, list, i, waitOnly); else
     document.getElementById("t").innerHTML =
-      `<div class="top"><span class="k">${waitOnly ? "Δ · Waiting" : e?.ar && e?.dr ? "Success Δ" : "Success Delta"}</span><span class="sp"></span>${nav}` +
+      `<div class="top"><span class="k">${waitOnly ? "Δ · Waiting" : e?.ar && e?.dr ? "Success Δ" : "Success Delta"}</span><span class="sp"></span>` +
+      `<button class="b see ${seeOn() ? "on" : ""}" id="see" title="${seeOn() ? "See-through: on (hover the card to read it solid). Tap for solid" : "Make the card see-through"}">◐</button>${nav}` +
       (e?.ar && e?.dr ? `<button class="b rrgb ${rrOpen === e.id ? "on" : ""}" id="rrg2" title="Re-roll the attack, the defense, or everything (anyone can)">⚙</button>` : "") +
       `<button class="b pin ${pin ? "on" : ""}" id="pin" title="${pin ? "Stays up until you close it. Tap to make it fade 20 s after the last result" : "Fades 20 s after the last result. Tap to make it stay up until you close it"}"><span>${pin ? "PINNED" : "UNPINNED"}</span></button>` +
       `<button class="b" id="x" title="Close (opens again on the next attack, or from the DICE tab)">✕</button></div>` +
@@ -177,6 +187,8 @@ import { rollParts } from "./logic/combat.js";
       if (big && !$("shrink")) { $("x").insertAdjacentHTML("beforebegin", `<button class="b" id="shrink" title="Back to the small card">⤡</button>`);
         $("shrink").onclick = () => { big = false; ready.then(() => OBR.popover.setWidth(ID, MW)).catch(() => {}); render(); }; } }
     $("pin").onclick = () => { set(PIN, pinned() ? "0" : "1"); render(); arm(true); };
+    if ($("see")) $("see").onclick = () => { set(SEE, seeOn() ? "0" : "1"); render(); };
+    document.body.classList.toggle("see", seeOn());
     if ($("prev")) $("prev").onclick = () => { idx = (waitOnly ? list.length : i) - 1; render(); };
     if ($("next")) $("next").onclick = () => { idx = i + 1 >= list.length ? -1 : i + 1; render(); };
     if ($("drop")) $("drop").onclick = () => ready.then(() => OBR.room.setMetadata({ [SDCANCEL]: { id: w.id, ts: Date.now() } })).catch(() => {});
@@ -217,7 +229,7 @@ import { rollParts } from "./logic/combat.js";
       clearTimeout(revealT); revealT = setTimeout(show, ra - Date.now() + 30); return; }
     document.body.style.visibility = ""; render();
   }
-  window.addEventListener("storage", (ev) => { if (ev.key === KEY) show(); else if (ev.key === PIN) render(); });
+  window.addEventListener("storage", (ev) => { if (ev.key === KEY) show(); else if (ev.key === PIN || ev.key === SEE) render(); });
   setInterval(show, 5000);
   // tells the background page this card is up, so a new result updates it in place instead of reopening it
   const alive = () => set(ALIVE, String(Date.now())); alive(); setInterval(alive, 1500);

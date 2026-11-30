@@ -183,6 +183,13 @@ async function adWatch(e) {
 }
 // Opens (or reopens) the card: just left of the roll cards, on the bottom row; if there's no room, at the left edge beside the panel.
 // It sizes itself to what it shows, growing upward.
+// The extension panel opening or closing moves the card along with it, so it never sits under the panel (Nov 30)
+let sdMoveT = 0;
+function sdFollowPanel() {
+  try { OBR.action.onOpenChange(() => { clearTimeout(sdMoveT); sdMoveT = setTimeout(async () => {
+    try { if (Date.now() - Number(localStorage.getItem("ns.sdAlive:" + OBR.room.id + ":" + TAB_ID) || 0) >= 3500) return; // no card up
+      localStorage.setItem("ns.sdAlive:" + OBR.room.id + ":" + TAB_ID, "0"); await openCard(); } catch {} }, 250); }); } catch {}
+}
 async function openCard() {
   // already showing in THIS tab (Nov 27 fix: the heartbeat was shared by every Owlbear tab in the browser, so a card open
   // in one tab stopped the other tab from ever opening its own)
@@ -191,7 +198,7 @@ async function openCard() {
   const ref = new URLSearchParams(location.search).get("obrref"); if (ref) url.searchParams.set("obrref", ref);
   const vw = await OBR.viewport.getWidth(), vh = await OBR.viewport.getHeight();
   let left = 0; try { if (await OBR.action.isOpen()) left = ((await OBR.action.getWidth()) || 520) + 40; } catch {}
-  const x0 = rowLayout(vw, left).x0, x = Math.max(left + 8, Math.round(x0 - SD_W - GAP)); // just left of where the roll cards go
+  const x = left + 8; // far left of the map, just right of the extension panel when it's open (Jake, Nov 30: more room)
   // Small screen: not enough map beside the panel for the full card, so a compact one sits at the right edge, just above
   // the roll cards. Tapping it opens the full card (growing leftward over the panel for a moment); tap again to shrink.
   const room = vw - left - 16, mini = room < SD_W + 10;
@@ -315,6 +322,7 @@ async function note(msg, kind, ms = 5000) {
   } catch {}
 }
 OBR.onReady(async () => {
+  sdFollowPanel();
   // Right-click a token → "Mark" panel: Dead, Unconscious, or your own condition, shown above its head
   const markMenu = async (n) => {
     const u = new URL("go.html", location.href); u.searchParams.set("p", "marks");
