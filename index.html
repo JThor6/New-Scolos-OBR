@@ -2641,8 +2641,10 @@ async function coPanelHtml(name) {
   if (!d) return `<div class="pwrolls">${note}<button class="pwroll cogo" data-u="1" ${none ? "disabled" : ""}>⚔<span>Use it: spend 1 COP${lt}</span></button></div>`;
   let h = "";
   if (d.roll) {
+    // Attack Twice: once the first attack is rolled, its buttons stay grey until the second one is used (or 5 minutes pass)
+    const firstDone = !!d.two && !!coSecond && coSecond.id === sheetId() && Date.now() < coSecond.until;
     for (const a of attackSkills(d.roll === "melee")) { const tot = a.m + (d.x || 0);
-      h += `<button class="pwroll cogo" data-r="${esc2(a.k)}" data-m="${tot}" data-b="${esc2(d.x ? "" : a.br)}" ${none ? "disabled" : ""}>${ROLL_ICON}<span>${d.two ? "First attack" : esc2(tc(name))}: roll ${esc2(a.k)}${d.x ? ` +${d.x}` : ""}${a.un ? " (untrained)" : ""}</span><b>${tot >= 0 ? "+" : ""}${tot}</b></button>`; }
+      h += `<button class="pwroll cogo" data-r="${esc2(a.k)}" data-m="${tot}" data-b="${esc2(d.x ? "" : a.br)}" ${none || firstDone ? "disabled" : ""}>${ROLL_ICON}<span>${d.two ? "First attack" : esc2(tc(name))}: roll ${esc2(a.k)}${d.x ? ` +${d.x}` : ""}${a.un ? " (untrained)" : ""}</span><b>${tot >= 0 ? "+" : ""}${tot}</b></button>`; }
     if (d.two) { const on = coSecond && coSecond.id === sheetId() && Date.now() < coSecond.until;
       h += `<div class="pwtn">Second attack (second weapon, ${d.two}). ${on ? "Roll it here:" : "Unlocks after the first attack."}</div>`;
       for (const a of attackSkills()) { const tot = a.m + d.two;
@@ -2690,7 +2692,8 @@ function bindCoPanel(p, name) {
   });
   p.querySelectorAll(".cotwo").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (rollBusy || !(coSecond && coSecond.id === sheetId() && Date.now() < coSecond.until)) return;
     coSecond = null; p.querySelectorAll(".cotwo").forEach(x => x.disabled = true);
-    await quickRoll(b.dataset.m, `⚔ Second attack · ${b.dataset.r} · second weapon ${d?.two ?? -1}`, "", ""); });
+    await quickRoll(b.dataset.m, `⚔ Second attack · ${b.dataset.r} · second weapon ${d?.two ?? -1}`, "", "");
+    p.querySelectorAll(".cogo").forEach(x => x.disabled = copLeft() === 0); }); // first-attack buttons come back for the next use
 }
 // ---- Lasting Combat Option effects, shared with the table (room metadata, a short list) ----
 const COFX = "com.newscolos.cofx";
