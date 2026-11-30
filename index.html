@@ -179,7 +179,8 @@
   .mtab { width:100%; border-collapse:collapse; font-size:13px; }
   .mtab td { padding:4px 2px; border-bottom:1px solid #333a55; vertical-align:middle; }
   .mtab td small { color:var(--dim); font-size:10px; }
-  .mtab td.mv { font-weight:800; width:34px; text-align:center; }
+  .mtab td.mv { font-weight:800; width:34px; text-align:center; white-space:nowrap; }
+  .mtotv { display:block; font-size:10px; font-weight:600; color:var(--dim); } .mtotv b { color:var(--accent); font-size:12px; }
   .mtab td:last-child { text-align:right; white-space:nowrap; }
   .mctl button, .mx { background:var(--paper); color:var(--ink); border:2px solid #444a66; border-radius:6px; min-width:28px; height:26px; font-weight:800; cursor:pointer; margin-left:3px; }
   .mctl button:disabled { opacity:.3; cursor:default; }
@@ -955,7 +956,7 @@ import { BOX_START, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, woundSaid, trackO
 import { SPELL_SIZES, FUDGE, castOdds, schoolsFromNotes, spellMath, SPELL_FX, spellFx } from "./logic/spells.js";
 import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monCatchphrase, SAY } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct } from "./logic/effects.js";
-import { levelOf, ptMaxOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTable, canLower, slotChoices, openSlot } from "./logic/sheet.js";
+import { levelOf, ptMaxOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTable, canLower, slotChoices, openSlot, skillTotal } from "./logic/sheet.js";
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
 import { barTap, BAR_CONFIRM } from "./logic/confirm.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll } from "./logic/turns.js";
@@ -1775,6 +1776,7 @@ function stepCost(rank) { // cost to go from rank to rank+1, read from the chart
 }
 const xpNow = () => num(V("F3")) || 0, xpSpent = () => num(V("F4")) || 0;
 const attrLeft = () => levelOf(xpSpent()) - (num(V("F10")) || 0);
+const attrNow = () => ({ Adroitness: num(V("C7")) ?? 0, "Raw Strength": num(V("C8")) ?? 0, Intellect: num(V("C9")) ?? 0, Charm: num(V("C10")) ?? 0 });
 const skillLvl = (row) => { const n = num(V("E" + row)); return n == null ? -4 : n; };
 // the free Creator slot a skill started in (column I; -4 = bought with XP). Untrained rows are always -4; a blank Trained row is unknown (null)
 const freeAt = (row) => { const n = num(V("I" + row)); return n != null ? n : row >= layout().untrained[0] ? -4 : null; };
@@ -1819,8 +1821,8 @@ function drawManager() {
     return `<tr><td>${n}</td><td class="mv">${sgn(r)}</td><td>${pm("A" + c, up != null && up <= attrLeft(), down != null && down <= (num(V("F10")) || 0), up != null ? `+1: ${up} pt${up === 1 ? "" : "s"}` : "max")}</td></tr>`;
   }).join("");
   const skillRows = (from, to) => { let h = ""; for (let i = from; i <= to; i++) { if (!V("B" + i)) continue;
-    const r = skillLvl(i), up = stepCost(r), down = stepCost(r - 1);
-    h += `<tr><td><span class="mord"><button data-mv="${i}" data-dir="-1" title="Move up">▲</button><button data-mv="${i}" data-dir="1" title="Move down">▼</button></span>${esc2(V("B" + i))}<small> ${esc2(V("C" + i))}</small></td><td class="mv">${sgn(r)}</td><td>${pm("S" + i, up != null && up <= xpNow(), down != null && r > -4 && (freeAt(i) == null || canLower(r, freeAt(i))) && down <= xpSpent(), up != null ? `+1: ${up} XP` : "ask GM")}<button class="mx" data-rm="${i}" title="Remove this skill: XP spent on it comes back, and a free starting slot stays open for a new skill (tap twice)">✕</button></td></tr>${fsAsk === i ? `<tr><td colspan="3"><div class="mnote">Which starting slot did ${esc2(V("B" + i))} get in the Character Creator? ${slotChoices(freeUsed(i)).map(l => `<button class="sbtn" data-fs="${i}" data-lv="${l}">${l > -4 ? sgn(l) : "None (bought with XP)"}</button>`).join(" ")}</div></td></tr>` : ""}`; } return h; };
+    const r = skillLvl(i), up = stepCost(r), down = stepCost(r - 1), tot = skillTotal(V("C" + i), r, attrNow());
+    h += `<tr><td><span class="mord"><button data-mv="${i}" data-dir="-1" title="Move up">▲</button><button data-mv="${i}" data-dir="1" title="Move down">▼</button></span>${esc2(V("B" + i))}<small> ${esc2(V("C" + i))}</small></td><td class="mv" title="Skill level, then the final total you roll (attribute + level)">${sgn(r)}${tot != null ? `<span class="mtotv">= <b>${sgn(tot)}</b></span>` : ""}</td><td>${pm("S" + i, up != null && up <= xpNow(), down != null && r > -4 && (freeAt(i) == null || canLower(r, freeAt(i))) && down <= xpSpent(), up != null ? `+1: ${up} XP` : "ask GM")}<button class="mx" data-rm="${i}" title="Remove this skill: XP spent on it comes back, and a free starting slot stays open for a new skill (tap twice)">✕</button></td></tr>${fsAsk === i ? `<tr><td colspan="3"><div class="mnote">Which starting slot did ${esc2(V("B" + i))} get in the Character Creator? ${slotChoices(freeUsed(i)).map(l => `<button class="sbtn" data-fs="${i}" data-lv="${l}">${l > -4 ? sgn(l) : "None (bought with XP)"}</button>`).join(" ")}</div></td></tr>` : ""}`; } return h; };
   const listRows = (from, to, cols, key) => { let h = ""; for (let i = from; i <= to; i++) { const txt = cols.map(c => V(c + i)).filter(Boolean).join(" - "); if (txt) h += `<div class="mli"><span>${esc2(txt)}</span><button class="mx" data-${key}="${i}" title="Remove">✕</button></div>`; } return h || `<div class="empty" style="padding:4px">Nothing yet.</div>`; };
   const notes = []; for (let i = L.notes[0]; i <= L.notes[1]; i++) notes.push(V(L.nc + i)); while (notes.length && !notes[notes.length - 1]) notes.pop();
   const attrOpts = ["Adroitness", "Raw Strength", "Intellect", "Charm"].map(a => `<option>${a}</option>`).join("");

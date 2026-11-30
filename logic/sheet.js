@@ -47,3 +47,6 @@ export function openSlot(rows) { const o = (rows || []).filter(r => !r.name && r
 // The party at the table (Nov 29 fix): every campaign character, newest values from the Party view's list, minus OFF TABLE
 export function partyAtTable(all, last, off) { const lp = new Map((last || []).map(c => [c.id, c]));
   return ((all || []).length ? all.map(c => lp.get(c.id) || c) : (last || [])).filter(c => !(off || []).includes(c.id)); }
+// A skill's final total: its attribute's rank (looked up by name) + its level. null if the attribute isn't one of the four.
+export function skillTotal(attrName, level, attrs) { const k = Object.keys(attrs || {}).find(a => a.toLowerCase() === String(attrName || "").trim().toLowerCase());
+  const a = k == null ? null : Number(attrs[k]), l = Number(level); return a == null || !Number.isFinite(a) || !Number.isFinite(l) ? null : a + l; }
