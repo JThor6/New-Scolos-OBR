@@ -604,6 +604,9 @@ function json(obj) {
 }
 
 function openMain(id) {
+  // Nov 30 (Google slow): the folder check walks Drive (about a second). Remember a sheet that passed for 6 hours.
+  const fc = CacheService.getScriptCache(), fk = 'okfolder:' + id;
+  if (fc.get(fk)) { const ss0 = SpreadsheetApp.openById(id); return ss0.getSheetByName('Main Sheet') || ss0.getSheets()[0]; }
   const file = DriveApp.getFileById(id);
   const parents = file.getParents();
   let ok = false;
@@ -614,6 +617,7 @@ function openMain(id) {
     while (up.hasNext()) if (ALLOWED_FOLDER_IDS.indexOf(up.next().getId()) >= 0) ok = true;
   }
   if (!ok) throw new Error('That sheet is not in a New Scolos folder the bridge can use.');
+  fc.put(fk, '1', 21600);
   const ss = SpreadsheetApp.openById(id);
   return ss.getSheetByName('Main Sheet') || ss.getSheets()[0];
 }
