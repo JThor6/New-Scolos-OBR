@@ -957,7 +957,8 @@ import { BOX_START, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, woundSaid, trackO
 import { SPELL_SIZES, FUDGE, castOdds, schoolsFromNotes, spellMath, SPELL_FX, spellFx } from "./logic/spells.js";
 import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monCatchphrase, SAY, deathBurstWound , fadeEnds, fadedPenalty } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct } from "./logic/effects.js";
-import { cellQueue , withTimeout } from "./logic/queue.js";
+import { cellQueue, withTimeout, limiter } from "./logic/queue.js";
+const BL = limiter(3); // Sheet Bridge: 3 calls at a time from this window, saves first (Nov 30)
 import { cwFreshBox, cwFor, cwBySid, cwIsCorpse, cwHit, cwToggle, cwEnded } from "./logic/corpse.js";
 import { levelOf, ptMaxOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTable, canLower, slotChoices, openSlot, skillTotal, isEmptySkillRow } from "./logic/sheet.js";
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
@@ -1399,10 +1400,10 @@ async function pickCharacter(msg) {
 async function bridgeGet(params) {
   const u = new URL(BRIDGE); Object.entries({ code: store.get("ns.code"), ...(campaign ? { campaign } : {}), ...params }).forEach(([k, v]) => u.searchParams.set(k, v));
   // Nov 30: a call that never answered hung Reset for Battle on "checking characters…" (and everything waiting on it)
-  const ac = new AbortController(); return withTimeout(fetch(u, { signal: ac.signal }).then(res => res.json()), 30e3, "The Sheet Bridge").catch(e => { ac.abort(); throw e; });
+  return BL.run(() => { const ac = new AbortController(); return withTimeout(fetch(u, { signal: ac.signal }).then(res => res.json()), 30e3, "The Sheet Bridge").catch(e => { ac.abort(); throw e; }); });
 }
 // any other Sheet Bridge POST: same time limit (the answer can take a while on a cold start, so 45 s)
-const bfetch = (o) => { const ac = new AbortController(); return withTimeout(fetch(BRIDGE, { ...o, signal: ac.signal }), 45e3, "The Sheet Bridge").catch(e => { ac.abort(); throw e; }); };
+const bfetch = (o) => BL.run(() => { const ac = new AbortController(); return withTimeout(fetch(BRIDGE, { ...o, signal: ac.signal }), 45e3, "The Sheet Bridge").catch(e => { ac.abort(); throw e; }); }, true);
 async function bridgePost(body) {
   // the bridge saves one thing at a time: when it was busy ("lock", "too many"), wait a moment and try once more (Nov 30)
   const r = await bridgePost1(body).catch(e => ({ ok: false, error: String(e?.message || e) }));
@@ -1410,8 +1411,8 @@ async function bridgePost(body) {
   await new Promise(x => setTimeout(x, 1500)); return bridgePost1(body);
 }
 async function bridgePost1(body) {
-  const ac = new AbortController();
-  return withTimeout(fetch(BRIDGE, { method: "POST", signal: ac.signal, body: JSON.stringify({ code: store.get("ns.code"), id: sheetId(), ...body }) }).then(res => res.json()), 25e3, "The Sheet Bridge").catch(e => { ac.abort(); throw e; });
+  return BL.run(() => { const ac = new AbortController();
+  return withTimeout(fetch(BRIDGE, { method: "POST", signal: ac.signal, body: JSON.stringify({ code: store.get("ns.code"), id: sheetId(), ...body }) }).then(res => res.json()), 25e3, "The Sheet Bridge").catch(e => { ac.abort(); throw e; }); }, true);
 }
 
 // Saved copies so the last thing you saw shows instantly, while a fresh copy loads in the background
@@ -3232,7 +3233,7 @@ async function characterSheetsLoad() {
   // Jake, Nov 30: a sheet the bridge failed to read used to vanish from the list silently ("only Morty is showing up").
   // Now it's tried 3 times, and if it still fails the picker says which and why (csFail).
   const one0 = async (id) => { let r = null;
-    for (let k = 0; k < 3; k++) { r = await bridgeGet({ id }).catch(e => ({ ok: false, error: String(e?.message || e) })); if (r?.ok) break; await new Promise(x => setTimeout(x, 700 * (k + 1))); }
+    for (let k = 0; k < 2; k++) { r = await bridgeGet({ id }).catch(e => ({ ok: false, error: String(e?.message || e) })); if (r?.ok) break; await new Promise(x => setTimeout(x, 700 * (k + 1))); }
     // Nov 30 ("can't find characters"): a sheet Google didn't answer for keeps its last saved copy instead of vanishing
     if (!r || !r.ok) { csFail.set(id, String(r?.error || "no answer from the Sheet Bridge"));
       const old = (cache.get(ck("chars")) || []).find(c => c.id === id); return old ? { ...old, stale: 1 } : null; }
@@ -3245,7 +3246,6 @@ async function characterSheetsLoad() {
   const early = new Map((cache.get(ck("chars")) || []).map(c => [c.id, one(c.id)]));
   // the list of sheets: try twice; if Google still doesn't answer, use the last list (the sheets above are already loading)
   let list = await bridgeGet({ list: 1 }).catch(e => ({ ok: false, error: String(e?.message || e) }));
-  if (!list.ok && !/code/i.test(list.error || "")) list = await bridgeGet({ list: 1 }).catch(e => ({ ok: false, error: String(e?.message || e) }));
   if (!list.ok && early.size && !/code/i.test(list.error || "")) { const kept = (await Promise.all([...early.values()])).filter(Boolean); if (kept.length) return kept.sort((a, b) => a.name.localeCompare(b.name)); }
   if (!list.ok) throw new Error(list.error);
   const all = await Promise.all(list.sheets.filter(f => !/master/i.test(f.name)).map(f => early.get(f.id) || one(f.id)));
