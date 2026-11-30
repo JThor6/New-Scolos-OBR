@@ -21,3 +21,5 @@ export function cwToggle(box, i) {
   const b = [...(box || cwFreshBox(false))]; if (b[6] || i < 0 || i > 6) return null;
   b[i] = !b[i]; return b;
 }
+// Was this Revenant in a corpse before the room's list changed, and isn't now? (Reset for Battle clears the list.)
+export const cwEnded = (before, after, name) => !!cwFor(before, name) && !cwFor(after, name);

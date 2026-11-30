@@ -29,3 +29,13 @@ test("cwToggle: wound boxes flip both ways; Dead can be marked but never unmarke
   assert.equal(cwToggle([true, true, true, true, true, true, true], 6), null); // dead stays dead
   assert.equal(cwToggle([true, false, false, false, false, false, true], 2), null); // nothing changes once it's dead
 });
+
+// Jake, Nov 30: Reset for Battle wipes the room's Corpse Walk list, but the Revenant's own Corpse Walk bar stayed on.
+import { cwEnded } from "../logic/corpse.js";
+test("cwEnded: my entry was in the room list and now it's gone (a reset), not before the GM has saved it", () => {
+  const was = { "Rexx the Pirate": { corpse: "Kessler Vane" } };
+  assert.equal(cwEnded(was, {}, "Rexx the Pirate"), true);           // reset cleared it
+  assert.equal(cwEnded({}, {}, "Rexx the Pirate"), false);           // just started, GM hasn't saved it yet
+  assert.equal(cwEnded(was, was, "rexx the pirate"), false);         // still in
+  assert.equal(cwEnded({ Other: {} }, {}, "Rexx the Pirate"), false); // someone else's ended
+});

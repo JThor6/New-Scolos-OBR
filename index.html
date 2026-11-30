@@ -957,7 +957,7 @@ import { SPELL_SIZES, FUDGE, castOdds, schoolsFromNotes, spellMath, SPELL_FX, sp
 import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monCatchphrase, SAY, deathBurstWound } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct } from "./logic/effects.js";
 import { cellQueue } from "./logic/queue.js";
-import { cwFreshBox, cwFor, cwBySid, cwIsCorpse, cwHit, cwToggle } from "./logic/corpse.js";
+import { cwFreshBox, cwFor, cwBySid, cwIsCorpse, cwHit, cwToggle, cwEnded } from "./logic/corpse.js";
 import { levelOf, ptMaxOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTable, canLower, slotChoices, openSlot, skillTotal, isEmptySkillRow } from "./logic/sheet.js";
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
 import { barTap, BAR_CONFIRM, tapTwice } from "./logic/confirm.js";
@@ -5570,7 +5570,9 @@ async function resetBattle(b) {
     // dead tokens turn right side up again (Jake, Nov 30: Mystery Miner stayed upside down after a reset)
     const flipped = await OBR.scene.items.getItems(i => i.metadata?.[FLIP] != null); if (flipped.length) await OBR.scene.items.updateItems(flipped.map(i => i.id), ds => ds.forEach(d => flipDraft(d, false, FLIP)));
     // any Corpse Walk ends: corpse tracks gone, hidden Revenants back on the map
-    const hid = await OBR.scene.items.getItems(i => !!i.metadata?.[CWHID]); if (hid.length) await OBR.scene.items.updateItems(hid.map(i => i.id), ds => ds.forEach(d => { d.visible = true; delete d.metadata[CWHID]; }));
+    // each Revenant steps out one square beside the body it was in, back as their own token (Jake, Nov 30)
+    const dpi = await OBR.scene.grid.getDpi().catch(() => 150), hid = await OBR.scene.items.getItems(i => !!i.metadata?.[CWHID]);
+    if (hid.length) await OBR.scene.items.updateItems(hid.map(i => i.id), ds => ds.forEach(d => { d.visible = true; delete d.metadata[CWHID]; d.position = { x: d.position.x + dpi, y: d.position.y }; }));
     await OBR.room.setMetadata({ [CWSTATE]: {} }); cwMd = {};
     await OBR.room.setMetadata({ [COFX]: null });
     if ((await OBR.room.getMetadata())[INIT]?.open) await endInitiative(); });
@@ -5683,7 +5685,9 @@ function cwNoSync(md) { const q = md?.[CWNO]; if (!q?.t || String(q.t) === cwNoS
   const a = actGet(); if (a?.n === "corpse walk" && sameName(a.corpse, q.corpse)) setActive("");
   useToggle("combat", false); // the combat use comes back
   OBR.notification.show(`${q.corpse} is a machine. Corpse Walk needs a body that was once alive. Your combat use is back.`, "WARNING").catch(() => {}); }
-function cwSync(md) { try { cwNoSync(md); } catch {} if (md?.[MONTAGS]) montags = md[MONTAGS]; const k = JSON.stringify(md?.[CWSTATE] || {}); if (k === cwKey) return; cwKey = k; cwMd = md?.[CWSTATE] || {};
+function cwSync(md) { try { cwNoSync(md); } catch {} if (md?.[MONTAGS]) montags = md[MONTAGS]; const k = JSON.stringify(md?.[CWSTATE] || {}); if (k === cwKey) return; cwKey = k; const was = cwMd; cwMd = md?.[CWSTATE] || {};
+  // the GM's Reset for Battle cleared it (Jake, Nov 30): this Revenant's Corpse Walk bar goes away too, quietly (no "end" sent)
+  try { const a = actGet(); if (a?.n === "corpse walk" && myChar() && cwEnded(was, cwMd, myChar())) { setActive(""); updateActive(); } } catch {}
   try { if (!mgrOn) drawSheet(); } catch {} try { fillPts(document); } catch {} try { if (isGM) keepScroll(drawMonsters); } catch {} }
 async function cwSave(name, entry) { // entry null removes it
   const md = await OBR.room.getMetadata(), st = { ...(md[CWSTATE] || {}) }, k = Object.keys(st).find(n => sameName(n, name)) || name;
