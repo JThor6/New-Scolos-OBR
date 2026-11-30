@@ -385,6 +385,7 @@
   .syncdot { color:var(--dim); font-size:13px; align-self:center; animation:spin 1s linear infinite; display:inline-block; }
   .syncdot[hidden] { display:none; }
   body.rollbusy .rd { opacity:.35; pointer-events:none; }
+  .tbar button.busy { opacity:.6; cursor:progress; }
   .stask { margin-top:6px; padding:8px; border:2px solid #b94a4a; border-radius:8px; background:#2a1a1e; font-size:12px; line-height:1.35; }
   .stbad { background:#b94a4a !important; color:#fff !important; border-color:#000 !important; }
   .encpick { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
@@ -4853,7 +4854,7 @@ function testBarUpdate() {
   if (b("init")) b("init").disabled = !need; if (b("def")) b("def").disabled = !defs;
   for (const k of ["prev", "next", "end"]) if (b(k)) b(k).disabled = !st?.open;
 }
-let tbarArm = { k: "", until: 0 }, tbarKey = "";
+let tbarArm = { k: "", until: 0 }, tbarKey = "", tbarRun = {};
 function tbarArmShow(bar) { if (!bar) return;
   bar.querySelectorAll("button[data-t]").forEach(b => { if (!BAR_CONFIRM.has(b.dataset.t)) return; if (!b.dataset.lab) b.dataset.lab = b.textContent;
     const on = tbarArm.k === b.dataset.t && Date.now() < tbarArm.until;
@@ -4869,7 +4870,10 @@ function bindTestBar(body) {
     if (tap.arm) { tbarArm = { k, until: Date.now() + 4000 }; tbarArmShow(bar); setTimeout(() => tbarArmShow(document.querySelector("#tbar")), 4100); return; }
     tbarArm = { k: "", until: 0 }; tbarArmShow(bar);
     if (k === "end") return endInitiative("test bar END").catch(x => obrNote("Didn't go through: " + (x?.message || x), "ERROR"));
-    b.disabled = true;
+    // Nov 30: a tap while the last one is still going says so (a disabled button just ignored the tap: "does nothing")
+    const tsay = (t) => { const tm = $("tmsg"); if (tm) { tm.hidden = false; tm.textContent = t; } };
+    if (tbarRun[k] && Date.now() - tbarRun[k] < 60e3) return tsay("Still working on the last tap. Give it a few seconds.");
+    tbarRun[k] = Date.now(); b.classList.add("busy");
     try {
       if (k === "fight") { // Nov 29 fix: on the GM screen the encounter wasn't loaded in that window, so no monster rolled and
         // nothing showed on the initiative bar (it only opens once someone's on it): load it first, then check the fight is on
@@ -4887,24 +4891,28 @@ function bindTestBar(body) {
       else if (k === "day") { usesReset(); await newDayAll(); afterGmAll(); }
       else if (k === "tgt") { flipTgt(); b.textContent = "TARGET LOCK: " + (tgtOn() ? "ON" : "OFF"); }
       else if (k === "all") { // monsters (the GM tab's encounter, loaded here if needed) and the party, in one go
-        if (!(await OBR.room.getMetadata())[INIT]?.open) await startFight();
-        if (!monVals && monId()) { const r = await bridgeGet({ id: monId(), tab: "Extension Tracker" }).catch(() => null); if (r?.ok) monVals = r.values; }
-        if (monVals?.length) await rollMonsterInit(); else obrNote("No encounter picked on the GM tab, so only the party rolled.", "WARNING");
-        const md = await OBR.room.getMetadata(), have = initEntries(md);
-        for (const c of await partyLoad()) { const n = pCell(c.values, "C3");
-          if (!have.some(x => x.pc && sameName(x.name, n))) await rollAs(c, num(pCell(c.values, "C7")) ?? 0, "Adroitness"); } }
-      else if (k === "init") { const md = await OBR.room.getMetadata(), have = initEntries(md);
-        for (const c of await partyLoad()) { const n = pCell(c.values, "C3");
-          if (!have.some(x => x.pc && sameName(x.name, n))) await rollAs(c, num(pCell(c.values, "C7")) ?? 0, "Adroitness"); } }
+        tsay("Starting…"); if (!(await OBR.room.getMetadata())[INIT]?.open) await startFight();
+        if (!monVals && monId()) { tsay("Loading the encounter…"); const r = await bridgeGet({ id: monId(), tab: "Extension Tracker" }).catch(() => null); if (r?.ok) monVals = r.values; }
+        tsay("Rolling the monsters…"); if (monVals?.length) await rollMonsterInit(); else obrNote("No encounter picked on the GM tab, so only the party rolled.", "WARNING");
+        await partyInitAll(tsay); }
+      else if (k === "init") await partyInitAll(tsay);
       else if (k === "def") { const w = sdWait(); if (w) { const a = defAttr(w);
         for (const c of partyNow()) { const n = pCell(c.values, "C3"); if (!canDefend(sdWait() || w, n)) continue;
           await rollAs(c, num(pCell(c.values, ATTR_CELL[a] || "C7")) ?? 0, a + " · Defense"); } } }
-    } catch (x) { obrNote("Didn't go through: " + (x?.message || x), "ERROR"); }
-    finally { b.disabled = false; testBarUpdate(); } });
+    } catch (x) { obrNote("Didn't go through: " + (x?.message || x), "ERROR"); tsay("Didn't go through: " + (x?.message || x)); }
+    finally { tbarRun[k] = 0; b.classList.remove("busy"); testBarUpdate(); } });
   tbarArmShow(bar);
   testBarUpdate();
 }
 // after a party-wide change: redraw the list and any open sheet with the new values
+// every party member who hasn't rolled initiative in this fight rolls it, saying who as it goes
+async function partyInitAll(tsay) {
+  tsay("Loading the party…"); const md = await OBR.room.getMetadata(), have = initEntries(md);
+  const todo = (await partyLoad()).filter(c => !have.some(x => x.pc && sameName(x.name, pCell(c.values, "C3"))));
+  if (!todo.length) return tsay(partyNow().length ? "Everyone in the party has rolled initiative." : "No party characters loaded. Open the Party view once, then try again.");
+  for (const [i, c] of todo.entries()) { tsay(`Rolling initiative: ${pCell(c.values, "C3")} (${i + 1} of ${todo.length})…`); await rollAs(c, num(pCell(c.values, "C7")) ?? 0, "Adroitness"); }
+  tsay(`Initiative rolled for ${todo.map(c => pCell(c.values, "C3")).join(", ")}.`);
+}
 function afterGmAll() { const ch = cache.get(ck("chars")); if (ch && $("tlist")) drawParty($("tlist"), ch); else if (partyOn) showParty();
   if (sheetOverride || (!partyOn && sheetVals)) loadSheet(true); }
 
@@ -5112,7 +5120,9 @@ function rollAs(c, mod, label, br = "") {
     catch (e) { obrNote("Couldn't roll: " + (e.message || e), "ERROR"); }
     finally { proxy = null; await new Promise(r => setTimeout(r, 350)); setRollBusy(false); }
   };
-  rollQ = rollQ.then(go, go);
+  // Nov 30 (ROLL ALL INITIATIVE did nothing): one roll that never finished held up every roll queued after it
+  const run = () => withTimeout(go(), 15e3, "That roll").catch(e => obrNote(`${pCell(c?.values || [], "C3") || "A"} roll got stuck and was skipped (${e?.message || e}). Tap it again.`, "WARNING"));
+  rollQ = rollQ.then(run, run);
   return rollQ;
 }
 function partyStrips() {
