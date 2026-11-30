@@ -40,3 +40,7 @@ export function orderTargets(toks, me, partyNames) {
   for (const t of toks || []) { const n = String(t.name || "").trim(); if (!n || sameName(n, me) || seen.has(n)) continue; seen.add(n); list.push({ n, d: d(t), pal: P.has(nm(n)) }); }
   return list.sort((a, b) => (a.pal - b.pal) || (a.d - b.d) || a.n.localeCompare(b.n)).map(x => x.n);
 }
+// Dead tokens flip upside down (Jake, Nov 29). d = an Owlbear item draft. key = metadata key holding { r: rotation before }.
+export function flipDraft(d, down, key) { d.metadata = d.metadata || {}; const was = d.metadata[key];
+  if (down && was == null) { d.metadata[key] = { r: d.rotation || 0 }; d.rotation = ((d.rotation || 0) + 180) % 360; }
+  else if (!down && was != null) { d.rotation = was.r || 0; delete d.metadata[key]; } }

@@ -961,7 +961,7 @@ import { levelOf, ptMaxOf, copEmpty, newDayChanges, partySkills, skillRefund, pa
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
 import { barTap, BAR_CONFIRM } from "./logic/confirm.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll } from "./logic/turns.js";
-import { isToken, tokensOf, toggleHidden, isHidden, toHide, allHidden, setAllHidden, orderTargets } from "./logic/tokens.js";
+import { isToken, tokensOf, toggleHidden, isHidden, toHide, allHidden, setAllHidden, orderTargets, flipDraft } from "./logic/tokens.js";
 
 const $ = (id) => document.getElementById(id);
 let mod = 0, me = null, standalone = !OBR.isAvailable, localRolls = [];
@@ -3191,7 +3191,7 @@ function encounterPicker() {
     encList.map(e => `<option value="${esc2(e.id)}" ${e.id === cur ? "selected" : ""}>${esc2(e.name)}</option>`).join("")}</select></div>`;
 }
 function bindPicker() {
-  bindGmTools(); bindStasis(); bindNuke(); bindAd();
+  bindGmTools(); bindStasis(); bindNuke(); bindAd(); bindFlip();
   if ($("campSel")) $("campSel").onchange = () => OBR.room.setMetadata({ [CAMP]: $("campSel").value }); // everyone in the room follows
   if (!$("encSel")) return;
   $("encSel").onchange = () => { store.set(ck("ns.encounter"), $("encSel").value); monVals = null; showMonsters(); };
@@ -3217,7 +3217,25 @@ function stasisBox() {
     <div id="stMsg" class="help" hidden></div></div>
     <div class="sec" style="margin-top:18px">NUKE SCREEN</div>
     <div class="help">Wipes the board of characters: every character, monster and mount token comes off this map, with its condition labels. Nothing else is touched: the map, props, drawings and notes all stay.</div>
-    <button id="nukeGo" class="sbtn" style="width:100%">☢ NUKE SCREEN</button><div id="nukeMsg" class="help" hidden></div>`;
+    <button id="nukeGo" class="sbtn" style="width:100%">☢ NUKE SCREEN</button><div id="nukeMsg" class="help" hidden></div>
+    <div class="sec" style="margin-top:18px">SETTINGS</div>
+    <button id="flipGo" class="sbtn" style="width:100%" title="Dead tokens turn upside down (the image only; the Dead label stays put). Unmarking Dead turns them back.">${flipOn() ? "☠ Dead tokens flip upside down: ON" : "☠ Dead tokens flip upside down: OFF"}</button><div id="flipMsg" class="help" hidden></div>`;
+}
+// SETTINGS: Dead tokens flip upside down (on by default). Turning it off turns every flipped token back; turning it on
+// flips every token that has the Dead label now.
+function bindFlip() {
+  const b = $("flipGo"); if (!b) return;
+  b.onclick = async () => { if (standalone) { $("flipMsg").hidden = false; $("flipMsg").textContent = "Only works inside Owlbear Rodeo."; return; }
+    const on = !flipOn(); b.disabled = true;
+    try {
+      await OBR.room.setMetadata({ [FLIP_ON]: on }); lastMd = { ...(lastMd || {}), [FLIP_ON]: on };
+      if (await OBR.scene.isReady()) {
+        const ids = on ? [...new Set((await OBR.scene.items.getItems(i => AUTO_MARKS[0] === i.metadata?.[MARK_ITEM]?.text)).map(i => i.metadata[MARK_ITEM].on))]
+          : (await OBR.scene.items.getItems(i => i.metadata?.[FLIP] != null)).map(i => i.id);
+        for (const id of ids) await flipToken(id, on).catch(() => {});
+      }
+    } catch {}
+    b.disabled = false; b.textContent = on ? "☠ Dead tokens flip upside down: ON" : "☠ Dead tokens flip upside down: OFF"; };
 }
 // ☢ NUKE SCREEN (Jake, Nov 26): the button itself turns red and asks; a second tap deletes every token on the Character and
 // Mount layers and what's attached to them. Nothing else.
@@ -5543,6 +5561,13 @@ async function catchphrase(name, text) {
   setTimeout(async () => { try { const m = await OBR.scene.items.getItems(i => i.metadata?.[MARK_ITEM]?.text === line);
     if (m.length) await OBR.scene.items.deleteItems(m.map(i => i.id)); } catch {} }, 30e3);
 }
+// Dead tokens turn upside down (Jake, Nov 29). Only the token image turns; its labels ignore rotation (see below).
+// FLIP on the token remembers its rotation from before, so un-Dead puts it back exactly. Room setting, on unless turned off.
+const FLIP = "com.newscolos/flip", FLIP_ON = "com.newscolos.flipDead";
+const flipOn = (md = lastMd) => md?.[FLIP_ON] !== false;
+async function flipToken(id, down) { // checked inside the update, so two screens doing it at once can't flip it twice
+  await OBR.scene.items.updateItems([id], (ds) => ds.forEach(d => flipDraft(d, down, FLIP)));
+}
 async function applyCond(name, ko, dead, wounded = ko, say = "") {
   try {
     if (!(await OBR.scene.isReady())) return;
@@ -5564,6 +5589,7 @@ async function applyCond(name, ko, dead, wounded = ko, say = "") {
         .maxViewScale(MARK_MAX_VIEW).attachedTo(t.id).disableAttachmentBehavior(["ROTATION", "SCALE"])
         .layer("TEXT").locked(true).disableHit(true)
         .metadata({ [MARK_ITEM]: { on: t.id, text, n: Date.now() } }).build()));
+      if (!say) await flipToken(t.id, dead && flipOn()).catch(() => {}); // a catchphrase never turns anything
       if (drop.length || add.length) { // re-stack the labels above the head, oldest closest
         const all = (await OBR.scene.items.getItems(i => i.metadata?.[MARK_ITEM]?.on === t.id)).sort((a, b) => (a.metadata[MARK_ITEM].n || 0) - (b.metadata[MARK_ITEM].n || 0));
         if (all.length) { const b = await OBR.scene.items.getItemBounds([t.id]);
