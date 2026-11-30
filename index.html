@@ -3152,11 +3152,12 @@ function bindPicker() {
   if (!$("encSel")) return;
   $("encSel").onchange = () => { store.set(ck("ns.encounter"), $("encSel").value); monVals = null; showMonsters(); };
 }
-// Campaign dropdown (GM): "Main campaign" plus every campaign subfolder in New Scolos Characters
+// Campaign dropdown (GM): every campaign subfolder in New Scolos Characters. No "Main campaign" (Jake, Nov 29: the top
+// folder only holds the Master sheet); a room that has none set yet shows "Pick a campaign…"
 let campList = cache.get("campList") || [];
 function campaignPicker() {
   const names = campList.includes(campaign) || !campaign ? campList : [campaign, ...campList];
-  return `<div class="encpick" id="campBox"><small>CAMPAIGN</small><select id="campSel"><option value="">Main campaign</option>${
+  return `<div class="encpick" id="campBox"><small>CAMPAIGN</small><select id="campSel">${campaign ? "" : `<option value="" selected disabled>Pick a campaign…</option>`}${
     names.map(n => `<option value="${esc2(n)}" ${n === campaign ? "selected" : ""}>${esc2(n)}</option>`).join("")}</select></div>`;
 }
 const pickers = () => gmTools() + encounterPicker();
