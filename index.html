@@ -813,6 +813,7 @@
   .glinks { text-align:right; margin-top:6px; }
   .glink { background:none; border:none; color:var(--dim); font:600 11px system-ui; text-decoration:underline; cursor:pointer; padding:2px; }
   .glink:hover { color:var(--minus); }
+  .pwtime { margin:2px 0 5px; padding:4px 8px; border-left:3px solid var(--accent); border-radius:6px; background:#2e2848; }
   .gslots { display:flex; flex-direction:column; gap:3px; margin:4px 0 6px; }
   .gslg { display:flex; gap:4px; align-items:stretch; }
   .gsll { flex:none; width:28px; display:flex; align-items:center; justify-content:center; font-family:'Bangers', Impact, sans-serif; font-size:18px; background:#000; border-radius:6px; }
@@ -2938,7 +2939,7 @@ async function fillPowers() {
       if (!x) { box.hidden = true; box.innerHTML = ""; return; }
       box.hidden = false;
       box.innerHTML = `<div class="gpn">${k[0] === "a" ? "Always on · " : "⚡ "}${esc2(x.name)}<button class="pwx" title="Close">✕</button></div>` +
-        (k[0] === "a" ? `<div>${esc2(x.text)}</div>` : (x.rules.map(([a, b]) => `<div>${a ? `<b>${esc2(a)}:</b> ` : ""}${esc2(b)}</div>`).join("") || `<div>No details on the type tab.</div>`) + powerRollBtns(x.name));
+        (k[0] === "a" ? `<div>${esc2(x.text)}</div>` : ([...x.rules.filter(([a]) => /^timing$/i.test(a)), ...x.rules.filter(([a]) => !/^timing$/i.test(a))].map(([a, b]) => /^timing$/i.test(a) ? `<div class="pwtime">⏱ <b>Timing:</b> ${esc2(b)}</div>` : `<div>${a ? `<b>${esc2(a)}:</b> ` : ""}${esc2(b)}</div>`).join("") || `<div>No details on the type tab.</div>`) + powerRollBtns(x.name));
       box.querySelector(".pwx").onclick = () => { pwOpen = ""; show(); };
       const kd = x.kind || "combat";
       box.querySelectorAll(".ksarm").forEach(b => b.onclick = (e) => { e.stopPropagation(); if (powerUsed(kd) && !ksArmed()) return; const arming = !ksArmed(); setKS(arming); if (arming) announcePower("kill shot", "Kill Shot"); show(); if (arming) goSkills("kill shot"); });

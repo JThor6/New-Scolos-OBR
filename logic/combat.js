@@ -153,3 +153,18 @@ export function monCatchphrase(row, hdr) {
   const t = i >= 0 ? String(row?.[i] ?? "").trim().replace(/^["“”']+|["“”']+$/g, "") : "";
   return t && t !== "-" ? t.slice(0, 60) : "";
 }
+// Power timing (Jake, Nov 29): from a type tab's rows, every "Timing" line under an Extraordinary Power, plus any other row
+// whose text says whether it takes your action (Priest invocations, Commune in combat, casting a spell). [{ power, text }]
+export function powerTimings(values) {
+  const out = [], t = (r, i) => String(r?.[i] ?? "").trim();
+  let pw = "";
+  for (const r of values || []) {
+    const a = t(r, 1), b = t(r, 2); if (!a) continue;
+    if (/^extraordinary power|^meltdown option/i.test(a) && b) { pw = b; continue; }
+    if (/^timing$/i.test(a) && b) { out.push({ power: pw || "Power", text: b }); continue; }
+    const m = b.match(/[^.]*\b(take|takes|taking) your action[^.]*\./i); if (!m) continue;
+    const name = /^in combat$/i.test(a) ? `${pw} (in combat)` : /^(what it does)$/i.test(a) ? pw : a === a.toUpperCase() ? a.charAt(0) + a.slice(1).toLowerCase() : a;
+    out.push({ power: name, text: m[0].trim() });
+  }
+  return out;
+}

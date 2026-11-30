@@ -1,3 +1,4 @@
+import { powerTimings } from "./logic/combat.js";
 // Shared by the RULES tab and the pop-out rules panel.
 // Everything is read live from the Master character file, in Jake's own words.
 const BRIDGE = "https://script.google.com/macros/s/AKfycbx5cjtXVGyFeoQx0EzJ-47gk4uXT6mXdgs90zaBmUB-zctUFm6OxD8fyWZWWuUQT0ua/exec";
@@ -9,11 +10,11 @@ async function bridgeGet(params) {
 }
 export const MASTER = "1_cnTDLNHIsaVMAOkOKSKK0YawUHt38ZewW1o5-yWbhU";
 export const TYPES = ["Mercenary", "Hacker", "Revenant", "Subject Zero", "Wraith", "Mentalist", "Mage", "Priest"]; // easiest to hardest; the picker and REFERENCE list follow this order
-export const SECTIONS = [["Your Turn & Movement", "turn"], ["Attacking & Damage", "attack"], ["Combat Options", "tab:Combat Options"],
+export const SECTIONS = [["Your Turn & Movement", "turn"], ["Power Timing: Action or Not", "timing"], ["Attacking & Damage", "attack"], ["Combat Options", "tab:Combat Options"],
   ["Skill List", "tab:Skill List"], ["Dice Odds", "odds"], ["Setting the Difficulty", "difficulty"], ["The Gods", "gods"], ["Schools of Magic", "schools"], ["Spell Book", "spellbook"], ...TYPES.map(t => [t.trim(), "tab:" + t]), ["New Scolos Rules Work in Progress", "wip"]];
 // REFERENCE is shown in these groups (tab and pop-out dropdown). "__rolls" is Roll History.
 export const REF_GROUPS = [
-  ["Playing", ["__rolls", "__sdh", "turn", "attack", "tab:Combat Options", "odds", "difficulty"]],
+  ["Playing", ["__rolls", "__sdh", "turn", "timing", "attack", "tab:Combat Options", "odds", "difficulty"]],
   ["Lists", ["tab:Skill List", "gods", "schools", "spellbook"]],
   ["Character Types", TYPES.map(t => "tab:" + t)],
   ["Draft Rules WIP", ["wip"]],
@@ -137,6 +138,14 @@ export async function sectionHtml(key) {
       }
       html += `</div>`;
     }
+    return html;
+  }
+  if (key === "timing") { // Jake, Nov 29: which powers take your action, read from every type tab's Timing lines
+    let html = "<div class='rr'>Your turn: move 30 ft and take one action. Powers marked <b>no action</b> are used on top of that; <b>any time</b> works even on someone else's turn.</div>";
+    for (const ty of TYPES) { let list = []; try { list = powerTimings(await getTab(ty)); } catch {}
+      if (!list.length) continue;
+      html += `<div class="rr school"><b class="sn">${esc2(ty.trim())}</b>` + list.map(x => { const free = /doesn't take|does not take|any time|no extra action/i.test(x.text);
+        return `<div class="sw"><b>${esc2(x.power)}</b> <span class="cost">${/any time/i.test(x.text) ? "any time" : free ? "no action" : "action"}</span> ${esc2(x.text)}</div>`; }).join("") + `</div>`; }
     return html;
   }
   if (key === "gods") { const v = await getTab("Priest"); const g = v.findIndex(r => r.join("").trim() === "THE GODS"); return g > 0 ? rowsHtml(v.slice(g + 1)) : "<div class='rr'>No gods list found.</div>"; }
