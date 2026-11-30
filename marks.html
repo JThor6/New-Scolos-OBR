@@ -65,9 +65,12 @@ async function toggle(text) {
 async function draw() {
   sel = (await OBR.player.getSelection()) || [];
   const active = new Set(sel.length === 1 ? (await marksOn(sel[0])).map(m => m.metadata[MARK_ITEM].text) : []);
-  $("grid").innerHTML = list.map((t, i) => `<button class="m ${active.has(t) ? "on" : ""}" data-i="${i}" title="${esc(t)}">${esc(t)}${
+  // a catchphrase on this token shows first, so one tap takes it off (Jake, Nov 29)
+  const says = [...active].filter(t => String(t).startsWith("💬 "));
+  $("grid").innerHTML = says.map(t => `<button class="m on" data-say="${esc(t)}" title="Tap to take the catchphrase off">${esc(t)} ✕</button>`).join("") + list.map((t, i) => `<button class="m ${active.has(t) ? "on" : ""}" data-i="${i}" title="${esc(t)}">${esc(t)}${
     isGM && !DEFAULT_MARKS.includes(t) ? `<span class="x" data-x="${i}" title="Remove from the list">✕</span>` : ""}</button>`).join("");
   document.querySelectorAll(".m").forEach(b => b.onclick = async (e) => {
+    if (b.dataset.say) { const m = (await marksOn(sel[0])).filter(k => k.metadata[MARK_ITEM].text === b.dataset.say); if (m.length) await OBR.scene.items.deleteItems(m.map(k => k.id)); draw(); return; }
     const x = e.target.dataset.x;
     if (x != null) { e.stopPropagation(); const nl = list.filter((_, j) => j !== +x); await OBR.room.setMetadata({ [MARKS]: nl }); return; }
     toggle(list[+b.dataset.i]);
