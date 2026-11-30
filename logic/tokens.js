@@ -50,3 +50,16 @@ export function deadBodies(items, mk, dead) {
   const ids = new Set((items || []).filter(i => i.metadata?.[mk]?.text === dead).map(i => i.metadata[mk].on));
   return [...new Set((items || []).filter(i => ids.has(i.id) && i.name).map(i => String(i.name).trim()))];
 }
+// Monster size on the table (Jake, Nov 29), from the encounter's "Size" column: blank = 5 ft (one square), Large = 10 ft,
+// Gigantic / Huge = 15 ft, Gargantuan / Colossal = 20 ft, or a number of feet ("20 ft"). Rounded to whole 5 ft squares.
+export function monSizeFt(row, hdr) {
+  const i = (hdr || []).findIndex(x => /^size$/i.test(String(x ?? "").trim())); if (i < 0) return 5;
+  const v = String(row?.[i] ?? "").trim().toLowerCase(), n = parseInt(v, 10);
+  if (Number.isFinite(n) && n > 0) return Math.max(5, Math.round(n / 5) * 5);
+  return /^large/.test(v) ? 10 : /^(gigantic|huge)/.test(v) ? 15 : /^(gargantuan|colossal)/.test(v) ? 20 : 5;
+}
+// "Start Hidden" column: yes / x / true puts the token down hidden from players
+export function monStartHidden(row, hdr) {
+  const i = (hdr || []).findIndex(x => /^start\s*hidden$/i.test(String(x ?? "").trim())); if (i < 0) return false;
+  return /^(yes|y|x|true|hidden)$/i.test(String(row?.[i] ?? "").trim());
+}

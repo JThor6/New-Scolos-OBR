@@ -1,0 +1,20 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { monSizeFt, monStartHidden } from "../logic/tokens.js";
+// Jake, Nov 29: Large monsters go down 10 ft x 10 ft, Gigantic 15 x 15, or any size typed in; some start hidden
+const H = ["Name", "Group", "Size", "Start Hidden"];
+test("monSizeFt: Size column by word or feet, 5 ft if blank or unknown", () => {
+  assert.equal(monSizeFt(["Grub", "", "", ""], H), 5);
+  assert.equal(monSizeFt(["Ogre", "", "Large", ""], H), 10);
+  assert.equal(monSizeFt(["Wyrm", "", "Gigantic", ""], H), 15);
+  assert.equal(monSizeFt(["Titan", "", "20 ft", ""], H), 20);
+  assert.equal(monSizeFt(["Odd", "", "medium", ""], H), 5);
+  assert.equal(monSizeFt(["Ogre", "", "Large"], ["Name", "Group"]), 5); // no Size column
+});
+test("monStartHidden: yes / x / true", () => {
+  assert.equal(monStartHidden(["A", "", "", "Yes"], H), true);
+  assert.equal(monStartHidden(["A", "", "", "x"], H), true);
+  assert.equal(monStartHidden(["A", "", "", "TRUE"], H), true);
+  assert.equal(monStartHidden(["A", "", "", ""], H), false);
+  assert.equal(monStartHidden(["A", "", "", "FALSE"], H), false);
+});

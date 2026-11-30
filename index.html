@@ -961,7 +961,7 @@ import { levelOf, ptMaxOf, copEmpty, newDayChanges, partySkills, skillRefund, pa
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
 import { barTap, BAR_CONFIRM } from "./logic/confirm.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll } from "./logic/turns.js";
-import { isToken, tokensOf, toggleHidden, isHidden, toHide, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies } from "./logic/tokens.js";
+import { isToken, tokensOf, toggleHidden, isHidden, toHide, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monStartHidden } from "./logic/tokens.js";
 
 const $ = (id) => document.getElementById(id);
 let mod = 0, me = null, standalone = !OBR.isAvailable, localRolls = [];
@@ -3712,28 +3712,37 @@ async function monDropAll() {
       const name = el.dataset.n, a = monArt.get(el.dataset.mk);
       if (onMap.has(name)) return;
       if (!a?.pogId) { noArt.push(name); return; }
-      want.push([name, a.pogId]);
+      want.push([name, a.pogId, monDropOpt(name)]);
     });
     if (!want.length) return obrNote(`Every living monster with art is already on the map${noArt.length ? ` (${noArt.length} with no art yet)` : ""}.`, "WARNING");
     const vw = await OBR.viewport.getWidth(), vh = await OBR.viewport.getHeight(), dpi = await OBR.scene.grid.getDpi();
     const c = await OBR.viewport.inverseTransformPoint({ x: vw / 2, y: vh / 2 });
     const cols = Math.min(5, want.length), rows = Math.ceil(want.length / cols);
     const items = [];
+    const gap = Math.max(1, ...want.map(w => Math.round(w[2].ft / 5))); // room for the biggest one
     for (let i = 0; i < want.length; i++) {
-      const [name, pogId] = want[i], col = i % cols, row = Math.floor(i / cols);
-      let pos = { x: c.x + (col - (cols - 1) / 2) * dpi, y: c.y + (row - (rows - 1) / 2) * dpi };
+      const [name, pogId, o] = want[i], col = i % cols, row = Math.floor(i / cols), k = Math.max(1, Math.round(o.ft / 5));
+      let pos = { x: c.x + (col - (cols - 1) / 2) * dpi * gap, y: c.y + (row - (rows - 1) / 2) * dpi * gap };
       try { pos = await OBR.scene.grid.snapPosition(pos); } catch {}
-      items.push(buildImage({ url: pogSrc(pogId), mime: "image/png", width: 512, height: 512 }, { dpi: 512, offset: { x: 256, y: 256 } }).name(name).plainText(name).textType("PLAIN").position(pos).layer("CHARACTER").build());
+      if (k % 2 === 0) pos = { x: pos.x + dpi / 2, y: pos.y + dpi / 2 }; // even sizes sit on grid lines
+      items.push(buildImage({ url: pogSrc(pogId), mime: "image/png", width: 512, height: 512 }, { dpi: 512, offset: { x: 256, y: 256 } }).name(name).plainText(name).textType("PLAIN").position(pos).layer("CHARACTER").scale({ x: k, y: k }).visible(!o.hidden).build());
     }
     await OBR.scene.items.addItems(items);
     obrNote(`✓ ${items.length} monster${items.length === 1 ? "" : "s"} on the table${noArt.length ? ` (${noArt.length} skipped: no art yet)` : ""}.`, "SUCCESS");
   } catch (e) { obrNote("Couldn't put them on the table: " + (e.message || e), "ERROR"); }
   finally { if ($("monAll")) $("monAll").disabled = false; }
 }
+// A monster's Size and Start Hidden columns (Jake, Nov 29) -> how its token goes down
+function monDropOpt(name) {
+  const v = monVals || [], h = v.findIndex(r => String(r?.[0] ?? "").trim().toLowerCase() === "name"), row = monRowOf(v, name);
+  if (h < 0 || row < 0) return { ft: 5, hidden: false };
+  return { ft: monSizeFt(v[row], v[h]), hidden: monStartHidden(v[row], v[h]) };
+}
 async function monArtTable(k, name) {
   const a = monArt.get(k);
   if (!a?.pogId) return obrNote("This pog isn't ready to drop yet. Tap ↻ RELOAD MONSTERS and try again.", "WARNING");
-  try { await pogDrop(a.pogId, name); obrNote(`${name} is on the table (middle of your screen).`, "SUCCESS"); }
+  const o = monDropOpt(name);
+  try { await pogDrop(a.pogId, name, o); obrNote(`${name} is on the table (middle of your screen)${o.ft > 5 ? `, ${o.ft} ft x ${o.ft} ft` : ""}${o.hidden ? ", hidden from players" : ""}.`, "SUCCESS"); }
   catch (e) { obrNote("Couldn't put it on the table: " + (e.message || e), "ERROR"); }
 }
 function bindMonArt() {
@@ -4465,15 +4474,17 @@ async function pogRename(from, to) {
 // Players (Nov 26): if their own Owlbear can't add it (the room doesn't let players add tokens, or it silently didn't land),
 // the GM's screen adds it for them, owned by the player (background.html, "com.newscolos.pogreq").
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
-async function pogDrop(pogId, itemName) {
+async function pogDrop(pogId, itemName, opt = {}) { // opt: { ft: size in feet (5 = one square), hidden: start hidden }
   if (!OBR.isReady) throw new Error("this only works inside Owlbear Rodeo");
   if (!pogId) throw new Error("there's no pog yet. Tap MAKE POG first.");
   if (!(await OBR.scene.isReady())) throw new Error("no map is open yet. Wait for the GM to open a scene.");
   const vw = await OBR.viewport.getWidth(), vh = await OBR.viewport.getHeight();
   let pos = await OBR.viewport.inverseTransformPoint({ x: vw / 2, y: vh / 2 });
   try { pos = await OBR.scene.grid.snapPosition(pos); } catch {}
+  const k = Math.max(1, Math.round((opt.ft || 5) / 5)); // squares across: Large 2, Gigantic 3
+  if (k % 2 === 0) { const dpi = await OBR.scene.grid.getDpi().catch(() => 150); pos = { x: pos.x + dpi / 2, y: pos.y + dpi / 2 }; } // even sizes sit on grid lines
   const item = buildImage({ url: pogSrc(pogId), mime: "image/png", width: 512, height: 512 }, { dpi: 512, offset: { x: 256, y: 256 } })
-    .name(itemName).plainText(itemName).textType("PLAIN").position(pos).layer("CHARACTER").build();
+    .name(itemName).plainText(itemName).textType("PLAIN").position(pos).layer("CHARACTER").scale({ x: k, y: k }).visible(!opt.hidden).build();
   const landed = async () => { try { return (await OBR.scene.items.getItems([item.id])).length > 0; } catch { return false; } };
   const gm = (await OBR.player.getRole()) === "GM";
   const may = gm || await OBR.player.hasPermission("CHARACTER_CREATE").catch(() => true);
