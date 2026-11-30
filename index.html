@@ -1100,9 +1100,10 @@ const sheetPen = () => num(curVals()?.[11]?.[2]) || 0;
 async function quickRoll(modText, label, whoName, br = "", monPen = 0, cs = null) {
   if (rollBusy) { if (whoName && /^attack\b/i.test(String(label || ""))) gmNote("Still finishing the last roll: tap the attack again in a second."); return; } // used to do nothing at all
   // area attack (monster or character, GM or player): pick everyone it hits, then roll (Jake, Nov 29)
-  if (!standalone && AREA.test(String(label || "")) && (ATK_LABEL(String(label || "")) || /^attack\b/i.test(String(label || ""))) && !(isGM && testTgt.length) && !(!isGM && pTgt.length > 1)) {
-    let sel = 0; if (isGM && tgtOn()) try { sel = ((await OBR.player.getSelection()) || []).length; } catch {}
-    if (!sel) { const names = await areaNames(whoName || myChar()); if (names.length) { const pick = await askTargets(label, names); if (!pick) return; pickTg = pick; } }
+  if (!standalone && !pickTg?.length && AREA.test(String(label || "")) && (ATK_LABEL(String(label || "")) || /^attack\b/i.test(String(label || ""))) && !(isGM && testTgt.length) && !(!isGM && pTgt.length > 1)) {
+    try { let sel = 0; if (isGM && tgtOn()) try { sel = ((await OBR.player.getSelection()) || []).length; } catch {}
+      if (!sel) { const names = await areaNames(whoName || myChar()); if (names.length) { const pick = await askTargets(label, names); if (!pick) return; pickTg = pick; } } }
+    catch (x) { gmNote("Couldn't list the targets (" + (x?.message || x) + "): rolling without them."); }
     if (rollBusy) return; }
   else if (!isGM && !whoName && !standalone && pTgtOn() && !pTgt.length && !noAskOnce && ATK_LABEL(String(label || ""))) { // attack, then target
     const names = await pTgtNames(); if (names.length) { const pick = await askTarget(label, names); if (pick === null) return; if (pick.length) pTgt = pick; }
@@ -1164,8 +1165,8 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
   }
   { const spl = !whoName ? pendingSpell : null; pendingSpell = null; if (spl) applySpell(r, spl); } // a spell from the spell window
   let autoDef = false;
-  if (r.atk && !standalone && pickTg?.length) { // area picker (Nov 29)
-    const self = String(whoName || myChar() || ""), names = pickTg.filter(n => !sameName(n, self)); pickTg = null;
+  if (!standalone && pickTg?.length) { // area picker (Nov 29); kept for a spell's lasting effect too (lastTg)
+    const self = String(whoName || myChar() || ""), names = pickTg.filter(n => !sameName(n, self)); pickTg = null; lastTg = { names, at: Date.now() };
     if (names.length) r.tg = names.slice(0, 12); else r.notg = 1;
     if (!isGM) { pTgt = []; setTimeout(pTgtDraw, 0); }
   } else if (r.atk && !standalone && testOn() && testTgt.length) { // test mode: the targets picked in the Party view, no map selection needed
@@ -1708,16 +1709,26 @@ function drawSpell() {
 // save() drops a change while another save is going, so wait (up to 4 s) for it to finish before spending points
 async function whenFree() { for (let i = 0; busy && i < 40; i++) await new Promise(r => setTimeout(r, 100)); return !busy; }
 async function castSpell(pick, sz, m) {
-  const P = spellPk; if (!P || rollBusy) return;
+  const P = spellPk; if (!P) return;
   const g = $("spgo"); if (g) { g.disabled = true; g.textContent = "Casting…"; }
+  // Nov 29 fix ("I clicked Crystal Burst and NOTHING happened"): a tap within 1.5 s of the last roll used to do nothing at
+  // all. Now it waits for the dice to free up.
+  for (let i = 0; rollBusy && i < 25; i++) await new Promise(r => setTimeout(r, 100));
+  if (rollBusy) { if (g?.isConnected) { g.disabled = false; g.textContent = "Dice still rolling: tap again"; } return; }
   if (!(await whenFree()) || spellPk !== P) { if (g?.isConnected) { g.disabled = false; g.textContent = "Still saving, tap again"; } return; }
-  const have = parseInt(V("F13")) || 0; if (sz[1] > have) return drawSpell();
+  const have = parseInt(V("F13")) || 0; if (sz[1] > have) { obrNote("Not enough Spell Points for that size.", "WARNING"); return drawSpell(); }
   const name = (pick ? pick.n : P.own.trim() || "Spell").slice(0, 22);
+  const label = `Spellcasting · ${name} (${sz[0]}${sz[2] ? " +" + sz[2] : ""})`;
+  // an area spell (burst, blast, 10 ft…): pick everyone it hits BEFORE the Spell Points come off, so ◀ Back costs nothing
+  if (!standalone && (AREA.test(label) || AREA.test(pick?.x || "")) && !(isGM && testTgt.length) && !(!isGM && pTgt.length > 1)) {
+    try { const names = await areaNames(myChar()); if (names.length) { const tg = await askTargets(label, names);
+      if (!tg) { if (spellPk === P) drawSpell(); return; } pickTg = tg; } }
+    catch (x) { obrNote("Couldn't list the targets: " + (x?.message || x) + ". Casting without them.", "WARNING"); } }
   pendingSpell = { d: sz[2], atk: !!m.atk, db: m.db, dfa: m.dfa || "Adroitness", name, x: pick ? pick.x : "" };
   if (sz[1]) save({ points: have - sz[1] }, () => setCell("F13", String(have - sz[1]))); // the Spell Points go first, cast or fizzle
   const pm = powerMod("Spellcasting");
   closeSpell();
-  quickRoll(pm ? pm.m : 0, `Spellcasting · ${name} (${sz[0]}${sz[2] ? " +" + sz[2] : ""})`, "", pm?.br || "");
+  quickRoll(pm ? pm.m : 0, label, "", pm?.br || "").catch(x => obrNote("The spell didn't roll: " + (x?.message || x), "ERROR"));
 }
 // ---- Spells that DO something once cast (Jake, Nov 26: "Stone Skin, I have no idea what it does") ----
 // On a successful cast, these go on the shared Combat Option / effect list (strip on the sheet, GM list, ✕ to end) and their
@@ -2564,6 +2575,7 @@ async function coCandidates() {
   return out;
 }
 async function coFoes() { // the tokens you have selected (the enemy the option is aimed at)
+  if (lastTg && Date.now() - lastTg.at < 15e3 && lastTg.names.length) return lastTg.names.slice(0, 8); // an area spell's picks
   if (!isGM && pTgtOn() && pTgt.length) return pTgt.filter(n => !sameName(n, myChar())).slice(0, 6); // player target buttons (#31)
   if (testOn() && testTgt.length) return testTgt.filter(n => !sameName(n, myChar())).slice(0, 6); // test mode: the picked targets
   try { const sel = (await OBR.player.getSelection()) || []; if (!sel.length) return [];
@@ -5610,6 +5622,7 @@ const ATK_LABEL = (l) => KS_ATTACK.test(l) || /^smite\b|spellcast|meltdown|burn 
 // defends (test mode: automatically; otherwise each player rolls their own, monsters by the GM or Auto monster defense)
 const AREA = /\b\d+\s*(?:ft|feet|foot)\b|\b(?:area|burst|blast|radius|cone|shockwave|everyone|all in)\b/i;
 let pickTg = null; // targets picked in the area picker, used by the very next attack roll
+let lastTg = null; // { names, at }: who that area roll was aimed at, for the spell's effect a moment later
 let noAskOnce = false; // a Combat Option attack already asked for its target (before spending the COP)
 function askTargets(label, names) {
   return new Promise((done) => {
