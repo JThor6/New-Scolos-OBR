@@ -37,9 +37,11 @@ export const healStep = (v) => { const was = trackOf(v); return was.slice(0, 6).
 export const AUTO_MARKS = ["Dead ☠️", "Unconscious 💤", "Wounded 🩸"];
 // Dead overrides everything; Unconscious overrides Wounded (Jake, Nov 29): only one label on a downed token
 export const autoMarks = (ko, dead, wounded) => dead ? [AUTO_MARKS[0]] : ko ? [AUTO_MARKS[1]] : wounded ? [AUTO_MARKS[2]] : [];
-// Major Healing (Priest, 2 invocations; Jake's rule in the Master, Nov 29): one step left automatically, then a Prayer
-// roll at difficulty 0: success one more step, success by 3 or more two more steps.
-export const majorHealSteps = (total) => { const t = Number(total); return 1 + (!Number.isFinite(t) || t < 0 ? 0 : t >= 3 ? 2 : 1); };
+// Major Healing (Priest, 2 invocations; Jake's rule in the Master, changed Nov 29): two steps left automatically, then a
+// Prayer roll at difficulty +2: success one more step, success by 3 or more two more steps.
+export const MAJOR_HEAL_DIFF = 2;
+export const majorHealSteps = (total) => { const t = Number(total), d = MAJOR_HEAL_DIFF;
+  return 2 + (!Number.isFinite(t) || t < d ? 0 : t - d >= 3 ? 2 : 1); };
 // heal n steps: every box slides left n times (Dead stays, like Heal)
 export function healSteps(v, n) { let was = trackOf(v); if (!was.slice(0, 6).some(Boolean)) return null;
   for (let k = 0; k < n && was.slice(0, 6).some(Boolean); k++) was = healTrack(was, false); return { track: was }; }

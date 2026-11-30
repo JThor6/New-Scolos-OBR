@@ -295,9 +295,9 @@ test("monCatchphrase: the Catchphrase column, quotes trimmed", () => {
 });
 
 import { majorHealSteps, healSteps } from "../logic/wounds.js";
-test("Major Healing: 1 step, +1 on a success, +2 on a success by 3", () => {
-  assert.equal(majorHealSteps(-1), 1); assert.equal(majorHealSteps(0), 2); assert.equal(majorHealSteps(2), 2); assert.equal(majorHealSteps(3), 3);
-  assert.equal(majorHealSteps(undefined), 1);
+test("Major Healing: 2 steps, +1 on a success at +2, +2 on a success by 3", () => {
+  assert.equal(majorHealSteps(1), 2); assert.equal(majorHealSteps(2), 3); assert.equal(majorHealSteps(4), 3); assert.equal(majorHealSteps(5), 4);
+  assert.equal(majorHealSteps(undefined), 2);
 });
 test("healSteps: n steps left, nothing to heal is null", () => {
   const v = []; v[15] = ["", "X", "X", "X", "X", "", "", ""]; // three Light + Medium marked
