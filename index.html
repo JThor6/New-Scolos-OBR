@@ -956,6 +956,7 @@ import { BOX_START, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, woundSaid, trackO
 import { SPELL_SIZES, FUDGE, castOdds, schoolsFromNotes, spellMath, SPELL_FX, spellFx } from "./logic/spells.js";
 import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monCatchphrase, SAY } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct } from "./logic/effects.js";
+import { cellQueue } from "./logic/queue.js";
 import { levelOf, ptMaxOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTable, canLower, slotChoices, openSlot, skillTotal } from "./logic/sheet.js";
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
 import { barTap, BAR_CONFIRM } from "./logic/confirm.js";
@@ -1783,7 +1784,12 @@ const freeAt = (row) => { const n = num(V("I" + row)); return n != null ? n : ro
 const freeUsed = (skip) => { const L = layout(), out = []; for (let i = L.trained[0]; i <= L.trained[1]; i++) if (i !== skip) { const f = num(V("I" + i)); if (f != null && f > -4) out.push(f); } return out; };
 const openFree = () => { const L = layout(), rows = []; for (let i = L.trained[0]; i <= L.trained[1]; i++) rows.push({ row: i, name: V("B" + i), free: num(V("I" + i)) }); return openSlot(rows); };
 const emptyRow = (i) => !V("B" + i) && !(num(V("I" + i)) > -4); // free for a skill to move into (not an open free slot)
+// Jake, Nov 29: taps while a save is still going used to be dropped (add a skill, then + did nothing). Now they show right
+// away and wait in a queue, then go out as one save when the current one finishes.
+const mgrQueue = cellQueue();
 function mgrSave(cells, done) {
+  if (busy) { mgrQueue.add(cells); writeGen++; for (const [k, v] of Object.entries(cells)) setCell(k, String(v));
+    setCell("F5", String(levelOf(xpSpent()))); setCell("F12", String(attrLeft())); drawSheet(); done && done(); return; }
   save({ cells }, () => { for (const [k, v] of Object.entries(cells)) setCell(k, String(v)); // show it right away
     setCell("F5", String(levelOf(xpSpent()))); setCell("F12", String(attrLeft())); done && done(); });
 }
@@ -3062,6 +3068,7 @@ async function save(body, apply) {
   apply(); drawSheet(); sheetPush(); // show it right away, here and on the GM's screen
   const r = await bridgePost(body).catch(e => ({ ok: false, error: e.message }));
   busy = false; writeGen++;
+  if (r.ok) { const next = mgrQueue.take(); if (next) return mgrSave(next); } else mgrQueue.clear(); // queued Manage Character taps go out now
   if (r.ok) { if (r.dp != null) { setCell("C12", r.dp); drawSheet(); } loadSheet(true).then(sheetPush).catch(() => {}); return; } // re-read so the sheet's own formulas (like Damage Penalty) show up
   if (!r.ok) {
     sheetVals = JSON.parse(before);
