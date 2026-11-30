@@ -50,6 +50,9 @@ function createCharacter(c, campaign) {
   if (lv !== want) throw new Error('Starting skill levels must be one +1, three 0, two -2 and two -3.');
   // type-only skills (Nov 26: Hacking). The player can still take one when their GM says yes: the Creator sends it in gmOk.
   const ONLY = { prayer: 'Priest', spellcasting: 'Mage', hacking: 'Hacker', telekinesis: 'Subject Zero', 'spirit tether': 'Revenant' };
+  // required skill per type (Nov 29: Hacker, Subject Zero and Revenant join Priest and Mage)
+  const NEED = { Priest: 'prayer', Mage: 'spellcasting', Hacker: 'hacking', 'Subject Zero': 'telekinesis', Revenant: 'spirit tether' }[type];
+  if (NEED && !skills.some(function (s) { return String(s.name).replace(/\s*\(.*$/, '').trim().toLowerCase() === NEED; })) throw new Error(type + 's must take ' + NEED.replace(/\b\w/g, function (x) { return x.toUpperCase(); }) + '.');
   const gmOk = (c.gmOk || []).map(function (x) { return String(x).replace(/\s*\(.*$/, '').trim().toLowerCase(); });
   skills.forEach(function (s) { const k = String(s.name).replace(/\s*\(.*$/, '').trim().toLowerCase();
     if (ONLY[k] && ONLY[k] !== type && gmOk.indexOf(k) < 0) throw new Error(s.name.replace(/\s*\(.*$/, '') + ' is for ' + ONLY[k] + 's only (ask your GM).'); });

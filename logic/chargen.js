@@ -8,3 +8,6 @@ export const chooseOpts = (base) => { const m = String(base).match(/\(Choose One
 export const needsSpec = (base) => /\(Choose One/i.test(base);
 export const baseShort = (base) => String(base).replace(/\s*\((Choose One[^)]*|Type Restricted[^)]*)\)\s*/i, " ").trim();
 export const specMissing = (s) => needsSpec(s.base) && !s.spec && s.name === baseShort(s.base);
+// Required skill per type (Jake, Nov 29: Hacker, Subject Zero and Revenant join Priest and Mage). null = none required.
+export const REQUIRED_SKILL = { Priest: "Prayer", Mage: "Spellcasting", Hacker: "Hacking", "Subject Zero": "Telekinesis", Revenant: "Spirit Tether" };
+export const requiredSkill = (type) => REQUIRED_SKILL[String(type || "").trim()] || null;
