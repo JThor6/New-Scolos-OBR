@@ -41,7 +41,7 @@
   /* GM SCREEN: full window, solid, four columns */
   html.gmsh, html.gmsh body { background:#191c2a !important; }
   body.gms { zoom:0.9; height:calc(100vh / 0.9); overflow:hidden; display:grid; grid-template-columns:minmax(300px,1.15fr) minmax(280px,1fr) minmax(260px,.95fr) minmax(280px,1fr); gap:10px; padding:10px; }
-  body.gms > *:not(#sheet):not(.gmsc):not(.spov):not(.ptov):not(.pgov) { display:none !important; } /* pop-up windows (spell window, pictures) still open */
+  body.gms > *:not(#sheet):not(.gmsc):not(.spov):not(.ptov):not(.pgov):not(.tpick) { display:none !important; } /* pop-up windows (spell window, pictures) still open */
   body.gms #sheet, body.gms .gmsc { display:flex !important; flex-direction:column; min-height:0; overflow:hidden auto; background:#222639; border:1px solid #333a55; border-radius:10px; padding:0 10px 10px; }
   body.gms #sheet { padding-top:0; }
   /* GM screen initiative strip (Nov 29 #26) */
