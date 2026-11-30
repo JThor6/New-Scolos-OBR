@@ -21,3 +21,11 @@ test("cwHit: marks the corpse track like any wound; the Dead box means destroyed
   r = cwHit(e, 1); assert.equal(r.i, 6); assert.equal(r.dead, true);
   assert.deepEqual(e.box, [true, true, true, true, true, true, false]); // the entry itself isn't changed
 });
+test("cwToggle: wound boxes flip both ways; Dead can be marked but never unmarked", async () => {
+  const { cwToggle } = await import("../logic/corpse.js");
+  assert.deepEqual(cwToggle([false, false, false, true, true, true, false], 0), [true, false, false, true, true, true, false]);
+  assert.deepEqual(cwToggle([true, false, false, true, true, true, false], 0), [false, false, false, true, true, true, false]);
+  assert.deepEqual(cwToggle([true, false, false, false, false, false, false], 6), [true, false, false, false, false, false, true]);
+  assert.equal(cwToggle([true, true, true, true, true, true, true], 6), null); // dead stays dead
+  assert.equal(cwToggle([true, false, false, false, false, false, true], 2), null); // nothing changes once it's dead
+});

@@ -957,7 +957,7 @@ import { SPELL_SIZES, FUDGE, castOdds, schoolsFromNotes, spellMath, SPELL_FX, sp
 import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monCatchphrase, SAY, deathBurstWound } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct } from "./logic/effects.js";
 import { cellQueue } from "./logic/queue.js";
-import { cwFreshBox, cwFor, cwBySid, cwIsCorpse, cwHit } from "./logic/corpse.js";
+import { cwFreshBox, cwFor, cwBySid, cwIsCorpse, cwHit, cwToggle } from "./logic/corpse.js";
 import { levelOf, ptMaxOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTable, canLower, slotChoices, openSlot, skillTotal, isEmptySkillRow } from "./logic/sheet.js";
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
 import { barTap, BAR_CONFIRM } from "./logic/confirm.js";
@@ -5624,11 +5624,17 @@ function cwTrackHtml() {
   const e = cwFor(cwMd, V("C3")); if (!e) return "";
   const L = ["Light", "Light", "Light", "Medium", "Critical", "KO", "Dead"];
   return `<div class="stab">👻 CORPSE: ${esc2(e.corpse)} · Armor ${(Number(e.armor) >= 0 ? "+" : "") + (Number(e.armor) || 0)}</div><div class="vit cwvit">${L.map((l, i) =>
-    `<button class="box ${e.box?.[i] ? "x" : ""}" data-cw="${i}"><b>${l}</b><span class="chk ${e.box?.[i] ? "x" : ""}">${e.box?.[i] ? "✕" : ""}</span></button>`).join("")}</div>${e.dead ? `<div class="pwused">The corpse is destroyed. Tap 💥 Corpse destroyed on the Corpse Walk bar for the death burst.</div>` : ""}`;
+    `<button class="box ${e.box?.[i] ? "x" : ""}" data-cw="${i}" ${e.dead ? "disabled" : ""}><b>${l}</b><span class="chk ${e.box?.[i] ? "x" : ""}">${e.box?.[i] ? "✕" : ""}</span></button>`).join("")}</div>${e.dead ? `<div class="pwused">The corpse is destroyed. Tap 💥 Corpse destroyed on the Corpse Walk bar for the death burst.</div>` : ""}`;
 }
+// Jake, Nov 30: wound boxes can be clicked on and off (mistakes happen). Dead can be marked (tap twice) and then the
+// corpse is destroyed: the death burst picker opens. Dead never comes off, and nothing changes after it.
 function bindCwTrack() {
   document.querySelectorAll("#shbody [data-cw]").forEach(b => b.onclick = async () => { const e = cwFor(cwMd, V("C3")); if (!e || standalone) return;
-    const box = [...(e.box || [])], i = +b.dataset.cw; box[i] = !box[i]; await cwSave(V("C3"), { ...e, box, dead: !!box[6] }).catch(() => {}); drawSheet(); });
+    const i = +b.dataset.cw, box = cwToggle(e.box, i); if (!box) return;
+    if (i === 6) { if (!b.classList.contains("arm")) { b.classList.add("arm"); b.title = "Tap again: the corpse is destroyed (death burst)"; b.querySelector("b").textContent = "Sure?";
+        setTimeout(() => { if (b.isConnected) { b.classList.remove("arm"); b.querySelector("b").textContent = "Dead"; } }, 4000); return; } }
+    await cwSave(V("C3"), { ...e, box, dead: !!box[6] }).catch(() => {}); drawSheet();
+    if (i === 6) document.querySelector("#actbar .cwboom, .cwboom")?.click(); }); // straight into the death burst
 }
 // ---- Corpse Walk part 2 (Jake, Nov 30): the room's list of Revenants inside a corpse (logic/corpse.js) ----
 let cwMd = {}, cwKey = "";

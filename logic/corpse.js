@@ -15,3 +15,9 @@ export function cwHit(entry, w) {
   if (i >= 0) box[i] = true;
   return { box, i, dead: i === 6 };
 }
+// The Revenant taps a box on the corpse's track (Jake, Nov 30): wound boxes mark and clear (fixing mistakes); Dead can be
+// marked (that destroys the corpse) but never cleared, and once it's dead nothing changes. null = not allowed.
+export function cwToggle(box, i) {
+  const b = [...(box || cwFreshBox(false))]; if (b[6] || i < 0 || i > 6) return null;
+  b[i] = !b[i]; return b;
+}
