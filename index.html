@@ -1824,14 +1824,17 @@ async function drawMgrCombat(err) {
 const mgrKeep = {};
 function keepTyping() {
   const a = document.activeElement, fid = a && a.closest?.("#shbody") ? a.id : "", pos = fid && a.selectionStart != null ? [a.selectionStart, a.selectionEnd] : null;
+  const sc = []; for (let el = $("shbody"); el; el = el.parentElement) if (el.scrollTop) sc.push([el, el.scrollTop]); // where the panel was scrolled
+  if (document.scrollingElement?.scrollTop) sc.push([document.scrollingElement, document.scrollingElement.scrollTop]);
   return () => {
+    sc.forEach(([el, t]) => { el.scrollTop = t; });
     document.querySelectorAll("#shbody input[id], #shbody select[id]").forEach(el => {
       if (mgrKeep[el.id] != null) el.value = mgrKeep[el.id];
       el.addEventListener(el.tagName === "SELECT" ? "change" : "input", () => { mgrKeep[el.id] = el.value; });
     });
     document.querySelectorAll("#shbody .madd button, #shbody .mrow button").forEach(b => b.addEventListener("click", () =>
       b.parentElement.querySelectorAll("input[id], select[id]").forEach(i => delete mgrKeep[i.id])));
-    const f = fid && $(fid); if (f) { f.focus(); if (pos) try { f.setSelectionRange(pos[0], pos[1]); } catch {} }
+    const f = fid && $(fid); if (f) { f.focus({ preventScroll: true }); if (pos) try { f.setSelectionRange(pos[0], pos[1]); } catch {} }
   };
 }
 function drawManager() {
