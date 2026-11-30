@@ -1818,7 +1818,23 @@ async function drawMgrCombat(err) {
       if (have.length >= max) return err(`You can only know ${max} combat options at level ${lvl}.`); write([...have, v]); };
   }
 }
+// Jake, Nov 29: a redraw (sheet reload after a save, an update from another screen) wiped whatever you were typing
+// (a new skill's name vanished before ADD). Typed text and focus now survive redraws; a box clears when its button is used.
+const mgrKeep = {};
+function keepTyping() {
+  const a = document.activeElement, fid = a && a.closest?.("#shbody") ? a.id : "", pos = fid && a.selectionStart != null ? [a.selectionStart, a.selectionEnd] : null;
+  return () => {
+    document.querySelectorAll("#shbody input[id], #shbody select[id]").forEach(el => {
+      if (mgrKeep[el.id] != null) el.value = mgrKeep[el.id];
+      el.addEventListener(el.tagName === "SELECT" ? "change" : "input", () => { mgrKeep[el.id] = el.value; });
+    });
+    document.querySelectorAll("#shbody .madd button, #shbody .mrow button").forEach(b => b.addEventListener("click", () =>
+      b.parentElement.querySelectorAll("input[id], select[id]").forEach(i => delete mgrKeep[i.id])));
+    const f = fid && $(fid); if (f) { f.focus(); if (pos) try { f.setSelectionRange(pos[0], pos[1]); } catch {} }
+  };
+}
 function drawManager() {
+  const restoreTyping = keepTyping();
   const L = layout();
   const ATTR = [["Adroitness", "C7"], ["Raw Strength", "C8"], ["Intellect", "C9"], ["Charm", "C10"]];
   const pm = (id, up, down, upNote) => `<span class="mctl"><button data-a="${id}" data-d="-1" ${down ? "" : "disabled"}>−</button><button data-a="${id}" data-d="1" ${up ? "" : "disabled"}>+</button></span><span class="mcost">${upNote}</span>`;
@@ -1845,7 +1861,7 @@ function drawManager() {
     <div class="stab">ATTRIBUTES</div><table class="mtab">${attrRows}</table>
     <div class="stab">TRAINED SKILLS</div><button class="sref" data-k="tab:Skill List" title="Open the Skill List beside the map">${REF_SVG}Skill List</button><table class="mtab">${skillRows(...L.trained) || `<tr><td class="empty">None yet.</td></tr>`}</table>${(() => { const o = openFree(); return o ? `<div class="mnote">Open free slot: <b>${sgn(o.free)}</b>. Your next new skill goes in at ${sgn(o.free)}, no XP needed.</div>` : ""; })()}
     <div class="stab">UNTRAINED SKILLS</div><button class="sref" data-k="tab:Skill List" title="Open the Skill List beside the map">${REF_SVG}Skill List</button><table class="mtab">${skillRows(...L.untrained) || `<tr><td class="empty">None yet.</td></tr>`}</table>
-    <div class="madd"><input id="skName" placeholder="New skill name"><select id="skAttr">${attrOpts}</select><button id="skGo" class="sbtn">ADD</button></div>
+    <div class="madd"><input id="skName" list="skList" placeholder="Pick a skill or type a new one" autocomplete="off"><datalist id="skList"></datalist><select id="skAttr">${attrOpts}</select><button id="skGo" class="sbtn">ADD</button></div>
     <div class="mnote">New skills start Untrained at -4 and move to Trained at -3. Raising a skill spends XP; raising an attribute spends attribute points (costs from the chart on your sheet). − refunds the last step.</div>
     <div class="stab">EQUIPPED</div>${listRows(...L.inv, ["E"], "eq")}
     <div class="mrow"><input id="eqName" placeholder="Equip an item"><button id="eqGo" class="sbtn">ADD</button></div>
@@ -1912,6 +1928,15 @@ function drawManager() {
     const back = skillRefund(skillLvl(i), stepCost, free, xpSpent()), slot = free > -4 ? ` · ${sgn(free)} slot stays open` : "";
     if (!b.classList.contains("arm")) { b.classList.add("arm"); b.textContent = `✕ remove${back ? `, +${back} XP back` : ""}${slot}?`; setTimeout(() => { b.classList.remove("arm"); b.textContent = "✕"; }, 4000); return; }
     mgrSave({ ["B" + i]: "", ["C" + i]: "", ["E" + i]: free > -4 ? free : "", ["I" + i]: free > -4 ? free : "", F3: xpNow() + back, F4: Math.max(0, xpSpent() - back) }); });
+  restoreTyping();
+  // the Skill List as a pick-list for the new skill's name; picking one sets its attribute too
+  getTab("Skill List").then(v => { const dl = $("skList"); if (!dl) return; const att = {};
+    dl.innerHTML = (v || []).filter(r => /^\d+$/.test(String(r[1] || "").trim()) && String(r[2] || "").trim()).map(r => {
+      const n = String(r[2]).replace(/\s*\(Type Restricted[^)]*\)\s*/i, "").trim(), at = (String(r[3] || "").match(/^(Adroitness|Raw Strength|Intellect|Charm)/i) || [])[1];
+      if (at) att[n.toLowerCase()] = at; return `<option value="${esc2(n)}">`; }).join("");
+    $("skName").addEventListener("input", () => { const at = att[$("skName").value.trim().toLowerCase()]; if (at && $("skAttr")) { $("skAttr").value = at; mgrKeep.skAttr = at; } });
+  }).catch(() => {});
+  $("skName").onkeydown = (e) => { if (e.key === "Enter") $("skGo").click(); };
   $("skGo").onclick = () => {
     const name = $("skName").value.trim(); if (!name) return;
     const only = { hacking: "Hacker", telekinesis: "Subject Zero", "spirit tether": "Revenant", prayer: "Priest", spellcasting: "Mage" }[name.replace(/\s*\(.*$/, "").trim().toLowerCase()];
