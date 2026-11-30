@@ -5440,10 +5440,10 @@ async function catchphrase(name, text) {
   const sid = (await OBR.room.getMetadata().catch(() => ({})))[INIT]?.sid || "day", k = sid + "|" + nm(name);
   let said = []; try { said = JSON.parse(store.get(cpKey()) || "[]"); } catch {} if (said.includes(k)) return;
   store.set(cpKey(), JSON.stringify([...said, k].slice(-60)));
-  const said = SAY + "“" + text + "”";
-  await applyCond(name, false, false, false, said).catch(() => {});
+  const line = SAY + "“" + text + "”";
+  await applyCond(name, false, false, false, line).catch(() => {});
   // it only lasts a moment (Jake, Nov 29): off by itself after 30 s (or right-click the token and tap it off)
-  setTimeout(async () => { try { const m = await OBR.scene.items.getItems(i => i.metadata?.[MARK_ITEM]?.text === said);
+  setTimeout(async () => { try { const m = await OBR.scene.items.getItems(i => i.metadata?.[MARK_ITEM]?.text === line);
     if (m.length) await OBR.scene.items.deleteItems(m.map(i => i.id)); } catch {} }, 30e3);
 }
 async function applyCond(name, ko, dead, wounded = ko, say = "") {
