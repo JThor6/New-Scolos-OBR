@@ -1916,7 +1916,7 @@ function drawManager() {
     const name = $("skName").value.trim(); if (!name) return;
     const only = { hacking: "Hacker", telekinesis: "Subject Zero", "spirit tether": "Revenant", prayer: "Priest", spellcasting: "Mage" }[name.replace(/\s*\(.*$/, "").trim().toLowerCase()];
     if (only && only.toLowerCase() !== V("C4").trim().toLowerCase() && skAsk !== name.toLowerCase()) { skAsk = name.toLowerCase(); // Jake, Nov 26: GM can allow it
-      return err(`${tc(name)} is for ${only}s only. Ask your GM first. If your GM said yes, tap the button again to add it.${/^hacking/i.test(name) ? " (Everyday computers and gadgets are the Tech skill.)" : ""}`); }
+      return err(`${tc(name)} is for ${only}s only. Ask your GM first. If your GM said yes, tap the button again to add it.${/^hacking/i.test(name) ? " (Using and fixing everyday gear is Technical Know-How.)" : ""}`); }
     skAsk = "";
     const open = openFree(); // a free starting slot left by a removed skill: the new skill goes in there, for free
     if (open) return mgrSave({ ["B" + open.row]: name, ["C" + open.row]: $("skAttr").value, ["E" + open.row]: open.free, ["I" + open.row]: open.free });
