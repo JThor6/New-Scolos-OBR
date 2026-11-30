@@ -6,3 +6,7 @@ export function barTap(k, armed) {
   if (!BAR_CONFIRM.has(k)) return { run: true, arm: false };
   return armed ? { run: true, arm: false } : { run: false, arm: true };
 }
+// A tap-twice button whose screen may redraw between taps: keep armedAt (0 = not armed) outside the button.
+export function tapTwice(armedAt, now, win = 6000) {
+  return armedAt && now - armedAt <= win ? { run: true, armedAt: 0 } : { run: false, armedAt: now };
+}

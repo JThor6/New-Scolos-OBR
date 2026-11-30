@@ -960,9 +960,9 @@ import { cellQueue } from "./logic/queue.js";
 import { cwFreshBox, cwFor, cwBySid, cwIsCorpse, cwHit, cwToggle } from "./logic/corpse.js";
 import { levelOf, ptMaxOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTable, canLower, slotChoices, openSlot, skillTotal, isEmptySkillRow } from "./logic/sheet.js";
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
-import { barTap, BAR_CONFIRM } from "./logic/confirm.js";
+import { barTap, BAR_CONFIRM, tapTwice } from "./logic/confirm.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll } from "./logic/turns.js";
-import { isToken, tokensOf, toggleHidden, isHidden, toHide, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monStartHidden, monMachine } from "./logic/tokens.js";
+import { isToken, tokensOf, toggleHidden, isHidden, toHide, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monStartHidden, monMachine, monBlind } from "./logic/tokens.js";
 
 const $ = (id) => document.getElementById(id);
 let mod = 0, me = null, standalone = !OBR.isAvailable, localRolls = [];
@@ -1140,7 +1140,10 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
   const ad = !whoName && !proxy ? actDef() : null;
   if (ad?.skill && ad.skill[0].test(label)) { m += ad.skill[1]; label = `${label} · ${ad.t} +${ad.skill[1]}`; }
   const aa = !whoName && !proxy ? actGet() : null;
-  if (ad?.strike && ad.every && KS_ATTACK.test(label)) { m += ad.strike; label = `${ad.t} · ${label} +${ad.strike} unseen`; } // Hit and Fade: every attack, stays on
+  const blindT = (pTgt || []).find(n => tagged("blind", n)); // a Blind target doesn't care about being unseen (Jake, Nov 30)
+  if (ad?.strike && ad.every && KS_ATTACK.test(label) && blindT) label = `${label} · ${blindT} is blind: no unseen bonus`;
+  else if (ad?.strike && !ad.keep && !ad.every && KS_ATTACK.test(label) && blindT) { label = `FROM THE SHADOWS · ${label} · ${blindT} is blind: no bonus`; setTimeout(() => endActive("You strike and reappear."), 0); }
+  else if (ad?.strike && ad.every && KS_ATTACK.test(label)) { m += ad.strike; label = `${ad.t} · ${label} +${ad.strike} unseen`; } // Hit and Fade: every attack, stays on
   else if (ad?.strike && ad.keep && KS_ATTACK.test(label) && !aa?.st) { m += ad.strike; label = `${ad.t} · ${label} +${ad.strike} risen`; setActive(aa.n, { ...aa, st: 1 }); setTimeout(() => updateActive(), 0); } // Corpse Walk: first attack after rising only, the power keeps going
   else if (ad?.strike && !ad.keep && KS_ATTACK.test(label)) { m += ad.strike; label = `FROM THE SHADOWS · ${label} +${ad.strike} unseen`; setTimeout(() => endActive("You strike and reappear."), 0); }
   if (nb) label = `${label || "Roll"} · ${nb > 0 ? "+" + nb + " bonus" : nb + " penalty"}`;
@@ -2874,11 +2877,12 @@ function updateActive() {
   bar.innerHTML = `<span><b>${esc2(d.t)}</b><br>${esc2(d.x)}${cw}${rrBtn}</span><button class="actx" title="End it">✕</button>`;
   bar.querySelector(".actx").onclick = () => endActive();
   const cb = bar.querySelector(".cwboom"); if (cb) cb.onclick = async () => { // Death burst: no roll, Damage Bonus +3 minus each one's Armor Bonus
-    const names = (await pTgtNames()).filter(n => !sameName(n, myChar()) && !sameName(n, a.corpse));
-    const pick = names.length ? await askTargets("Death burst: who is next to the corpse?", names) : [];
+    // like an area spell (Jake, Nov 30): everyone on the map is listed, friends too: whoever is next to it gets hit
+    const names = (await areaNames(a.corpse)).filter(n => !sameName(n, myChar()) && !sameName(n, a.corpse));
+    const pick = names.length ? await askTargets("Death burst: everyone next to the corpse, friend or foe", names, { go: "💥 BURST", none: true }) : [];
     if (pick === null) return; // ◀ Back
     announcePower("death burst"); cwSend({ op: "burst", who: myChar(), corpse: a.corpse, targets: pick || [] });
-    endActive("The corpse bursts. You reform beside it, asleep: a loud noise or a hard shake wakes you."); };
+    endActive(`The corpse bursts${pick.length ? ` (hits ${pick.join(", ")})` : ""}. You reform beside it, asleep: a loud noise or a hard shake wakes you.`); };
   const rb = bar.querySelector(".actrr:not(.actun)");
   if (rb) rb.onclick = () => { if (outC) { if (!sceneLeft) return; setActive(a.n, { ...a, sl: (a.sl || 0) + 1 }); } else setActive(a.n, { ...a, fr: rr ? "" : rnd }); updateActive(); };
   const ub = bar.querySelector(".actun"); if (ub) ub.onclick = () => { setActive(a.n, { ...a, sl: Math.max(0, (a.sl || 0) - 1) }); updateActive(); };
@@ -3021,11 +3025,22 @@ async function fillPowers() {
         if (powerUsed(kd)) return;
         markPowerUsed(kd); startActive("bullet stop"); drawSheet(); });
       box.querySelectorAll(".pwuse").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (powerUsed(kd)) return;
+        // Mind Touch (Jake, Nov 30): pick the mind first; a Machine has none
+        if (b.dataset.k === "mind touch" && !standalone) { const names = await pTgtNames();
+          if (names.length) { const pick = await askTarget("Mind Touch", names); if (pick === null) return;
+            if (pick[0] && tagged("machine", pick[0])) { b.insertAdjacentHTML("afterend", `<div class="pwused">${esc2(pick[0])} is a machine. Mind Touch doesn't work on machines or AIs. Nothing was spent.</div>`); return; }
+            if (pick.length) pTgt = pick; } }
+        // Echo of the Dead: whose spirit? A Machine has none. Someone not on the map is fine too.
+        if (b.dataset.k === "echo of the dead" && !standalone) { const bodies = await cwBodies();
+          if (bodies.length) { const pick = await askTarget("Echo of the Dead: whose spirit? (No target = someone not on the map)", bodies); if (pick === null) return;
+            if (pick[0] && tagged("machine", pick[0])) { b.insertAdjacentHTML("afterend", `<div class="pwused">${esc2(pick[0])} is a machine. It has no spirit to call. Nothing was spent.</div>`); return; }
+            if (pick[0]) obrNote(`Echo of the Dead: the spirit of ${pick[0]} rises.`, "INFO"); } }
         if (b.dataset.k === "corpse walk" && !standalone) { // Jake, Nov 29: pick the body first; the GM's window moves you into it
           const bodies = await cwBodies();
           if (!bodies.length) { b.insertAdjacentHTML("afterend", `<div class="pwused">No dead body on the map yet. Corpse Walk needs a fresh corpse (died in the last hour).</div>`); return; }
           const pick = await askTarget("Corpse Walk: which body do you rise in?", bodies);
           if (!pick || !pick.length) return;
+          if (tagged("machine", pick[0])) { b.insertAdjacentHTML("afterend", `<div class="pwused">${esc2(pick[0])} is a machine. Corpse Walk needs a body that was once alive. Nothing was spent.</div>`); return; }
           markPowerUsed(kd); startActive("corpse walk", { corpse: pick[0] }); cwSend({ op: "start", who: myChar(), corpse: pick[0], sid: sheetId() }); drawSheet(); return; }
         markPowerUsed(kd);
         if (b.dataset.act) { startActive(b.dataset.act); drawSheet(); } else { announcePower(b.dataset.k, b.dataset.n); show(); } }); // every daily gets a table card
@@ -3923,8 +3938,22 @@ function gmLayout() {
   mo.append(fight, mons, party, set, stas);
   mo.querySelectorAll(".g3:empty, .grow:empty").forEach(e => e.remove());
 }
+// Monster tags shared with the room (Jake, Nov 30): players' windows don't have the encounter sheet, so the GM's says
+// which monsters are Blind (no unseen bonuses for the Wraith) and which are Machines (no Corpse Walk, Echo, Mind Touch)
+const MONTAGS = "com.newscolos.dice/montags";
+let montags = {}, montagsSent = "";
+const tagged = (kind, name) => (montags[kind] || []).some(n => sameName(n, name));
+function montagsPublish(v) {
+  if (standalone || !isGM) return;
+  const h = Math.max(0, v.findIndex(r => String(r?.[0] ?? "").trim().toLowerCase() === "name")), t = { blind: [], machine: [] };
+  for (let r = h + 1; r < v.length; r++) { const n = String(v[r]?.[0] ?? "").trim(); if (!n) continue;
+    if (monBlind(v[r], v[h])) t.blind.push(n); if (monMachine(v[r], v[h])) t.machine.push(n); }
+  const k = JSON.stringify(t); if (k === montagsSent) return; montagsSent = k; montags = t;
+  OBR.room.setMetadata({ [MONTAGS]: t }).catch(() => {});
+}
 function drawMonsters() {
   const v = monVals || [], c = (row, i) => String(v[row]?.[i] ?? "").trim();
+  try { montagsPublish(v); } catch {}
   // INITIATIVE, then the tools in order of use (Jake, Nov 25). Auto-roll monsters moved to the bottom, under AUTO DAMAGE.
   let html = `<div class="initbox"><div class="sec initsec">INITIATIVE<span class="inittools"><span id="gmHealW" style="display:inline-flex;align-items:center;gap:6px"><button id="gmHeal" class="sref hist" title="Clear every wound and Dead on every monster in this encounter (asks first)">✚ Clear monster wounds</button></span><button id="gmClr" class="sref hist" title="Take every condition (Dead, Unconscious, your own) off every token on this map">✕ Clear conditions</button><button id="gmPty" class="sref hist" title="Pop the Party view out beside the map (tap again to close it)">${REF_SVG}Party</button><button class="sref hist" data-k="__rolls" title="Open Roll History beside the map">${REF_SVG}Roll History</button><button id="gmReset" class="sref hist" title="Fresh for a new fight (tap twice): every wound off (monsters and party, Dead too), every condition and Combat Option effect off, the fight ended, New Day for everyone, then COP to full">⟳ Reset for Battle</button></span></div>
     <div class="g2"><button id="iCall" class="sbtn" title="Start a fight: new initiative, everyone's COP to full, and the monsters roll">⚔ CALL FOR INITIATIVE &amp; ROLL MONSTERS</button><button id="iOrd" class="sbtn" title="Initiative order only, no monsters and no COP (out of combat: a chase, a race, who acts first)">CALL FOR INITIATIVE</button></div>
@@ -3950,7 +3979,7 @@ function drawMonsters() {
       `<div class="att"><small>${n}</small><b>${esc2(c(row, i) || "-")}</b>${roll(full, c(row, i)).replace('class="rd"', 'class="rd ra"')}</div>`).join("");
     const ko = !dead && !mook && !!c(row, 17) && !/^false$/i.test(c(row, 17)); // KO box checked (a mook's is pre-marked: not KO'd)
     cards.push([sheetRow, `<div class="mcard ${dead ? "dead" : ""} ${ko ? "ko" : ""}" data-row="${sheetRow}" data-n="${esc2(name)}" data-g="${esc2("m:" + (c(row, 1) || name))}">
-      <div class="mtop" title="Drag to move this monster up or down"><span class="mgrip">⋮⋮</span>${monThumb(name)}<b>${esc2(name)}${dead ? ` <span class="deadtag">(DEAD)</span>` : ""}</b>${machine ? `<span class="mkind" title="Machine: a Revenant can't Corpse Walk into it">⚙ MACHINE</span>` : ""}${pen && !dead ? `<span class="mwnd">wounded ${pen}</span>` : ""}${c(row, 2) ? `<span class="mkind">${esc2(c(row, 2))}</span>` : ""}<span style="flex:1"></span>${dead ? "" : nbChips("mon:" + name, true)}${dead ? "" : hideBtn(name)}
+      <div class="mtop" title="Drag to move this monster up or down"><span class="mgrip">⋮⋮</span>${monThumb(name)}<b>${esc2(name)}${dead ? ` <span class="deadtag">(DEAD)</span>` : ""}</b>${machine ? `<span class="mkind" title="Machine: no Corpse Walk, Echo of the Dead or Mind Touch">⚙ MACHINE</span>` : ""}${monBlind(v[row], v[hdr]) ? `<span class="mkind" title="Blind / other senses: the Wraith's unseen bonuses don't work on it">◌ BLIND</span>` : ""}${pen && !dead ? `<span class="mwnd">wounded ${pen}</span>` : ""}${c(row, 2) ? `<span class="mkind">${esc2(c(row, 2))}</span>` : ""}<span style="flex:1"></span>${dead ? "" : nbChips("mon:" + name, true)}${dead ? "" : hideBtn(name)}
         <button class="sbtn mdead ${dead ? "on" : ""}" data-r="${sheetRow}" data-on="${dead ? "" : "1"}">${dead ? SKULL + "DEAD" : "DEAD?"}</button></div>
       ${dead ? "" : hideRow(name, grpOf(name))}
       <div class="g4 matt">${attrs}</div>
@@ -5632,15 +5661,17 @@ function cwTrackHtml() {
   const e = cwFor(cwMd, V("C3")); if (!e) return "";
   const L = ["Light", "Light", "Light", "Medium", "Critical", "KO", "Dead"];
   return `<div class="stab">👻 CORPSE: ${esc2(e.corpse)} · Armor ${(Number(e.armor) >= 0 ? "+" : "") + (Number(e.armor) || 0)}</div><div class="vit cwvit">${L.map((l, i) =>
-    `<button class="box ${e.box?.[i] ? "x" : ""}" data-cw="${i}" ${e.dead ? "disabled" : ""}><b>${l}</b><span class="chk ${e.box?.[i] ? "x" : ""}">${e.box?.[i] ? "✕" : ""}</span></button>`).join("")}</div>${e.dead ? `<div class="pwused">The corpse is destroyed. Tap 💥 Corpse destroyed on the Corpse Walk bar for the death burst.</div>` : ""}`;
+    `<button class="box ${e.box?.[i] ? "x" : ""} ${i === 6 && cwArmed() ? "arm" : ""}" data-cw="${i}" ${e.dead ? "disabled" : ""}><b>${i === 6 && cwArmed() ? "Sure?" : l}</b><span class="chk ${e.box?.[i] ? "x" : ""}">${e.box?.[i] ? "✕" : ""}</span></button>`).join("")}</div>${e.dead ? `<div class="pwused">The corpse is destroyed. Tap 💥 Corpse destroyed on the Corpse Walk bar for the death burst.</div>` : ""}`;
 }
 // Jake, Nov 30: wound boxes can be clicked on and off (mistakes happen). Dead can be marked (tap twice) and then the
 // corpse is destroyed: the death burst picker opens. Dead never comes off, and nothing changes after it.
+let cwArmAt = 0; const cwArmed = () => !!cwArmAt && Date.now() - cwArmAt <= 6000;
 function bindCwTrack() {
   document.querySelectorAll("#shbody [data-cw]").forEach(b => b.onclick = async () => { const e = cwFor(cwMd, V("C3")); if (!e || standalone) return;
     const i = +b.dataset.cw, box = cwToggle(e.box, i); if (!box) return;
-    if (i === 6) { if (!b.classList.contains("arm")) { b.classList.add("arm"); b.title = "Tap again: the corpse is destroyed (death burst)"; b.querySelector("b").textContent = "Sure?";
-        setTimeout(() => { if (b.isConnected) { b.classList.remove("arm"); b.querySelector("b").textContent = "Dead"; } }, 4000); return; } }
+    if (i === 6) { const t = tapTwice(cwArmAt, Date.now()); cwArmAt = t.armedAt; // armed state kept here: the sheet redraws between taps
+      if (!t.run) { b.classList.add("arm"); b.title = "Tap again: the corpse is destroyed (death burst)"; b.querySelector("b").textContent = "Sure?";
+        setTimeout(() => { if (!cwArmed() && b.isConnected) { b.classList.remove("arm"); b.querySelector("b").textContent = "Dead"; } }, 6100); return; } }
     await cwSave(V("C3"), { ...e, box, dead: !!box[6] }).catch(() => {}); drawSheet();
     if (i === 6) document.querySelector("#actbar .cwboom, .cwboom")?.click(); }); // straight into the death burst
 }
@@ -5652,7 +5683,7 @@ function cwNoSync(md) { const q = md?.[CWNO]; if (!q?.t || String(q.t) === cwNoS
   const a = actGet(); if (a?.n === "corpse walk" && sameName(a.corpse, q.corpse)) setActive("");
   useToggle("combat", false); // the combat use comes back
   OBR.notification.show(`${q.corpse} is a machine. Corpse Walk needs a body that was once alive. Your combat use is back.`, "WARNING").catch(() => {}); }
-function cwSync(md) { try { cwNoSync(md); } catch {} const k = JSON.stringify(md?.[CWSTATE] || {}); if (k === cwKey) return; cwKey = k; cwMd = md?.[CWSTATE] || {};
+function cwSync(md) { try { cwNoSync(md); } catch {} if (md?.[MONTAGS]) montags = md[MONTAGS]; const k = JSON.stringify(md?.[CWSTATE] || {}); if (k === cwKey) return; cwKey = k; cwMd = md?.[CWSTATE] || {};
   try { if (!mgrOn) drawSheet(); } catch {} try { fillPts(document); } catch {} try { if (isGM) keepScroll(drawMonsters); } catch {} }
 async function cwSave(name, entry) { // entry null removes it
   const md = await OBR.room.getMetadata(), st = { ...(md[CWSTATE] || {}) }, k = Object.keys(st).find(n => sameName(n, name)) || name;
@@ -5922,18 +5953,18 @@ const AREA = /\b\d+\s*(?:ft|feet|foot)\b|\b(?:area|burst|blast|radius|cone|shock
 let pickTg = null; // targets picked in the area picker, used by the very next attack roll
 let lastTg = null; // { names, at }: who that area roll was aimed at, for the spell's effect a moment later
 let noAskOnce = false; // a Combat Option attack already asked for its target (before spending the COP)
-function askTargets(label, names) {
+function askTargets(label, names, o = {}) { // o.go: the button word (default ROLL); o.none: allow hitting nobody
   return new Promise((done) => {
     document.getElementById("tpick")?.remove();
     const d = document.createElement("div"); d.id = "tpick"; d.className = "tpick"; const on = new Set();
     d.innerHTML = `<div class="tpb"><button class="tpback" title="Go back: nothing is rolled">◀ Back</button><button class="tpreset" title="Clear the picks and start over">↺ Start over</button><div class="tph">Area: who did <b>${esc2(String(label).replace(/^attack\s*·\s*/i, ""))}</b> hit? Tap everyone in it, then roll.</div>
       <div class="tpl">${names.map(n => `<button class="tpm" data-n="${esc2(n)}">○ ${esc2(n)}</button>`).join("")}</div>
-      <button class="tpgo" disabled>⚔ ROLL (pick targets)</button><button class="tpn">Cancel</button></div>`;
+      <button class="tpgo" ${o.none ? "" : "disabled"}>${o.none ? `${o.go} (nobody next to it)` : "⚔ ROLL (pick targets)"}</button><button class="tpn">Cancel</button></div>`;
     document.body.appendChild(d);
     const go = d.querySelector(".tpgo");
     d.querySelectorAll("[data-n]").forEach(b => b.onclick = (e) => { e.stopPropagation(); const n = b.dataset.n;
       on.has(n) ? on.delete(n) : on.add(n); b.classList.toggle("on", on.has(n)); b.textContent = (on.has(n) ? "● " : "○ ") + n;
-      go.disabled = !on.size; go.textContent = on.size ? `⚔ ROLL AT ${on.size} TARGET${on.size > 1 ? "S" : ""}` : "⚔ ROLL (pick targets)"; });
+      go.disabled = !on.size && !o.none; go.textContent = on.size ? `${o.go || "⚔ ROLL AT"} ${on.size} TARGET${on.size > 1 ? "S" : ""}` : o.none ? `${o.go} (nobody next to it)` : "⚔ ROLL (pick targets)"; });
     go.onclick = (e) => { e.stopPropagation(); d.remove(); done([...on]); };
     d.querySelector(".tpn").onclick = (e) => { e.stopPropagation(); d.remove(); done(null); };
     d.querySelector(".tpback").onclick = (e) => { e.stopPropagation(); d.remove(); done(null); };

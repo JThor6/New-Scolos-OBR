@@ -25,3 +25,10 @@ test("monMachine: the Machine column (yes / x / true): no Corpse Walk into it", 
   assert.equal(monMachine(["Chop Dog 1", ""], H2), false);
   assert.equal(monMachine(["Chop Dog 1", "x"], ["Name"]), false); // no column
 });
+test("monBlind: a Blind / Other senses column", async () => {
+  const { monBlind } = await import("../logic/tokens.js");
+  assert.equal(monBlind(["Cave Worm", "Yes"], ["Name", "Blind"]), true);
+  assert.equal(monBlind(["Cave Worm", "x"], ["Name", "Blind / Other senses"]), true);
+  assert.equal(monBlind(["Chop Dog 1", ""], ["Name", "Blind"]), false);
+  assert.equal(monBlind(["Chop Dog 1", "Yes"], ["Name"]), false);
+});

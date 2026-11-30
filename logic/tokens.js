@@ -68,3 +68,9 @@ export function monMachine(row, hdr) {
   const i = (hdr || []).findIndex(x => /^machine$/i.test(String(x ?? "").trim())); if (i < 0) return false;
   return /^(yes|y|x|true)$/i.test(String(row?.[i] ?? "").trim());
 }
+// "Blind" column (header "Blind" or "Blind / Other senses", Jake Nov 30): hunts by smell, sound, heat or mind, not
+// sight. The Wraith's unseen bonuses (Hit and Fade, Disappear's first strike) don't work on it.
+export function monBlind(row, hdr) {
+  const i = (hdr || []).findIndex(x => /^blind\b/i.test(String(x ?? "").trim())); if (i < 0) return false;
+  return /^(yes|y|x|true)$/i.test(String(row?.[i] ?? "").trim());
+}
