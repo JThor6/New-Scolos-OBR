@@ -11,3 +11,11 @@ test("cellQueue: changes made during a save wait, merged, newest value wins", ()
   assert.equal(q.take(), null);
   q.add({ F3: 1 }); q.clear(); assert.equal(q.take(), null);
 });
+
+// Jake, Nov 30: Reset for Battle stuck on "checking characters…" forever. One Sheet Bridge call that never answered
+// held up the shared character load, and everything waiting on it. Every bridge call now gives up after a while.
+import { withTimeout } from "../logic/queue.js";
+test("withTimeout: a call that never answers fails after the time limit instead of hanging", async () => {
+  await assert.rejects(withTimeout(new Promise(() => {}), 30, "Sheet Bridge"), /Sheet Bridge didn't answer/);
+  assert.equal(await withTimeout(Promise.resolve(5), 30, "x"), 5);
+});
