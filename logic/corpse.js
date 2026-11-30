@@ -1,0 +1,17 @@
+// Corpse Walk, part 2 (Jake, Nov 30). The room keeps one entry per Revenant who is inside a corpse:
+//   { [revenant name]: { corpse, sid (their sheet), box: 7 true/false (the corpse's own track), mook, armor, img } }
+// Hits on the Revenant mark the corpse's track (with the corpse's Armor); the Dead box means the corpse is destroyed. Pure.
+import { pickWoundBox } from "./wounds.js";
+import { sameName } from "../shared.js";
+
+// a fresh track, the way the corpse started: a minion keeps Medium, Critical and KO pre-marked (3 Light boxes open)
+export const cwFreshBox = (mook) => [false, false, false, !!mook, !!mook, !!mook, false];
+export function cwFor(state, name) { const k = Object.keys(state || {}).find(n => sameName(n, name)); return k ? state[k] : null; }
+export function cwBySid(state, sid) { return sid ? Object.values(state || {}).find(e => e?.sid === sid) || null : null; }
+export const cwIsCorpse = (state, name) => Object.values(state || {}).some(e => sameName(e?.corpse, name));
+// a wound of size w on the corpse: { box (the new track), i (box marked, -1 none), dead }
+export function cwHit(entry, w) {
+  const box = [...(entry?.box || cwFreshBox(false))], i = pickWoundBox(box, w);
+  if (i >= 0) box[i] = true;
+  return { box, i, dead: i === 6 };
+}

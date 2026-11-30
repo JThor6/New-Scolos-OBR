@@ -1,0 +1,23 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { cwFreshBox, cwFor, cwBySid, cwIsCorpse, cwHit } from "../logic/corpse.js";
+// Jake, Nov 30: Corpse Walk part 2. The corpse's track lives with the Revenant; hits on the Revenant mark it.
+const S = { "Rexx the Pirate": { corpse: "Chop Dog 1", sid: "s1", box: cwFreshBox(true), armor: 0 } };
+test("cwFreshBox: minion keeps Medium/Critical/KO pre-marked, others all open", () => {
+  assert.deepEqual(cwFreshBox(true), [false, false, false, true, true, true, false]);
+  assert.deepEqual(cwFreshBox(false), [false, false, false, false, false, false, false]);
+});
+test("cwFor / cwBySid / cwIsCorpse find the right entry", () => {
+  assert.equal(cwFor(S, " rexx the pirate ").corpse, "Chop Dog 1");
+  assert.equal(cwFor(S, "Jead Merc"), null);
+  assert.equal(cwBySid(S, "s1").corpse, "Chop Dog 1");
+  assert.equal(cwIsCorpse(S, "chop dog 1"), true);
+  assert.equal(cwIsCorpse(S, "Chop Dog 2"), false);
+});
+test("cwHit: marks the corpse track like any wound; the Dead box means destroyed", () => {
+  let e = { box: cwFreshBox(true) };
+  let r = cwHit(e, 1); assert.equal(r.i, 0); assert.equal(r.dead, false); assert.deepEqual(r.box.slice(0, 3), [true, false, false]);
+  e = { box: [true, true, true, true, true, true, false] };
+  r = cwHit(e, 1); assert.equal(r.i, 6); assert.equal(r.dead, true);
+  assert.deepEqual(e.box, [true, true, true, true, true, true, false]); // the entry itself isn't changed
+});

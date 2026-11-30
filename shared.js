@@ -260,6 +260,8 @@ export function bindReroll(root, pick) {
 export const RRREQ = "com.newscolos.dice/rrreq";
 // Corpse Walk token work, asked by the Revenant's window and done by the GM's (players can't edit monster tokens)
 export const CWREQ = "com.newscolos.dice/cwreq";
+// Corpse Walk part 2: who is inside which corpse, and the corpse's own Vitality Track (logic/corpse.js)
+export const CWSTATE = "com.newscolos.dice/cwstate";
 export const askReroll = (OBR, id, side, by) => OBR.room.setMetadata({ [RRREQ]: { id, side, t: Date.now() + "-" + Math.random().toString(36).slice(2, 6), by: String(by || "").slice(0, 30) } });
 export const replacedIds = (rolls) => new Set((rolls || []).filter(r => r.rrOf).map(r => r.rrOf));
 export const ROLL_CSS = `
