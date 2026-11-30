@@ -104,7 +104,10 @@ function createCharacter(c, campaign) {
 // back into New Scolos Characters (or its campaign folder) in Drive.
 const STASIS_NAME = 'Stasis';                       // the old shared folder name (inside New Scolos Characters)
 const STASIS_PRIVATE = 'New Scolos Stasis';
+// Nov 29: found by its ID first, so Jake can move it anywhere (inside New Scolos) and it's still the same folder
+const STASIS_ID = '1mHjVyX5J9W5HRAv00kyuatDNvggil3_-';
 function stasisFolder() {
+  try { const f = DriveApp.getFolderById(STASIS_ID); if (!f.isTrashed()) return f; } catch (e) {}
   const top = DriveApp.getRootFolder(), it = top.getFoldersByName(STASIS_PRIVATE);
   if (it.hasNext()) return it.next();
   // first time: move the old shared Stasis folder out of New Scolos Characters (keeps what's already in it)
@@ -634,7 +637,7 @@ function doGet(e) {
     }
     if (p.list === 'campaigns') { // campaign subfolders of the character folder
       const out = [], it = DriveApp.getFolderById(CHARACTER_FOLDER_ID).getFolders();
-      while (it.hasNext()) { const n = it.next().getName(); if (!/^(archive|stasis)/i.test(n)) out.push(n); }
+      while (it.hasNext()) { const n = it.next().getName(); if (!/^(archive|stasis|old\b)/i.test(n)) out.push(n); // not campaigns: Archive(d), Stasis, Old Characters }
       out.sort();
       return json({ ok: true, campaigns: out });
     }
