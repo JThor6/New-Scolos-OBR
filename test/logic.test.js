@@ -340,3 +340,20 @@ test("capTargets: keeps the first picks up to what the attack can hit", () => {
   assert.deepEqual(capTargets(["Bee", "Morty"], 12), { keep: ["Bee", "Morty"], dropped: [] });
   assert.deepEqual(capTargets(null, 1), { keep: [], dropped: [] });
 });
+
+import { monMarkState, marksToRestore } from "../logic/wounds.js";
+// Bug (Nov 30): Chop Dog 1 was Dead on the encounter sheet but its token had no Dead label, and nothing put it back.
+test("marksToRestore: a Dead or KO'd monster whose token lost its label gets it back", () => {
+  const rows = [["Name"], ["Chop Dog 1", "Chop Dog", "Minion", ...Array(9).fill(""), "", "", "", "X", "X", "X", "X", "TRUE"],
+    ["Chop Dog 2", "Chop Dog", "Minion", ...Array(9).fill(""), "", "", "", "X", "X", "X"],
+    ["Kessler Vane", "", "Boss", ...Array(9).fill(""), "X", "X", "X", "X", "X", "X", "", ""],
+    ["Mother Static", "", "Boss", ...Array(9).fill(""), "X", "", "", "", "", "", "", ""]];
+  const toks = [{ id: "a", name: "Chop Dog 1" }, { id: "b", name: "Chop Dog 2" }, { id: "c", name: "Kessler Vane" }, { id: "d", name: "Mother Static" }];
+  assert.deepEqual(marksToRestore(rows, toks, []), ["Chop Dog 1", "Kessler Vane"]); // dead dog, KO'd boss
+  assert.deepEqual(marksToRestore(rows, toks, [{ on: "a", text: "Dead ☠️" }, { on: "c", text: "Unconscious 💤" }]), []);
+  assert.deepEqual(marksToRestore(rows, toks, [{ on: "a", text: "Unconscious 💤" }]), ["Chop Dog 1", "Kessler Vane"]); // wrong label
+  assert.deepEqual(marksToRestore(rows, toks, [{ on: "a", text: "👻 Mort" }, { on: "c", text: "Unconscious 💤" }], "👻 "), []); // Corpse Walk body
+  assert.deepEqual(marksToRestore(rows, [{ id: "z", name: "Somebody" }], []), []); // no token for them: nothing
+  assert.deepEqual(monMarkState(rows[2]), { dead: false, ko: false, wounded: false }); // a mook's pre-marks mean nothing
+  assert.deepEqual(monMarkState(rows[3]), { dead: false, ko: true, wounded: true });
+});

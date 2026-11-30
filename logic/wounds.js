@@ -45,3 +45,25 @@ export const majorHealSteps = (total) => { const t = Number(total), d = MAJOR_HE
 // heal n steps: every box slides left n times (Dead stays, like Heal)
 export function healSteps(v, n) { let was = trackOf(v); if (!was.slice(0, 6).some(Boolean)) return null;
   for (let k = 0; k < n && was.slice(0, 6).some(Boolean); k++) was = healTrack(was, false); return { track: was }; }
+// A monster row's condition: dead (9+ box or the Dead cell), KO'd and wounded (never for mooks: their boxes come pre-marked)
+export function monMarkState(r) {
+  const dead = monDeadCell(r) || onCell(r?.[18]), mook = isMook(r);
+  return { dead, ko: !dead && !mook && onCell(r?.[17]), wounded: !dead && !mook && (onCell(r?.[16]) || onCell(r?.[17])) };
+}
+// Dead / KO'd monsters whose token is missing its label (Nov 30: Chop Dog 1 dead on the sheet, no label on the map).
+// tokens: [{id, name}], marks: [{on, text}]. Tokens with a mark starting with skipPrefix (a Corpse Walk body) are left alone.
+export function marksToRestore(rows, tokens, marks, skipPrefix = "") {
+  const v = rows || [], hdr = Math.max(0, v.findIndex(r => String(r?.[0] ?? "").trim().toLowerCase() === "name")), out = [];
+  const key = (x) => String(x ?? "").toLowerCase().replace(/\s+/g, " ").trim();
+  for (let i = hdr + 1; i < v.length; i++) {
+    const r = v[i], name = String(r?.[0] ?? "").trim(); if (!name) continue;
+    const st = monMarkState(r), want = autoMarks(st.ko, st.dead, st.wounded)[0];
+    if (!(st.dead || st.ko)) continue; // only Dead / Unconscious are put back
+    const toks = (tokens || []).filter(t => key(t.name) === key(name));
+    const missing = toks.some(t => { const on = (marks || []).filter(m => m?.on === t.id);
+      if (skipPrefix && on.some(m => String(m.text || "").startsWith(skipPrefix))) return false;
+      return !on.some(m => m.text === want); });
+    if (missing && !out.includes(name)) out.push(name);
+  }
+  return out;
+}

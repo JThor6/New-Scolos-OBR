@@ -961,7 +961,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}</s
 import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml } from "./rules.js";
 // Pure game logic, unit tested in test/ (npm test)
 import { num, sgn, nm, tc, pCell } from "./logic/util.js";
-import { BOX_START, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, woundSaid, trackOf, healTrack, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF } from "./logic/wounds.js";
+import { BOX_START, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, woundSaid, trackOf, healTrack, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF, monMarkState, marksToRestore } from "./logic/wounds.js";
 import { SPELL_SIZES, FUDGE, castOdds, schoolsFromNotes, spellMath, SPELL_FX, spellFx } from "./logic/spells.js";
 import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monCatchphrase, SAY, deathBurstWound , fadeEnds, fadedPenalty, fadedWho, attackTargets, capTargets } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct } from "./logic/effects.js";
@@ -3401,6 +3401,7 @@ async function showMonsters() {
   if (!r.ok) { if (!saved) box.innerHTML = `${pickers()}<div class="err">Couldn't load monsters: ${esc2(r.error)}</div>` + stasisBox(); gmLayout(); bindPicker(); bindStasis(); bindNuke(); return; }
   cache.set("mon." + monId(), r.values);
   if (JSON.stringify(r.values) !== JSON.stringify(monVals)) { monVals = r.values; drawMonsters(); }
+  markHealSoon();
   premarkMooks();
 }
 // Encounter dropdown: every sheet in the encounter folder (one sheet per encounter, each with an "Extension Tracker" tab)
@@ -4246,11 +4247,12 @@ function drawMonsters() {
 async function monSet(row, col, on) {
   const before = JSON.stringify(monVals);
   monVals[row - 1] = monVals[row - 1] || []; monVals[row - 1][col - 1] = on ? (col === 20 ? "TRUE" : "X") : "";
+  cache.set("mon." + monId(), monVals); // right away, so the lost-label check (markHeal) never reads the old state
   drawMonsters(); // show it right away
   sync(1);
   const r = await bfetch({ method: "POST", body: JSON.stringify({ code: store.get("ns.code"), id: monId(), tracker: 1, row, col, on }) }).then(x => x.json()).catch(e => ({ ok: false, error: e.message }));
   sync(-1);
-  if (!r.ok) { monVals = JSON.parse(before); drawMonsters(); $("mo").insertAdjacentHTML("afterbegin", `<div class="err">Didn't save: ${esc2(r.error)}</div>`); }
+  if (!r.ok) { monVals = JSON.parse(before); cache.set("mon." + monId(), monVals); drawMonsters(); $("mo").insertAdjacentHTML("afterbegin", `<div class="err">Didn't save: ${esc2(r.error)}</div>`); }
   else cache.set("mon." + monId(), monVals);
   if (col === 20) syncDeadGroups();
 }
@@ -5752,6 +5754,7 @@ async function healAllMon() {
       applyCond(String(r[0]).trim(), false, false);
     }
     if (!jobs.length) { healResetMon("No wounds to clear"); return; }
+    cache.set("mon." + monId(), v); // right away (see markHeal)
     keepScroll(drawMonsters); sync(1);
     const post = ([row, col, val]) => bfetch({ method: "POST", body: JSON.stringify({ code: store.get("ns.code"), id: monId(), tracker: 1, row, col, on: val }) })
       .then(x => x.json()).catch(e => ({ ok: false, error: e.message }));
@@ -5761,7 +5764,7 @@ async function healAllMon() {
       bad += res.filter(r => !r.ok).length;
     }
     sync(-1);
-    if (bad) { monVals = JSON.parse(before); keepScroll(showMonsters); healResetMon(`${bad} box${bad === 1 ? "" : "es"} didn't save. Reloaded the cards`); return; }
+    if (bad) { monVals = JSON.parse(before); cache.set("mon." + monId(), monVals); keepScroll(showMonsters); healResetMon(`${bad} box${bad === 1 ? "" : "es"} didn't save. Reloaded the cards`); return; }
     cache.set("mon." + monId(), monVals); syncDeadGroups();
     healResetMon(`✓ Cleared ${n} monster${n === 1 ? "" : "s"}`);
   } catch { healResetMon("Couldn't clear all of them. Check the cards"); }
@@ -6020,6 +6023,19 @@ async function applyCond(name, ko, dead, wounded = ko, say = "") {
 }
 // A monster card's KO / Dead state -> its tokens
 // Mooks (Nov 26 fix): their KO box comes pre-marked, so it never means Unconscious. A mook is up or Dead, nothing between.
+// Lost labels come back (Jake, Nov 30: Chop Dog 1 Dead on the sheet, no Dead label over its pog). The GM's main panel
+// checks the map against the encounter after it loads and whenever tokens change, and puts back a missing Dead ☠️ /
+// Unconscious 💤. It only adds. Corpse Walk bodies are skipped. Uses the newest copy of the encounter in this browser.
+let markHealT = 0;
+function markHealSoon() { clearTimeout(markHealT); markHealT = setTimeout(markHeal, 2500); }
+async function markHeal() {
+  try { if (standalone || !isGM || PARTYPOP || UPLINK || !adOn() || !monId()) return;
+    const v = cache.get("mon." + monId()) || monVals; if (!v || !(await OBR.scene.isReady())) return;
+    const toks = (await OBR.scene.items.getItems(isToken)).map(t => ({ id: t.id, name: t.name }));
+    const marks = (await OBR.scene.items.getItems(i => !!i.metadata?.[MARK_ITEM]?.on)).map(m => m.metadata[MARK_ITEM]);
+    for (const n of marksToRestore(v, toks, marks, GHOST)) { const st = monMarkState(v[monRowOf(v, n)]); await applyCond(n, st.ko, st.dead, st.wounded); }
+  } catch {}
+}
 function monCond(row) { const r = (monVals || [])[row - 1] || [], on = (i) => !!String(r[i] ?? "").trim() && !/^false$/i.test(String(r[i]));
   if (adOn() && r[0]) applyCond(String(r[0]).trim(), on(17) && !isMook(r), on(19), (on(16) || on(17)) && !isMook(r)); }
 // Mooks / minions: MW, CW and KO come pre-marked (D stays empty), so any hit past their 3 Light boxes kills them
@@ -6579,7 +6595,7 @@ if (standalone) {
     readAct(await OBR.party.getPlayers()); OBR.party.onChange(readAct);
     const readSelf = (md) => { const v = md?.[ACT_MD] || null; if (JSON.stringify(v) !== JSON.stringify(selfAct)) { selfAct = v; fadeSync(); } };
     readSelf(await OBR.player.getMetadata()); OBR.player.onChange((p) => readSelf(p.metadata));
-    if (!UPLINK) { let fT = 0; OBR.scene.items.onChange(() => { pogQuickSoon(); partyPogSoon(); clearTimeout(fT); fT = setTimeout(fadeSync, 800); }); /* a Wraith's token put on the map gets its label */ OBR.scene.onReadyChange(() => { pogQuickSoon(); partyPogSoon(); }); }
+    if (!UPLINK) { let fT = 0; OBR.scene.items.onChange(() => { pogQuickSoon(); partyPogSoon(); clearTimeout(fT); fT = setTimeout(fadeSync, 800); markHealSoon(); }); /* a Wraith's token put on the map gets its label */ OBR.scene.onReadyChange(() => { pogQuickSoon(); partyPogSoon(); }); }
     if (isGM) OBR.broadcast.onMessage("com.newscolos.sheetv", ({ data }) => {
       const id = data?.id, v = data?.v; if (!id || !Array.isArray(v) || !Array.isArray(lastParty)) return;
       const c = lastParty.find(x => x.id === id); if (!c) return;
