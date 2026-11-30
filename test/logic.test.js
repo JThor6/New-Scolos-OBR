@@ -357,3 +357,14 @@ test("marksToRestore: a Dead or KO'd monster whose token lost its label gets it 
   assert.deepEqual(monMarkState(rows[2]), { dead: false, ko: false, wounded: false }); // a mook's pre-marks mean nothing
   assert.deepEqual(monMarkState(rows[3]), { dead: false, ko: true, wounded: true });
 });
+
+import { encounterWith } from "../logic/combat.js";
+// Bug (Nov 30): auto damage said it couldn't find "Chrome Ward Enforcer 3": the window running it had an old copy.
+test("encounterWith: finds the monster in the newest saved copy when this window's copy is old", () => {
+  const hdr = ["Name"], old = [hdr, ["Hive Runner 1"]], fresh = [hdr, ["Kessler"], ["Chrome Ward Enforcer 3"]];
+  assert.deepEqual(encounterWith("Chrome Ward Enforcer 3", old, fresh), { vals: fresh, row: 2 });
+  assert.deepEqual(encounterWith("Hive Runner 1", old, fresh), { vals: old, row: 1 });
+  assert.equal(encounterWith("Nobody", old, fresh), null);
+  assert.deepEqual(encounterWith("Kessler", null, fresh), { vals: fresh, row: 1 });
+  assert.equal(encounterWith("Kessler", null, null), null);
+});

@@ -209,3 +209,10 @@ export function fadedWho(partyAct, selfPub, localAct, myName) {
 }
 export const fadedPenalty = (targets, isFaded, blindAttacker) =>
   !blindAttacker && targets?.length && targets.every(n => isFaded(n)) ? -2 : 0;
+// Auto damage: which copy of the encounter has this monster? (Nov 30: "couldn't find Chrome Ward Enforcer 3": the window
+// running auto damage had an old copy.) Tries this window's copy, then the newest saved copy in this browser.
+// Returns { vals, row } or null.
+export function encounterWith(name, local, saved) {
+  for (const v of [local, saved]) { if (!v) continue; const r = monRowOf(v, name); if (r > 0) return { vals: v, row: r }; }
+  return null;
+}

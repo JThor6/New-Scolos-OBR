@@ -963,7 +963,7 @@ import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml } from "./rules.js";
 import { num, sgn, nm, tc, pCell } from "./logic/util.js";
 import { BOX_START, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, woundSaid, trackOf, healTrack, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF, monMarkState, marksToRestore } from "./logic/wounds.js";
 import { SPELL_SIZES, FUDGE, castOdds, schoolsFromNotes, spellMath, SPELL_FX, spellFx } from "./logic/spells.js";
-import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monCatchphrase, SAY, deathBurstWound , fadeEnds, fadedPenalty, fadedWho, attackTargets, capTargets } from "./logic/combat.js";
+import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monCatchphrase, SAY, deathBurstWound , fadeEnds, fadedPenalty, fadedWho, attackTargets, capTargets, encounterWith } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct } from "./logic/effects.js";
 import { cellQueue, withTimeout, limiter } from "./logic/queue.js";
 import { liveOf, liveApply, liveDiff, liveFresh, isLiveBody } from "./logic/live.js";
@@ -6141,7 +6141,11 @@ async function applyWound(name, w) {
   if (!monVals && monId()) { const r = await bridgeGet({ id: monId(), tab: "Extension Tracker" }).catch(() => null); if (r?.ok) monVals = r.values; }
   // Nov 30 (wounds slow to show): a party character isn't on the encounter, so don't read the encounter again for them
   const isPc = (cache.get(ck("chars")) || []).some(x => nm(x.name) === nm(name)) || partyNow().some(x => nm(pCell(x.values || [], "C3")) === nm(name));
-  if (!isPc && monRowOf(monVals, name) < 0 && monId()) { const r = await bridgeGet({ id: monId(), tab: "Extension Tracker" }).catch(() => null); if (r?.ok) monVals = r.values; }
+  // Nov 30: the newest copy saved in this browser first (another window may have the fresher one), then Google, twice
+  if (!isPc && monId()) { const f = encounterWith(name, monVals, cache.get("mon." + monId())); if (f && f.vals !== monVals) monVals = f.vals; }
+  if (!isPc && monRowOf(monVals, name) < 0 && monId()) for (let k = 0; k < 2 && monRowOf(monVals, name) < 0; k++) {
+    const r = await bridgeGet({ id: monId(), tab: "Extension Tracker" }).catch(() => null);
+    if (r?.ok) { monVals = r.values; cache.set("mon." + monId(), monVals); } else if (!k) await new Promise(res => setTimeout(res, 1200)); }
   const v = monVals || [], row = monRowOf(v, name);
   if (row > 0) {
     const r = v[row], on = (i) => !!String(r[i] ?? "").trim() && !/^false$/i.test(String(r[i]));
@@ -6163,7 +6167,11 @@ async function applyWound(name, w) {
   // a character in this room's campaign?
   let chars = cache.get(ck("chars")) || [], c = chars.find(x => nm(x.name) === nm(name));
   if (!c) { chars = await characterSheets().catch(() => chars); c = chars.find(x => nm(x.name) === nm(name)); }
-  if (!c) return `Auto damage: couldn't find "${name}" on the GM tab or in the campaign's characters. Mark it by hand.`;
+  if (!c) { // say where it is if it's on another encounter of this campaign (only copies already saved in this browser)
+    const other = (encList || []).find(e => e.id !== monId() && monRowOf(cache.get("mon." + e.id), name) > 0);
+    const cur = (encList || []).find(e => e.id === monId());
+    if (other) return `Auto damage: "${name}" is on the "${other.name || other.title || "other"}" encounter, but the GM tab has "${cur?.name || cur?.title || "another one"}" open. Pick that encounter on the GM tab, or mark it by hand.`;
+    return `Auto damage: couldn't find "${name}" on the GM tab's encounter${cur?.name || cur?.title ? ` ("${cur.name || cur.title}")` : ""} or in the campaign's characters. Mark it by hand.`; }
   // live (Nov 30): the box is picked from the room's copy and marked there at once; Google is saved in the background
   if (!standalone) { const base = await liveBase(c.id), marks = "BCDEFGH".split("").map((_, k) => !!String(base?.[15]?.[k + 1] ?? "").trim());
     const i = pick(marks); lastBox = i >= 0 ? { k: "pc", id: c.id, name, i } : null;
