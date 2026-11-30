@@ -5615,6 +5615,8 @@ function bindAd() {
 // the newest thing auto damage did, for the line under the switch
 const adLast = () => { const a = (lastMd || {})[APPLIED]; return Array.isArray(a) && a[0] ? "Last: " + a[0].t : "Waiting for the first hit…"; };
 let condSeen = {}, pingSeen = 0;
+// show a wound the GM's window just marked right away (row 16, columns B-H), before the sheet's reload comes back
+function markNow(i) { try { if (!sheetVals || i < 0 || i > 6) return; sheetVals[15] = sheetVals[15] || []; sheetVals[15][i + 1] = "X"; if (!mgrOn) drawSheet(); } catch {} }
 function adMeta(md, first) {
   lastMd = md;
   // players: the GM marked a wound on my sheet: reload it (and a hurt ends Spirit Walk / Disappear Completely)
@@ -5625,7 +5627,7 @@ function adMeta(md, first) {
     else if (p.id && p.id !== sheetId() && (partyOn || testSplit())) hurtRefresh("pc", p.id); // the Party list / test list
     else if (p.id && p.id === sheetId() && !mgrOn) { if (testSplit()) hurtRefresh("pc", "");
       const ad = actDef(); if (p.hurt && ad?.hurt) { setActive(""); endActive(ad.c === "rv" ? "Your body was hit. Your spirit snaps back." : "You took damage and reappear."); }
-      loadSheet(true); } }
+      if (Number.isInteger(p.box)) markNow(p.box); loadSheet(true); } }
   if (!isGM || UPLINK) return;
   if ($("adLast")) $("adLast").textContent = adLast();
   // GM: someone changed their track by hand: put their token's conditions in step
@@ -5901,7 +5903,9 @@ async function applyWound(name, w) {
   // a monster on the GM tab's encounter?
   // (Nov 27 fix: "couldn't find Hive Runner 1": this page's copy of the encounter was old. Not found: read it again once.)
   if (!monVals && monId()) { const r = await bridgeGet({ id: monId(), tab: "Extension Tracker" }).catch(() => null); if (r?.ok) monVals = r.values; }
-  if (monRowOf(monVals, name) < 0 && monId()) { const r = await bridgeGet({ id: monId(), tab: "Extension Tracker" }).catch(() => null); if (r?.ok) monVals = r.values; }
+  // Nov 30 (wounds slow to show): a party character isn't on the encounter, so don't read the encounter again for them
+  const isPc = (cache.get(ck("chars")) || []).some(x => nm(x.name) === nm(name)) || partyNow().some(x => nm(pCell(x.values || [], "C3")) === nm(name));
+  if (!isPc && monRowOf(monVals, name) < 0 && monId()) { const r = await bridgeGet({ id: monId(), tab: "Extension Tracker" }).catch(() => null); if (r?.ok) monVals = r.values; }
   const v = monVals || [], row = monRowOf(v, name);
   if (row > 0) {
     const r = v[row], on = (i) => !!String(r[i] ?? "").trim() && !/^false$/i.test(String(r[i]));
@@ -5932,8 +5936,9 @@ async function applyWound(name, w) {
     const res = await fetch(BRIDGE, { method: "POST", body: JSON.stringify({ code: store.get("ns.code"), id: c.id, wound: i, on: true }) }).then(x => x.json());
     if (!res.ok) throw new Error(res.error + (/permission|access|denied/i.test(res.error || "") ? " (the sheet must be shared with Jake as Editor)" : ""));
     marks[i] = true;
-    await OBR.room.setMetadata({ [SHEETPING]: { id: c.id, ts: Date.now(), hurt: 1 } }).catch(() => {});
-    if (sheetId() === c.id && !mgrOn) loadSheet(true);
+    // box: the player's sheet marks it at once, then reloads in the background (Nov 30: it took forever to show)
+    await OBR.room.setMetadata({ [SHEETPING]: { id: c.id, ts: Date.now(), hurt: 1, box: i } }).catch(() => {});
+    if (sheetId() === c.id && !mgrOn) { markNow(i); loadSheet(true); }
   }
   applyCond(name, marks[5], marks[6], marks[4] || marks[5]);
   if (marks[6]) initDrop(name);
