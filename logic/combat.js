@@ -170,3 +170,9 @@ export function powerTimings(values) {
 }
 // Corpse Walk's death burst (Revenant tab): no roll, Damage Bonus +3 minus the target's Armor Bonus -> wound level (0 = none)
 export const deathBurstWound = (ab) => woundFor(3 - (Number(ab) || 0));
+// Hit and Fade (Wraith): it ends once the track has a Critical Wound or worse (boxes 4-6 of LW LW LW MW CW KO D)
+export const fadeEnds = (track) => !!(track?.[4] || track?.[5] || track?.[6]);
+// Attacks at a Faded Wraith are -2, unless the attacker doesn't hunt by sight (Blind). An area attack that also hits
+// someone else isn't changed (one roll for everyone): the GM takes the -2 off by hand for the Wraith.
+export const fadedPenalty = (targets, isFaded, blindAttacker) =>
+  !blindAttacker && targets?.length && targets.every(n => isFaded(n)) ? -2 : 0;

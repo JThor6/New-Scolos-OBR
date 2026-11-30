@@ -954,7 +954,7 @@ import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml } from "./rules.js";
 import { num, sgn, nm, tc, pCell } from "./logic/util.js";
 import { BOX_START, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, woundSaid, trackOf, healTrack, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF } from "./logic/wounds.js";
 import { SPELL_SIZES, FUDGE, castOdds, schoolsFromNotes, spellMath, SPELL_FX, spellFx } from "./logic/spells.js";
-import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monCatchphrase, SAY, deathBurstWound } from "./logic/combat.js";
+import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monCatchphrase, SAY, deathBurstWound , fadeEnds, fadedPenalty } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct } from "./logic/effects.js";
 import { cellQueue } from "./logic/queue.js";
 import { cwFreshBox, cwFor, cwBySid, cwIsCorpse, cwHit, cwToggle, cwEnded } from "./logic/corpse.js";
@@ -1137,10 +1137,11 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
   const ks = !whoName && !proxy && ksArmed() && KS_ATTACK.test(String(label || ""));
   if (ks) { label = "KILL SHOT · " + label; setKS(false); fillPowers(); setTimeout(() => markPowerUsed("combat"), 0); }
   // A power that's on can change the roll: Avatar's +1 Spellcasting, the Wraith's unseen first strike (+1, then they reappear)
-  const ad = !whoName && !proxy ? actDef() : null;
+  const pxAct = proxy ? partyAct.find(p => sameName(p.name, proxy.name)) : null; // the GM rolling for a Faded Wraith (Nov 30)
+  const ad = !whoName ? (proxy ? (pxAct?.n === "hit and fade" ? ACTIVE[pxAct.n] : null) : actDef()) : null;
   if (ad?.skill && ad.skill[0].test(label)) { m += ad.skill[1]; label = `${label} · ${ad.t} +${ad.skill[1]}`; }
   const aa = !whoName && !proxy ? actGet() : null;
-  const blindT = (pTgt || []).find(n => tagged("blind", n)); // a Blind target doesn't care about being unseen (Jake, Nov 30)
+  const blindT = [...(pickTg || []), ...(pTgt || []), ...(isGM && testOn() ? testTgt : [])].find(n => tagged("blind", n)); // a Blind target doesn't care about being unseen (Jake, Nov 30)
   if (ad?.strike && ad.every && KS_ATTACK.test(label) && blindT) label = `${label} · ${blindT} is blind: no unseen bonus`;
   else if (ad?.strike && !ad.keep && !ad.every && KS_ATTACK.test(label) && blindT) { label = `FROM THE SHADOWS · ${label} · ${blindT} is blind: no bonus`; setTimeout(() => endActive("You strike and reappear."), 0); }
   else if (ad?.strike && ad.every && KS_ATTACK.test(label)) { m += ad.strike; label = `${ad.t} · ${label} +${ad.strike} unseen`; } // Hit and Fade: every attack, stays on
@@ -1207,6 +1208,10 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
     if (r.tg.length) autoDef = true; else { delete r.tg; r.notg = 1; }
     if (down.length) obrNote(`${down.join(", ")} ${down.length === 1 ? "is" : "are"} down: left out of the defense rolls. Mark the hit by hand.`, "INFO");
   }
+  // Hit and Fade (Nov 30): an attack at a Faded Wraith is -2, unless the attacker is Blind
+  if (r.atk && r.tg?.length && !standalone) { const isF = (n) => fadedNames().some(f => sameName(f, n)), fp = fadedPenalty(r.tg, isF, !!whoName && tagged("blind", whoName));
+    if (fp) { r.mod += fp; r.total += fp; r.label = `${r.label} · ${r.tg[0]} is Faded ${fp}`.slice(0, 80); }
+    else if (r.tg.some(isF) && !(whoName && tagged("blind", whoName))) obrNote(`${r.tg.filter(isF).join(", ")} is Faded: -2 for them only. Take it off by hand.`, "INFO"); }
   if (!standalone) try { fxApply(r, whoName); } catch {} // lasting Combat Options: Encourage, Defend a Friend, Marked, Weaken
   // Armor floor (Jake, Nov 29): with armor on, a defense roll's modifier is never below +1. The label says by how much,
   // so the Success Delta breakdown still adds up (Adroitness 0, Wounded -1, Armor floor +2 = +1)
@@ -1460,7 +1465,7 @@ async function loadSheet(quiet) {
   cache.set("sheet." + id, r.values);
   const ptWas = ptT(id), ptKnown = ptBridge; notePt(id, r);
   if (JSON.stringify(r.values) === JSON.stringify(sheetVals) && $("shbody")?.querySelector(".fld") && ptWas === ptT(id) && ptKnown === ptBridge) return; // nothing changed
-  sheetVals = r.values; drawSheet(); defReq(); initReq();
+  sheetVals = r.values; drawSheet(); defReq(); initReq(); fadeCheck();
 }
 
 function list(cells) { return cells.map(V).filter(Boolean); }
@@ -1578,7 +1583,7 @@ function drawSheet() {
   document.querySelectorAll("#shbody .att, #shbody .skc").forEach(box => { const rd = box.querySelector(".rd"); if (!rd) return;
     box.classList.add("rollbox"); box.onclick = (e) => { if (e.target.closest(".inft, .rd")) return; rd.click(); }; });
   document.querySelectorAll("#shbody details.dr").forEach(d => d.ontoggle = () => { drawOpen[d.dataset.k] = d.open; });
-  $("reload").onclick = () => loadSheet(); bindCwTrack();
+  $("reload").onclick = () => loadSheet(); bindCwTrack(); setTimeout(fadeCheck, 0); // a Critical Wound marked by hand ends Hit and Fade too
   $("mgr").onclick = () => { mgrOn = true; drawSheet(); };
   if ($("disc")) $("disc").onclick = () => { setSheetId(""); pickCharacter(); };
   // The 3 Light Wound boxes always fill left to right (Heal slides wounds left): tapping any empty one marks the leftmost
@@ -2828,6 +2833,21 @@ function publishActive() {
   if (j === actPub) return; actPub = j; OBR.player.setMetadata({ [ACT_MD]: v }).catch(() => {});
 }
 let partyAct = []; // [{name, n}] from the other players
+const FADED = "Faded 🌫️";
+const fadedNames = () => [...partyAct, ...(actGet() && myChar() ? [{ name: myChar(), n: actGet().n }] : [])].filter(p => p.n === "hit and fade").map(p => p.name);
+// GM window: a "Faded 🌫️" label on every Wraith with Hit and Fade on, off again when it ends (Jake, Nov 30)
+let fadeBusy = false, fadeKey = "";
+async function fadeSync() {
+  if (standalone || !isGM || UPLINK || fadeBusy) return; const want = fadedNames(), k = JSON.stringify(want);
+  fadeBusy = true;
+  try { if (!(await OBR.scene.isReady())) return;
+    const marks = await OBR.scene.items.getItems(i => i.metadata?.[MARK_ITEM]?.text === FADED), toks = await OBR.scene.items.getItems(isToken);
+    const gone = marks.filter(m => { const t = toks.find(x => x.id === m.metadata[MARK_ITEM].on); return !t || !want.some(n => nm(n) === nm(t.name)); });
+    if (gone.length) await OBR.scene.items.deleteItems(gone.map(m => m.id));
+    for (const n of want) { const t = toks.find(x => nm(x.name) === nm(n)); if (t && !marks.some(m => m.metadata[MARK_ITEM].on === t.id)) await applyCond(n, false, false, false, FADED); }
+    fadeKey = k;
+  } catch {} finally { fadeBusy = false; }
+}
 const actBadge = (name) => { const me2 = actGet(), list = me2 ? [...partyAct, { name: myChar(), n: me2.n }] : partyAct;
   const f = list.find(x => x.name && x.name.toLowerCase() === String(name).trim().toLowerCase() && ACTIVE[x.n]); if (!f) return "";
   const d = ACTIVE[f.n]; return `<div><span class="pact ${d.c}">${esc2(d.t)}${d.armor ? ` · +${d.armor} ARMOR BONUS` : ""}</span></div>`; };
@@ -5616,7 +5636,10 @@ function bindAd() {
 const adLast = () => { const a = (lastMd || {})[APPLIED]; return Array.isArray(a) && a[0] ? "Last: " + a[0].t : "Waiting for the first hit…"; };
 let condSeen = {}, pingSeen = 0;
 // show a wound the GM's window just marked right away (row 16, columns B-H), before the sheet's reload comes back
-function markNow(i) { try { if (!sheetVals || i < 0 || i > 6) return; sheetVals[15] = sheetVals[15] || []; sheetVals[15][i + 1] = "X"; if (!mgrOn) drawSheet(); } catch {} }
+function markNow(i) { try { if (!sheetVals || i < 0 || i > 6) return; sheetVals[15] = sheetVals[15] || []; sheetVals[15][i + 1] = "X"; if (!mgrOn) drawSheet(); fadeCheck(); } catch {} }
+// Hit and Fade ends on a Critical Wound or worse (Nov 30: nothing ended it)
+function fadeCheck() { try { if (standalone || actGet()?.n !== "hit and fade") return;
+  if (fadeEnds("BCDEFGH".split("").map(c => !!V(c + "16")))) endActive("Critical Wound: you can't fade anymore. Hit and Fade ends."); } catch {} }
 function adMeta(md, first) {
   lastMd = md;
   // players: the GM marked a wound on my sheet: reload it (and a hurt ends Spirit Walk / Disappear Completely)
@@ -6350,9 +6373,9 @@ if (standalone) {
     updateInitBanner(); actSync(await OBR.room.getMetadata()); try { cwSync(await OBR.room.getMetadata()); } catch {} try { fxSync(await OBR.room.getMetadata()); tipsRoom = (await OBR.room.getMetadata())[TIPS_MD] || []; } catch {} adMeta(await OBR.room.getMetadata(), true);
     window.addEventListener("storage", (e) => { if (e.key === "ns.sd:" + OBR.room.id) autoDamage(); });
     if (isGM && !UPLINK) { const beat = () => store.set("ns.adAlive:" + OBR.room.id, String(Date.now())); beat(); setInterval(beat, 2000); }
-    const readAct = (ps) => { partyAct = ps.map(p => p.metadata?.[ACT_MD]).filter(Boolean); if (partyOn && lastParty && $("shbody")) drawParty($("shbody"), lastParty); };
+    const readAct = (ps) => { partyAct = ps.map(p => p.metadata?.[ACT_MD]).filter(Boolean); fadeSync(); if (partyOn && lastParty && $("shbody")) drawParty($("shbody"), lastParty); };
     readAct(await OBR.party.getPlayers()); OBR.party.onChange(readAct);
-    if (!UPLINK) { OBR.scene.items.onChange(() => { pogQuickSoon(); partyPogSoon(); }); OBR.scene.onReadyChange(() => { pogQuickSoon(); partyPogSoon(); }); }
+    if (!UPLINK) { let fT = 0; OBR.scene.items.onChange(() => { pogQuickSoon(); partyPogSoon(); clearTimeout(fT); fT = setTimeout(fadeSync, 800); }); /* a Wraith's token put on the map gets its label */ OBR.scene.onReadyChange(() => { pogQuickSoon(); partyPogSoon(); }); }
     if (isGM) OBR.broadcast.onMessage("com.newscolos.sheetv", ({ data }) => {
       const id = data?.id, v = data?.v; if (!id || !Array.isArray(v) || !Array.isArray(lastParty)) return;
       const c = lastParty.find(x => x.id === id); if (!c) return;
