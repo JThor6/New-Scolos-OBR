@@ -82,7 +82,7 @@ export const POWER_CARDS = {
   "commune": { c: "av", t: "COMMUNE", s: "Asks their god one question. A cryptic vision answers" },
 };
 // Any other daily power: gold card with its name
-export const powerCard = (n, label) => POWER_CARDS[n] || { c: "dp", t: String(label || n || "POWER").toUpperCase(), s: "Daily Extraordinary Power" };
+export const powerCard = (n, label) => n === "inv" ? { c: "inv", t: String(label || "INVOCATION"), s: "Invocation" } : POWER_CARDS[n] || { c: "dp", t: String(label || n || "POWER").toUpperCase(), s: "Daily Extraordinary Power" };
 
 // ---------------- Success Delta ----------------
 // Damage = Success Delta + Damage Bonus - defender's Armor Bonus, landing on the Vitality Track (Main Sheet row 15).

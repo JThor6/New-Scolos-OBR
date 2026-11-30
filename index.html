@@ -947,7 +947,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}</s
 import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml } from "./rules.js";
 // Pure game logic, unit tested in test/ (npm test)
 import { num, sgn, nm, tc, pCell } from "./logic/util.js";
-import { BOX_START, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, woundSaid, trackOf, healTrack, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS } from "./logic/wounds.js";
+import { BOX_START, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, woundSaid, trackOf, healTrack, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps } from "./logic/wounds.js";
 import { SPELL_SIZES, FUDGE, castOdds, schoolsFromNotes, spellMath, SPELL_FX, spellFx } from "./logic/spells.js";
 import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monCatchphrase, SAY } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct } from "./logic/effects.js";
@@ -1110,7 +1110,7 @@ async function quickRoll(modText, label, whoName, br = "", monPen = 0, cs = null
   noAskOnce = false;
   setRollBusy(true);
   const t0 = Date.now();
-  try { await doQuickRoll(modText, label, whoName, whoName ? monPen : sheetPen(), br, null, cs); }
+  try { return await doQuickRoll(modText, label, whoName, whoName ? monPen : sheetPen(), br, null, cs); }
   finally { setTimeout(() => setRollBusy(false), Math.max(0, 1500 - (Date.now() - t0))); }
 }
 async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = null, cs = null) {
@@ -1225,6 +1225,7 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
     else OBR.notification.show(px ? `⚔ ${name}'s initiative didn't reach the bar. Roll it again.` : "⚔ Your initiative didn't reach the bar. Roll Adroitness again.", "WARNING").catch(() => {});
     updateInitBanner();
   }
+  return r;
 }
 
 // Spending a Combat Option Point pops a card at the bottom for the whole table, like a roll, and goes in Roll History
@@ -1498,7 +1499,7 @@ function drawSheet() {
     <div class="infp gpow" data-for="attr" hidden></div>
     <div class="stab">VITALITY TRACK</div><button id="heal" class="healb" title="Heal one step: every wound moves one box left; the leftmost Light Wound goes away. Dead stays until you uncheck it." ${"BCDEFG".split("").some(c => V(c + "16")) ? "" : "disabled"}>✚ HEAL 1 STEP</button><span class="healn"><button id="healGo" class="healb" title="Heal that many steps: every wound moves that many boxes left. Dead stays until you uncheck it." ${"BCDEFG".split("").some(c => V(c + "16")) ? "" : "disabled"}>✚ HEAL STEPS</button><button id="healDn" class="healb hstep" title="One less step" ${"BCDEFG".split("").some(c => V(c + "16")) ? "" : "disabled"}>−</button><input id="healN" type="number" min="1" max="6" inputmode="numeric" placeholder="#" value="${esc2(healNVal)}" title="How many steps to heal" ${"BCDEFG".split("").some(c => V(c + "16")) ? "" : "disabled"}><button id="healUp" class="healb hstep" title="One more step" ${"BCDEFG".split("").some(c => V(c + "16")) ? "" : "disabled"}>+</button></span>${(healUndo.get(sheetId()) || []).length ? `<button id="healUndo" class="healb undo" title="Put the vitality track back the way it was before the last heal">↶ UNDO (${healUndo.get(sheetId()).length})</button>` : ""}${"BCDEFGH".split("").some(c => V(c + "16")) ? `<button id="healClr" class="healb clr" title="Full heal: clear every wound on the vitality track, Dead too. Tap twice to confirm.">✚ FULL HEAL</button>` : ""}
     <div class="vit">${["B", "C", "D", "E", "F", "G", "H"].map((c, i) => { const t = V(c + "15"); const m = t.match(/^(\S+)\s+(.*)$/) || [, t, ""]; return `<button class="box ${V(c + "16") ? "x" : ""}" data-w="${i}"><b>${esc2(m[1])}</b>${esc2(m[2])}<span class="chk ${V(c + "16") ? "x" : ""}">${V(c + "16") ? "✕" : ""}</span></button>`; }).join("")}</div>
-    <div class="g2b ${ptInEP() ? "g2p" : ""}"><div class="fld"><div class="epl"><div class="ephd"><small>Extraordinary Power</small>${typeRefBtn()}</div><div id="pwname">${esc2(V("C5"))}</div><div id="pwlist" class="pwl"></div>${/^priest$/i.test(V("C4").trim()) ? `<button id="smite" class="pwroll" ${(parseInt(V("F13")) || 0) < 2 ? "disabled" : ""} title="${(parseInt(V("F13")) || 0) < 2 ? "Smite costs 2 invocations: not enough left" : "Prayer against the target's Adroitness. Damage = Success Delta + 4. Takes 2 invocations off by itself"}">⚔<span>Smite: roll Prayer (2 inv.)</span></button><button id="healb" class="pwroll pwsoft" ${(parseInt(V("F13")) || 0) < 1 ? "disabled" : ""} title="${(parseInt(V("F13")) || 0) < 1 ? "Heal costs 1 invocation: none left" : "Pick who to heal: 1 wound off (every box slides left). Takes 1 invocation off by itself"}">✚<span>Heal: pick who (1 inv.)</span></button><div id="healpick" class="healpick" hidden></div>` : /^mage$/i.test(V("C4").trim()) ? `<button id="castsp" class="pwroll pwsoft" title="Open the spell window: pick a school, a size and a spell">✦<span>Cast a spell (Spellcasting)</span></button><button id="splist" class="pwroll pwsoft" title="Every spell your schools know, with what each one does">📖<span>My spell list</span></button><div id="splistbox" class="splistbox" hidden></div>` : ""}</div></div>
+    <div class="g2b ${ptInEP() ? "g2p" : ""}"><div class="fld"><div class="epl"><div class="ephd"><small>Extraordinary Power</small>${typeRefBtn()}</div><div id="pwname">${esc2(V("C5"))}</div><div id="pwlist" class="pwl"></div>${/^priest$/i.test(V("C4").trim()) ? `<button id="smite" class="pwroll" ${(parseInt(V("F13")) || 0) < 2 ? "disabled" : ""} title="${(parseInt(V("F13")) || 0) < 2 ? "Smite costs 2 invocations: not enough left" : "Prayer against the target's Adroitness. Damage = Success Delta + 4. Takes 2 invocations off by itself"}">⚔<span>Smite: roll Prayer (2 inv.)</span></button><button id="healb" class="pwroll pwsoft" ${(parseInt(V("F13")) || 0) < 1 ? "disabled" : ""} title="${(parseInt(V("F13")) || 0) < 1 ? "Heal costs 1 invocation: none left" : "Pick who to heal: 1 wound off (every box slides left). Takes 1 invocation off by itself"}">✚<span>Heal: pick who (1 inv.)</span></button><button id="mhealb" class="pwroll pwsoft" ${(parseInt(V("F13")) || 0) < 2 ? "disabled" : ""} title="${(parseInt(V("F13")) || 0) < 2 ? "Major Healing costs 2 invocations: not enough left" : "Pick who: 1 wound off, then roll Prayer (difficulty 0): success 1 more, success by 3+ 2 more. Takes 2 invocations off by itself"}">✚✚<span>Major Heal: pick who (2 inv.)</span></button><div id="healpick" class="healpick" hidden></div>` : /^mage$/i.test(V("C4").trim()) ? `<button id="castsp" class="pwroll pwsoft" title="Open the spell window: pick a school, a size and a spell">✦<span>Cast a spell (Spellcasting)</span></button><button id="splist" class="pwroll pwsoft" title="Every spell your schools know, with what each one does">📖<span>My spell list</span></button><div id="splistbox" class="splistbox" hidden></div>` : ""}</div></div>
       <div class="fld c"><small>Used Today</small>${hasUtility() ? `<div class="uses"><span>Combat</span><button id="pw" class="chk ${used ? "x" : ""}" title="Combat use spent today">${used ? "✕" : ""}</button><span>Utility</span><button id="pwu" class="chk ${usedU ? "x" : ""}" title="Utility use spent today">${usedU ? "✕" : ""}</button></div>` : `<button id="pw" class="chk ${used ? "x" : ""}">${used ? "✕" : ""}</button>`}</div>${ptInEP() ? `
       <div class="fld c epp"><small>${esc2(V("E13"))}${ptMaxV() ? ` <span>/ ${esc2(ptMaxV())}</span>` : ""}</small>${ptCtl()}${/^priest$/i.test(V("C4").trim()) ? `<button class="sref epref" data-k="gods" title="Open The Gods beside the map">${REF_SVG}The Gods</button>` : /^mage$/i.test(V("C4").trim()) ? `<button class="sref epref" data-k="schools" title="Open Schools of Magic beside the map">${REF_SVG}Schools</button><button class="sref epref" data-k="spellbook" title="Open the Spell Book beside the map">${REF_SVG}Spell Book</button>` : ""}${ptMaxV() ? `<button id="ptfill" class="ptfill" title="Fill back up to ${esc2(ptMaxV())} (after a long rest). Asks first">↻ refill</button>` : ""}</div>` : ""}</div>
     <div id="pwd" class="gpow pwd" hidden></div>
@@ -1535,7 +1536,8 @@ function drawSheet() {
   if ($("camme")) $("camme").onclick = (e) => { e.stopPropagation(); flipCam(); };
   if ($("ptgt")) pTgtDraw();
   // Heal (Priest, Jake Nov 29): pick a target, 1 invocation, heals 1 (one step). Announced on the table for everyone.
-  if ($("healb")) $("healb").onclick = (e) => { e.stopPropagation(); healPicker(); };
+  if ($("healb")) $("healb").onclick = (e) => { e.stopPropagation(); healPicker(false); };
+  if ($("mhealb")) $("mhealb").onclick = (e) => { e.stopPropagation(); healPicker(true); };
   // Smite spends its 2 invocations itself (Jake, Nov 25); greyed out with fewer than 2 left
   if ($("smite")) $("smite").onclick = async (e) => { e.stopPropagation(); if (rollBusy) return;
     $("smite").disabled = true; if (!(await whenFree())) { if ($("smite")) $("smite").disabled = false; return; }
@@ -3800,7 +3802,7 @@ function drawMonsters() {
       <div class="mrow2">${monArtCell(name)}<div class="matks">${monAttackList(v[row], v[hdr]).map(a => { const left = usesLeft(name, a);
         return `<div class="skc matk ${left === 0 ? "used" : ""}"><span><small>${esc2(a.name ? a.name.toUpperCase() : "ATTACK")}${left != null ? (left === 0 ? ` <button class="ul ugb" data-ugb="${esc2(useKey(name, a))}" title="Used. Tap twice to give it back">USED · give back</button>` : ` <i class="ul">${left + "/" + a.uses + " left"}</i>`) : ""}</small></span><b>${esc2(a.val || "-")}</b>${a.val ? roll(a.name ? "Attack · " + a.name : "Attack", a.val).replace(`data-o="${esc2(c(row, 8))}"`, `data-o="${esc2(a.off)}"${a.uses ? ` data-use="${esc2(useKey(name, a))}" data-uses="${a.uses}"` : ""}`) : ""}</div>`; }).join("")}</div>
         <div class="fld c"><small>Offense</small><div>${esc2(c(row, 8) || "-")}</div></div>
-        <div class="fld c"><small>Defense</small><div>${esc2(c(row, 9) || "-")}</div></div>
+
         <div class="fld c"><small>Armor</small><div>${esc2(c(row, 10) || "-")}</div></div></div>
       ${dead ? "" : dailyRow(name, monDailies(v[row], v[hdr]), (mook ? [12, 13, 14] : [12, 13, 14, 15, 16, 17]).some(i => c(row, i)))}
       <div class="pvit mv">${WOUNDS.map((w, i) => { const on = !!c(row, 12 + i); return `<i><b class="wd">${WOUND_DMG[i]}</b><small>${w}</small><button class="mw ${on ? "x" : ""}" data-r="${sheetRow}" data-c="${13 + i}" data-on="${on ? "" : "1"}"></button></i>`; }).join("")}</div>
@@ -5664,19 +5666,51 @@ async function pTgtDraw() {
 // The Heal button opens a short list of who can be healed (the campaign's characters, you first). Tapping a name spends
 // 1 invocation, heals that character 1 step (every Vitality Track box slides left; Dead stays), clears KO'd if it's gone,
 // and announces it on the table. Nobody hurt: says so and spends nothing.
-async function healPicker() {
+let healMajor = false;
+async function healPicker(major = false) {
   const box = $("healpick"); if (!box) return;
-  if (!box.hidden) { box.hidden = true; return; }
+  if (!box.hidden && healMajor === major) { box.hidden = true; return; } healMajor = major;
   let chars = partyNow(); if (!chars.length) chars = await characterSheets().catch(() => []);
   const self = myChar(), names = [...new Set([self, ...chars.map(c => pCell(c.values || [], "C3") || c.name)].filter(Boolean))];
-  box.innerHTML = `<small>Heal who?</small>${names.map(n => `<button data-n="${esc2(n)}">${esc2(n)}${sameName(n, self) ? " (you)" : ""}</button>`).join("")}<button data-x="1" class="hpx">Cancel</button>`;
+  box.innerHTML = `<small>${major ? "Major Heal who? (2 invocations, then a Prayer roll)" : "Heal who?"}</small>${names.map(n => `<button data-n="${esc2(n)}">${esc2(n)}${sameName(n, self) ? " (you)" : ""}</button>`).join("")}<button data-x="1" class="hpx">Cancel</button>`;
   box.hidden = false;
   box.querySelectorAll("button").forEach(b => b.onclick = async (e) => { e.stopPropagation();
     if (b.dataset.x) { box.hidden = true; return; }
     box.querySelectorAll("button").forEach(x => x.disabled = true);
-    const msg = await priestHeal(b.dataset.n).catch(x => "Heal didn't go through: " + (x?.message || x));
+    const msg = await (major ? priestMajorHeal(b.dataset.n) : priestHeal(b.dataset.n)).catch(x => "Heal didn't go through: " + (x?.message || x));
     box.innerHTML = `<small>${esc2(msg)}</small>`; setTimeout(() => { if ($("healpick")) $("healpick").hidden = true; }, 4000);
   });
+}
+// Heal / Major Heal are invocations, not the daily power (Jake, Nov 29): the table sees an "Invocation" card, no power banner
+async function announceInv(label) {
+  if (standalone) return;
+  const who = await OBR.player.getName();
+  const r = { id: crypto.randomUUID().slice(0, 8), pid: me || "local", who, ap: "inv", label: String(label).slice(0, 60), dice: [], mod: 0, total: 0, ts: Date.now() };
+  if (myChar()) r.char = myChar();
+  try { localStorage.setItem("ns.toastReq", JSON.stringify(r)); } catch {}
+  saveRoll(r);
+}
+// Major Healing (Jake's rule, Master Priest tab): 2 invocations; one step left, then Prayer at difficulty 0:
+// success one more step, success by 3 or more two more steps. Nobody hurt: nothing spent, no roll.
+async function priestMajorHeal(name) {
+  const have = parseInt(V("F13")) || 0; if (have < 2) return "Major Healing needs 2 invocations.";
+  let chars = cache.get(ck("chars")) || [], c = partyMatch(chars, name);
+  if (!c) { chars = await characterSheets().catch(() => chars); c = partyMatch(chars, name); }
+  if (!c) return `Couldn't find ${name} in this campaign's characters.`;
+  const r0 = await bridgeGet({ id: c.id }); if (!r0?.ok) throw new Error(r0?.error || "couldn't read the sheet");
+  if (!healSteps(r0.values || [], 1)) return `${name} has no wounds to heal. No invocations spent.`;
+  save({ points: have - 2 }, () => setCell("F13", String(have - 2)));
+  const pm = powerMod("Prayer"); await whenFree();
+  const roll = await quickRoll(pm ? pm.m : 0, "✚✚ Major Healing · Prayer (difficulty 0)", "", pm?.br || "").catch(() => null);
+  const n = majorHealSteps(roll?.total), h = healSteps(r0.values || [], n), who = pCell(r0.values, "C3") || name;
+  const res = await bridgePost({ id: c.id, track: h.track });
+  if (!res?.ok) throw new Error((res?.error || "couldn't save") + (/permission|access|denied/i.test(res?.error || "") ? " (the sheet must be shared with Jake as Editor)" : ""));
+  await OBR.room.setMetadata({ [SHEETPING]: { id: c.id, ts: Date.now(), hurt: 1 } }).catch(() => {});
+  try { applyCond(who, h.track[5], h.track[6], h.track[4] || h.track[5]); } catch {}
+  const why = roll ? (roll.total >= 3 ? "success by 3+" : roll.total >= 0 ? "success" : "the prayer failed") : "no roll";
+  announceInv(`✚✚ Major Heal: ${who} (${n} wound${n > 1 ? "s" : ""} off, ${why})`);
+  if (sheetId() === c.id && !mgrOn) loadSheet(true);
+  return `✓ Major Heal on ${who}: ${n} wound${n > 1 ? "s" : ""} off (${why}).`;
 }
 async function priestHeal(name) {
   const have = parseInt(V("F13")) || 0; if (have < 1) return "No invocations left.";
@@ -5690,7 +5724,7 @@ async function priestHeal(name) {
   save({ points: have - 1 }, () => setCell("F13", String(have - 1)));
   await OBR.room.setMetadata({ [SHEETPING]: { id: c.id, ts: Date.now(), hurt: 1 } }).catch(() => {});
   try { applyCond(pCell(r.values, "C3") || name, h.track[5], h.track[6], h.track[4] || h.track[5]); } catch {}
-  announcePower("heal", `✚ Heal: ${pCell(r.values, "C3") || name} (1 wound off)`);
+  announceInv(`✚ Heal: ${pCell(r.values, "C3") || name} (1 wound off)`);
   if (sheetId() === c.id && !mgrOn) loadSheet(true);
   return `✓ Healed ${pCell(r.values, "C3") || name}: 1 wound off.`;
 }
