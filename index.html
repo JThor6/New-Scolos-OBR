@@ -1185,6 +1185,8 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
   } else if (r.atk && !standalone && testOn() && testTgt.length) { // test mode: the targets picked in the Party view, no map selection needed
     const self = String(whoName || myChar() || ""), names = testTgt.filter(n => !sameName(n, self));
     if (names.length) r.tg = names.slice(0, 12); else r.notg = 1;
+    // used up by this attack (Jake, Nov 30: Bee Lums stayed picked from round 1, so round 2's shot at Jead hit him too)
+    testTgt = []; setTimeout(() => { try { testMonDraw(); testTurnDraw(true); } catch {} }, 0);
   } else if (r.atk && !standalone && !isGM && pTgtOn() && pTgt.length) { // player target buttons (Nov 29 #31)
     const self = String(myChar() || ""), names = pTgt.filter(n => !sameName(n, self));
     if (names.length) r.tg = names.slice(0, 12); else r.notg = 1;
