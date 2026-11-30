@@ -86,9 +86,10 @@ export function monAttackList(row, hdr) {
     const u = p.match(USES), uses = u ? Number(u[1] || u[2] || u[3]) || (u[4] ? 1 : 0) : 0, clean = u ? p.slice(0, u.index).trim() : p;
     const a = monAttacks(clean, "")[0], k = out.length;
     let off = ci === 0 && offs.length > 1 ? (offs[k] ?? offs[0]) : String(offs[0] ?? r[8] ?? "");
-    // "+2 dmg" / "+2 damage" in an attack's name adds to its Offense (Jake, Nov 29: area burst, +2 damage)
+    // "+3 dmg" / "+3 damage" in an attack's name IS that attack's damage bonus, in place of the Offense column
+    // (Jake, Nov 30: Kessler's Chain Whip "+3 dmg" hits for +3, not his claws' +4 plus 3)
     const dm = String(a.name || "").match(/([+\-−]\d+)\s*(?:dmg|damage)\b/i);
-    if (dm) { const base = parseInt(String(off).replace("−", "-"), 10) || 0, add = parseInt(dm[1].replace("−", "-"), 10); off = (base + add >= 0 ? "+" : "") + (base + add); }
+    if (dm) { const v = parseInt(dm[1].replace("−", "-"), 10); off = (v >= 0 ? "+" : "") + v; }
     out.push({ ...a, off, uses });
   }));
   return out.length ? out : [{ name: "", val: "", off: String(r[8] ?? ""), uses: 0 }];
@@ -97,10 +98,20 @@ export function monAttackList(row, hdr) {
 // pieces), and whatever is left of the modifier goes to the skill / attribute named first. parts: [[name, value], ...]
 export function rollParts(dice, mod, label) {
   const ds = (dice || []).map(Number), dsum = ds.reduce((a, b) => a + b, 0), faces = ds.map(d => d > 0 ? "+" : d < 0 ? "−" : "0").join(" ");
-  const segs = String(label || "").split(/\s*·\s*/).map(s => s.trim()).filter(Boolean), named = [];
+  const segs = String(label || "").split(/\s*·\s*/).map(s => s.trim()).filter(Boolean), named = [], words = [];
+  const open = (t) => (t.match(/\(/g) || []).length > (t.match(/\)/g) || []).length; // a name cut off mid-bracket ("Chain Whip (15 ft, +3")
+  const tidy = (t) => open(t) ? t.slice(0, t.lastIndexOf("(")).trim() : t;
+  const caps = segs[0] && segs[0] === segs[0].toUpperCase() && /[A-Z]/.test(segs[0]) ? segs[0].toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) : "";
   let rest = Number(mod) || 0;
-  for (const s of segs.slice(1)) { const m = s.match(/^(.*?)\s+([+\-−]\d+)$/); if (m) { const v = Number(m[2].replace("−", "-")); named.push([m[1], v]); rest -= v; } }
-  const words = segs.filter(s => !/[+\-−]\d+$/.test(s) && !/^(attack|defense|auto|initiative|gm rolled)$/i.test(s));
+  segs.forEach((s, i) => {
+    // a power's strike bonus: "Melee Weapon Fighting +2 risen" / "+1 unseen" (Corpse Walk, Disappear, Hit and Fade)
+    const pw = s.match(/^(.*?)\s+([+\-−]\d+)\s+(risen|unseen)$/i);
+    if (pw) { const v = Number(pw[2].replace("−", "-")); named.push([caps || pw[3][0].toUpperCase() + pw[3].slice(1), v]); rest -= v; if (pw[1]) words.push(tidy(pw[1])); return; }
+    const m = i > 0 && !open(s) ? s.match(/^(.*?)\s+([+\-−]\d+)$/) : null;
+    if (m) { const v = Number(m[2].replace("−", "-")); named.push([m[1], v]); rest -= v; return; }
+    if (i > 0 && /[+\-−]\d+$/.test(s) && !open(s)) return;
+    if (!/^(attack|defense|auto|initiative|gm rolled|analog)$/i.test(s) && !(i === 0 && caps && segs.length > 1)) words.push(tidy(s));
+  });
   const base = words.length ? words[words.length - 1] : segs[0] || "Modifier";
   const parts = (rest || !named.length ? [[base, rest]] : []).concat(named);
   return { dice: dsum, faces, parts, total: dsum + (Number(mod) || 0) };

@@ -214,6 +214,20 @@ test("rollParts: dice, the named bonuses from the label, and the base modifier",
   const d = rollParts([0, 0, 1, 0], 1, "Adroitness · Defense · auto");
   assert.deepEqual(d.parts, [["Adroitness", 1]]);
   assert.equal(rollParts([], 2, "").total, 2);
+  // a monster attack name cut off at 60 characters right after "+3" (of "+3 dmg") is the name, not a +3 bonus (Nov 30)
+  const w = rollParts([1, 0, 0, 0], 4, "Attack · Chain Whip (15 ft, pulls the target next to him, +3");
+  assert.deepEqual(w.parts, [["Chain Whip", 4]]); assert.equal(w.total, 5);
+  // Corpse Walk's first strike shows as its own +2
+  const cw = rollParts([0, 0, 0, 0], 5, "CORPSE WALK · Melee Weapon Fighting +2 risen");
+  assert.deepEqual(cw.parts, [["Melee Weapon Fighting", 3], ["Corpse Walk", 2]]);
+  const hf = rollParts([0, 0, 0, 0], 4, "HIT AND FADE · Ranged Weapons +1 unseen");
+  assert.deepEqual(hf.parts, [["Ranged Weapons", 3], ["Hit And Fade", 1]]);
+});
+test("monAttackList: \"+3 dmg\" in the name is that attack's damage bonus (Kessler's whip)", () => {
+  const hdr = ["Name", "", "", "", "", "", "", "Attack", "Offense", "", "", "", "", "", "", "", "", "", "", "", "", "Attack 2", "", "", "", "", "", "Attack 3"];
+  const row = ["Kessler", "", "", "", "", "", "", "4", "+4 Chrome Claws", "", "", "", "", "", "", "", "", "", "", "", "", "Chain Whip (15 ft, pulls the target next to him, +3 dmg) +4", "", "", "", "", "", "Snub Pistol (ranged, 30 ft, +0 dmg) +2"];
+  const at = monAttackList(row, hdr);
+  assert.deepEqual(at.map(a => [a.val, a.off]), [["4", "+4 Chrome Claws"], ["+4", "+3"], ["+2", "+0"]]);
 });
 
 // ---- Rules floors (Jake's handoff, Nov 29)
@@ -283,7 +297,7 @@ test("monDailies: Daily columns, after-hurt and re-roll powers", () => {
   const d = monDailies(row, hdr);
   assert.deepEqual(d.map(x => [x.name, x.hurt, x.rewind]), [["Rewind", false, true], ["Charge", true, false]]);
   const at = monAttackList(row, hdr);
-  assert.equal(at[1].name, "Arc Burst (10 ft, +2 dmg)"); assert.equal(at[1].val, "+4"); assert.equal(at[1].off, "+5"); assert.equal(at[1].uses, 1);
+  assert.equal(at[1].name, "Arc Burst (10 ft, +2 dmg)"); assert.equal(at[1].val, "+4"); assert.equal(at[1].off, "+2"); assert.equal(at[1].uses, 1);
 });
 
 import { monCatchphrase } from "../logic/combat.js";
