@@ -637,7 +637,7 @@ function doGet(e) {
     }
     if (p.list === 'campaigns') { // campaign subfolders of the character folder
       const out = [], it = DriveApp.getFolderById(CHARACTER_FOLDER_ID).getFolders();
-      while (it.hasNext()) { const n = it.next().getName(); if (!/^(archive|stasis|old\b)/i.test(n)) out.push(n); // not campaigns: Archive(d), Stasis, Old Characters }
+      while (it.hasNext()) { const n = it.next().getName(); if (!/^(archive|stasis|old\b)/i.test(n)) out.push(n); } // not campaigns: Archive(d), Stasis, Old Characters
       out.sort();
       return json({ ok: true, campaigns: out });
     }
