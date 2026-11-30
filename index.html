@@ -947,7 +947,7 @@
 </main>
 <script type="module">
 import OBR, { buildImage, buildImageUpload, buildLabel } from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
-import { NS, KEEP, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, CWSTATE, askReroll, POWER_CARDS, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, HIDDEN } from "./shared.js";
+import { NS, KEEP, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, CWSTATE, CWNO, askReroll, POWER_CARDS, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, HIDDEN } from "./shared.js";
 document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}</style>`);
 import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml } from "./rules.js";
 // Pure game logic, unit tested in test/ (npm test)
@@ -962,7 +962,7 @@ import { levelOf, ptMaxOf, copEmpty, newDayChanges, partySkills, skillRefund, pa
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
 import { barTap, BAR_CONFIRM } from "./logic/confirm.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll } from "./logic/turns.js";
-import { isToken, tokensOf, toggleHidden, isHidden, toHide, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monStartHidden } from "./logic/tokens.js";
+import { isToken, tokensOf, toggleHidden, isHidden, toHide, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monStartHidden, monMachine } from "./logic/tokens.js";
 
 const $ = (id) => document.getElementById(id);
 let mod = 0, me = null, standalone = !OBR.isAvailable, localRolls = [];
@@ -1599,8 +1599,8 @@ function drawSheet() {
   if ($("healClr")) { let armT = 0; $("healClr").onclick = async () => { const b = $("healClr");
     if (!b.classList.contains("arm")) { b.style.minWidth = b.offsetWidth + "px"; b.classList.add("arm"); b.textContent = "SURE?"; armT = setTimeout(() => { if (b.isConnected) { b.classList.remove("arm"); b.textContent = "✚ FULL HEAL"; } }, 4000); return; }
     clearTimeout(armT); await clearTrack(); }; }
-  $("pw").onclick = () => save({ power: !used }, () => setCell("F6", used ? "FALSE" : "TRUE"));
-  if ($("pwu")) $("pwu").onclick = () => save({ utility: !usedU }, () => setCell("F8", usedU ? "FALSE" : "TRUE"));
+  $("pw").onclick = () => useToggle("combat", !used);
+  if ($("pwu")) $("pwu").onclick = () => useToggle("utility", !usedU);
   const copMax = parseInt(V("H28")); const cop = async (d) => {
     if (d > 0) { const g = await spendCop(); if (g) announceCop(g.left, g.max); return; } // − uses a point (waits for any other save, never dropped)
     if (copPending || !(await whenFree())) return;
@@ -2950,6 +2950,13 @@ const kindOf = (name) => kindOfName(name, myKinds);
 const hasUtility = () => !/^(priest|mage)$/i.test(V("C4").trim());
 const pwPending = { combat: false, utility: false };
 const powerUsed = (kind = "combat") => pwPending[kind] || V(USE_CELL[kind]).toUpperCase() === "TRUE";
+// Used Today boxes (Jake, Nov 30: Rexx's wouldn't clear): a tap that lands while another save is still going waits its
+// turn instead of being dropped
+function useToggle(kind, on, tries = 0) {
+  if (!sheetVals) return; if ((V(USE_CELL[kind]).toUpperCase() === "TRUE") === on) return;
+  if (busy) { if (tries < 15) setTimeout(() => useToggle(kind, on, tries + 1), 500); return; }
+  save({ [USE_KEY[kind]]: on }, () => setCell(USE_CELL[kind], on ? "TRUE" : "FALSE"));
+}
 function markPowerUsed(kind = "combat", tries = 0) {
   if (typeof kind !== "string") kind = "combat";
   if (V(USE_CELL[kind]).toUpperCase() === "TRUE" || !sheetVals) { pwPending[kind] = false; return; }
@@ -3931,6 +3938,7 @@ function drawMonsters() {
   for (let row = hdr + 1; row < v.length; row++) {
     const name = c(row, 0); if (!name) continue;
     if (cwIsCorpse(cwMd, name)) continue; // a Revenant is inside it (Corpse Walk): its track is on their sheet
+    const machine = monMachine(v[row], v[hdr]);
     const dead = /^(true|x|yes|dead)$/i.test(c(row, 19));
     const sheetRow = row + 1;
     // wound penalty: -1 once Critical Wound or Down & KO'ed is marked (they don't stack); mooks/minions never take it
@@ -3942,7 +3950,7 @@ function drawMonsters() {
       `<div class="att"><small>${n}</small><b>${esc2(c(row, i) || "-")}</b>${roll(full, c(row, i)).replace('class="rd"', 'class="rd ra"')}</div>`).join("");
     const ko = !dead && !mook && !!c(row, 17) && !/^false$/i.test(c(row, 17)); // KO box checked (a mook's is pre-marked: not KO'd)
     cards.push([sheetRow, `<div class="mcard ${dead ? "dead" : ""} ${ko ? "ko" : ""}" data-row="${sheetRow}" data-n="${esc2(name)}" data-g="${esc2("m:" + (c(row, 1) || name))}">
-      <div class="mtop" title="Drag to move this monster up or down"><span class="mgrip">⋮⋮</span>${monThumb(name)}<b>${esc2(name)}${dead ? ` <span class="deadtag">(DEAD)</span>` : ""}</b>${pen && !dead ? `<span class="mwnd">wounded ${pen}</span>` : ""}${c(row, 2) ? `<span class="mkind">${esc2(c(row, 2))}</span>` : ""}<span style="flex:1"></span>${dead ? "" : nbChips("mon:" + name, true)}${dead ? "" : hideBtn(name)}
+      <div class="mtop" title="Drag to move this monster up or down"><span class="mgrip">⋮⋮</span>${monThumb(name)}<b>${esc2(name)}${dead ? ` <span class="deadtag">(DEAD)</span>` : ""}</b>${machine ? `<span class="mkind" title="Machine: a Revenant can't Corpse Walk into it">⚙ MACHINE</span>` : ""}${pen && !dead ? `<span class="mwnd">wounded ${pen}</span>` : ""}${c(row, 2) ? `<span class="mkind">${esc2(c(row, 2))}</span>` : ""}<span style="flex:1"></span>${dead ? "" : nbChips("mon:" + name, true)}${dead ? "" : hideBtn(name)}
         <button class="sbtn mdead ${dead ? "on" : ""}" data-r="${sheetRow}" data-on="${dead ? "" : "1"}">${dead ? SKULL + "DEAD" : "DEAD?"}</button></div>
       ${dead ? "" : hideRow(name, grpOf(name))}
       <div class="g4 matt">${attrs}</div>
@@ -5638,7 +5646,13 @@ function bindCwTrack() {
 }
 // ---- Corpse Walk part 2 (Jake, Nov 30): the room's list of Revenants inside a corpse (logic/corpse.js) ----
 let cwMd = {}, cwKey = "";
-function cwSync(md) { const k = JSON.stringify(md?.[CWSTATE] || {}); if (k === cwKey) return; cwKey = k; cwMd = md?.[CWSTATE] || {};
+let cwNoSeen = "";
+function cwNoSync(md) { const q = md?.[CWNO]; if (!q?.t || String(q.t) === cwNoSeen) return; const first = !cwNoSeen; cwNoSeen = String(q.t);
+  if (first && Date.now() - q.t > 60e3) return; if (!sameName(q.who, myChar())) return;
+  const a = actGet(); if (a?.n === "corpse walk" && sameName(a.corpse, q.corpse)) setActive("");
+  useToggle("combat", false); // the combat use comes back
+  OBR.notification.show(`${q.corpse} is a machine. Corpse Walk needs a body that was once alive. Your combat use is back.`, "WARNING").catch(() => {}); }
+function cwSync(md) { try { cwNoSync(md); } catch {} const k = JSON.stringify(md?.[CWSTATE] || {}); if (k === cwKey) return; cwKey = k; cwMd = md?.[CWSTATE] || {};
   try { if (!mgrOn) drawSheet(); } catch {} try { fillPts(document); } catch {} try { if (isGM) keepScroll(drawMonsters); } catch {} }
 async function cwSave(name, entry) { // entry null removes it
   const md = await OBR.room.getMetadata(), st = { ...(md[CWSTATE] || {}) }, k = Object.keys(st).find(n => sameName(n, name)) || name;
@@ -5665,6 +5679,10 @@ async function cwHandle(q) {
   const corpse = await tokNamed(q.corpse), me2 = await tokNamed(q.who), cIds = corpse.map(t => t.id);
   const marksOn = (pred) => OBR.scene.items.getItems(i => cIds.includes(i.metadata?.[MARK_ITEM]?.on) && pred(i.metadata[MARK_ITEM].text));
   if (q.op === "start") {
+    // a machine (Machine column on the encounter, Jake Nov 30) can't be corpse walked: say so to both, change nothing
+    { const v = monVals || [], h = Math.max(0, v.findIndex(r => String(r?.[0] ?? "").trim().toLowerCase() === "name")), mr = monRowOf(v, q.corpse);
+      if (mr > 0 && monMachine(v[mr], v[h])) { obrNote(`${q.who} tried to Corpse Walk into ${q.corpse}: it's a machine, so it doesn't work. Their combat use comes back.`, "WARNING");
+        await OBR.room.setMetadata({ [CWNO]: { who: q.who, corpse: q.corpse, t: Date.now() } }).catch(() => {}); return; } }
     // part 2 (Nov 30): the corpse's own fresh track and Armor live with the Revenant; its card leaves the GM tab
     const row = monRowOf(monVals || [], q.corpse), mk = row > 0 && isMook(monVals[row]);
     const armor = row > 0 ? (num(String(monVals[row][10] ?? "")) ?? 0) : 0, img = corpse[0]?.image?.url || "";

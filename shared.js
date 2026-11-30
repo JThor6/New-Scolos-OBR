@@ -262,6 +262,8 @@ export const RRREQ = "com.newscolos.dice/rrreq";
 export const CWREQ = "com.newscolos.dice/cwreq";
 // Corpse Walk part 2: who is inside which corpse, and the corpse's own Vitality Track (logic/corpse.js)
 export const CWSTATE = "com.newscolos.dice/cwstate";
+// the GM's window saying "that corpse is a machine, no Corpse Walk": { who, corpse, t }
+export const CWNO = "com.newscolos.dice/cwno";
 export const askReroll = (OBR, id, side, by) => OBR.room.setMetadata({ [RRREQ]: { id, side, t: Date.now() + "-" + Math.random().toString(36).slice(2, 6), by: String(by || "").slice(0, 30) } });
 export const replacedIds = (rolls) => new Set((rolls || []).filter(r => r.rrOf).map(r => r.rrOf));
 export const ROLL_CSS = `

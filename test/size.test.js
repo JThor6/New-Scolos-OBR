@@ -18,3 +18,10 @@ test("monStartHidden: yes / x / true", () => {
   assert.equal(monStartHidden(["A", "", "", ""], H), false);
   assert.equal(monStartHidden(["A", "", "", "FALSE"], H), false);
 });
+test("monMachine: the Machine column (yes / x / true): no Corpse Walk into it", async () => {
+  const { monMachine } = await import("../logic/tokens.js");
+  const H2 = ["Name", "Machine"];
+  assert.equal(monMachine(["Grinder Unit 7", "Yes"], H2), true);
+  assert.equal(monMachine(["Chop Dog 1", ""], H2), false);
+  assert.equal(monMachine(["Chop Dog 1", "x"], ["Name"]), false); // no column
+});

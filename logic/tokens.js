@@ -63,3 +63,8 @@ export function monStartHidden(row, hdr) {
   const i = (hdr || []).findIndex(x => /^start\s*hidden$/i.test(String(x ?? "").trim())); if (i < 0) return false;
   return /^(yes|y|x|true|hidden)$/i.test(String(row?.[i] ?? "").trim());
 }
+// "Machine" column (Jake, Nov 30): constructs like Grinder Unit 7. A Revenant can't Corpse Walk into a machine.
+export function monMachine(row, hdr) {
+  const i = (hdr || []).findIndex(x => /^machine$/i.test(String(x ?? "").trim())); if (i < 0) return false;
+  return /^(yes|y|x|true)$/i.test(String(row?.[i] ?? "").trim());
+}
