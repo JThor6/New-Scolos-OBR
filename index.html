@@ -4359,8 +4359,8 @@ function drawMonsters() {
   const iBtn = (id, label, go) => { $(id).onclick = async () => { const b = $(id); if (b.disabled) return; b.disabled = true; b.textContent = "⚔ CALLING…";
     try { await go(); b.textContent = "✓ CALLED"; } catch (e) { b.textContent = "Didn't go through, tap again"; gmNote("Initiative didn't go through: " + (e?.message || e), "ERROR"); }
     setTimeout(() => { if ($(id)) { $(id).disabled = false; $(id).innerHTML = label; } }, 2500); }; };
-  iBtn("iCall", "⚔ CALL FOR INITIATIVE &amp; ROLL MONSTERS", async () => { await startFight(); await rollMonsterInit(); });
-  iBtn("iOrd", "CALL FOR INITIATIVE", async () => { await callInitiative();
+  iBtn("iCall", "⚔ CALL FOR INITIATIVE &amp; ROLL MONSTERS", async () => { await startFight(); await rollMonsterInit(); await npcInit(); });
+  iBtn("iOrd", "CALL FOR INITIATIVE", async () => { await callInitiative(); await npcInit();
     gmNote("⚔ Initiative called (no monsters, no COP). Players' next Adroitness roll counts.", "SUCCESS"); });
   $("iEnd").onclick = () => { // two taps: the first asks, the second (within 4 s) ends combat
     const b = $("iEnd");
@@ -5190,10 +5190,9 @@ function bindTestBar(body) {
         await startFight(true);
         if (monVals?.length) await rollMonsterInit(); else obrNote("Fight started. No encounter picked on the GM tab, so only the party rolled.", "WARNING");
         if (!(await OBR.room.getMetadata())[INIT]?.open) { obrNote("The fight didn't start. Tap START FIGHT again.", "ERROR"); return; }
-        // test mode: the GM runs everyone, so START FIGHT rolls the whole party's initiative too (Jake, Nov 29)
-        const have = initEntries(await OBR.room.getMetadata());
-        for (const c of await partyLoad()) { const n = pCell(c.values, "C3");
-          if (!have.some(x => x.pc && sameName(x.name, n))) await rollAs(c, num(pCell(c.values, "C7")) ?? 0, "Adroitness"); } }
+        // test mode: the GM runs everyone, so START FIGHT rolls the whole party's initiative too (Jake, Nov 29). Dec 1: same
+        // roller as ROLL PARTY INITIATIVE, so it says who it's rolling and says so when the party hasn't loaded yet
+        await partyInitAll(tsay); }
       else if (k === "prev" || k === "next") await initStep(k === "next" ? 1 : -1);
       else if (k === "heal1" || k === "healall") { await healAll(k === "healall"); afterGmAll(); }
       else if (k === "cop") { await fillAllCop(); afterGmAll(); }
@@ -5215,6 +5214,13 @@ function bindTestBar(body) {
 }
 // after a party-wide change: redraw the list and any open sheet with the new values
 // every party member who hasn't rolled initiative in this fight rolls it, saying who as it goes
+// NPCs (GM's tag, Dec 1) have no player to roll: when the GM calls initiative, each NPC at the table rolls it here.
+// Does nothing when there are no NPCs; a failure only shows a note and never stops the call.
+async function npcInit() { if (!npcs.length) return;
+  try { const have = initEntries(await OBR.room.getMetadata());
+    for (const c of (await partyLoad()).filter(c => npcs.includes(c.id))) { const n = pCell(c.values, "C3");
+      if (!have.some(x => x.pc && sameName(x.name, n))) await rollAs(c, num(pCell(c.values, "C7")) ?? 0, "Adroitness"); } }
+  catch (e) { gmNote("NPC initiative didn't roll: " + (e?.message || e) + ". Roll it from their Party card.", "WARNING"); } }
 async function partyInitAll(tsay) {
   tsay("Loading the party…"); const md = await OBR.room.getMetadata(), have = initEntries(md);
   const todo = (await partyLoad()).filter(c => !have.some(x => x.pc && sameName(x.name, pCell(c.values, "C3"))));
