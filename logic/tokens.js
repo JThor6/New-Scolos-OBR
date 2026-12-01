@@ -95,3 +95,11 @@ export function fadeLabelPlan(want, marks, toks, mine = "") {
   const add = [...wantIds].filter(id => !seen.has(id) && (!mine || id === own));
   return { del, add };
 }
+// PUT PARTY ON THE TABLE: who to put down. chars: the saved party list (an entry can be missing its sheet values, or be
+// empty: Jake, Dec 1, the button failed with "undefined" on the GM screen). only: one character's id. off: off the table.
+export function partyDropList(chars, only = "", off = []) {
+  const o = new Set(off || []);
+  return (chars || []).filter(c => c && c.id && !o.has(c.id) || (c && only && c.id === only))
+    .map(c => ({ id: c.id, name: String(c.values?.[2]?.[2] ?? c.name ?? "").trim() }))
+    .filter(c => c.name && (!only || c.id === only));
+}

@@ -22,24 +22,32 @@ function campaignFolder(rootId, name) {
   const it = DriveApp.getFolderById(rootId).getFoldersByName(name);
   return it.hasNext() ? it.next() : null;
 }
-// Session sheets (Nov 30): a sheet named like "12/02/2026 On Silori Part 2" anywhere under the campaign's Game Master
-// folder, up to 5 folders deep (e.g. Game Master / New Scolos Origins / Sessions / 12/02/2026 On Silori Part 2 / sheet). Each of its tabs named "Encounter: ..." is an encounter: id "<sheet id>#<tab name>".
-// Only sheets edited in the last 120 days; the list is remembered for 2 minutes.
-function sessionEncounters(campaign) {
-  const cache = CacheService.getScriptCache(), key = 'sessenc:' + (campaign || '');
+// Encounters (Dec 1): every Google Sheet anywhere under the campaign's Game Master folder (up to 5 folders deep), whatever
+// it's called ("Copy of 12/02/2026 ..." counts too). A sheet's "Extension Tracker" tab is the sheet itself (id "<sheet id>");
+// each tab named "Encounter: ..." is an encounter too (id "<sheet id>#<tab name>"). Sheets with neither aren't listed.
+// Sheets sitting right in the campaign folder are always checked; deeper ones only if edited in the last 120 days.
+// The list is remembered for 2 minutes.
+function encTabs(id, name, tabs, t) {
+  const out = [];
+  if (tabs.indexOf(TRACKER_TAB) >= 0) out.push({ id: id, name: name, t: t });
+  tabs.forEach(function (tn) {
+    if (/^encounter\b/i.test(tn)) out.push({ id: id + '#' + tn, name: name + ' \u203a ' + tn.replace(/^encounter\s*[:\-\u2013]?\s*/i, ''), t: t });
+  });
+  return out;
+}
+function campaignEncounters(campaign) {
+  const cache = CacheService.getScriptCache(), key = 'enc2:' + (campaign || '');
   const hit = cache.get(key); if (hit) return JSON.parse(hit);
   const out = [], root = campaignFolder(ENCOUNTER_FOLDER_ID, campaign), since = Date.now() - 120 * 864e5;
   function scan(folder, depth) {
     if (!folder) return;
     const files = folder.getFilesByType(MimeType.GOOGLE_SHEETS);
     while (files.hasNext()) {
-      const f = files.next(), name = f.getName(), t = f.getLastUpdated().getTime();
-      if (!/^\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4}\b/.test(name) || t < since) continue;
+      const f = files.next(), t = f.getLastUpdated().getTime();
+      if (depth > 0 && t < since) continue;
       try {
-        SpreadsheetApp.openById(f.getId()).getSheets().forEach(function (sh) {
-          const tn = sh.getName(); if (!/^encounter\b/i.test(tn)) return;
-          out.push({ id: f.getId() + '#' + tn, name: name + ' \u203a ' + tn.replace(/^encounter\s*[:\-\u2013]?\s*/i, ''), t: t });
-        });
+        const tabs = SpreadsheetApp.openById(f.getId()).getSheets().map(function (sh) { return sh.getName(); });
+        encTabs(f.getId(), f.getName(), tabs, t).forEach(function (e) { out.push(e); });
       } catch (e) {}
     }
     if (depth < 5) { const subs = folder.getFolders(); while (subs.hasNext()) scan(subs.next(), depth + 1); }
@@ -682,8 +690,8 @@ function doGet(e) {
       out.sort();
       return json({ ok: true, campaigns: out });
     }
-    if (p.list === 'encounters') { // every encounter sheet in this campaign's encounter folder, newest edited first
-      const out = sheetsIn(campaignFolder(ENCOUNTER_FOLDER_ID, p.campaign)).concat(sessionEncounters(p.campaign));
+    if (p.list === 'encounters') { // every encounter in this campaign's Game Master folder (see campaignEncounters), newest edited first
+      const out = campaignEncounters(p.campaign);
       out.sort(function (a, b) { return b.t - a.t; });
       return json({ ok: true, sheets: out });
     }

@@ -11,3 +11,8 @@ export const pCell = (v, a1) => { const m = a1.match(/^([A-L])(\d+)$/); return S
 // Its id in the extension: "<sheet id>" or "<sheet id>#<tab name>".
 export const encSplit = (id) => { const s = String(id || ""), k = s.indexOf("#");
   return k < 0 ? { id: s, tab: "Extension Tracker" } : { id: s.slice(0, k), tab: s.slice(k + 1) }; };
+// Jake, Dec 1: an encounter picked as a whole sheet ("<id>") that the bridge now lists as its Encounter tabs
+// ("<id>#Encounter: ...") moves to the first of them, instead of failing with "No tab named Extension Tracker".
+export const encFix = (cur, list) => { const c = String(cur || "");
+  if (!c || c.includes("#") || (list || []).some(e => e.id === c)) return c;
+  return (list || []).find(e => String(e.id).startsWith(c + "#"))?.id || c; };

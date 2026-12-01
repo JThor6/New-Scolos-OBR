@@ -969,7 +969,7 @@ import { NS, KEEP, looseName, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS,
 document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}</style>`);
 import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml } from "./rules.js";
 // Pure game logic, unit tested in test/ (npm test)
-import { num, sgn, nm, tc, pCell , encSplit } from "./logic/util.js";
+import { num, sgn, nm, tc, pCell , encSplit, encFix } from "./logic/util.js";
 import { BOX_START, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, woundSaid, trackOf, healTrack, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF, monMarkState, marksToRestore } from "./logic/wounds.js";
 import { SPELL_SIZES, FUDGE, castOdds, schoolsFromNotes, spellMath, SPELL_FX, spellFx } from "./logic/spells.js";
 import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monCatchphrase, monLineFor, SAY, deathBurstWound , fadeEnds, fadedPenalty, fadedWho, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, encounterWith , turnSkipTags , attackKind } from "./logic/combat.js";
@@ -982,7 +982,7 @@ import { levelOf, ptMaxOf, copEmpty, newDayChanges, partySkills, skillRefund, pa
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
 import { barTap, BAR_CONFIRM, tapTwice } from "./logic/confirm.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll } from "./logic/turns.js";
-import { isToken, tokensOf, toggleHidden, isHidden, toHide, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monStartHidden, monMachine, monBlind, tokFor, fadeLabelPlan } from "./logic/tokens.js";
+import { isToken, tokensOf, toggleHidden, isHidden, toHide, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monStartHidden, monMachine, monBlind, tokFor, fadeLabelPlan, partyDropList } from "./logic/tokens.js";
 
 const $ = (id) => document.getElementById(id);
 let mod = 0, me = null, standalone = !OBR.isAvailable, localRolls = [];
@@ -3720,6 +3720,7 @@ async function refreshEncList() {
   const r = await bridgeGet({ list: "encounters" }).catch(() => null);
   if (!r?.ok || JSON.stringify(r.sheets) === JSON.stringify(encList)) return;
   encList = r.sheets; cache.set(ck("encList"), encList);
+  { const cur = store.get(ck("ns.encounter")), fx = encFix(cur, encList); if (fx !== cur) { store.set(ck("ns.encounter"), fx); monVals = null; showMonsters(); return; } }
   const box = $("encBox"); if (box) { box.outerHTML = encounterPicker(); bindPicker(); }
   if (campaign && !store.get(ck("ns.encounter")) && !monVals && encList.length) showMonsters(); // first encounter of a new campaign
 }
@@ -3959,10 +3960,9 @@ async function partyDrop(only) {
   try {
     if (!OBR.isReady) throw new Error("this only works inside Owlbear Rodeo");
     if (!(await OBR.scene.isReady())) throw new Error("no map is open yet");
-    let chars = cache.get(ck("chars"));
-    if (!chars?.length) chars = await characterSheets();
-    const cell = (v, a1) => { const m = a1.match(/^([A-L])(\d+)$/); return String(v[+m[2] - 1]?.[m[1].charCodeAt(0) - 65] ?? "").trim(); };
-    const list = chars.map(c => ({ id: c.id, name: cell(c.values, "C3") })).filter(c => c.name && (!only || c.id === only));
+    let chars = (cache.get(ck("chars")) || []).filter(c => c?.id);
+    if (!chars.length) chars = await characterSheets();
+    const list = partyDropList(chars, only, offList());
     const onMap = (await OBR.scene.items.getItems(i => i.type === "IMAGE")).map(i => String(i.name || ""));
     const off = list.filter(c => !onMap.some(n => sameName(n, c.name)));
     if (!off.length) return note(only ? `${list[0]?.name || "That character"} is already on the map.` : "Every character is already on the map.", "WARNING");
