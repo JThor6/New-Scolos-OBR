@@ -705,6 +705,8 @@
   .mx.arm { color:#c9c0f0; border-color:#7a6fb8; min-width:auto; padding:0 6px; }
   .pcard .offb { margin-left:4px; vertical-align:1px; padding:1px 6px; border-radius:6px; border:1px solid #3a3d55; background:transparent; color:#6f7590; font:800 9.5px system-ui; letter-spacing:.6px; cursor:pointer; }
   .pcard .offb.isoff { border-color:#5a5280; color:#a99be0; }
+  /* NPC tag (Dec 1): GM only; on = soft deep purple, players can't pick or see that character */
+  .pcard .npcb.isnpc { border-color:#6a55a8; background:#2c2548; color:#c9b8ff; }
   .pcard.offt { opacity:.45; } .pcard.offt:hover { opacity:.8; }
   /* attack, then target (Nov 29) */
   .tpick { position:fixed; inset:0; z-index:200; background:rgba(10,8,20,.55); display:flex; align-items:center; justify-content:center; padding:14px; }
@@ -978,6 +980,7 @@ import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOf
 import { fxAlive, fxMine, fxPlan, fxAct, fxStack } from "./logic/effects.js";
 import { cellQueue, withTimeout, limiter } from "./logic/queue.js";
 import { liveOf, liveApply, liveDiff, liveFresh, isLiveBody, liveWins } from "./logic/live.js";
+import { NPC, npcList, npcToggle, forPlayer, mustRepick } from "./logic/npc.js";
 const BL = limiter(3); // Sheet Bridge: 3 calls at a time from this window, saves first (Nov 30)
 import { cwFreshBox, cwFor, cwBySid, cwIsCorpse, cwHit, cwToggle, cwEnded, cwByCorpse, cwRedirect } from "./logic/corpse.js";
 import { levelOf, ptMaxOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTable, canLower, slotChoices, openSlot, skillTotal, isEmptySkillRow } from "./logic/sheet.js";
@@ -1417,6 +1420,21 @@ const ck = (k) => campaign ? `${k}@${campaign}` : k;
 let sheetOverride = ""; // Party pop-out / GM screen: the sheet the GM opened there (the main panel keeps its own choice)
 const sheetId = () => sheetOverride || store.get(ck("ns.sheetId"));
 const setSheetId = (v) => store.set(ck("ns.sheetId"), v);
+// NPC tag (Jake, Dec 1): characters the GM runs. Players can't pick, open or see them; the GM untags to hand one over.
+let npcs = [], npcK = "";
+const NPC_MSG = "That character is an NPC now (the GM is running them). Pick your character.";
+function npcSync(md) {
+  const l = npcList(md), k = JSON.stringify(l); if (k === npcK) return; npcK = k; npcs = l;
+  if (PARTYPOP && !isGM) return;
+  if (mustRepick(sheetId(), npcs, isGM)) { setSheetId(""); sheetVals = null; partyOn = false;
+    if (!$("sheet").hidden) pickCharacter(NPC_MSG); return; }
+  if (!$("sheet").hidden && $("shbody") && partyOn && lastParty) drawParty($("shbody"), lastParty);
+  else if (!isGM && !$("sheet").hidden && !sheetId() && store.get("ns.code") && document.querySelector(".pickc, #chcode")) pickCharacter();
+}
+async function npcFlip(id) {
+  const m = await OBR.room.getMetadata(), nx = npcToggle(npcList(m), id);
+  await OBR.room.setMetadata({ [NPC]: nx }); npcSync({ [NPC]: nx });
+}
 const esc2 = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const V = (a1) => { const m = a1.match(/^([A-L])(\d+)$/); const row = curVals()?.[+m[2] - 1] || []; return String(row[m[1].charCodeAt(0) - 65] ?? "").trim(); };
 
@@ -1447,6 +1465,7 @@ async function pickCharacter(msg) {
   let list;
   try { list = await characterSheets(); }
   catch (e) { if (/code/i.test(e.message)) store.set("ns.code", ""); return connectForm(e.message); }
+  list = forPlayer(list, npcs, isGM); // NPCs (GM's tag) aren't for players to pick
   $("sh").innerHTML = `<div class="sec">WHICH CHARACTER IS YOURS?</div>
     <div class="help">Tap your character. New here? Make one in the <i>CHARACTER CREATOR</i> tab.</div>
     ${list.map(c => `<button class="histbtn pickc" data-id="${c.id}">${esc2(c.name)}</button>`).join("") || `<div class="empty">No characters found. Make a new character using the <i>CHARACTER CREATOR</i> tab.</div>`}
@@ -1489,6 +1508,7 @@ let syncing = 0;
 function sync(d) { syncing = Math.max(0, syncing + d); const el = $("syncdot"); if (el) el.hidden = !syncing; }
 
 async function showSheetTab() {
+  if (mustRepick(sheetId(), npcs, isGM)) { setSheetId(""); sheetVals = null; if (store.get("ns.code")) return pickCharacter(NPC_MSG); }
   if (!store.get("ns.code") || (!isGM && !sheetId())) return connectForm();
   $("sh").innerHTML = `<div class="empty">Loading…</div>`;
   try {
@@ -5548,6 +5568,7 @@ function partyMsg(body, html) { body.innerHTML = (isGM ? partyTopHtml() : "") + 
 function drawParty(body, chars) {
   const off = offList(); chars = [...chars.filter(c => !off.includes(c.id)), ...chars.filter(c => off.includes(c.id))];
   lastParty = chars.filter(c => !off.includes(c.id)); // everything that lists the party skips who's off the table
+  chars = forPlayer(chars, npcs, isGM); // players don't see the GM's NPCs in the Party view
   {
     const cell = (v, a1) => { const m = a1.match(/^([A-L])(\d+)$/); return String(v[+m[2] - 1]?.[m[1].charCodeAt(0) - 65] ?? "").trim(); };
     const popBtn = partyTopHtml();
@@ -5561,7 +5582,7 @@ function drawParty(body, chars) {
       const cname = cell(v, "C3");
       const isOff = off.includes(c.id);
       return `<div class="pcard ${isGM ? "gmc-on" : ""} ${ptyOpen === c.id ? "open" : ""} ${isOff ? "offt" : ""}" data-cid="${esc2(c.id)}">
-        <div class="ptop">${ptIcon(c.id, cname)}<div class="ptn"><b>${esc2(cname)}</b><small>${esc2(cell(v, "C4"))}${isGM ? ` <button class="offb ${isOff ? "isoff" : ""}" data-off="${esc2(c.id)}" title="${isOff ? "Off the table today: tap to bring them back" : "Tap if this player isn't here today"}">${isOff ? "OFF TABLE" : "ON TABLE"}</button>` : ""}</small></div><div class="ppws">${hasU ? `<span class="ppw ${used ? "u" : ""}">${used ? "COMBAT USED" : "COMBAT READY"}</span><span class="ppw ${usedU ? "u" : ""}">${usedU ? "UTILITY USED" : "UTILITY READY"}</span>` : `<span class="ppw ${used ? "u" : ""}">${used ? "POWER USED" : "POWER READY"}</span>`}</div></div>
+        <div class="ptop">${ptIcon(c.id, cname)}<div class="ptn"><b>${esc2(cname)}</b><small>${esc2(cell(v, "C4"))}${isGM ? ` <button class="offb ${isOff ? "isoff" : ""}" data-off="${esc2(c.id)}" title="${isOff ? "Off the table today: tap to bring them back" : "Tap if this player isn't here today"}">${isOff ? "OFF TABLE" : "ON TABLE"}</button><button class="offb npcb ${npcs.includes(c.id) ? "isnpc" : ""}" data-npc="${esc2(c.id)}" title="${npcs.includes(c.id) ? "NPC: players can't pick or see this character. Tap to let players pick them again" : "Tap to make this an NPC: players can't pick, open or see them"}">NPC</button>` : ""}</small></div><div class="ppws">${hasU ? `<span class="ppw ${used ? "u" : ""}">${used ? "COMBAT USED" : "COMBAT READY"}</span><span class="ppw ${usedU ? "u" : ""}">${usedU ? "UTILITY USED" : "UTILITY READY"}</span>` : `<span class="ppw ${used ? "u" : ""}">${used ? "POWER USED" : "POWER READY"}</span>`}</div></div>
         ${isGM && ptT(c.id) ? `<div class="ptbtns"><button class="pogb" data-pog="${esc2(c.id)}" data-n="${esc2(cell(v, "C3"))}" title="Add this character's pog to your Owlbear characters">◎ POG</button><button class="pogb pogt" data-pt="${esc2(c.id)}" data-n="${esc2(cell(v, "C3"))}" hidden title="Put this character's pog on the map (middle of your screen). Only shows while they aren't on the map.">⬇ PUT POG ON THE TABLE</button><button class="pogb pogp" hidden title="Every character with a pog who isn't on the map yet, in the middle of your screen">⬇ PUT PARTY ON THE TABLE</button></div>` : ""}
         ${isGM ? gmStrip(v, cell) : ""}${actBadge(cell(v, "C3"))}<div class="pvit">${marks.map((m, i) => `<i><small>${["LW", "LW", "LW", "MW", "CW", "KO", "D"][i]}</small><span class="${m ? "x" : ""}"></span></i>`).join("")}<em class="${worst >= 4 ? "bad" : ""}">${esc2(status)}</em></div>
         ${isGM ? `<div class="pstrip" data-ps="${esc2(c.id)}"></div><div class="prl" data-pr="${esc2(c.id)}" ${ptyOpen === c.id ? "" : "hidden"}>${ptyOpen === c.id ? partyRollsHtml(c) : ""}</div>` : ""}
@@ -5570,6 +5591,8 @@ function drawParty(body, chars) {
     if (isGM) { try { bindPartyRolls(body); } catch {} bindTestBar(body); }
     body.querySelectorAll("[data-off]").forEach(b => b.onclick = async (e) => { e.stopPropagation(); b.disabled = true;
       try { await offToggle(b.dataset.off); } finally { showParty(); } });
+    body.querySelectorAll("[data-npc]").forEach(b => b.onclick = async (e) => { e.stopPropagation(); b.disabled = true;
+      try { await npcFlip(b.dataset.npc); } catch (er) { b.title = "Didn't save: " + (er?.message || er); } finally { if (lastParty && body.isConnected) drawParty(body, cache.get(ck("chars")) || lastParty); } });
     if ($("ptyPop")) $("ptyPop").onclick = popParty;
     if ($("ptyDrop")) $("ptyDrop").onclick = async () => { const b = $("ptyDrop"); b.disabled = true; try { await partyDrop(); } finally { b.disabled = false; } };
     body.querySelectorAll(".pogt").forEach(b => b.onclick = async (e) => { e.stopPropagation(); b.disabled = true; try { await partyDrop(b.dataset.pt); } finally { b.disabled = false; partyPogVis(); } });
@@ -6787,6 +6810,8 @@ if (standalone) {
     me = await OBR.player.getId();
     isGM = (await OBR.player.getRole()) === "GM";
     campaign = String((await OBR.room.getMetadata())[CAMP] || "");
+    try { npcSync(await OBR.room.getMetadata()); } catch {}
+    OBR.room.onMetadataChange((md) => { try { npcSync(md); } catch {} });
     encList = cache.get(ck("encList")) || [];
     OBR.room.onMetadataChange((md) => { // GM switched this room to another campaign: reload whatever tab is open
       const c = String(md[CAMP] || ""); if (c === campaign) return;
