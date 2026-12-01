@@ -30,6 +30,7 @@
   .hows { margin:4px 0 2px; padding:4px 6px; border-radius:6px; background:rgba(255,255,255,.04); }
   .brkb { display:block; width:100%; margin-top:6px; padding:3px 0; border:1px solid #3a3550; border-radius:6px; background:#1e1830; color:#8a82a8; font:800 10px system-ui; letter-spacing:.5px; cursor:pointer; }
   .how { font-size:10.5px; color:#a9b0c3; line-height:1.45; }
+  .how .nt { display:block; color:#b7a9e6; font-style:italic; } /* Dec 1: what nobody sees on the roll (Blind, Faded...) */
   .how b { color:#d6daea; font-weight:800; letter-spacing:.3px; } .how i { font-style:normal; color:#e6e9f5; font-weight:800; }
   .b.pin { display:flex; align-items:center; gap:3px; padding:0 4px; font-size:9px; letter-spacing:.2px; flex:none; white-space:nowrap; }
   /* the top row must fit the 280 px card (Nov 27: ✕ was pushed off the edge): the title gives way first */
@@ -133,7 +134,7 @@ import { rollParts, attackName } from "./logic/combat.js";
       (rrOpen === e.id ? `<div class="rrrow"><button id="rra">↻ Attack · ${esc(e.att)}</button><button id="rrd">↻ Defense · ${esc(e.def)}</button><button id="rrb" class="rrall">↻ Re-roll everything</button></div>` : "");
     // how both rolls were built: dice + each bonus = total (Nov 29)
     const how = (x, who) => { if (!x) return ""; const p = rollParts(x.d, x.m, x.l, x.pb);
-      return `<div class="how"><b>${esc(who)}</b> Dice <i>${sg(p.dice)}</i>${p.parts.map(([n, v]) => ` + ${esc(String(n).replace(/\s*\(.*$/, ""))} <i>${sg(v)}</i>`).join("")} = <i>${sg(p.total)}</i></div>`; };
+      return `<div class="how"><b>${esc(who)}</b> Dice <i>${sg(p.dice)}</i>${p.parts.map(([n, v]) => ` + ${esc(String(n).replace(/\s*\(.*$/, ""))} <i>${sg(v)}</i>`).join("")} = <i>${sg(p.total)}</i>${(x.nt || []).map(t => `<span class="nt">· ${esc(t)}</span>`).join("")}</div>`; };
     // Dec 1 bug hunt: the roll breakdown is a toggle at the bottom (saved per browser), not always on
     brk = (e.ar || e.dr) ? `<button class="brkb" id="brkb">${showBrk ? "▴ Hide breakdown" : "▾ Roll breakdown"}</button>${showBrk ? `<div class="hows">${how(e.ar, "Attack")}${how(e.dr, "Defense")}</div>` : ""}` : "";
     if (!R.hit) return h + `<div class="eqn">${chip(sg(e.at), "Attack")}${op("−")}${chip(sg(e.dt), "Defense")}${op("=")}${chip(e.delta, "Delta", "res")}</div>` +
