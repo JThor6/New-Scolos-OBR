@@ -917,7 +917,7 @@
   #mo .martb.big button { font-size:11px; letter-spacing:.3px; padding:4px 0; } #mo .martb.big button { background:rgba(255,255,255,.06); } #mo .martb.big button:hover { background:rgba(255,255,255,.12); border-color:var(--ink); }
   #mo .martb button:hover { color:var(--ink); border-color:var(--ink); } #mo .martb button.arm { color:#fff; background:#a3132a; border-color:#ff2b3d; font-size:10px; }
   #mo .mthumb { width:40px; height:40px; border-radius:50%; object-fit:cover; flex:none; margin:-4px 0; }
-  #mo .matk { min-height:44px; } #mo .matk span { display:flex; align-items:center; } #mo .matk span small { font-size:11px; font-weight:800; color:var(--dim); letter-spacing:.5px; } #mo .matk b { font-size:18px; }
+  #mo .matk { min-height:44px; } #mo .matk span { display:flex; flex-direction:column; align-items:flex-start; justify-content:center; min-width:0; } #mo .matk span small { max-width:100%; overflow-wrap:anywhere; } #mo .matk .mdesc { display:block; max-width:100%; font-style:normal; line-height:1.25; color:#c9c3e0; overflow-wrap:anywhere; margin-top:1px; } #mo .matk span small { font-size:11px; font-weight:800; color:var(--dim); letter-spacing:.5px; } #mo .matk b { font-size:18px; }
   #mo .mrow2 .fld > div { font-size:15px; font-weight:800; }
   #mo .pvit.mv { gap:6px; margin-top:8px; flex-wrap:wrap; } #mo .pvit i small { font-size:10px; }
   #mo .mwnd { color:#ff8f8f; font-size:12px; font-weight:900; white-space:nowrap; }
@@ -3461,6 +3461,10 @@ async function refreshCharList() {
 }
 
 // ---------------- MONSTERS (GM only) ----------------
+// Dec 1 (Jake): a long attack description ran off the card. The name stays in capitals; what's in its brackets goes on
+// its own line underneath, in normal case, shrinking (fitFont) so it always fits the box.
+const atkHead = (n) => { const s = String(n || ""), i = s.indexOf("("); return (i > 0 ? s.slice(0, i) : s).trim() || s; };
+const atkDesc = (n) => { const s = String(n || ""), i = s.indexOf("("); return i > 0 ? s.slice(i + 1).replace(/\)\s*$/, "").trim() : ""; };
 // Reads the "Extension Tracker" tab of the GM's encounter sheet. One row per monster:
 // A Name, B Group, C Kind, D-G Raw Str/Adroitness/Intellect/Charm, H Attack, I Offense, J Defense, K Armor,
 // L Special, M-S the 7 wound boxes, T Dead, U Loot / Notes.
@@ -4293,7 +4297,7 @@ function drawMonsters() {
       ${dead ? "" : hideRow(name, grpOf(name))}
       <div class="g4 matt">${attrs}</div>
       <div class="mrow2">${monArtCell(name)}<div class="matks">${monAttackList(v[row], v[hdr]).map(a => { const left = usesLeft(name, a);
-        return `<div class="skc matk ${left === 0 ? "used" : ""}"><span><small>${esc2(a.name ? a.name.toUpperCase() : "ATTACK")}${a.targets > 1 ? ` <span class="tarea" title="${a.targets >= 12 ? "Area attack: hits everyone you pick" : `Hits up to ${a.targets} targets`}">${a.targets >= 12 ? "💥 AREA" : `🎯 ×${a.targets}`}</span>` : ""}${left != null ? (left === 0 ? ` <button class="ul ugb" data-ugb="${esc2(useKey(name, a))}" title="Used. Tap twice to give it back">USED · give back</button>` : ` <i class="ul">${left + "/" + a.uses + " left"}</i>`) : ""}</small></span><b>${esc2(a.val || "-")}</b>${a.val ? roll(a.name ? "Attack · " + a.name : "Attack", a.val).replace(`data-o="${esc2(c(row, 8))}"`, `data-o="${esc2(a.off)}"${a.uses ? ` data-use="${esc2(useKey(name, a))}" data-uses="${a.uses}"` : ""}`) : ""}</div>`; }).join("")}</div>
+        return `<div class="skc matk ${left === 0 ? "used" : ""}"><span><small>${esc2(a.name ? atkHead(a.name).toUpperCase() : "ATTACK")}${a.targets > 1 ? ` <span class="tarea" title="${a.targets >= 12 ? "Area attack: hits everyone you pick" : `Hits up to ${a.targets} targets`}">${a.targets >= 12 ? "💥 AREA" : `🎯 ×${a.targets}`}</span>` : ""}${left != null ? (left === 0 ? ` <button class="ul ugb" data-ugb="${esc2(useKey(name, a))}" title="Used. Tap twice to give it back">USED · give back</button>` : ` <i class="ul">${left + "/" + a.uses + " left"}</i>`) : ""}</small>${atkDesc(a.name) ? `<em class="mdesc" style="font-size:${fitFont(atkDesc(a.name).length)}px">${esc2(atkDesc(a.name))}</em>` : ""}</span><b>${esc2(a.val || "-")}</b>${a.val ? roll(a.name ? "Attack · " + a.name : "Attack", a.val).replace(`data-o="${esc2(c(row, 8))}"`, `data-o="${esc2(a.off)}"${a.uses ? ` data-use="${esc2(useKey(name, a))}" data-uses="${a.uses}"` : ""}`) : ""}</div>`; }).join("")}</div>
         <div class="fld c"><small>Offense</small><div>${esc2(c(row, 8) || "-")}</div></div>
 
         <div class="fld c"><small>Armor</small><div>${esc2(c(row, 10) || "-")}</div></div></div>

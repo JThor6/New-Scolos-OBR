@@ -39,11 +39,24 @@ export const KS_ATTACK = /ranged weapon|melee weapon|martial art|unconventional 
 // A daily power's kind when its type tab doesn't say: these are combat, the rest utility
 export const kindOfName = (name, kinds = {}) => kinds[String(name || "").toLowerCase().trim()] || (/^(kill shot|hit and fade|death mark|flash forward|corpse walk|meltdown|bullet stop|hijack|avatar|commune)$/i.test(String(name || "").trim()) ? "combat" : "utility");
 // An encounter card's Attack and Offense cells ("Claw +2; Bite +1") -> [{ name, val, off }]
+// Split an attack cell into separate attacks at line breaks, ";" and " / ", but only OUTSIDE brackets (Dec 1, Jake:
+// an attack's bracketed description with its own ; or line break turned into extra rows that ran off the card)
+export function splitTop(t) { const s = String(t || ""), parts = []; let d = 0, cur = "";
+  for (let i = 0; i < s.length; i++) { const ch = s[i];
+    if (ch === "(" || ch === "[") d++; else if ((ch === ")" || ch === "]") && d > 0) d--;
+    if (!d && (ch === "\n" || ch === ";" || (ch === "/" && /\s/.test(s[i - 1] || "") && /\s/.test(s[i + 1] || "")))) { parts.push(cur); cur = ""; continue; }
+    cur += ch; }
+  parts.push(cur); return parts.map(x => x.replace(/\s+/g, " ").trim()).filter(x => x && x !== "-"); }
 export function monAttacks(atk, off) {
-  const split = (t) => String(t || "").split(/\s*(?:\n|;|\s\/\s)\s*/).map(x => x.trim()).filter(Boolean);
+  const split = splitTop;
   const offs = split(off), parts = split(atk).filter(p => p !== "-"); if (!parts.length) return [{ name: "", val: "", off: String(off || "") }];
-  return parts.map((p, i) => { const m = p.match(/^(.*?)[\s:]*([+\-−]?\d+)$/);
-    return { name: m ? m[1].replace(/[:\s]+$/, "").trim() : p, val: m ? m[2] : "", off: offs.length > 1 ? (offs[i] ?? offs[0]) : String(off || "") }; });
+  return parts.map((p, i) => { const o = offs.length > 1 ? (offs[i] ?? offs[0]) : String(off || "");
+    const m = p.match(/^(.*?)[\s:]*([+\-−]?\d+)$/);
+    if (m) return { name: m[1].replace(/[:\s]+$/, "").trim(), val: m[2], off: o };
+    // "Crushing Grip +3 (what it does…)": the number before a closing bracketed description (Dec 1)
+    const b = p.match(/^(.*?)[\s:]*([+\-−]?\d+)\s*(\(.*\))$/);
+    if (b && b[1].trim()) return { name: (b[1].replace(/[:\s]+$/, "").trim() + " " + b[3]).trim(), val: b[2], off: o };
+    return { name: p, val: "", off: o }; });
 }
 // A waiting attack: which attribute defends (spells can name another), and whether this name may still roll defense
 export const defAttr = (w) => w?.dfa || "Adroitness";
@@ -93,7 +106,7 @@ export function monAttackList(row, hdr) {
   const r = row || [], h = (hdr || []).map(x => String(x ?? "").trim().toLowerCase());
   const col = (n) => h.indexOf(n), a1 = col("attack 1") >= 0 ? col("attack 1") : 7;
   const cells = [r[a1], ...["attack 2", "attack 3", "attack 4"].map(n => col(n) >= 0 ? r[col(n)] : "")];
-  const split = (t) => String(t || "").split(/\s*(?:\n|;|\s\/\s)\s*/).map(x => x.trim()).filter(x => x && x !== "-");
+  const split = splitTop;
   const offs = split(r[8]), out = [];
   cells.forEach((cell, ci) => split(cell).forEach(p => {
     const u = p.match(USES), uses = u ? Number(u[1] || u[2] || u[3]) || (u[4] ? 1 : 0) : 0, clean = u ? p.slice(0, u.index).trim() : p;
