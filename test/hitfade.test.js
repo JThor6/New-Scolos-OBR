@@ -41,3 +41,24 @@ test("fadedWho: the power's own owner counts, not whoever this window is rolling
   assert.deepEqual(fadedWho([], null, { n: "hit and fade", who: "Morty the Ninja Wraith" }, "Mystery Miner Secret of P"), ["Morty the Ninja Wraith"]);
   assert.deepEqual(fadedWho([], { name: "Morty the Ninja Wraith", n: "hit and fade" }, { n: "hit and fade", who: "Morty the Ninja Wraith" }, "Mystery Miner"), ["Morty the Ninja Wraith"]);
 });
+
+// Bug (Nov 30, 8:17 pm): Morty's long weapon name pushed "+1 unseen" off the 60-character label. Roll History showed
+// "HIT AND FADE skill rank +4" and "Other +1". The +1 must show as Hit and Fade, and the skill row must name the skill.
+import { rollLine, strikeBonus, baseOfLabel } from "../shared.js";
+import { rollParts } from "../logic/combat.js";
+test("Hit and Fade +1 shows even when the label cut it off", () => {
+  const label = "HIT AND FADE · Melee Weapon Fighting (Las. Swords, Knives, P";
+  assert.deepEqual(strikeBonus(label), { t: "Hit and Fade (unseen)", v: 1 });
+  assert.equal(strikeBonus("HIT AND FADE · Ranged Weapons +1 unseen"), null); // still in the label: read there, not twice
+  assert.equal(strikeBonus("Ranged Weapons · Zed is blind: no unseen bonus"), null);
+  assert.equal(baseOfLabel(label), "Melee Weapon Fighting");
+  const html = rollLine({ label, dice: [1, 1, -1, 1], mod: 7, total: 9, at: "Adroitness", av: 2, sr: 4, ts: 0, who: "x" }, true);
+  assert.match(html, /Melee Weapon Fighting <small>skill rank/);
+  assert.match(html, /\+ Hit and Fade \(unseen\)<\/span><b>\+1/);
+  assert.doesNotMatch(html, /Other/);
+  const p = rollParts([1, 1, -1, 1], 7, label);
+  assert.deepEqual(p.parts, [["Melee Weapon Fighting", 6], ["Hit And Fade", 1]]);
+  // newer rolls carry the bonus themselves (From the Shadows can't be read from the name alone)
+  assert.deepEqual(strikeBonus("FROM THE SHADOWS · Sneak Attack With A Really Long Weapon Name", ["From the Shadows (unseen)", 1]), { t: "From the Shadows (unseen)", v: 1 });
+  assert.equal(strikeBonus("FROM THE SHADOWS · Sneak Attack With A Really Long Weapon Name"), null);
+});

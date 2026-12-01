@@ -1,5 +1,5 @@
 // Combat: Combat Options, which skills are attacks, monster attack text, who can defend. Pure.
-import { sameName, woundFor } from "../shared.js";
+import { sameName, woundFor, strikeBonus } from "../shared.js";
 import { nm, pCell } from "./util.js";
 import { monDeadCell, monDown, pcDown } from "./wounds.js";
 export const CO = {
@@ -109,7 +109,7 @@ export function monAttackList(row, hdr) {
 }
 // How a roll was built (Jake, Nov 29): the four dice, then each named bonus from the roll's label (" · Encourage +1"
 // pieces), and whatever is left of the modifier goes to the skill / attribute named first. parts: [[name, value], ...]
-export function rollParts(dice, mod, label) {
+export function rollParts(dice, mod, label, pb) {
   const ds = (dice || []).map(Number), dsum = ds.reduce((a, b) => a + b, 0), faces = ds.map(d => d > 0 ? "+" : d < 0 ? "−" : "0").join(" ");
   const segs = String(label || "").split(/\s*·\s*/).map(s => s.trim()).filter(Boolean), named = [], words = [];
   const open = (t) => (t.match(/\(/g) || []).length > (t.match(/\)/g) || []).length; // a name cut off mid-bracket ("Chain Whip (15 ft, +3")
@@ -125,6 +125,8 @@ export function rollParts(dice, mod, label) {
     if (i > 0 && /[+\-−]\d+$/.test(s) && !open(s)) return;
     if (!/^(attack|defense|auto|initiative|gm rolled|analog)$/i.test(s) && !(i === 0 && caps && segs.length > 1)) words.push(tidy(s));
   });
+  // the power's bonus got cut off the end of a long label: the power's name at the front (or the roll's own pb) still says it
+  const sb = strikeBonus(label, pb); if (sb && !named.length) { named.push([caps || sb.t, sb.v]); rest -= sb.v; }
   const base = words.length ? words[words.length - 1] : segs[0] || "Modifier";
   const parts = (rest || !named.length ? [[base, rest]] : []).concat(named);
   return { dice: dsum, faces, parts, total: dsum + (Number(mod) || 0) };

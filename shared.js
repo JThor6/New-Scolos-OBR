@@ -177,10 +177,31 @@ const head0 = (r, time, esc) => `<div class="hn">${esc(r.char || r.who)}${r.char
 // One roll in the roll history (DICE tab and its pop-out window). histDetail = the DETAILED view.
 // "Adroitness · Encourage +1 · +1 bonus · Armor floor +2" -> [{t:"Encourage",v:1},{t:"Next roll",v:1},{t:"Armor floor",v:2}]
 // Only roll modifiers: "+2 damage", "no damage!" and the like are left out.
+// A power's attack bonus that a long label can cut off (Jake, Nov 30: Morty's long weapon name pushed "+1 unseen" out of
+// the 60-character label, so Roll History showed "HIT AND FADE skill rank +4" and "Other +1"). The prefix still says it.
+// pb: [name, value] the roll saved for itself (newer rolls). Returns null when the label still carries the bonus.
+const STRIKE_PREFIX = { "HIT AND FADE": ["Hit and Fade (unseen)", 1], "CORPSE WALK": ["Corpse Walk (risen)", 2], "FROM THE SHADOWS": ["From the Shadows (unseen)", 1] };
+export const POWER_PREFIX = /^(HIT AND FADE|CORPSE WALK|FROM THE SHADOWS|KILL SHOT)$/;
+export function strikeBonus(label, pb) {
+  const l = String(label || "");
+  if (/[+\-−]\d+\s+(unseen|risen)\b/i.test(l) || /is blind: no/i.test(l)) return null;
+  if (Array.isArray(pb) && pb.length === 2) return { t: String(pb[0]), v: Number(pb[1]) || 0 };
+  const k = l.split("·")[0].trim();
+  return k === "FROM THE SHADOWS" || !STRIKE_PREFIX[k] ? null : { t: STRIKE_PREFIX[k][0], v: STRIKE_PREFIX[k][1] }; // From the Shadows: only with pb (its blind note can be cut off too)
+}
+// the skill a roll was made with: the first piece of the label, after a power's name ("HIT AND FADE · Melee ... (Las. Swords, P")
+export function baseOfLabel(label) {
+  const segs = String(label || "").split("·").map(x => x.trim()).filter(Boolean);
+  let b = segs[0] || "";
+  if (POWER_PREFIX.test(b) && segs[1]) b = segs[1];
+  b = b.replace(/\s+[+\-−]\d+\s+(unseen|risen)\b.*$/i, "").trim();
+  if ((b.match(/\(/g) || []).length > (b.match(/\)/g) || []).length) b = b.slice(0, b.lastIndexOf("(")).trim(); // cut off mid-bracket
+  return b;
+}
 export function labelParts(label) {
-  const out = [];
+  const out = [], pre = STRIKE_PREFIX[String(label || "").split("·")[0].trim()];
   for (const seg of String(label || "").split("·").slice(1).map(x => x.trim())) {
-    if (/damage|risen|unseen/i.test(seg) && !/^(FROM THE SHADOWS)/.test(seg)) { const m = seg.match(/([+-−]\d+)\s*(risen|unseen)$/i); if (m) out.push({ t: m[2][0].toUpperCase() + m[2].slice(1), v: parseInt(m[1].replace("−", "-"), 10) }); continue; }
+    if (/damage|risen|unseen/i.test(seg) && !/^(FROM THE SHADOWS)/.test(seg)) { const m = seg.match(/([+-−]\d+)\s*(risen|unseen)$/i); if (m) out.push({ t: pre ? pre[0] : m[2][0].toUpperCase() + m[2].slice(1), v: parseInt(m[1].replace("−", "-"), 10) }); continue; }
     let m = seg.match(/^([+-−]\d+)\s+(bonus|penalty)$/i); if (m) { out.push({ t: "Next roll", v: parseInt(m[1].replace("−", "-"), 10) }); continue; }
     m = seg.match(/^(.*?)\s+([+-−]\d+)$/); if (m && m[1]) out.push({ t: m[1], v: parseInt(m[2].replace("−", "-"), 10) });
   }
@@ -209,7 +230,8 @@ export function rollLine(r, histDetail, opt = {}) {
   const ds = r.dice.reduce((a, b) => a + b, 0), rows = [["Dice", ds]];
   // Every bonus added after the skill is in the label as "· Name +n" (NEXT ROLL, Combat Options, powers, Armor floor):
   // list each one, and the base (skill / attribute) is whatever is left, so the rows always add up (Jake, Nov 29)
-  const parts = labelParts(label), extra = parts.reduce((a, p) => a + p.v, 0) + (pen || 0), base = label.split("·")[0].trim();
+  const parts = labelParts(label), sb = strikeBonus(label, r.pb); if (sb) parts.push(sb);
+  const extra = parts.reduce((a, p) => a + p.v, 0) + (pen || 0), base = baseOfLabel(label);
   if (r.at) {
     rows.push([`${esc(r.at)} <small>attribute</small>`, n(r.av) ?? 0]);
     if (r.sr !== undefined) rows.push([`${esc(base)} <small>skill rank</small>`, n(r.sr) ?? 0]);

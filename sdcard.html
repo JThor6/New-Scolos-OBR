@@ -129,7 +129,7 @@ import { rollParts } from "./logic/combat.js";
       `<div class="p r"><b>${esc(e.def)}</b><span>DEFENSE <i>${sg(e.dt)}</i></span></div></div>` +
       (rrOpen === e.id ? `<div class="rrrow"><button id="rra">↻ Attack · ${esc(e.att)}</button><button id="rrd">↻ Defense · ${esc(e.def)}</button><button id="rrb" class="rrall">↻ Re-roll everything</button></div>` : "");
     // how both rolls were built: dice + each bonus = total (Nov 29)
-    const how = (x, who) => { if (!x) return ""; const p = rollParts(x.d, x.m, x.l);
+    const how = (x, who) => { if (!x) return ""; const p = rollParts(x.d, x.m, x.l, x.pb);
       return `<div class="how"><b>${esc(who)}</b> Roll <i>${sg(p.dice)}</i>${p.parts.map(([n, v]) => ` + ${esc(n)} <i>${sg(v)}</i>`).join("")} = <i>${sg(p.total)}</i></div>`; };
     h += (e.ar || e.dr) ? `<div class="hows">${how(e.ar, "Attack")}${how(e.dr, "Defense")}</div>` : "";
     if (!R.hit) return h + `<div class="eqn">${chip(sg(e.at), "Attack")}${op("−")}${chip(sg(e.dt), "Defense")}${op("=")}${chip(e.delta, "Delta", "res")}</div>` +

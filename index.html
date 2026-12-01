@@ -1169,21 +1169,22 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
   if (ad?.skill && ad.skill[0].test(label)) { m += ad.skill[1]; label = `${label} · ${ad.t} +${ad.skill[1]}`; }
   const aa = !whoName && !proxy ? actGet() : null;
   const blindT = [...(pickTg || []), ...(pTgt || []), ...(isGM && testOn() ? testTgt : [])].find(n => tagged("blind", n)); // a Blind target doesn't care about being unseen (Jake, Nov 30)
+  let pb = null; // a power's attack bonus, saved on the roll so Roll History shows it even when a long label cuts it off (Nov 30)
   if (ad?.strike && ad.every && KS_ATTACK.test(label) && blindT) label = `${label} · ${blindT} is blind: no unseen bonus`;
   else if (ad?.strike && !ad.keep && !ad.every && KS_ATTACK.test(label) && blindT) { label = `FROM THE SHADOWS · ${label} · ${blindT} is blind: no bonus`; setTimeout(() => endActive("You strike and reappear."), 0); }
-  else if (ad?.strike && ad.every && KS_ATTACK.test(label)) { m += ad.strike; label = `${ad.t} · ${label} +${ad.strike} unseen`; } // Hit and Fade: every attack, stays on
+  else if (ad?.strike && ad.every && KS_ATTACK.test(label)) { m += ad.strike; pb = ["Hit and Fade (unseen)", ad.strike]; label = `${ad.t} · ${label} +${ad.strike} unseen`; } // Hit and Fade: every attack, stays on
   else if (ad?.strike && ad.keep && KS_ATTACK.test(label) && !(proxy ? cwStruck(proxy.name) : aa?.st || cwStruck(myChar()))) { // Corpse Walk: first attack after rising only, the power keeps going
-    m += ad.strike; label = `${ad.t} · ${label} +${ad.strike} risen`;
+    m += ad.strike; pb = ["Corpse Walk (risen)", ad.strike]; label = `${ad.t} · ${label} +${ad.strike} risen`;
     // the room's corpse entry remembers the first strike, so it counts once whether the player or the GM (Party view) rolls it (Nov 30)
     const cwWho = proxy ? proxy.name : myChar(); cwSend({ op: "strike", who: cwWho, corpse: cwFor(cwMd, cwWho)?.corpse || aa?.corpse || "" });
     if (!proxy) { setActive(aa.n, { ...aa, st: 1 }); setTimeout(() => updateActive(), 0); } }
-  else if (ad?.strike && !ad.keep && KS_ATTACK.test(label)) { m += ad.strike; label = `FROM THE SHADOWS · ${label} +${ad.strike} unseen`; setTimeout(() => endActive("You strike and reappear."), 0); }
+  else if (ad?.strike && !ad.keep && KS_ATTACK.test(label)) { m += ad.strike; pb = ["From the Shadows (unseen)", ad.strike]; label = `FROM THE SHADOWS · ${label} +${ad.strike} unseen`; setTimeout(() => endActive("You strike and reappear."), 0); }
   if (nb) label = `${label || "Roll"} · ${nb > 0 ? "+" + nb + " bonus" : nb + " penalty"}`;
   const dice = ks ? [1, 1, 1, 1] : real || [rollDie(), rollDie(), rollDie(), rollDie()];
   if (real) label = (String(label || "Roll").slice(0, 46) + " · analog").trim(); // rolled with physical dice, typed in
   const who = whoName || (standalone ? "Test" : await OBR.player.getName());
   const r = { id: crypto.randomUUID().slice(0, 8), pid: me || "local", who, label: String(label || "").slice(0, 60), dice, mod: m, total: dice.reduce((a, b) => a + b, 0) + m, ts: Date.now() };
-  if (pen) r.pen = pen; if (nb) r.nb = nb; // shown separately on the Success Delta breakdown (Nov 29)
+  if (pen) r.pen = pen; if (nb) r.nb = nb; if (pb) r.pb = pb; // shown separately on the Success Delta breakdown (Nov 29)
   // a hidden monster's non-attack roll (Sneak, Perception...) is for the GM's eyes only (Jake, Nov 29 #46)
   if (whoName && isGM && isHidden(hidList(), whoName) && !/attack|spell|smite/i.test(label) && !sdWait()) r.gmo = 1;
   if (ks) r.ks = 1; else if (!whoName && /^⚡/.test(r.label)) r.pw = 1; // Kill Shot shows red, other daily power rolls gold

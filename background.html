@@ -159,7 +159,7 @@ async function makeDelta(a, d) {
   // how each roll was built, for the card's breakdown (Jake, Nov 29: "I don't know how the attack and defense were made")
   const kept = (r) => ({ d: (r.dice || []).slice(0, 4), m: Number(r.mod) || 0,
     l: (String(r.label || "") + (r.pen ? ` · Wounded ${r.pen}` : "") + (r.nb ? ` · Next roll ${r.nb > 0 ? "+" : ""}${r.nb}` : "")).slice(0, 100) });
-  e.ar = kept(a); e.dr = kept(d);
+  e.ar = kept(a); e.dr = kept(d); if (Array.isArray(a.pb)) e.ar.pb = a.pb; // a power's attack bonus, even if the label cut it off
   if (d.dbl) e.dbl = 1;
   if (d.blk) e.blk = String(d.blk).slice(0, 24); // Stone Skin / Deflect stopped the hit // Optical Illusion Double: tails, the attack hit the double
   seenIds.add(e.id);
