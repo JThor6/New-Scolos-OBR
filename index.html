@@ -971,7 +971,7 @@ guardRoom(OBR, (t) => OBR.player.getRole().then(r => { if (r === "GM") OBR.notif
 document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}</style>`);
 import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml } from "./rules.js";
 // Pure game logic, unit tested in test/ (npm test)
-import { num, sgn, nm, tc, pCell , encSplit, encFix, fitFont } from "./logic/util.js";
+import { num, sgn, nm, tc, pCell , encSplit, encFix, fitFont, errText } from "./logic/util.js";
 import { BOX_START, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, woundSaid, trackOf, healTrack, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF, monMarkState, marksToRestore } from "./logic/wounds.js";
 import { SPELL_SIZES, FUDGE, castOdds, schoolsFromNotes, spellMath, SPELL_FX, spellFx } from "./logic/spells.js";
 import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monCatchphrase, monLineFor, SAY, deathBurstWound , fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, encounterWith , turnSkipTags , attackKind } from "./logic/combat.js";
@@ -3994,15 +3994,21 @@ async function partyDrop(only) {
     if (!want.length) return note(`No picture yet for ${none.join(", ")}, so there's no pog to put down. Add a portrait in Manage Character → Portrait (or the Creator's last step).`, "WARNING");
     const vw = await OBR.viewport.getWidth(), vh = await OBR.viewport.getHeight(), dpi = await OBR.scene.grid.getDpi();
     const c = await OBR.viewport.inverseTransformPoint({ x: vw / 2, y: vh / 2 });
-    const items = [];
+    // Dec 1 (still "undefined"): one pog at a time worked, the whole party didn't. Each pog now goes down on its own,
+    // so one bad pog can't stop the rest, and the note names who didn't make it and why.
+    const placed = [], failed = [];
     for (let i = 0; i < want.length; i++) {
       let pos = { x: c.x + (i - (want.length - 1) / 2) * dpi, y: c.y };
       try { pos = await OBR.scene.grid.snapPosition(pos); } catch {}
-      items.push(buildImage({ url: pogSrc(pogs[want[i].id]), mime: "image/png", width: 512, height: 512 }, { dpi: 512, offset: { x: 256, y: 256 } }).name(want[i].name).plainText(want[i].name).textType("PLAIN").position(pos).layer("CHARACTER").build());
+      try {
+        const it = buildImage({ url: pogSrc(pogs[want[i].id]), mime: "image/png", width: 512, height: 512 }, { dpi: 512, offset: { x: 256, y: 256 } }).name(want[i].name).plainText(want[i].name).textType("PLAIN").position(pos).layer("CHARACTER").build();
+        await OBR.scene.items.addItems([it]); placed.push(want[i].name);
+      } catch (e) { failed.push(`${want[i].name} (${errText(e)})`); }
     }
-    await OBR.scene.items.addItems(items);
-    note(`✓ ${want.map(w => w.name).join(", ")} on the table${none.length ? `. No picture yet: ${none.join(", ")}` : ""}.`, "SUCCESS");
-  } catch (e) { note("Couldn't put them on the table: " + (e.message || e), "ERROR"); }
+    const tail = `${none.length ? `. No picture yet: ${none.join(", ")}` : ""}${failed.length ? `. Couldn't place: ${failed.join(", ")}` : ""}`;
+    if (!placed.length) return note(`Couldn't put them on the table${tail}.`, "ERROR");
+    note(`✓ ${placed.join(", ")} on the table${tail}.`, failed.length ? "WARNING" : "SUCCESS");
+  } catch (e) { note("Couldn't put them on the table: " + errText(e), "ERROR"); }
 }
 // ⬇ PUT ALL ON THE TABLE: one token per living monster card that has art and isn't on the map yet (by name),
 // laid out in rows of 5 around the middle of the GM's screen, snapped to the grid.

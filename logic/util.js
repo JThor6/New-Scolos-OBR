@@ -18,3 +18,11 @@ export const encFix = (cur, list) => { const c = String(cur || "");
   return (list || []).find(e => String(e.id).startsWith(c + "#"))?.id || c; };
 // Font size (px) for text that has to fit a small box: long text gets smaller (Jake, Dec 1: monster daily powers)
 export const fitFont = (len) => len <= 70 ? 11 : len <= 130 ? 10 : len <= 200 ? 9 : 8;
+// A readable reason from anything a promise rejected with (Jake, Dec 1: "Couldn't put them on the table: undefined").
+export const errText = (e) => {
+  if (e == null) return "no reason given";
+  if (typeof e === "string") return e || "no reason given";
+  const m = e.message ?? e.error?.message ?? (typeof e.error === "string" ? e.error : null);
+  if (m) return String(m);
+  try { const j = JSON.stringify(e); return j && j !== "{}" ? j : "no reason given"; } catch { return String(e); }
+};
