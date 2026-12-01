@@ -57,3 +57,15 @@ test("looseName: Mort is Morty the Ninja Wraith; two full names don't loosely ma
   assert.equal(looseName("Chrome Ward Enforcer 1", "Chrome Ward Enforcer 2"), false);
   assert.equal(looseName("Morty the Ninja", "Mortimer Smith"), false);
 });
+
+// Dec 1: Morty's Hit and Fade +1 didn't count on Grinder Unit 7 (not Blind). A Blind Chop Dog left in another target list
+// counted as "the target is Blind". Only this attack's own targets count, and only if they're all Blind.
+import { blindTarget } from "../logic/combat.js";
+test("blindTarget: only this attack's targets, all Blind", () => {
+  const blind = (n) => /chop dog/i.test(n);
+  assert.equal(blindTarget(null, ["Grinder Unit 7"], ["Chop Dog 1"], false, blind), null); // player: their own pick
+  assert.equal(blindTarget(null, ["Chop Dog 1"], [], false, blind), "Chop Dog 1");
+  assert.equal(blindTarget(["Grinder Unit 7"], ["Chop Dog 1"], ["Chop Dog 2"], true, blind), null); // a fresh pick wins
+  assert.equal(blindTarget(null, ["Chop Dog 1"], ["Grinder Unit 7"], true, blind), null); // GM: the test targets, not a player's
+  assert.equal(blindTarget(null, [], ["Chop Dog 1", "Grinder Unit 7"], true, blind), null); // mixed: not all Blind
+});

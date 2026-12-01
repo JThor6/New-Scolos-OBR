@@ -285,3 +285,10 @@ export function monLineFor(row, hdr, box) {
     if (t && t !== "-") return { kind: "crit", text: t.slice(0, 60) }; }
   const t = monCatchphrase(row, hdr); return t ? { kind: "hurt", text: t } : null;
 }
+// Hit and Fade / Disappear vs a Blind target (Dec 1 fix): look only at this attack's own targets, in the same order the
+// roll picks them (a fresh pick, then a player's ◎ targets, then the GM's test targets). Returns the name when every one
+// of them is Blind (no unseen bonus), otherwise null.
+export function blindTarget(pick, pTgt, testTgt, isGM, isBlind) {
+  const tg = pick?.length ? pick : !isGM && pTgt?.length ? pTgt : isGM && testTgt?.length ? testTgt : [];
+  return tg.length && tg.every(n => isBlind(n)) ? tg[0] : null;
+}
