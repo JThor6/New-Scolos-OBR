@@ -35,3 +35,9 @@ test("fadedWho: every window of the same player agrees on who is Faded", () => {
   assert.deepEqual(fadedWho([], pub, null, "Morty the Ninja").length, 1); // no doubles
   assert.deepEqual(fadedWho([], pub, { n: "hit and fade" }, "Morty the Ninja"), ["Morty the Ninja"]);
 });
+// Bug (Nov 30, 8 pm): "Faded blinks on BOTH pogs" (Morty and Mystery Miner). A window rolling for Mystery Miner (Party
+// view) paired Morty's Hit and Fade with the name it was rolling for. The power remembers whose it is.
+test("fadedWho: the power's own owner counts, not whoever this window is rolling for", () => {
+  assert.deepEqual(fadedWho([], null, { n: "hit and fade", who: "Morty the Ninja Wraith" }, "Mystery Miner Secret of P"), ["Morty the Ninja Wraith"]);
+  assert.deepEqual(fadedWho([], { name: "Morty the Ninja Wraith", n: "hit and fade" }, { n: "hit and fade", who: "Morty the Ninja Wraith" }, "Mystery Miner"), ["Morty the Ninja Wraith"]);
+});

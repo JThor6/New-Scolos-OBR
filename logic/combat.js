@@ -203,7 +203,8 @@ export const fadeEnds = (track) => !!(track?.[4] || track?.[5] || track?.[6]);
 // windows disagreed with the main panel and took the Faded label off again and again (it blinked).
 export function fadedWho(partyAct, selfPub, localAct, myName) {
   const out = [];
-  for (const p of [...(partyAct || []), selfPub, localAct && myName ? { name: myName, n: localAct.n } : null])
+  const own = localAct ? (localAct.who || myName) : ""; // the power remembers its owner (Nov 30: not whoever this window rolls for)
+  for (const p of [...(partyAct || []), selfPub, localAct && own ? { name: own, n: localAct.n } : null])
     if (p?.n === "hit and fade" && p.name && !out.some(n => String(n).trim().toLowerCase() === String(p.name).trim().toLowerCase())) out.push(p.name);
   return out;
 }

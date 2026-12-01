@@ -2973,18 +2973,22 @@ for (const [k, d] of Object.entries(ACTIVE)) d.c = POWER_CARDS[k]?.c || "bs";
 const actKey = () => ck("ns.active." + sheetId());
 const actGet = () => { try { const a = JSON.parse(store.get(actKey()) || "null"); return a && ACTIVE[a.n] ? a : null; } catch { return null; } };
 const actDef = () => { const a = actGet(); return a ? ACTIVE[a.n] : null; };
-function setActive(n, extra = {}) { store.set(actKey(), n ? JSON.stringify({ n, sid: "", ...extra }) : ""); publishActive(); }
+// whose power it is: the sheet this window has open (never a character the GM is rolling for from the Party view)
+const ownName = () => String(sheetVals?.[2]?.[2] || "").trim().slice(0, 30);
+function setActive(n, extra = {}) { store.set(actKey(), n ? JSON.stringify({ n, sid: "", who: ownName(), ...extra }) : ""); publishActive(); }
 // Everyone else sees it in the Party view (and the GM while working out damage): the character's name and the power
 const ACT_MD = NS + "/active";
 let actPub = "";
 function publishActive() {
-  if (standalone) return; const a = actGet(), v = a ? { name: myChar(), n: a.n } : null, j = JSON.stringify(v);
+  if (standalone || sheetOverride) return; // a window showing someone else's sheet never speaks for this player (Nov 30: Faded blinked on two pogs)
+  const a = actGet(), who = a ? a.who || ownName() : "", v = a && who ? { name: who, n: a.n } : null, j = JSON.stringify(v);
+  if (a && !who) return; // sheet not loaded yet: don't publish a nameless power
   if (j === actPub) return; actPub = j; OBR.player.setMetadata({ [ACT_MD]: v }).catch(() => {}); setTimeout(fadeSync, 0); // the Faded label on/off
 }
 let partyAct = []; // [{name, n}] from the other players
 const FADED = "Faded 🌫️";
 let selfAct = null; // this player's own published power (player metadata), the same in all their windows
-const fadedNames = () => fadedWho(partyAct, selfAct, actGet(), myChar());
+const fadedNames = () => fadedWho(partyAct, selfAct, actGet(), ownName());
 // GM window: a "Faded 🌫️" label on every Wraith with Hit and Fade on, off again when it ends (Jake, Nov 30)
 let fadeBusy = false, fadeKey = "";
 // Jake, Nov 30 ("Wraith needs to have Faded above head"): the GM's windows label every Faded character's token, and the
@@ -2993,7 +2997,7 @@ let fadeBusy = false, fadeKey = "";
 let fadeAgain = false;
 async function fadeSync() {
   if (standalone || UPLINK) return; if (fadeBusy) { fadeAgain = true; return; }
-  const mine = isGM ? "" : myChar(); if (!isGM && !mine) return;
+  const mine = isGM ? "" : ownName(); if (!isGM && !mine) return;
   if (mine && fadeKey === "[]" && !fadedNames().some(n => sameName(n, mine))) return; // a player not Faded and no label put on: nothing to do
   fadeBusy = true;
   try { if (!(await OBR.scene.isReady())) return;
@@ -3005,7 +3009,7 @@ async function fadeSync() {
     fadeKey = JSON.stringify(want);
   } catch {} finally { fadeBusy = false; if (fadeAgain) { fadeAgain = false; setTimeout(fadeSync, 300); } }
 }
-const actBadge = (name) => { const me2 = actGet(), list = me2 ? [...partyAct, { name: myChar(), n: me2.n }] : partyAct;
+const actBadge = (name) => { const me2 = actGet(), list = me2 ? [...partyAct, { name: me2.who || ownName(), n: me2.n }] : partyAct;
   const f = list.find(x => x.name && x.name.toLowerCase() === String(name).trim().toLowerCase() && ACTIVE[x.n]); if (!f) return "";
   const d = ACTIVE[f.n]; return `<div><span class="pact ${d.c}">${esc2(d.t)}${d.armor ? ` · +${d.armor} ARMOR BONUS` : ""}</span></div>`; };
 let actMd = null; // the last room metadata seen (the combat and its round)
