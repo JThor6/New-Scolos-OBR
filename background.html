@@ -471,7 +471,7 @@ OBR.onReady(async () => {
     try {
       const md = await OBR.room.getMetadata();
       if (!md[INIT]?.open || !initEntries(md).length) return;
-      const alive = Number(localStorage.getItem("ns.barAlive") || 0);
+      const alive = Number(sessionStorage.getItem("ns.barAlive") || 0); // this browser tab's bar only (Nov 30)
       if (Date.now() - alive > 6000 && Date.now() - barOpenedAt > 10000) { barCount = ""; initUpdate(md); } // 10 s grace while it loads
     } catch {}
   }, 3000);

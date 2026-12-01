@@ -1573,8 +1573,9 @@ function liveSync(md) {
 // if a fight with names is on and the bar hasn't checked in for 8 s, this panel opens it too (one try per 15 s per browser).
 if (!standalone) setInterval(async () => { try {
   if (UPLINK) return; const md = await OBR.room.getMetadata(); if (!md[INIT]?.open || !initEntries(md).length) return;
-  const alive = Number(store.get("ns.barAlive") || 0), tried = Number(store.get("ns.barTry") || 0);
-  if (Date.now() - alive < 8000 || Date.now() - tried < 15000) return; store.set("ns.barTry", String(Date.now()));
+  const ss = (k) => { try { return Number(sessionStorage.getItem(k) || 0); } catch { return 0; } }; // this browser tab only (Nov 30)
+  const alive = ss("ns.barAlive"), tried = ss("ns.barTry");
+  if (Date.now() - alive < 8000 || Date.now() - tried < 15000) return; try { sessionStorage.setItem("ns.barTry", String(Date.now())); } catch {}
   const small = store.get("ns.barMin") === "1"; let vw = 1200; try { vw = await OBR.viewport.getWidth(); } catch {}
   const url = new URL("go.html", location.href); url.search = ""; url.searchParams.set("p", "initbar");
   const ref = new URLSearchParams(location.search).get("obrref"); if (ref) url.searchParams.set("obrref", ref);

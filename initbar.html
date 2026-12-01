@@ -8,8 +8,10 @@
   [hidden] { display:none !important; }
   body.min .list, body.min .gm, body.min .rnd, body.min #lst { display:none !important; }
   #lst.on { background:#bb99ff; color:#000; }
-  body.min .bar { justify-content:center; padding:6px; }
-  body.min #min { min-width:38px; height:38px; font-size:18px; }
+  /* minimized (Jake, Nov 30): just the swords, no box and no ⏮ around it */
+  body.min .bar { justify-content:center; padding:0; background:transparent; border:none; }
+  body.min #rback { display:none !important; }
+  body.min #min { min-width:44px; height:44px; font-size:20px; box-shadow:0 2px 8px rgba(0,0,0,.5); }
   #endturn { font-size:12px; padding:0 10px; white-space:nowrap; }
   body.min #endturn { display:none !important; }
   #end { font-size:11px; width:auto; padding:0 6px; }
@@ -52,7 +54,9 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<":
 const fmt = (n) => (n > 0 ? "+" : "") + n;
 let md = {}, gm = false, me = "";
 // Heartbeat: the background page checks this to know the bar really is on screen, and reopens it if not
-const beat = () => { try { localStorage.setItem("ns.barAlive", String(Date.now())); } catch {} };
+// Nov 30: per browser tab (sessionStorage). It was shared by every tab, so a bar showing in another tab (a test player
+// window, another room) told this tab's watchdog "it's up" and the bar never came back here until a reload.
+const beat = () => { try { sessionStorage.setItem("ns.barAlive", String(Date.now())); } catch {} };
 beat(); setInterval(beat, 1500);
 const small = () => { try { return localStorage.getItem("ns.barMin") === "1"; } catch { return false; } };
 function draw() {
