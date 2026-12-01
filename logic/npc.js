@@ -9,3 +9,7 @@ export const npcToggle = (list, id) => (list.includes(id) ? list.filter(x => x !
 export const forPlayer = (chars, npcs, gm) => gm ? chars : (chars || []).filter(c => !npcs.includes(c?.id));
 // a player whose chosen character just became an NPC has to pick again
 export const mustRepick = (sheetId, npcs, gm) => !gm && !!sheetId && sheetId !== "__party" && npcs.includes(sheetId);
+// The GM's "defend with" bar (gmdef.html): which party members get a 🛡 button. In test mode the GM runs everyone;
+// otherwise only an NPC who is a target of the attack (Jake, Dec 1: nobody else would roll an NPC's defense).
+export const gmDefParty = (partyAll, npcNames, tg, test, same) => test ? partyAll
+  : (partyAll || []).filter(n => (npcNames || []).some(x => same(x, n)) && (tg || []).some(t => same(t, n)));

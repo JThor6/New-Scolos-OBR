@@ -5901,7 +5901,8 @@ async function pcDefReq() {
 }
 setInterval(() => { // the party's names for that bar (who could defend)
   if (standalone || !isGM) return; const ch = lastParty || cache.get(ck("chars")); if (!ch?.length) return;
-  const j = JSON.stringify(ch.map(x => pCell(x.values, "C3")).filter(Boolean)); if (store.get("ns.partyLive") !== j) store.set("ns.partyLive", j); }, 4000);
+  const j = JSON.stringify(ch.map(x => pCell(x.values, "C3")).filter(Boolean)); if (store.get("ns.partyLive") !== j) store.set("ns.partyLive", j);
+  const nj = JSON.stringify(ch.filter(x => npcs.includes(x.id)).map(x => pCell(x.values, "C3")).filter(Boolean)); if (store.get("ns.npcLive") !== nj) store.set("ns.npcLive", nj); }, 4000);
 window.addEventListener("storage", (e) => { if (e.key === "ns.initReq") initReq(); if (e.key === "ns.turnRolled") updateInitBanner(); });
 setInterval(() => { if (!standalone) { updateDefBanner(); try { partyStrips(); } catch {} } }, 5000);
 // CALL FOR INITIATIVE also rolls the monsters (ON unless the GM switched it off; saved in this browser)

@@ -24,6 +24,7 @@
 <script type="module">
   import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
   import { sameName } from "./shared.js";
+  import { gmDefParty } from "./logic/npc.js";
   const ID = "com.newscolos.gmdef", $ = (i) => document.getElementById(i);
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || "null") ?? d; } catch { return d; } };
@@ -35,7 +36,8 @@
     const w = get("ns.sd:" + room, {}).wait, mons = get("ns.monLive", []);
     // party members only get buttons in the GM's test mode (Jake, Nov 26); otherwise players roll their own defense
     const test = (() => { try { return localStorage.getItem("ns.testMode") === "1"; } catch { return false; } })();
-    const partyAll = get("ns.partyLive", []), party = test ? partyAll : [];
+    // Dec 1: an NPC (GM's tag) who is targeted gets a button too, since no player is there to defend for them
+    const partyAll = get("ns.partyLive", []), party = gmDefParty(partyAll, get("ns.npcLive", []), w?.tg, test, sameName);
     // who could be defending: monsters (a player's attack), or for the GM's own attacks whichever side the attacker isn't on
     const atkIsPc = partyAll.some(n => sameName(n, w?.att || ""));
     const live = !own ? mons : w?.tg?.length ? [...mons, ...party] : atkIsPc ? mons : party;
@@ -75,7 +77,7 @@
     const h = Math.min(400, Math.ceil(p.scrollHeight) + 2); p.style.minHeight = "";
     if (OBR.isAvailable && h !== fitH.h) { fitH.h = h; OBR.popover.setHeight(ID, h).catch(() => {}); } }); }
   new MutationObserver(() => fitH()).observe(document.querySelector(".p"), { childList: true, subtree: true, characterData: true }); // every view fits
-  window.addEventListener("storage", (e) => { if (e.key === "ns.sd:" + room || e.key === "ns.monLive" || e.key === "ns.partyLive" || e.key === "ns.testMode") draw(); });
+  window.addEventListener("storage", (e) => { if (e.key === "ns.sd:" + room || e.key === "ns.monLive" || e.key === "ns.partyLive" || e.key === "ns.npcLive" || e.key === "ns.testMode") draw(); });
   setInterval(draw, 3000);
   if (OBR.isAvailable) OBR.onReady(() => { room = room || OBR.room.id; draw(); }); else draw();
 </script></body></html>

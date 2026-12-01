@@ -26,3 +26,14 @@ test("a player holding a character that became an NPC picks again; the GM never 
   assert.equal(mustRepick("b", ["b"], true), false);
   assert.equal(mustRepick("", ["b"], false), false);
 });
+
+import { gmDefParty } from "../logic/npc.js";
+const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
+test("GM defend bar: a targeted NPC gets a button outside test mode; players never do", () => {
+  const party = ["Raxx", "Vera", "Mort"];
+  assert.deepEqual(gmDefParty(party, ["Vera"], ["Vera"], false, same), ["Vera"]);
+  assert.deepEqual(gmDefParty(party, ["Vera"], ["Raxx"], false, same), []);     // a player is targeted: the player defends
+  assert.deepEqual(gmDefParty(party, ["Vera"], [], false, same), []);           // no target picked: nothing extra
+  assert.deepEqual(gmDefParty(party, [], ["Vera"], false, same), []);           // not tagged NPC: her player defends
+  assert.deepEqual(gmDefParty(party, ["Vera"], ["Raxx"], true, same), party);   // test mode: as before, everyone
+});
