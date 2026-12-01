@@ -74,3 +74,20 @@ export function monBlind(row, hdr) {
   const i = (hdr || []).findIndex(x => /^blind\b/i.test(String(x ?? "").trim())); if (i < 0) return false;
   return /^(yes|y|x|true)$/i.test(String(row?.[i] ?? "").trim());
 }
+// a character's token: its exact name, or the only token whose first word matches the character's first word
+// (Nov 30: a token just called "Morty" for "Morty the Ninja")
+export function tokFor(toks, n) { const ex = (toks || []).find(x => nm(x.name) === nm(n)); if (ex) return ex;
+  const w = nm(n).split(/\s+/)[0], c = (toks || []).filter(x => nm(x.name).split(/\s+/)[0] === w); return c.length === 1 ? c[0] : null; }
+// The "Faded" labels (Hit and Fade): which to take off and which tokens need one. marks: [{id, on (token id), n (age)}].
+// mine: a player's window manages only its own character's token; the GM's window (no mine) manages them all.
+export function fadeLabelPlan(want, marks, toks, mine = "") {
+  const wantIds = new Set((want || []).map(n => tokFor(toks, n)?.id).filter(Boolean));
+  const own = mine ? tokFor(toks, mine)?.id : null;
+  const seen = new Set(), del = [];
+  for (const m of [...(marks || [])].sort((a, b) => (a.n || 0) - (b.n || 0))) {
+    if (mine && m.on !== own) continue;
+    if (!wantIds.has(m.on) || seen.has(m.on)) del.push(m.id); else seen.add(m.on);
+  }
+  const add = [...wantIds].filter(id => !seen.has(id) && (!mine || id === own));
+  return { del, add };
+}

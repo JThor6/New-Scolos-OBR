@@ -920,6 +920,8 @@
   /* each monster starts with a full-width yellow banner, so cards are easy to find while scrolling */
   #mo .mtop { gap:8px; margin:-8px -9px 8px; padding:7px 9px; background:rgba(214,160,30,.30); border-bottom:2px solid #d6a01e; border-radius:6px 6px 0 0; }
   #mo .mtop b { font-size:18px; color:#ffd666; letter-spacing:.2px; }
+  .mtags { display:inline-flex; flex-direction:column; align-items:flex-start; gap:3px; flex:none; } /* Jake, Nov 30: tags stacked so they don't push DEAD? over */
+  .mtags:empty { display:none; }
   .mkind { padding:1px 7px; border:1px solid #d6a01e; border-radius:5px; background:rgba(0,0,0,.35); color:#ffe39a; font-size:12.5px; font-weight:700; white-space:nowrap; }
   #mo .mcard.dead .mtop { background:rgba(120,30,30,.5); border-bottom-color:#a33; } #mo .mcard.dead .mtop b { color:#e8b4b4; } #mo .mdead { padding:5px 10px; }
   #mo .mcard { padding:8px 9px 10px; margin-top:10px; }
@@ -969,12 +971,12 @@ import { fxAlive, fxMine, fxPlan, fxAct } from "./logic/effects.js";
 import { cellQueue, withTimeout, limiter } from "./logic/queue.js";
 import { liveOf, liveApply, liveDiff, liveFresh, isLiveBody, liveWins } from "./logic/live.js";
 const BL = limiter(3); // Sheet Bridge: 3 calls at a time from this window, saves first (Nov 30)
-import { cwFreshBox, cwFor, cwBySid, cwIsCorpse, cwHit, cwToggle, cwEnded , cwByCorpse } from "./logic/corpse.js";
+import { cwFreshBox, cwFor, cwBySid, cwIsCorpse, cwHit, cwToggle, cwEnded, cwByCorpse, cwRedirect } from "./logic/corpse.js";
 import { levelOf, ptMaxOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTable, canLower, slotChoices, openSlot, skillTotal, isEmptySkillRow } from "./logic/sheet.js";
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
 import { barTap, BAR_CONFIRM, tapTwice } from "./logic/confirm.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll } from "./logic/turns.js";
-import { isToken, tokensOf, toggleHidden, isHidden, toHide, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monStartHidden, monMachine, monBlind } from "./logic/tokens.js";
+import { isToken, tokensOf, toggleHidden, isHidden, toHide, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monStartHidden, monMachine, monBlind, tokFor, fadeLabelPlan } from "./logic/tokens.js";
 
 const $ = (id) => document.getElementById(id);
 let mod = 0, me = null, standalone = !OBR.isAvailable, localRolls = [];
@@ -1238,6 +1240,10 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
   // targets are left out (no defense roll; the GM marks the hit by hand).
   if (r.tg && isGM && !standalone) { // a token "Tony" is the character "Test(Tony)": use the sheet name, so the defense roll counts
     const pl = partyNow(); r.tg = [...new Set(r.tg.map(n => { const c = monRowOf(monVals, n) > 0 ? null : partyMatch(pl, n); return c ? pCell(c.values, "C3") : n; }))]; }
+  // Corpse Walk (Jake, Nov 30: "won't work for marking damage"): an attack at a walked corpse is defended by the Revenant
+  // inside it; the wound then lands on the corpse's track (logic/corpse.js cwRedirect)
+  if (r.tg?.length && !standalone) { const was = r.tg.join("|"); r.tg = cwRedirect(cwMd, r.tg);
+    if (r.tg.join("|") !== was) r.label = `${r.label} · at the corpse (${r.tg.filter(n => cwFor(cwMd, n)).join(", ")} defends)`.slice(0, 90); }
   // Shooting someone who's down (Jake, Nov 30): they can't defend; a hit (the attack beats 0) kills them
   if (r.atk && r.tg?.length && !standalone) { const dn = r.tg.filter(n => downAny(n) && !deadAny(n));
     if (dn.length) { const hit = r.total >= 0, by = whoName || myChar() || "";
@@ -1730,7 +1736,7 @@ function drawSheet() {
   if ($("disc")) $("disc").onclick = () => { setSheetId(""); pickCharacter(); };
   // The 3 Light Wound boxes always fill left to right (Heal slides wounds left): tapping any empty one marks the leftmost
   // empty one, tapping a marked one clears the rightmost marked one. Medium and up stay exactly where you tap.
-  document.querySelectorAll(".box").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#shbody .box[data-w]").forEach(b => b.onclick = () => { /* not the corpse track (Nov 30) */
     let w = +b.dataset.w; const on = !b.classList.contains("x");
     if (w < 3) { const lw = [0, 1, 2].map(i => !!V("BCD"[i] + "16")); w = on ? lw.indexOf(false) : lw.lastIndexOf(true); if (w < 0) return; }
     healUndo.delete(sheetId());
@@ -2973,7 +2979,7 @@ const ACT_MD = NS + "/active";
 let actPub = "";
 function publishActive() {
   if (standalone) return; const a = actGet(), v = a ? { name: myChar(), n: a.n } : null, j = JSON.stringify(v);
-  if (j === actPub) return; actPub = j; OBR.player.setMetadata({ [ACT_MD]: v }).catch(() => {});
+  if (j === actPub) return; actPub = j; OBR.player.setMetadata({ [ACT_MD]: v }).catch(() => {}); setTimeout(fadeSync, 0); // the Faded label on/off
 }
 let partyAct = []; // [{name, n}] from the other players
 const FADED = "Faded 🌫️";
@@ -2981,22 +2987,23 @@ let selfAct = null; // this player's own published power (player metadata), the 
 const fadedNames = () => fadedWho(partyAct, selfAct, actGet(), myChar());
 // GM window: a "Faded 🌫️" label on every Wraith with Hit and Fade on, off again when it ends (Jake, Nov 30)
 let fadeBusy = false, fadeKey = "";
-// a character's token: its exact name, or (Nov 30: "Hit and Fade, nothing happened" with a token just called "Morty") the
-// only token whose first word matches the character's first word
-function tokFor(toks, n) { const ex = toks.find(x => nm(x.name) === nm(n)); if (ex) return ex;
-  const w = nm(n).split(/\s+/)[0], c = toks.filter(x => nm(x.name).split(/\s+/)[0] === w); return c.length === 1 ? c[0] : null; }
+// Jake, Nov 30 ("Wraith needs to have Faded above head"): the GM's windows label every Faded character's token, and the
+// Wraith's own window labels its own token (so it shows even when no GM window caught the change). A call that comes in
+// while one is running runs again after it (it used to be dropped, and the label never went on).
+let fadeAgain = false;
 async function fadeSync() {
-  if (standalone || !isGM || UPLINK || fadeBusy) return; const want = fadedNames(), k = JSON.stringify(want);
+  if (standalone || UPLINK) return; if (fadeBusy) { fadeAgain = true; return; }
+  const mine = isGM ? "" : myChar(); if (!isGM && !mine) return;
+  if (mine && fadeKey === "[]" && !fadedNames().some(n => sameName(n, mine))) return; // a player not Faded and no label put on: nothing to do
   fadeBusy = true;
   try { if (!(await OBR.scene.isReady())) return;
+    const want = fadedNames().filter(n => !mine || sameName(n, mine));
     const marks = await OBR.scene.items.getItems(i => i.metadata?.[MARK_ITEM]?.text === FADED), toks = await OBR.scene.items.getItems(isToken);
-    const seen = new Set(); // two GM windows adding at once: keep one label per token
-    const gone = marks.sort((a, b) => (a.metadata[MARK_ITEM].n || 0) - (b.metadata[MARK_ITEM].n || 0)).filter(m => { const on = m.metadata[MARK_ITEM].on, t = toks.find(x => x.id === on);
-      if (!t || !want.some(n => tokFor(toks, n)?.id === t.id) || seen.has(on)) return true; seen.add(on); return false; });
-    if (gone.length) await OBR.scene.items.deleteItems(gone.map(m => m.id));
-    for (const n of want) { const t = tokFor(toks, n); if (t && !marks.some(m => m.metadata[MARK_ITEM].on === t.id)) await applyCond(t.name, false, false, false, FADED); }
-    fadeKey = k;
-  } catch {} finally { fadeBusy = false; }
+    const plan = fadeLabelPlan(want, marks.map(m => ({ id: m.id, on: m.metadata[MARK_ITEM].on, n: m.metadata[MARK_ITEM].n })), toks, mine);
+    if (plan.del.length) await OBR.scene.items.deleteItems(plan.del);
+    for (const id of plan.add) { const t = toks.find(x => x.id === id); if (t) await applyCond(t.name, false, false, false, FADED); }
+    fadeKey = JSON.stringify(want);
+  } catch {} finally { fadeBusy = false; if (fadeAgain) { fadeAgain = false; setTimeout(fadeSync, 300); } }
 }
 const actBadge = (name) => { const me2 = actGet(), list = me2 ? [...partyAct, { name: myChar(), n: me2.n }] : partyAct;
   const f = list.find(x => x.name && x.name.toLowerCase() === String(name).trim().toLowerCase() && ACTIVE[x.n]); if (!f) return "";
@@ -3046,13 +3053,7 @@ function updateActive() {
   const cw = a.n === "corpse walk" && a.corpse ? `<br><b>In: ${esc2(a.corpse)}</b><br><button class="actrr cwboom" title="The corpse is destroyed: pick who's next to it for the death burst. Then you reform beside it, asleep.">💥 Corpse destroyed: death burst</button>` : "";
   bar.innerHTML = `<span><b>${esc2(d.t)}</b><br>${esc2(d.x)}${cw}${rrBtn}</span><button class="actx" title="End it">✕</button>`;
   bar.querySelector(".actx").onclick = () => endActive();
-  const cb = bar.querySelector(".cwboom"); if (cb) cb.onclick = async () => { // Death burst: no roll, Damage Bonus +3 minus each one's Armor Bonus
-    // like an area spell (Jake, Nov 30): everyone on the map is listed, friends too: whoever is next to it gets hit
-    const names = (await areaNames(a.corpse)).filter(n => !sameName(n, myChar()) && !sameName(n, a.corpse));
-    const pick = names.length ? await askTargets("Death burst: everyone next to the corpse, friend or foe", names, { go: "💥 BURST", none: true }) : [];
-    if (pick === null) return; // ◀ Back
-    announcePower("death burst"); cwSend({ op: "burst", who: myChar(), corpse: a.corpse, targets: pick || [] });
-    endActive(`The corpse bursts${pick.length ? ` (hits ${pick.join(", ")})` : ""}. You reform beside it, asleep: a loud noise or a hard shake wakes you.`); };
+  const cb = bar.querySelector(".cwboom"); if (cb) cb.onclick = () => cwBurst(myChar(), a.corpse);
   const rb = bar.querySelector(".actrr:not(.actun)");
   if (rb) rb.onclick = () => { if (outC) { if (!sceneLeft) return; setActive(a.n, { ...a, sl: (a.sl || 0) + 1 }); } else setActive(a.n, { ...a, fr: rr ? "" : rnd }); updateActive(); };
   const ub = bar.querySelector(".actun"); if (ub) ub.onclick = () => { setActive(a.n, { ...a, sl: Math.max(0, (a.sl || 0) - 1) }); updateActive(); };
@@ -4217,7 +4218,7 @@ function drawMonsters() {
       `<div class="att"><small>${n}</small><b>${esc2(c(row, i) || "-")}</b>${roll(full, c(row, i)).replace('class="rd"', 'class="rd ra"')}</div>`).join("");
     const ko = !dead && !mook && !!c(row, 17) && !/^false$/i.test(c(row, 17)); // KO box checked (a mook's is pre-marked: not KO'd)
     cards.push([sheetRow, `<div class="mcard ${dead ? "dead" : ""} ${ko ? "ko" : ""}" data-row="${sheetRow}" data-n="${esc2(name)}" data-g="${esc2("m:" + (c(row, 1) || name))}">
-      <div class="mtop" title="Drag to move this monster up or down"><span class="mgrip">⋮⋮</span>${monThumb(name)}<b>${esc2(name)}${dead ? ` <span class="deadtag">(DEAD)</span>` : ""}</b>${machine ? `<span class="mkind" title="Machine: no Corpse Walk, Echo of the Dead or Mind Touch">⚙ MACHINE</span>` : ""}${monBlind(v[row], v[hdr]) ? `<span class="mkind" title="Blind / other senses: the Wraith's unseen bonuses don't work on it">◌ BLIND</span>` : ""}${pen && !dead ? `<span class="mwnd">wounded ${pen}</span>` : ""}${c(row, 2) ? `<span class="mkind">${esc2(c(row, 2))}</span>` : ""}<span style="flex:1"></span>${dead ? "" : nbChips("mon:" + name, true)}${dead ? "" : hideBtn(name)}
+      <div class="mtop" title="Drag to move this monster up or down"><span class="mgrip">⋮⋮</span>${monThumb(name)}<b>${esc2(name)}${dead ? ` <span class="deadtag">(DEAD)</span>` : ""}</b><span class="mtags">${machine ? `<span class="mkind" title="Machine: no Corpse Walk, Echo of the Dead or Mind Touch">⚙ MACHINE</span>` : ""}${monBlind(v[row], v[hdr]) ? `<span class="mkind" title="Blind / other senses: the Wraith's unseen bonuses don't work on it">◌ BLIND</span>` : ""}${pen && !dead ? `<span class="mwnd">wounded ${pen}</span>` : ""}${c(row, 2) ? `<span class="mkind">${esc2(c(row, 2))}</span>` : ""}</span><span style="flex:1"></span>${dead ? "" : nbChips("mon:" + name, true)}${dead ? "" : hideBtn(name)}
         <button class="sbtn mdead ${dead ? "on" : ""}" data-r="${sheetRow}" data-on="${dead ? "" : "1"}">${dead ? SKULL + "DEAD" : "DEAD?"}</button></div>
       ${dead ? "" : hideRow(name, grpOf(name))}
       <div class="g4 matt">${attrs}</div>
@@ -5985,7 +5986,7 @@ function bindCwTrack() {
       if (!t.run) { b.classList.add("arm"); b.title = "Tap again: the corpse is destroyed (death burst)"; b.querySelector("b").textContent = "Sure?";
         setTimeout(() => { if (!cwArmed() && b.isConnected) { b.classList.remove("arm"); b.querySelector("b").textContent = "Dead"; } }, 6100); return; } }
     await cwSave(V("C3"), { ...e, box, dead: !!box[6] }).catch(() => {}); drawSheet();
-    if (i === 6) document.querySelector("#actbar .cwboom, .cwboom")?.click(); }); // straight into the death burst
+    if (i === 6) cwBurst(V("C3"), e.corpse); }); // straight into the death burst (it used to need the Corpse Walk bar)
 }
 // ---- Corpse Walk part 2 (Jake, Nov 30): the room's list of Revenants inside a corpse (logic/corpse.js) ----
 let cwMd = {}, cwKey = "";
@@ -6006,6 +6007,25 @@ function cwSync(md) { try { cwNoSync(md); } catch {} try { liveSync(md); } catch
   // the GM's Reset for Battle cleared it (Jake, Nov 30): this Revenant's Corpse Walk bar goes away too, quietly (no "end" sent)
   try { const a = actGet(); if (a?.n === "corpse walk" && myChar() && cwEnded(was, cwMd, myChar())) { setActive(""); updateActive(); } } catch {}
   try { if (!mgrOn) drawSheet(); } catch {} try { fillPts(document); } catch {} try { if (isGM) keepScroll(drawMonsters); } catch {} }
+// The corpse is destroyed: the death burst, like an area spell (everyone on the map is listed, friends too: whoever is
+// next to it gets hit, Damage Bonus +3 minus Armor, no roll), then the Revenant reforms beside it, asleep. Jake, Nov 30:
+// it runs in whichever window destroyed the corpse (a hit from auto damage, or the Dead box tapped), and only once.
+let cwBursting = "";
+async function cwBurst(who, corpse) {
+  if (standalone || !who || !corpse || cwBursting === who) return;
+  const e = cwFor((await OBR.room.getMetadata())[CWSTATE] || {}, who); if (!e || !sameName(e.corpse, corpse)) return; // already burst
+  cwBursting = who;
+  try {
+    const names = (await areaNames(corpse)).filter(n => !sameName(n, who) && !sameName(n, corpse));
+    const pick = names.length ? await askTargets(`Death burst: everyone next to ${corpse}, friend or foe`, names, { go: "💥 BURST", none: true }) : [];
+    if (pick === null) { obrNote(`${corpse} is destroyed. Tap 💥 on the Corpse Walk bar (or the Dead box again) for the death burst.`, "WARNING"); return; } // ◀ Back
+    const e2 = cwFor((await OBR.room.getMetadata())[CWSTATE] || {}, who); if (!e2) return; // another window did it meanwhile
+    announcePower("death burst"); cwSend({ op: "burst", who, corpse, targets: pick || [] });
+    const a = actGet(); if (a?.n === "corpse walk" && sameName(myChar(), who)) setActive(""); // no "end": the burst does it
+    updateActive(); if (sheetVals) drawSheet();
+    obrNote(`${corpse} bursts${pick.length ? ` (hits ${pick.join(", ")})` : ""}. ${who} reforms beside it, asleep: a loud noise or a hard shake wakes them.`, "WARNING");
+  } finally { cwBursting = ""; }
+}
 async function cwSave(name, entry) { // entry null removes it
   const md = await OBR.room.getMetadata(), st = { ...(md[CWSTATE] || {}) }, k = Object.keys(st).find(n => sameName(n, name)) || name;
   if (entry) st[k] = entry; else delete st[k];
@@ -6048,6 +6068,7 @@ async function cwHandle(q) {
     return;
   }
   if (q.op === "burst") {
+    if (!cwFor((await OBR.room.getMetadata())[CWSTATE] || {}, q.who)) return; // burst already done (two windows): never hit twice
     const out = [];
     for (const n of q.targets || []) {
       let ab = null; const row = monRowOf(monVals || [], n);
@@ -6106,7 +6127,7 @@ async function applyCond(name, ko, dead, wounded = ko, say = "") {
         .metadata({ [MARK_ITEM]: { on: t.id, text, n: Date.now() } }).build()));
       if (!say) await flipToken(t.id, flipWant(name, ko, dead)).catch(() => {}); // a catchphrase never turns anything
       const gh = !say && dead && marks.find(m => String(m.metadata[MARK_ITEM].text).startsWith(GHOST)); // Corpse Walk's body just died again
-      if (gh) OBR.notification.show(`${name} is destroyed. ${String(gh.metadata[MARK_ITEM].text).slice(GHOST.length)}: tap "Corpse destroyed" for the death burst.`, "WARNING").catch(() => {});
+      if (gh) setTimeout(() => cwBurst(String(gh.metadata[MARK_ITEM].text).slice(GHOST.length), name).catch(() => {}), 600); // marked Dead by hand: the death burst
       if (drop.length || add.length) { // re-stack the labels above the head, oldest closest
         const all = (await OBR.scene.items.getItems(i => i.metadata?.[MARK_ITEM]?.on === t.id)).sort((a, b) => (a.metadata[MARK_ITEM].n || 0) - (b.metadata[MARK_ITEM].n || 0));
         if (all.length) { const b = await OBR.scene.items.getItemBounds([t.id]);
@@ -6249,7 +6270,7 @@ async function applyWound(name, w) {
       const h = cwHit(cwE, w); lastBox = h.i >= 0 ? { k: "cw", name: who, i: h.i } : null;
       if (h.i >= 0) await cwSave(who, { ...cwE, box: h.box, dead: h.dead || !!cwE.dead });
       if (!h.dead) applyCond(cwE.corpse, h.box[5], false, h.box[4] || h.box[5]); // Wounded / Unconscious on the corpse's token
-      if (h.dead) OBR.notification.show(`${cwE.corpse} (${who}'s corpse) is destroyed. ${who}: tap "Corpse destroyed" for the death burst.`, "WARNING").catch(() => {});
+      if (h.dead) setTimeout(() => cwBurst(who, cwE.corpse).catch(() => {}), 600); // destroyed by this hit: the death burst picker opens here
       return `${cwE.corpse} (${who}'s corpse): ` + said(h.i);
     } }
   if (row > 0) {

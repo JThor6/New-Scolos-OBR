@@ -27,3 +27,11 @@ export const cwEnded = (before, after, name) => !!cwFor(before, name) && !cwFor(
 export function cwByCorpse(state, corpse) {
   const k = Object.keys(state || {}).find(n => sameName(state[n]?.corpse, corpse)); return k ? { who: k, entry: state[k] } : null;
 }
+// An attack aimed at a corpse someone is walking (Jake, Nov 30): the Revenant inside defends (their skills, the corpse's
+// body), so the target becomes the Revenant. Their wound then lands on the corpse's track. No doubles.
+export function cwRedirect(state, targets) {
+  if (!Array.isArray(targets)) return targets;
+  const out = [];
+  for (const n of targets) { const by = cwByCorpse(state, n), t = by ? by.who : n; if (!out.some(x => sameName(x, t))) out.push(t); }
+  return out;
+}
