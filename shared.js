@@ -120,6 +120,12 @@ export function sameName(a, b) {
   return !!x && !!y && (x === y || x.startsWith(y + " ") || y.startsWith(x + " "));
 }
 
+// Looser than sameName (Dec 1): a sheet name that starts a token's first word ("Mort" / "Morty the Ninja Wraith")
+export function looseName(a, b) {
+  if (sameName(a, b)) return true;
+  const f = (x) => String(x || "").toLowerCase().trim().split(/\s+/)[0] || "", x = f(a), y = f(b);
+  return x.length >= 3 && y.length >= 3 && x !== y && (x.startsWith(y) || y.startsWith(x)) && !(String(a).trim().includes(" ") && String(b).trim().includes(" "));
+}
 export function fmt(n) { return n > 0 ? `+${n}` : `${n}`; }
 
 export function summary(r) {

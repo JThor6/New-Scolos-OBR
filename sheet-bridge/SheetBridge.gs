@@ -703,8 +703,8 @@ function doGet(e) {
       openMain(p.id); // folder check
       const t = SpreadsheetApp.openById(p.id).getSheetByName(p.tab);
       if (!t) throw new Error('No tab named ' + p.tab);
-      // 30 columns (A-AD): the encounter tracker can carry Attack 2 / 3 / 4 past column T (Nov 29, #42)
-      const last = Math.min(t.getLastRow(), 200), cols = Math.min(t.getLastColumn(), 30);
+      // up to 40 columns (A-AN): Attack 2 / 3 / 4 (Nov 29, #42) plus Critical Line and Death Line past AD (Dec 1)
+      const last = Math.min(t.getLastRow(), 200), cols = Math.min(t.getLastColumn(), 40);
       return json({ ok: true, values: last ? t.getRange(1, 1, last, cols).getDisplayValues() : [] });
     }
     const sh = openMain(p.id);

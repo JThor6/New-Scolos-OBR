@@ -220,10 +220,12 @@ import { rollParts, attackName } from "./logic/combat.js";
     // Nov 30 night #13 ("got weirdly tall"): the full card is always FULL_H. Only a card that really needs more (re-roll
     // buttons open) grows, and it goes back to FULL_H next time. The mini card still fits its content.
     if (mode !== sizeMode) sizeMode = mode;
-    t.style.minHeight = "";
-    const need = Math.ceil(t.getBoundingClientRect().height);
+    t.style.minHeight = ""; t.style.zoom = "";
+    let need = Math.ceil(t.getBoundingClientRect().height);
+    // Dec 1 bug hunt: a long entry shrinks to fit instead of growing the card (down to 75%); only past that does it grow
+    if (!(MINI && !big) && need > FULL_H) { const z = Math.max(0.75, FULL_H / need); t.style.zoom = String(z); need = Math.ceil(t.getBoundingClientRect().height); }
     maxH = MINI && !big ? need : Math.max(FULL_H, need);
-    t.style.minHeight = maxH + "px";
+    t.style.minHeight = (maxH / (Number(t.style.zoom) || 1)) + "px"; // zoomed: min height in the card's own pixels
     const h = maxH + 2;
     if (h !== lastH) { lastH = h; ready.then(() => OBR.popover.setHeight(ID, h)).catch(() => {}); }
     // something new: restart the fade timer (if fading is on)

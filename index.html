@@ -246,6 +246,7 @@
   .g3:has(.fld:nth-child(3)) { grid-template-columns:1fr 1fr 1fr; }
   .healb { margin-left:4px; font-size:10px; font-weight:800; padding:1px 5px; white-space:nowrap; border-radius:6px; border:1px solid #3a3d55; background:var(--paper); color:var(--dim); cursor:pointer; vertical-align:bottom; }
   .healb.undo { color:#7d8299; }
+  .coundo { display:block; margin:4px 0 6px auto; padding:3px 10px; border:1px solid #3a3550; border-radius:6px; background:#1a1528; color:#9d94c4; font:700 11px system-ui; cursor:pointer; } /* Dec 1: undo, quiet deep purple */
   /* Clear All looks like the other heal buttons; only its text changes when it asks "are you sure" */
   .healn { display:inline-flex; align-items:center; margin-left:4px; vertical-align:bottom; }
   .healn input { width:24px; font-size:11px; font-weight:800; padding:1px 3px; text-align:center; border:1px solid #3a3d55; border-left:none; border-radius:0 6px 6px 0; background:var(--paper); color:var(--ink, #f1f3f9); -moz-appearance:textfield; }
@@ -964,14 +965,14 @@
 </main>
 <script type="module">
 import OBR, { buildImage, buildImageUpload, buildLabel } from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
-import { NS, KEEP, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, CWSTATE, CWNO, askReroll, POWER_CARDS, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, HIDDEN } from "./shared.js";
+import { NS, KEEP, looseName, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, CWSTATE, CWNO, askReroll, POWER_CARDS, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, HIDDEN } from "./shared.js";
 document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}</style>`);
 import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml } from "./rules.js";
 // Pure game logic, unit tested in test/ (npm test)
 import { num, sgn, nm, tc, pCell , encSplit } from "./logic/util.js";
 import { BOX_START, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, woundSaid, trackOf, healTrack, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF, monMarkState, marksToRestore } from "./logic/wounds.js";
 import { SPELL_SIZES, FUDGE, castOdds, schoolsFromNotes, spellMath, SPELL_FX, spellFx } from "./logic/spells.js";
-import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monCatchphrase, SAY, deathBurstWound , fadeEnds, fadedPenalty, fadedWho, bossFalls, monDeathLine, attackTargets, capTargets, encounterWith , turnSkipTags , attackKind } from "./logic/combat.js";
+import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monCatchphrase, monLineFor, SAY, deathBurstWound , fadeEnds, fadedPenalty, fadedWho, bossFalls, monDeathLine, attackTargets, capTargets, encounterWith , turnSkipTags , attackKind } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct } from "./logic/effects.js";
 import { cellQueue, withTimeout, limiter } from "./logic/queue.js";
 import { liveOf, liveApply, liveDiff, liveFresh, isLiveBody, liveWins } from "./logic/live.js";
@@ -1262,7 +1263,7 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
     if (down.length) obrNote(`${down.join(", ")} ${down.length === 1 ? "is" : "are"} down: left out of the defense rolls. Mark the hit by hand.`, "INFO");
   }
   // Hit and Fade (Nov 30): an attack at a Faded Wraith is -2, unless the attacker is Blind
-  if (r.atk && r.tg?.length && !standalone) { const isF = (n) => fadedNames().some(f => sameName(f, n)), fp = fadedPenalty(r.tg, isF, !!whoName && tagged("blind", whoName));
+  if (r.atk && r.tg?.length && !standalone) { const isF = (n) => fadedNames().some(f => looseName(f, n)), fp = fadedPenalty(r.tg, isF, !!whoName && tagged("blind", whoName));
     if (fp) { r.mod += fp; r.total += fp; r.label = `${r.label} · ${r.tg[0]} is Faded ${fp}`.slice(0, 80); }
     else if (r.tg.some(isF) && !(whoName && tagged("blind", whoName))) obrNote(`${r.tg.filter(isF).join(", ")} is Faded: -2 for them only. Take it off by hand.`, "INFO"); }
   if (!standalone) try { fxApply(r, whoName); } catch {} // lasting Combat Options: Encourage, Defend a Friend, Marked, Weaken
@@ -1683,6 +1684,7 @@ function drawSheet() {
     <div class="gcb3">${F("Melee Damage Bonus", V("H23"), "c", "cb:Melee Damage Bonus")}${F("Ranged Damage Bonus", V("H24"), "c", "cb:Ranged Damage Bonus")}${actDef()?.armor ? `<div class="fld c actarm ${actDef().c}"><small class="inft" data-inf="cb:Armor Bonus" data-sec="combat">Armor Bonus</small><div>${esc2(V("H25"))}<span class="actp ${actDef().c}" title="${esc2(actDef().t)}">+${actDef().armor}</span><button class="actarmx" title="Turn the +${actDef().armor} off (combat's over)">✕</button></div><em class="actnote">${esc2(POWER_CARDS[actGet().n]?.n || actDef().t)}: add +${actDef().armor}</em></div>` : F("Armor Bonus", V("H25"), "c", "cb:Armor Bonus")}</div>
     <div class="gcop"><div class="fld"><small>Combat Options</small><div class="cowrap"><div class="copl">${opts.length ? opts.map(o => `<button class="cob" data-inf="co:${esc2(o)}" data-sec="combat">${esc2(tc(o))}</button>`).join("<br>") : `<span class="dimn2">None yet</span>`}</div><div class="codesc" hidden></div></div></div>
       <div class="fld c"><small class="inft" data-inf="cop" data-sec="combat">COP${copMaxT !== "" ? ` <span class="dimn">/ ${esc2(copMaxT)}</span>` : ""}</small><div class="ctl"><button id="copm" title="Use a point">−</button><b id="copv" title="Points left this combat">${esc2((m => isNaN(m) ? (V("H29") || "0") : String(Math.max(0, m - (parseInt(V("H29")) || 0))))(parseInt(copMaxT)))}</b><button id="copp" title="Give a point back">+</button></div></div></div>
+    ${coUndoOn() ? `<button id="coUndo" class="coundo" title="Gives the point back and takes the effect off">↶ Undo ${esc2(coLast.nm)}${coLast.two ? " (first attack)" : ""}</button>` : ""}
     <div class="infp gpow" data-for="combat" hidden></div>
 
     ${trained.h ? `<div class="stabrow"><span><div class="stab">SKILLS</div><button class="sref" data-k="tab:Skill List" title="Open the Skill List beside the map">${REF_SVG}Skill List</button></span>${nbChips("p")}</div>${trained.h}` : ""}
@@ -1758,6 +1760,7 @@ function drawSheet() {
   const healMany = () => { const n = parseInt($("healN").value, 10); if (!(n >= 1)) { $("healN").focus(); return; } healNVal = ""; heal(Math.min(n, 6)); };
   $("healGo").onclick = healMany; $("healN").onkeydown = (e) => { if (e.key === "Enter") healMany(); };
   if ($("healUndo")) $("healUndo").onclick = undoHeal;
+  if ($("coUndo")) $("coUndo").onclick = coUndo;
   // Clear All: first tap asks, a second tap within 4 seconds wipes the whole track (Dead included). Undo can bring it back.
   if ($("healClr")) { let armT = 0; $("healClr").onclick = async () => { const b = $("healClr");
     if (!b.classList.contains("arm")) { b.style.minWidth = b.offsetWidth + "px"; b.classList.add("arm"); b.textContent = "SURE?"; armT = setTimeout(() => { if (b.isConnected) { b.classList.remove("arm"); b.textContent = "✚ FULL HEAL"; } }, 4000); return; }
@@ -2801,6 +2804,20 @@ function attackSkills(meleeOnly) {
 }
 // Attack Twice: after the first attack, the second one unlocks for a few minutes (doesn't spend another point)
 let coSecond = null; // { id, until }
+// ↶ Undo the last Combat Option (Dec 1 bug hunt): gives the point back and takes its effect off. Attack Twice only until
+// the second attack is rolled. Shows for 2 minutes, quiet deep purple, under the Combat Options box. The roll itself
+// stays in Roll History (the table saw it).
+let coLast = null; // { id, nm, at, two, fx }
+const coUndoOn = () => !!coLast && coLast.id === sheetId() && Date.now() - coLast.at < 120e3;
+async function coUndo() {
+  if (!coUndoOn() || copPending) return; const u = coLast; coLast = null;
+  const now = parseInt(V("H29")) || 0, max = parseInt(V("H28"));
+  if (now > 0) save({ copSpent: now - 1 }, () => setCell("H29", String(now - 1)));
+  if (u.fx) fxEnd(u.fx);
+  if (u.two) coSecond = null;
+  announceCop(isNaN(max) ? null : max - Math.max(0, now - 1), isNaN(max) ? null : max, `Undo: ${u.nm}`, "Point given back, effect off", false);
+  drawSheet();
+}
 // who gets a buff (Defend a Friend, Encourage): picked from the players in this fight's initiative and any tokens you have selected
 let coAlly = { k: "", sel: [] };
 async function coCandidates() {
@@ -2864,6 +2881,7 @@ function bindCoPanel(p, name) {
     const opt = d?.pick ? d.pick[+b.dataset.p] : d, got = await spendCop();
     if (!got) { if (d?.two) coSecond = null; p.querySelectorAll(".cogo").forEach(x => x.disabled = copLeft() === 0); return; }
     const nm = tc(String(name).replace(/\([^)]*\)/g, "").trim());
+    coLast = { id: sheetId(), nm, at: Date.now(), two: !!(b.dataset.r && d?.two), fx: "" }; // ↶ Undo (Dec 1 bug hunt)
     if (b.dataset.r) { // an attack: the roll card is the announcement
       await quickRoll(b.dataset.m, `⚔ ${d?.two ? "First attack" : nm} · ${b.dataset.r}${d?.x ? ` +${d.x}` : ""}`, "", b.dataset.b); // Attack Twice: "First attack" / "Second attack" (Jake, Nov 29)
       return;
@@ -2873,10 +2891,11 @@ function bindCoPanel(p, name) {
     if (fx?.ally && fx.self && !to.some(x => sameName(x, myChar()))) to = fx.ally === "one" && to.length ? to : [myChar(), ...to];
     const onWho = to.length && !(to.length === 1 && sameName(to[0], myChar())) ? ` → ${to.join(", ")}` : "";
     announceCop(got.left, got.max, nm, `${opt?.s || ""}${onWho}`.slice(0, 90));
-    if (fx) fxAdd(nm, fx, to).catch(() => {});
+    if (fx) fxAdd(nm, fx, to).then(id => { if (coLast && coLast.nm === nm) coLast.fx = id || ""; }).catch(() => {});
+    if (typeof drawSheet === "function") setTimeout(drawSheet, 0);
   });
   p.querySelectorAll(".cotwo").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (rollBusy || !(coSecond && coSecond.id === sheetId() && Date.now() < coSecond.until)) return;
-    coSecond = null; p.querySelectorAll(".cotwo").forEach(x => x.disabled = true);
+    coSecond = null; coLast = null; p.querySelectorAll(".cotwo").forEach(x => x.disabled = true); // the second shot locks Attack Twice in (no undo)
     await quickRoll(b.dataset.m, `⚔ Second attack · ${b.dataset.r} · second weapon ${d?.two ?? -1}`, "", "");
     p.querySelectorAll(".cogo").forEach(x => x.disabled = copLeft() === 0); }); // first-attack buttons come back for the next use
 }
@@ -2898,6 +2917,7 @@ async function fxAdd(nm, fx, to, extra) {
   if (extra) { if (extra.once) e.once = 1; if (extra.nohit) e.nohit = 1; if (extra.ranged) e.ranged = 1; if (extra.uses) e.uses = extra.uses; }
   const same = (a) => a.o === e.o && sameName(a.by, e.by) && [...a.to].sort().join("|").toLowerCase() === [...e.to].sort().join("|").toLowerCase();
   await fxWrite(l => [...l.filter(a => !same(a)), e]); // using the same option again on the same people refreshes it instead of stacking
+  return e.id;
 }
 const fxEnd = (id) => fxWrite(l => l.filter(e => e.id !== id)).catch(() => {});
 // Bonuses from the shared list, added to a roll as it's made (called from the roll itself, after targets are known)
@@ -4438,7 +4458,10 @@ function markTurn() {
   const st = initMd[INIT], cur = st?.open ? st.cur : "", who = cur ? turnNames(initMd).cur : "";
   const cards = [...document.querySelectorAll("#mo .mcard")];
   let on = cards.filter(card => who && !card.classList.contains("dead") && nm(card.dataset.n) === nm(who));
-  if (!on.length && !monDeadName(who)) on = cards.filter(card => !!cur && card.dataset.g === cur && !card.classList.contains("dead"));
+  // the whole group lights up only for an old combat whose turn names the group itself (Dec 1 bug hunt: two minions lit
+  // up when the member's name didn't match a card for a moment)
+  const grp = cur ? initEntries(initMd).find(x => x.id === cur) : null;
+  if (!on.length && !monDeadName(who) && grp && nm(grp.name) === nm(who)) on = cards.filter(card => card.dataset.g === cur && !card.classList.contains("dead"));
   cards.forEach(card => {
     const t = on.includes(card), btn = card.querySelector(".mnext");
     card.classList.toggle("turn", t);
@@ -5988,9 +6011,9 @@ async function fixMarkScale() { try { if (!isGM || !(await OBR.scene.isReady()))
 // wounded: the wound penalty is on (Critical Wound or KO'd marked); left out, KO'd counts (Nov 29: Wounded 🩸 condition)
 // Catchphrase (Jake, Nov 29): once per fight, the first time the monster is hurt, a 💬 label over its token says it
 const cpKey = () => "ns.cpSaid@" + (standalone ? "" : OBR.room.id);
-async function catchphrase(name, text) {
+async function catchphrase(name, text, kind = "hurt") {
   if (!text || standalone) return;
-  const sid = (await OBR.room.getMetadata().catch(() => ({})))[INIT]?.sid || "day", k = sid + "|" + nm(name);
+  const sid = (await OBR.room.getMetadata().catch(() => ({})))[INIT]?.sid || "day", k = sid + "|" + nm(name) + (kind === "hurt" ? "" : "|" + kind);
   let said = []; try { said = JSON.parse(store.get(cpKey()) || "[]"); } catch {} if (said.includes(k)) return;
   store.set(cpKey(), JSON.stringify([...said, k].slice(-60)));
   const line = SAY + "“" + text + "”";
@@ -6309,7 +6332,8 @@ async function applyWound(name, w) {
     lastBox = i >= 0 ? { k: "mon", name, i, dead: i === 6 && !on(19) } : null;
     if (i >= 0) { await monSet(row + 1, 13 + i, true); if (i === 6 && !on(19)) await monSet(row + 1, 20, true); }
     monCond(row + 1); hurtPing("mon", name);
-    if (i >= 0 && i < 6) catchphrase(name, monCatchphrase(r, v[Math.max(0, v.findIndex(x => String(x?.[0] || "").trim().toLowerCase() === "name"))]));
+    // Dec 1: first hurt (Catchphrase), first Critical / KO'd (Critical Line), dying (Death Line), each said once a fight
+    if (i >= 0) { const ln = monLineFor(r, v[Math.max(0, v.findIndex(x => String(x?.[0] || "").trim().toLowerCase() === "name"))], i); if (ln) catchphrase(name, ln.text, ln.kind); }
     return said(i);
   }
   // a character in this room's campaign?

@@ -176,7 +176,7 @@ export function monDailies(row, hdr) {
 // fight it says it, as a 💬 condition label over its token; any other condition label put on it takes the 💬 off.
 export const SAY = "💬 ";
 export function monCatchphrase(row, hdr) {
-  const i = (hdr || []).findIndex(x => /^catch\s*-?\s*phrase/i.test(String(x ?? "").trim()));
+  const i = (hdr || []).findIndex(x => /^(catch\s*-?\s*phrase|hurt\s*line|first\s*hurt)/i.test(String(x ?? "").trim()));
   const t = i >= 0 ? String(row?.[i] ?? "").trim().replace(/^["“”']+|["“”']+$/g, "") : "";
   return t && t !== "-" ? t.slice(0, 60) : "";
 }
@@ -272,4 +272,16 @@ export function monDeathLine(row, hdr) {
   const i = (hdr || []).findIndex(x => /^(death\s*-?\s*line|last\s*words)$/i.test(String(x ?? "").trim()));
   const t = i >= 0 ? String(row?.[i] ?? "").trim().replace(/^["“”']+|["“”']+$/g, "") : "";
   return t && t !== "-" ? t.slice(0, 70) : "";
+}
+
+// Enemy lines (Dec 1 bug hunt): optional encounter sheet columns the GM fills in. "Catchphrase" (or "Hurt Line"): the
+// first time it's hurt. "Critical Line": the first time it reaches Critical Wound or KO'd. "Death Line": when it dies.
+// box: the Vitality Track box just marked (0-2 Light, 3 Medium, 4 Critical, 5 KO'd, 6 Dead). Returns { kind, text } or null.
+export function monLineFor(row, hdr, box) {
+  if (box == null || box < 0) return null;
+  if (box === 6) { const t = monDeathLine(row, hdr); return t ? { kind: "dead", text: t } : null; }
+  if (box >= 4) { const i = (hdr || []).findIndex(x => /^(critical|crit)\s*-?\s*line$/i.test(String(x ?? "").trim()));
+    const t = i >= 0 ? String(row?.[i] ?? "").trim().replace(/^["“”']+|["“”']+$/g, "") : "";
+    if (t && t !== "-") return { kind: "crit", text: t.slice(0, 60) }; }
+  const t = monCatchphrase(row, hdr); return t ? { kind: "hurt", text: t } : null;
 }

@@ -77,7 +77,11 @@ export function monBlind(row, hdr) {
 // a character's token: its exact name, or the only token whose first word matches the character's first word
 // (Nov 30: a token just called "Morty" for "Morty the Ninja")
 export function tokFor(toks, n) { const ex = (toks || []).find(x => nm(x.name) === nm(n)); if (ex) return ex;
-  const w = nm(n).split(/\s+/)[0], c = (toks || []).filter(x => nm(x.name).split(/\s+/)[0] === w); return c.length === 1 ? c[0] : null; }
+  const w = nm(n).split(/\s+/)[0], c = (toks || []).filter(x => nm(x.name).split(/\s+/)[0] === w); if (c.length === 1) return c[0];
+  // Dec 1 ("the Faded mark won't appear"): sheet "Mort", token "Morty the Ninja Wraith": the first word starts the same way
+  if (w.length >= 3 && !c.length) { const p = (toks || []).filter(x => { const f = nm(x.name).split(/\s+/)[0]; return f.startsWith(w) || w.startsWith(f) && f.length >= 3; });
+    if (p.length === 1) return p[0]; }
+  return null; }
 // The "Faded" labels (Hit and Fade): which to take off and which tokens need one. marks: [{id, on (token id), n (age)}].
 // mine: a player's window manages only its own character's token; the GM's window (no mine) manages them all.
 export function fadeLabelPlan(want, marks, toks, mine = "") {

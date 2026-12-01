@@ -1,7 +1,7 @@
 // Jake's Nov 30 night playtest list
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { attackName, turnSkip, turnSkipTags } from "../logic/combat.js";
+import { attackName, turnSkip, turnSkipTags, monLineFor } from "../logic/combat.js";
 import { rollParts } from "../logic/combat.js";
 import { labelParts } from "../shared.js";
 
@@ -28,4 +28,32 @@ test("KO'd characters are never skipped; KO'd monsters are", () => {
   const v = []; v[2] = ["", "", "Bee"]; v[15] = ["", "", "", "", "", "", "x", ""]; // Down & KO'ed box marked
   assert.equal(turnSkip("Bee", [], [{ id: "1", values: v }], true), false);
   assert.equal(turnSkipTags("Grinder", { dead: [], down: ["Grinder"], up: [] }, true), true);
+});
+
+// Dec 1 bug hunt: an enemy can say something when first hurt, when critically hurt, and when it dies
+test("monLineFor: hurt, critical and death lines", () => {
+  const hdr = ["Name", "Catchphrase", "Critical Line", "Death Line"], row = ["Thruun", "Scroll. Now.", "\"Fine! Fine.\"", "Tell my crew..."];
+  assert.deepEqual(monLineFor(row, hdr, 1), { kind: "hurt", text: "Scroll. Now." });
+  assert.deepEqual(monLineFor(row, hdr, 4), { kind: "crit", text: "Fine! Fine." });
+  assert.deepEqual(monLineFor(row, hdr, 5), { kind: "crit", text: "Fine! Fine." });
+  assert.deepEqual(monLineFor(row, hdr, 6), { kind: "dead", text: "Tell my crew..." });
+  assert.deepEqual(monLineFor(["X", "", "", ""], hdr, 4), null);
+  assert.deepEqual(monLineFor(["X", "Ow", "", ""], hdr, 4), { kind: "hurt", text: "Ow" }); // no critical line: the hurt line (said once)
+  assert.deepEqual(monLineFor(["X", "Ow"], ["Name", "Hurt Line"], 0), { kind: "hurt", text: "Ow" });
+});
+
+// Dec 1 bug hunt: "the Faded mark won't appear" — Mort's sheet name is "Mort", his token is "Morty the Ninja Wraith"
+import { tokFor, fadeLabelPlan } from "../logic/tokens.js";
+test("tokFor: a sheet name that's the start of the token's name finds the token", () => {
+  const toks = [{ id: "t1", name: "Morty the Ninja Wraith" }, { id: "t2", name: "Chrome Ward Enforcer 1" }];
+  assert.equal(tokFor(toks, "Mort")?.id, "t1");
+  assert.deepEqual(fadeLabelPlan(["Mort"], [], toks, "Mort"), { del: [], add: ["t1"] });
+  assert.equal(tokFor([{ id: "a", name: "Chop Dog 1" }, { id: "b", name: "Chop Dog 2" }], "Chop"), null); // two matches: none
+});
+
+import { looseName } from "../shared.js";
+test("looseName: Mort is Morty the Ninja Wraith; two full names don't loosely match", () => {
+  assert.equal(looseName("Mort", "Morty the Ninja Wraith"), true);
+  assert.equal(looseName("Chrome Ward Enforcer 1", "Chrome Ward Enforcer 2"), false);
+  assert.equal(looseName("Morty the Ninja", "Mortimer Smith"), false);
 });
