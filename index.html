@@ -2284,7 +2284,7 @@ function stepWhy(i) {
 const ATTR_DOES = { Adroitness: "dodging (attacks roll against it), initiative, guns, blades, piloting, sneaking",
   "Raw Strength": "melee damage, armor bonus, intimidation",
   Intellect: "knowledge, tech, hacking, investigating, spellcasting",
-  Charm: "talking people around, haggling, public speaking, prayer" };
+  Charm: "talking people around, public speaking, prayer" };
 function attrNeeds(info, list) {
   const raw = String((info?.rows.find(([a]) => /^suggested skills/i.test(a)) || [])[1] || "").split(/[,;]/).map(x => x.trim()).filter(Boolean);
   const out = Object.fromEntries(ATTRS.map(a => [a, { w: 0, skills: [], powers: [], via: [] }]));
