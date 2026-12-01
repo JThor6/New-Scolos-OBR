@@ -368,3 +368,11 @@ test("encounterWith: finds the monster in the newest saved copy when this window
   assert.deepEqual(encounterWith("Kessler", null, fresh), { vals: fresh, row: 1 });
   assert.equal(encounterWith("Kessler", null, null), null);
 });
+
+// Jake, Nov 30: encounters can be tabs of a session sheet ("Encounter: The Pit Wakes")
+import { encSplit } from "../logic/util.js";
+test("encSplit: plain sheet id = its Extension Tracker tab; id#tab = that tab", () => {
+  assert.deepEqual(encSplit("abc"), { id: "abc", tab: "Extension Tracker" });
+  assert.deepEqual(encSplit("abc#Encounter: The Pit Wakes"), { id: "abc", tab: "Encounter: The Pit Wakes" });
+  assert.deepEqual(encSplit(""), { id: "", tab: "Extension Tracker" });
+});

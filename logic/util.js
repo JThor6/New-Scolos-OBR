@@ -7,3 +7,7 @@ const SMALL_WORDS = new Set(["of", "and", "the", "a", "an", "to", "in", "on", "f
 export const tc = (s) => String(s ?? "").replace(/[A-Za-z][A-Za-z']*/g, (w, i) => (i > 0 && SMALL_WORDS.has(w.toLowerCase()) && w === w.toLowerCase()) ? w : w[0].toUpperCase() + w.slice(1));
 // One cell of a sheet's values (rows of columns) by its A1 name: pCell(v, "C3")
 export const pCell = (v, a1) => { const m = a1.match(/^([A-L])(\d+)$/); return String(v?.[+m[2] - 1]?.[m[1].charCodeAt(0) - 65] ?? "").trim(); };
+// An encounter is a sheet's "Extension Tracker" tab, or (Jake, Nov 30) any "Encounter: …" tab of a session sheet.
+// Its id in the extension: "<sheet id>" or "<sheet id>#<tab name>".
+export const encSplit = (id) => { const s = String(id || ""), k = s.indexOf("#");
+  return k < 0 ? { id: s, tab: "Extension Tracker" } : { id: s.slice(0, k), tab: s.slice(k + 1) }; };
