@@ -4202,7 +4202,7 @@ async function bossDown(n, line) {
   const md = await OBR.room.getMetadata(), k = `${n}|${monId()}`, seen = Array.isArray(md[BOSSK]) ? md[BOSSK] : [];
   if (seen.includes(k)) return; await OBR.room.setMetadata({ [BOSSK]: [...seen, k].slice(-20) });
   const who = await OBR.player.getName().catch(() => "GM");
-  const r = { id: crypto.randomUUID().slice(0, 8), pid: me || "local", who, ap: "boss down", dice: [], mod: 0, total: 0, ts: Date.now(),
+  const r = { id: crypto.randomUUID().slice(0, 8), pid: me || "local", who, ap: "boss down", bn: n, dice: [], mod: 0, total: 0, ts: Date.now(),
     label: line ? `${n}: "${line}"` : `${n} is dead` };
   try { localStorage.setItem("ns.toastReq", JSON.stringify(r)); } catch {}
   saveRoll(r);

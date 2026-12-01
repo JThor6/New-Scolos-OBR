@@ -124,7 +124,7 @@
   if (q.get("ap")) { // a power that stays on was switched on: who, and what it does
     const pc = powerCard(q.get("ap"), q.get("label"));
     document.getElementById("t").innerHTML = `<span class="who"><span style="overflow:hidden;text-overflow:ellipsis">${esc(q.get("char") || q.get("who") || "")}${q.get("char") ? `<span class="pn">${esc(q.get("who") || "")}</span>` : ""}</span></span>` +
-      `<span class="lbl">${esc(pc.t)}</span>` + (pc.s ? `<span class="left">${esc(pc.s)}</span>` : "");
+      `<span class="lbl">${esc(q.get("ap") === "boss down" && q.get("bn") ? `☠ ${String(q.get("bn")).toUpperCase()} DOWN ☠` : pc.t)}</span>` + (pc.s ? `<span class="left">${esc(pc.s)}</span>` : "");
     document.body.classList.add("ap"); if (pc.c) document.body.classList.add(pc.c); fit();
   }
   if (q.get("sd")) { // Success Delta: who vs who, the delta, the damage sum, and where it lands on the Vitality Track

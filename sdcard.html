@@ -28,6 +28,7 @@
   .b.on { background:rgba(255,255,255,.2); border-color:rgba(255,255,255,.45); color:#fff; }
   /* pin: PINNED (solid, bright) = stays until closed; UNPINNED (dim dashed outline) = fades 20 s after the last result */
   .hows { margin:4px 0 2px; padding:4px 6px; border-radius:6px; background:rgba(255,255,255,.04); }
+  .brkb { display:block; width:100%; margin-top:6px; padding:3px 0; border:1px solid #3a3550; border-radius:6px; background:#1e1830; color:#8a82a8; font:800 10px system-ui; letter-spacing:.5px; cursor:pointer; }
   .how { font-size:10.5px; color:#a9b0c3; line-height:1.45; }
   .how b { color:#d6daea; font-weight:800; letter-spacing:.3px; } .how i { font-style:normal; color:#e6e9f5; font-weight:800; }
   .b.pin { display:flex; align-items:center; gap:3px; padding:0 4px; font-size:9px; letter-spacing:.2px; flex:none; white-space:nowrap; }
@@ -114,6 +115,7 @@ import { rollParts, attackName } from "./logic/combat.js";
   const PIN_SVG = `<svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path d="M9 3h6l-1 6 4 4v2h-5v6l-1 1-1-1v-6H6v-2l4-4z" fill="currentColor"/></svg>`;
   // compact card for small screens (background.html decides): two short lines, tap to open the full card
   const MINI = q.get("mini") === "1", MW = Number(q.get("mw")) || 220; let big = false;
+  let brk = "", showBrk = (() => { try { return localStorage.getItem("ns.sdBrk") === "1"; } catch { return false; } })();
   let rrOpen = ""; // the result whose re-roll buttons are showing (tap the DELTA box)
   let idx = -1, lastSig = "", lastH = 0, timer = 0, over = false, maxH = 0, sizeMode = "";
 
@@ -125,19 +127,20 @@ import { rollParts, attackName } from "./logic/combat.js";
     document.body.style.setProperty("--wc", !R.hit ? "#a9b0c3" : w ? w.c : "#c9cede");
     const chip = (v, k, cls = "") => `<div class="chip ${cls}"><b>${esc(v)}</b><small>${esc(k)}</small></div>`, op = (o) => `<span class="op">${o}</span>`;
     const bk = (BONUS_NAME[e.dbk] || "") + " Damage Bonus";
-    let h = `<div class="vs"><div class="p"><b>${esc(e.att)}</b><span>ATTACK <i>${sg(e.at)}</i></span></div>` +
-      `<button class="badge ${e.ar && e.dr ? "rrok" : ""}" id="rrg" title="Re-roll the attack or the defense"><b>${esc(e.delta)}</b><small>DELTA${e.ar && e.dr ? " ⚙" : ""}</small></button>` +
-      `<div class="p r"><b>${esc(e.def)}</b><span>DEFENSE <i>${sg(e.dt)}</i></span></div></div>` +
+    let h = `<div class="vs"><div class="p"><b>${esc(e.att)}</b><span>ATTACK TOTAL <i>${sg(e.at)}</i></span></div>` +
+      `<div class="badge" title="Delta = Attack Total − Defense Total"><b>${esc(e.delta)}</b><small>DELTA</small></div>` + // Dec 1 bug hunt: not a button
+      `<div class="p r"><b>${esc(e.def)}</b><span>DEFENSE TOTAL <i>${sg(e.dt)}</i></span></div></div>` +
       (rrOpen === e.id ? `<div class="rrrow"><button id="rra">↻ Attack · ${esc(e.att)}</button><button id="rrd">↻ Defense · ${esc(e.def)}</button><button id="rrb" class="rrall">↻ Re-roll everything</button></div>` : "");
     // how both rolls were built: dice + each bonus = total (Nov 29)
     const how = (x, who) => { if (!x) return ""; const p = rollParts(x.d, x.m, x.l, x.pb);
-      return `<div class="how"><b>${esc(who)}</b> Roll <i>${sg(p.dice)}</i>${p.parts.map(([n, v]) => ` + ${esc(String(n).replace(/\s*\(.*$/, ""))} <i>${sg(v)}</i>`).join("")} = <i>${sg(p.total)}</i></div>`; };
-    h += (e.ar || e.dr) ? `<div class="hows">${how(e.ar, "Attack")}${how(e.dr, "Defense")}</div>` : "";
+      return `<div class="how"><b>${esc(who)}</b> Dice <i>${sg(p.dice)}</i>${p.parts.map(([n, v]) => ` + ${esc(String(n).replace(/\s*\(.*$/, ""))} <i>${sg(v)}</i>`).join("")} = <i>${sg(p.total)}</i></div>`; };
+    // Dec 1 bug hunt: the roll breakdown is a toggle at the bottom (saved per browser), not always on
+    brk = (e.ar || e.dr) ? `<button class="brkb" id="brkb">${showBrk ? "▴ Hide breakdown" : "▾ Roll breakdown"}</button>${showBrk ? `<div class="hows">${how(e.ar, "Attack")}${how(e.dr, "Defense")}</div>` : ""}` : "";
     if (!R.hit) return h + `<div class="eqn">${chip(sg(e.at), "Attack")}${op("−")}${chip(sg(e.dt), "Defense")}${op("=")}${chip(e.delta, "Delta", "res")}</div>` +
-      `<div class="head"><span class="h1">MISS</span><span class="h2">${esc(R.sub)}</span></div>` + anLine(e);
+      `<div class="head"><span class="h1">MISS</span><span class="h2">${esc(R.sub)}</span></div>` + anLine(e) + brk;
     return h + `<div class="eqn">${chip(e.delta, "Delta", "d0")}${op("+")}${chip(e.db != null ? Math.max(0, e.db) : "?", bk, "wide")}${op("−")}${chip(e.ab != null ? e.ab : "?", "Armor Bonus")}${op("=")}${chip(R.dmg != null ? R.dmg : "?", "Damage", "res")}</div>` +
       `<div class="head"><span class="h1 ${R.w >= 4 ? "glow" : ""}">${esc(R.headline.toUpperCase())}</span><span class="h2">${esc(R.tie ? "Tie: attacker wins" : R.dmg == null ? "Add the Damage Bonus" : w ? w.r + " damage" : "No wound")}</span></div>` +
-      anLine(e);
+      anLine(e) + brk;
   }
   // the attack or power, at the bottom (Nov 30 night #2); the five wound boxes are gone (#10: the headline already says it)
   function anLine(e) { const n = attackName(e.ar?.l || ""); return n ? `<div class="an"><small>${e.sp ? "SPELL" : "WITH"}</small>${esc(n)}</div>` : ""; }
@@ -189,6 +192,7 @@ import { rollParts, attackName } from "./logic/combat.js";
       (e ? resultHtml(e) + (e.ap ? `<div class="ap">${/^auto damage/i.test(e.ap) ? "" : "✓ "}${esc(e.ap)}</div>` : "") : "") + (w ? waitHtml(w, !!e) : "");
     const $ = (id) => document.getElementById(id);
     $("x").onclick = close;
+    if ($("brkb")) $("brkb").onclick = () => { showBrk = !showBrk; try { localStorage.setItem("ns.sdBrk", showBrk ? "1" : ""); } catch {} render(); };
     for (const g of ["rrg", "rrg2"]) if ($(g) && e?.ar && e?.dr) $(g).onclick = () => { rrOpen = rrOpen === e.id ? "" : e.id; render(); };
     for (const [b, side] of [["rra", "a"], ["rrd", "d"], ["rrb", "b"]]) if ($(b)) $(b).onclick = () => { $(b).disabled = true; $(b).textContent = "Rolling…"; rrOpen = "";
       ready.then(() => askReroll(OBR, e.id, side, "")).catch(() => {}); };

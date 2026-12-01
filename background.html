@@ -40,7 +40,7 @@ async function winBanner(r) {
   const url = new URL("go.html", location.href); url.searchParams.set("p", "toast");
   const ref = new URLSearchParams(location.search).get("obrref"); if (ref) url.searchParams.set("obrref", ref);
   url.searchParams.set("id", id); url.searchParams.set("ms", mid ? "9000" : "20000"); url.searchParams.set("ap", r.ap || "battle won"); url.searchParams.set("big", "1");
-  url.searchParams.set("who", ""); url.searchParams.set("label", r.label || "Every enemy is down"); url.searchParams.set("dice", ""); url.searchParams.set("total", "0");
+  url.searchParams.set("who", ""); url.searchParams.set("label", r.label || "Every enemy is down"); if (r.bn) url.searchParams.set("bn", r.bn); url.searchParams.set("dice", ""); url.searchParams.set("total", "0");
   await OBR.popover.close(id).catch(() => {});
   const vh = mid ? await OBR.viewport.getHeight().catch(() => 800) : 0;
   await OBR.popover.open({ id, url: url.href, width: Math.min(mid ? 640 : 560, vw - 40), height: mid ? 150 : 110, anchorReference: "POSITION",
