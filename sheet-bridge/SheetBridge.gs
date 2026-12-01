@@ -23,7 +23,7 @@ function campaignFolder(rootId, name) {
   return it.hasNext() ? it.next() : null;
 }
 // Session sheets (Nov 30): a sheet named like "12/02/2026 On Silori Part 2" anywhere under the campaign's Game Master
-// folder (a few folders deep). Each of its tabs named "Encounter: ..." is an encounter: id "<sheet id>#<tab name>".
+// folder, up to 5 folders deep (e.g. Game Master / New Scolos Origins / Sessions / 12/02/2026 On Silori Part 2 / sheet). Each of its tabs named "Encounter: ..." is an encounter: id "<sheet id>#<tab name>".
 // Only sheets edited in the last 120 days; the list is remembered for 2 minutes.
 function sessionEncounters(campaign) {
   const cache = CacheService.getScriptCache(), key = 'sessenc:' + (campaign || '');
@@ -42,7 +42,7 @@ function sessionEncounters(campaign) {
         });
       } catch (e) {}
     }
-    if (depth < 3) { const subs = folder.getFolders(); while (subs.hasNext()) scan(subs.next(), depth + 1); }
+    if (depth < 5) { const subs = folder.getFolders(); while (subs.hasNext()) scan(subs.next(), depth + 1); }
   }
   scan(root, 0);
   try { cache.put(key, JSON.stringify(out), 120); } catch (e) {}
@@ -636,15 +636,15 @@ function openMain(id) {
   const file = DriveApp.getFileById(id);
   const parents = file.getParents();
   let ok = false;
-  // in a New Scolos folder, or up to 4 folders below one (Nov 30: session sheets live in
-  // Game Master Files / <campaign> / Sessions / ...)
+  // in a New Scolos folder, or up to 6 folders below one (session sheets live in
+  // Game Master / <campaign> / Sessions / <session folder> / ...)
   const seen = {};
   function walk(folders, depth) {
     while (!ok && folders.hasNext()) {
       const f = folders.next(), fid = f.getId();
       if (seen[fid]) continue; seen[fid] = 1;
       if (ALLOWED_FOLDER_IDS.indexOf(fid) >= 0) { ok = true; return; }
-      if (depth < 4) walk(f.getParents(), depth + 1);
+      if (depth < 6) walk(f.getParents(), depth + 1);
     }
   }
   walk(parents, 0);
