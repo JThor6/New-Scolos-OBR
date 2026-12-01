@@ -92,7 +92,8 @@
 <body><div id="t"></div>
 <script type="module">
   import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
-  import { sdResult, WOUND_STEPS, BONUS_NAME, askReroll } from "./shared.js";
+  import { sdResult, WOUND_STEPS, BONUS_NAME, askReroll, guardRoom } from "./shared.js";
+  guardRoom(OBR);
 import { rollParts, attackName } from "./logic/combat.js";
   const q = new URLSearchParams(location.search), room = q.get("room") || "";
   const ID = "com.newscolos.dice/delta", SDN = "com.newscolos.dice/sdn", SDCANCEL = "com.newscolos.dice/sdcancel";

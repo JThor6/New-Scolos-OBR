@@ -1,3 +1,4 @@
+import { roomFit } from "./logic/room.js";
 // Shared roll storage: each player keeps their own last rolls in room metadata.
 // Per-player keys mean two people rolling at once never overwrite each other.
 export const NS = "com.newscolos.dice";
@@ -358,4 +359,24 @@ export function rollLog(roomId, roomRolls) {
   log.sort((a, b) => b.ts - a.ts); log = log.slice(0, LOG_MAX);
   if (added) try { localStorage.setItem(key, JSON.stringify(log)); } catch {}
   return visibleRolls(log, myClr(roomId)); // this screen's CLEAR hides what was there; the log keeps it for ↶ UNDO
+}
+
+// Every write to the room goes through roomFit (logic/room.js): old saved rolls are trimmed so the write fits Owlbear's
+// ~16 kB room storage instead of being dropped without a word (Jake, Dec 1: NEXT TURN and END COMBAT froze for everyone).
+// Writes from one page also go one at a time, in order. warn(text): called when it still can't fit.
+export function guardRoom(OBR, warn) {
+  try {
+    if (!OBR?.room || OBR.room.__nsGuard) return;
+    const orig = OBR.room.setMetadata.bind(OBR.room); let q = Promise.resolve();
+    OBR.room.setMetadata = (patch) => {
+      const run = q.then(async () => {
+        let md = {}; try { md = await OBR.room.getMetadata(); } catch {}
+        const f = roomFit(md, patch);
+        await orig(f.patch);
+        if (f.full && warn) try { warn(`Owlbear's room storage is full (${Math.round(f.size / 1000)} kB). Some changes may not save. Clear Roll History or end the fight.`); } catch {}
+      });
+      q = run.catch(() => {}); return run;
+    };
+    OBR.room.__nsGuard = 1;
+  } catch {}
 }

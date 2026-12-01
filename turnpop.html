@@ -16,7 +16,8 @@
 <body><button id="b" title="Done with your turn: pass to the next in order"><span class="h">END TURN ▶</span><span class="s">YOUR TURN</span></button>
 <script type="module">
   import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
-  import { INIT } from "./shared.js";
+  import { INIT, guardRoom } from "./shared.js";
+  guardRoom(OBR);
   import { turnKey, stepTurn } from "./logic/turns.js";
   const b = document.getElementById("b");
   OBR.onReady(async () => {

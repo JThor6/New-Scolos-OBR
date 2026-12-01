@@ -9,7 +9,7 @@ export const CO = {
   "charge": { roll: "melee", x: 1, s: "Double move in a straight line, then a melee attack at +1." },
   "create optical illusion double": { s: "Until their next turn, each attack on them has a 50/50 chance to hit the double.", fx: { end: "turn", t: "OPTICAL DOUBLE", x: "Each attack on them flips a coin by itself. Tails: it hits the double and misses.", coin: 1 } },
   "defend a friend": { s: "They and chosen allies within 10 ft get +1 Adroitness until their next turn.", fx: { end: "turn", ally: "many", self: 1, on: "adroit", v: 1, t: "DEFEND A FRIEND", x: "+1 on Adroitness rolls" } },
-  "destroy armor": { s: "Auto hit, no damage. The target's Armor Bonus is -1 for the rest of the combat.", fx: { end: "combat", foe: 1, arm: -1, t: "ARMOR DESTROYED", x: "Armor Bonus -1 for the rest of the combat (counted in Success Delta)" } },
+  "destroy armor": { s: "Auto hit, no damage. The target's Armor Bonus is -1 for the rest of the combat.", fx: { end: "combat", foe: 1, one: 1, stack: 2, arm: -1, t: "ARMOR DESTROYED", x: "Armor Bonus -1 for the rest of the combat (counted in Success Delta)" } },
   "encourage": { s: "One player gets +1 on all their rolls until the encourager's next turn.", fx: { end: "turn", ally: "one", self: 1, on: "all", v: 1, t: "ENCOURAGED", x: "+1 on all rolls" } },
   "exchange places": { s: "Swaps places with an ally. Uses their movement, not their attack." },
   "exploding hit": { roll: "atk", s: "If it hits, the damage also lands on chosen targets within 5 ft, at -1." },
@@ -303,4 +303,10 @@ export function storedActs(entries, campaign = "", live = null) {
     if (a?.n && a.who && (!live || live(a))) out.push({ name: String(a.who), n: a.n });
   }
   return out;
+}
+// One window at a time does a job (the Faded labels, Dec 1): cur = {w, t} saved in the browser, me = this window's id.
+// Held for ttl ms after its last renewal; then any window can take it.
+export function leaseTake(cur, me, now, ttl = 5000) {
+  const own = !cur || !cur.w || cur.w === me || now - (cur.t || 0) > ttl;
+  return { own, val: own ? { w: me, t: now } : cur };
 }

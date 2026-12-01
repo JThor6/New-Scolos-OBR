@@ -103,3 +103,9 @@ export function partyDropList(chars, only = "", off = []) {
     .map(c => ({ id: c.id, name: String(c.values?.[2]?.[2] ?? c.name ?? "").trim() }))
     .filter(c => c.name && (!only || c.id === only));
 }
+// Reset for Battle (Jake, Dec 1): which monsters go back to hidden: every row marked Start Hidden (dead or not, since
+// Reset clears Dead too). rows: the encounter tab's values.
+export function startHiddenNames(rows) {
+  const v = rows || [], h = v.findIndex(r => String(r?.[0] ?? "").trim().toLowerCase() === "name"); if (h < 0) return [];
+  return v.slice(h + 1).filter(r => String(r?.[0] ?? "").trim() && monStartHidden(r, v[h])).map(r => String(r[0]).trim());
+}

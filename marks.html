@@ -21,7 +21,8 @@
 <button class="clr" id="clr">Clear all marks</button>
 <script type="module">
 import OBR, { buildLabel } from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
-import { MARKS, MARK_ITEM, DEFAULT_MARKS, markList } from "./shared.js";
+import { MARKS, MARK_ITEM, DEFAULT_MARKS, markList, guardRoom } from "./shared.js";
+guardRoom(OBR);
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 let isGM = false, list = DEFAULT_MARKS, sel = [];

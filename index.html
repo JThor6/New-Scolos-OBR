@@ -689,7 +689,8 @@
   #mo .grow .sref.hist:hover { background:rgba(58,47,94,.95); }
   #iEnd[hidden] { display:none !important; }
   /* monster dailies and group hide (Nov 29) */
-  .mdaily { display:flex; flex-wrap:wrap; gap:5px; margin:5px 0 3px; } .mdb { display:flex; flex-direction:column; align-items:flex-start; flex:1 1 40%; min-width:0; padding:4px 8px; border-radius:7px; border:1px solid #4a4466; background:#1e1830; color:#d9d2f5; font:700 12px system-ui; cursor:pointer; text-align:left; }
+  .mdaily { display:flex; flex-wrap:wrap; gap:5px; margin:5px 0 3px; } .mdb { display:flex; flex-direction:column; align-items:flex-start; flex:1 1 100%; min-width:0; padding:4px 8px; border-radius:7px; border:1px solid #4a4466; background:#1e1830; color:#d9d2f5; font:700 12px system-ui; cursor:pointer; text-align:left; }
+  .mdb .mdt { display:block; font-weight:500; line-height:1.25; color:#bdb5dc; margin:2px 0 1px; white-space:normal; overflow-wrap:anywhere; } .mdb.used .mdt { display:none; }
   .mdb small { font:700 9px system-ui; letter-spacing:.6px; color:#8b84a8; } .mdb:disabled { opacity:.45; cursor:default; } .mdb.used { opacity:.6; } .mdb.used:not(.arm) { text-decoration:line-through; } .mdb.arm { opacity:1; border-color:#a58cf0; background:#2e2450; text-decoration:none; }
   #mo .ugb { font:800 9px system-ui; letter-spacing:.4px; padding:1px 5px; border-radius:5px; border:1px solid #4a4466; background:transparent; color:#a9a2c8; cursor:pointer; font-style:normal; } #mo .ugb.arm { border-color:#a58cf0; color:#e4defa; background:#2e2450; }
   #mo .ghide { display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin:4px 0 8px; } #mo .ghide small { font:800 10px system-ui; letter-spacing:.8px; color:var(--dim); }
@@ -965,15 +966,16 @@
 </main>
 <script type="module">
 import OBR, { buildImage, buildImageUpload, buildLabel } from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
-import { NS, KEEP, looseName, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, CWSTATE, CWNO, askReroll, POWER_CARDS, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, HIDDEN } from "./shared.js";
+import { NS, KEEP, looseName, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, CWSTATE, CWNO, askReroll, POWER_CARDS, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, HIDDEN, guardRoom } from "./shared.js";
+guardRoom(OBR, (t) => OBR.player.getRole().then(r => { if (r === "GM") OBR.notification.show(t, "ERROR"); }).catch(() => {}));
 document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}</style>`);
 import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml } from "./rules.js";
 // Pure game logic, unit tested in test/ (npm test)
-import { num, sgn, nm, tc, pCell , encSplit, encFix } from "./logic/util.js";
+import { num, sgn, nm, tc, pCell , encSplit, encFix, fitFont } from "./logic/util.js";
 import { BOX_START, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, woundSaid, trackOf, healTrack, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF, monMarkState, marksToRestore } from "./logic/wounds.js";
 import { SPELL_SIZES, FUDGE, castOdds, schoolsFromNotes, spellMath, SPELL_FX, spellFx } from "./logic/spells.js";
-import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monCatchphrase, monLineFor, SAY, deathBurstWound , fadeEnds, fadedPenalty, fadedWho, storedActs, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, encounterWith , turnSkipTags , attackKind } from "./logic/combat.js";
-import { fxAlive, fxMine, fxPlan, fxAct } from "./logic/effects.js";
+import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monCatchphrase, monLineFor, SAY, deathBurstWound , fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, encounterWith , turnSkipTags , attackKind } from "./logic/combat.js";
+import { fxAlive, fxMine, fxPlan, fxAct, fxStack } from "./logic/effects.js";
 import { cellQueue, withTimeout, limiter } from "./logic/queue.js";
 import { liveOf, liveApply, liveDiff, liveFresh, isLiveBody, liveWins } from "./logic/live.js";
 const BL = limiter(3); // Sheet Bridge: 3 calls at a time from this window, saves first (Nov 30)
@@ -982,7 +984,7 @@ import { levelOf, ptMaxOf, copEmpty, newDayChanges, partySkills, skillRefund, pa
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
 import { barTap, BAR_CONFIRM, tapTwice } from "./logic/confirm.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll } from "./logic/turns.js";
-import { isToken, tokensOf, toggleHidden, isHidden, toHide, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monStartHidden, monMachine, monBlind, tokFor, fadeLabelPlan, partyDropList } from "./logic/tokens.js";
+import { isToken, tokensOf, toggleHidden, isHidden, toHide, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monStartHidden, monMachine, monBlind, tokFor, fadeLabelPlan, partyDropList, startHiddenNames } from "./logic/tokens.js";
 
 const $ = (id) => document.getElementById(id);
 let mod = 0, me = null, standalone = !OBR.isAvailable, localRolls = [];
@@ -2887,7 +2889,7 @@ function bindCoPanel(p, name) {
       await quickRoll(b.dataset.m, `⚔ ${d?.two ? "First attack" : nm} · ${b.dataset.r}${d?.x ? ` +${d.x}` : ""}`, "", b.dataset.b); // Attack Twice: "First attack" / "Second attack" (Jake, Nov 29)
       return;
     }
-    const fx = opt?.fx, foes = fx?.foe ? await coFoes() : [];
+    const fx = opt?.fx, foes = fx?.foe ? (await coFoes()).slice(0, fx.one ? 1 : 99) : []; // Destroy Armor: one opponent (Dec 1)
     let to = fx?.ally ? [...coAlly.sel] : foes;
     if (fx?.ally && fx.self && !to.some(x => sameName(x, myChar()))) to = fx.ally === "one" && to.length ? to : [myChar(), ...to];
     const onWho = to.length && !(to.length === 1 && sameName(to[0], myChar())) ? ` → ${to.join(", ")}` : "";
@@ -2917,6 +2919,7 @@ async function fxAdd(nm, fx, to, extra) {
   if (n) e.n = n; if (fx.on) { e.on = fx.on; e.v = fx.v; } if (fx.vs) { e.vs = 1; e.v = fx.v; } if (fx.dmg) e.dmg = fx.dmg; if (fx.coin) e.coin = 1; if (fx.arm) e.arm = fx.arm;
   if (extra) { if (extra.once) e.once = 1; if (extra.nohit) e.nohit = 1; if (extra.ranged) e.ranged = 1; if (extra.uses) e.uses = extra.uses; }
   const same = (a) => a.o === e.o && sameName(a.by, e.by) && [...a.to].sort().join("|").toLowerCase() === [...e.to].sort().join("|").toLowerCase();
+  if (fx.stack) { await fxWrite(l => fxStack(l, e, fx.stack)); return e.id; } // Destroy Armor: a second use on the same opponent stacks to -2
   await fxWrite(l => [...l.filter(a => !same(a)), e]); // using the same option again on the same people refreshes it instead of stacking
   return e.id;
 }
@@ -3031,9 +3034,16 @@ let fadeBusy = false, fadeKey = "";
 // Wraith's own window labels its own token (so it shows even when no GM window caught the change). A call that comes in
 // while one is running runs again after it (it used to be dropped, and the label never went on).
 let fadeAgain = false;
+const FADE_W = Math.random().toString(36).slice(2, 10), fadeLeaseKey = () => "ns.fadeLease@" + (standalone ? "" : OBR.room.id);
+function fadeLease() { let cur = null; try { cur = JSON.parse(store.get(fadeLeaseKey()) || "null"); } catch {}
+  const r = leaseTake(cur, FADE_W, Date.now()); if (r.own) store.set(fadeLeaseKey(), JSON.stringify(r.val)); return r.own; }
+setInterval(() => { if (!standalone && isGM && !UPLINK && OBR.isReady) { const had = (() => { try { return JSON.parse(store.get(fadeLeaseKey()) || "null")?.w === FADE_W; } catch { return false; } })();
+  if (fadeLease() && !had) fadeSync(); } }, 2000);
+window.addEventListener("pagehide", () => { try { if (JSON.parse(store.get(fadeLeaseKey()) || "null")?.w === FADE_W) localStorage.removeItem(fadeLeaseKey()); } catch {} });
 async function fadeSync() {
   if (standalone || UPLINK) return; if (fadeBusy) { fadeAgain = true; return; }
   const mine = isGM ? "" : ownName(); if (!isGM && !mine) return;
+  if (isGM && !fadeLease()) return; // Dec 1: one GM window puts Faded on and takes it off (several of them made it flash)
   if (mine && fadeKey === "[]" && !fadedNames().some(n => sameName(n, mine))) return; // a player not Faded and no label put on: nothing to do
   fadeBusy = true;
   try { if (!(await OBR.scene.isReady())) return;
@@ -4103,7 +4113,7 @@ function dailyRow(name, list, hurt) {
   if (!list.length) return "";
   const used = usesGet();
   return `<div class="mdaily">${list.map(d => { const u = (used[dKey(name, d)] || 0) >= 1, wait = d.hurt && !hurt;
-    return `<button class="mdb ${u ? "used" : ""}" data-dn="${esc2(name)}" data-dd="${esc2(d.name)}" data-dt="${esc2(d.text)}" data-drw="${d.rewind ? 1 : ""}" ${wait && !u ? "disabled" : ""} title="${u ? "Used today. Tap twice to give it back" : esc2(d.text) + (d.hurt ? " (only after it's taken damage)" : "")}">⚡ ${esc2(d.name)}<small>${u ? "USED TODAY · tap to give back" : wait ? "after hurt" : "daily"}</small></button>`; }).join("")}</div>`;
+    return `<button class="mdb ${u ? "used" : ""}" data-dn="${esc2(name)}" data-dd="${esc2(d.name)}" data-dt="${esc2(d.text)}" data-drw="${d.rewind ? 1 : ""}" ${wait && !u ? "disabled" : ""} title="${u ? "Used today. Tap twice to give it back" : esc2(d.text) + (d.hurt ? " (only after it's taken damage)" : "")}">⚡ ${esc2(d.name)}${d.text && d.text !== d.name ? `<span class="mdt" style="font-size:${fitFont(d.text.length)}px">${esc2(d.text)}</span>` : ""}<small>${u ? "USED TODAY · tap to give back" : wait ? "after hurt" : "daily"}</small></button>`; }).join("")}</div>`;
 }
 document.addEventListener("click", async (e) => { const b = e.target.closest(".mdb"); if (!b || b.disabled) return; e.preventDefault(); e.stopPropagation();
   const name = b.dataset.dn, d = { name: b.dataset.dd }, u = usesGet();
@@ -4534,7 +4544,9 @@ async function endInitiative(by = "GM tab END COMBAT") {
 // pop-up show), everyone's COP filled to full, and the "initiative called" note for the GM.
 async function startFight(force = false) {
   await callInitiative(force); fillAllCop("Fight started: COP to full").catch(() => {});
-  OBR.notification.show("⚔ Initiative called. Players' next Adroitness roll counts.", "SUCCESS").then(id => setTimeout(() => OBR.notification.close(id).catch(() => {}), 4000)).catch(() => {});
+  // Dec 1 (Dead Jed never made the initiative order): say who's marked off the table, since they're left out of the fight
+  let offN = ""; try { const off = offList(), ch = cache.get(ck("chars")) || []; offN = off.map(id => ch.find(c => c?.id === id)?.name).filter(Boolean).join(", "); } catch {}
+  OBR.notification.show("⚔ Initiative called. Players' next Adroitness roll counts." + (offN ? ` Off the table (left out): ${offN}. Tap their name under AT THE TABLE to bring them back.` : ""), "SUCCESS").then(id => setTimeout(() => OBR.notification.close(id).catch(() => {}), 4000)).catch(() => {});
 }
 const gmNote = (t, k = "INFO") => OBR.notification.show(t, k).then(id => setTimeout(() => OBR.notification.close(id).catch(() => {}), 4000)).catch(() => {});
 // Each monster group rolls once into the fight that's on (CALL FOR INITIATIVE & ROLL MONSTERS starts it first)
@@ -4590,7 +4602,7 @@ const ptHidden = () => store.get("ns.ptHide") === "1";
 const ptT = (id) => ptStamp.has(id) ? ptStamp.get(id) : (cache.get("ptt." + id) || 0);
 function notePt(id, r) {
   if (!r || !r.ok) return;
-  if ("portrait" in r) { ptBridge = true; ptStamp.set(id, r.portrait || 0); cache.set("ptt." + id, r.portrait || 0); }
+  if (typeof r === "object" && "portrait" in r) { ptBridge = true; ptStamp.set(id, r.portrait || 0); cache.set("ptt." + id, r.portrait || 0); }
   else if (ptBridge === null) ptBridge = false;
 }
 function ptGet(id) { // {url, f} of the current portrait's small copy and its framing (null if none)
@@ -5942,7 +5954,9 @@ async function resetBattle(b) {
     await OBR.room.setMetadata({ [COFX]: null });
     if ((await OBR.room.getMetadata())[INIT]?.open) await endInitiative("Reset for Battle"); });
   usesReset(); // limited monster attacks come back (#43)
-  { const l = hidList(); if (l.length) { hidSave([]); hideDraw(); hideApply(l, false); } } // every hidden monster back on show (Jake, Nov 29)
+  // hidden monsters go back to the sheet's Start Hidden marks (Jake, Dec 1: Reset showed every hidden monster)
+  { const want = startHiddenNames(monVals), was = hidList(); hidSave(want); hideDraw();
+    hideApply(was.filter(n => !isHidden(want, n)), false); if (want.length) hideApply(want, true); }
   try { store.set(cpKey(), "[]"); } catch {} // catchphrases can be said again
   await step("New Day…", () => newDayAll());
   await step("COP…", () => fillAllCop("Reset for Battle: COP"));

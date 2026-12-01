@@ -24,7 +24,12 @@ export const fxMine = (e, who) => (e.to || []).some(t => sameName(t, who));
 export function fxPlan(list, r, ctx) {
   const acts = [];
   if (!list.length) return acts;
-  const add = (v, t) => { r.mod += v; r.total += v; r.label = `${r.label} · ${t} ${v > 0 ? "+" : ""}${v}`.slice(0, 80); };
+  // Jake, Dec 1: bonuses and penalties from effects cap at +2 / -2 in total (the game's hard ceiling and floor)
+  let sum = 0;
+  const add = (v0, t) => { const v = Math.max(-2, Math.min(2, sum + v0)) - sum; if (!v) return; sum += v;
+    r.mod += v; r.total += v; r.label = `${r.label} · ${t} ${v > 0 ? "+" : ""}${v}`.slice(0, 80); };
+  let armSum = 0, armBase = null;
+  const armBy = (v) => { if (armBase === null) armBase = r.ab; armSum = Math.max(-2, armSum + v); r.ab = Math.max(0, armBase + armSum); };
   // Jake, Nov 26: the same option never adds up (two Encourages on Raxx = +1, not +2)
   const seen = new Set(), once = (e) => { const k = e.o + "|" + (e.on || e.vs || e.arm || e.dmg); if (seen.has(k)) return false; seen.add(k); return true; };
   // out of a fight, a bonus that would last "until your next turn" is used up by its first roll (Jake, Nov 26);
@@ -55,7 +60,7 @@ export function fxPlan(list, r, ctx) {
       if (r.atk && e.on === "atk" && once(e)) { add(e.v, e.o); used(e, whoName); }
       if (e.on === "all" && once(e)) add(e.v, e.o); // Drain / Weaken spells on a monster
       if (r.atk && e.dmg && r.db != null && once(e)) { r.db += e.dmg; r.label = `${r.label} · ${e.o} ${e.dmg} damage`.slice(0, 80); acts.push({ a: "end", id: e.id }); }
-      if (e.arm && r.ab != null && once(e)) r.ab = Math.max(0, r.ab + e.arm); // Destroy Armor / Break Armor: counts when this monster defends
+      if (e.arm && r.ab != null && once(e)) armBy(e.arm); // Destroy Armor / Break Armor: counts when this monster defends (-2 at most)
       if (e.on === "adroit" && defense && once(e)) { add(e.v, e.o); used(e, whoName); } // Heat Shimmer on a monster (#38)
       // Stone Skin / Deflect on a monster (Nov 29 #38): its defense against a hit that would land: no damage
       if (e.nohit && defense && once(e)) { const w = ctx.wait;
@@ -73,4 +78,14 @@ export function fxAct(l, act) {
   if (act.a === "copies") { const left = act.left;
     return left > 0 ? l.map(a => a.id === act.id ? { ...a, uses: left, x: `${left} cop${left === 1 ? "y" : "ies"} left: each attack has a 1 in 2 chance of popping one` } : a) : l.filter(a => a.id !== act.id); }
   return l;
+}
+
+// Destroy Armor (Jake, Dec 1): on one opponent, and a second use on the same opponent (by anyone) stacks to -2, no further.
+// list: the effects list; e: the new effect; max: how many uses stack. Returns the new list.
+export function fxStack(list, e, max = 2) {
+  const key = (a) => String(a.o || "").toLowerCase() + "|" + (a.to || []).map(t => String(t).toLowerCase().trim()).sort().join("|");
+  const old = (list || []).find(a => key(a) === key(e));
+  if (!old) return [...(list || []), e];
+  const arm = Math.max(-max, (old.arm || 0) + (e.arm || 0));
+  return list.map(a => a === old ? { ...old, arm, x: `Armor Bonus ${arm} for the rest of the combat (counted in Success Delta)`, ts: e.ts || old.ts } : a);
 }

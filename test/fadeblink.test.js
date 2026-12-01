@@ -25,3 +25,11 @@ test("storedActs: a fight-long power left over from an old fight doesn't count",
   const ls = [["ns.active.s1", JSON.stringify({ n: "hit and fade", who: "Mort", sid: "old" })], ["ns.active.s2", JSON.stringify({ n: "hit and fade", who: "Raxx", sid: "now" })]];
   assert.deepEqual(storedActs(ls, "", (a) => a.sid === "now").map(x => x.name), ["Raxx"]);
 });
+import { leaseTake } from "../logic/combat.js";
+// Jake, Dec 1: "Faded STILL flashing": several GM windows each put the label on and took it off. One window holds the job.
+test("leaseTake: one window holds it; another takes over only when it lapses", () => {
+  assert.deepEqual(leaseTake(null, "A", 1000), { own: true, val: { w: "A", t: 1000 } });
+  assert.equal(leaseTake({ w: "A", t: 1000 }, "B", 3000).own, false);
+  assert.equal(leaseTake({ w: "A", t: 1000 }, "A", 3000).own, true);
+  assert.equal(leaseTake({ w: "A", t: 1000 }, "B", 7000).own, true);
+});
