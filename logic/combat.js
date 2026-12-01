@@ -292,3 +292,15 @@ export function blindTarget(pick, pTgt, testTgt, isGM, isBlind) {
   const tg = pick?.length ? pick : !isGM && pTgt?.length ? pTgt : isGM && testTgt?.length ? testTgt : [];
   return tg.length && tg.every(n => isBlind(n)) ? tg[0] : null;
 }
+// Every Extraordinary Power stored in this browser for this campaign (localStorage "ns.active.<sheet>[@campaign]").
+// entries: [[key, value]]. All of one browser's windows read the same list, so the GM's windows agree on who's Faded.
+// live(a): optional check that a stored power is still on (a fight-long power from an old fight isn't).
+export function storedActs(entries, campaign = "", live = null) {
+  const out = [];
+  for (const [k, v] of entries || []) {
+    const m = /^ns\.active\.([^@]*)(?:@(.*))?$/.exec(String(k)); if (!m || (m[2] || "") !== (campaign || "")) continue;
+    let a = null; try { a = JSON.parse(v || "null"); } catch {}
+    if (a?.n && a.who && (!live || live(a))) out.push({ name: String(a.who), n: a.n });
+  }
+  return out;
+}

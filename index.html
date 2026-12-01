@@ -972,7 +972,7 @@ import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml } from "./rules.js";
 import { num, sgn, nm, tc, pCell , encSplit, encFix } from "./logic/util.js";
 import { BOX_START, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, woundSaid, trackOf, healTrack, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF, monMarkState, marksToRestore } from "./logic/wounds.js";
 import { SPELL_SIZES, FUDGE, castOdds, schoolsFromNotes, spellMath, SPELL_FX, spellFx } from "./logic/spells.js";
-import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monCatchphrase, monLineFor, SAY, deathBurstWound , fadeEnds, fadedPenalty, fadedWho, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, encounterWith , turnSkipTags , attackKind } from "./logic/combat.js";
+import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monCatchphrase, monLineFor, SAY, deathBurstWound , fadeEnds, fadedPenalty, fadedWho, storedActs, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, encounterWith , turnSkipTags , attackKind } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct } from "./logic/effects.js";
 import { cellQueue, withTimeout, limiter } from "./logic/queue.js";
 import { liveOf, liveApply, liveDiff, liveFresh, isLiveBody, liveWins } from "./logic/live.js";
@@ -3019,7 +3019,12 @@ function publishActive() {
 let partyAct = []; // [{name, n}] from the other players
 const FADED = "Faded 🌫️";
 let selfAct = null; // this player's own published power (player metadata), the same in all their windows
-const fadedNames = () => fadedWho(partyAct, selfAct, actGet(), ownName());
+// Dec 1 (Faded blinked while the GM tested alone): a GM window also counts every power stored in this browser, so the
+// GM's windows (panel, GM screen, pop-out) agree and stop taking each other's label off.
+const lsEntries = () => { const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith("ns.active.")) out.push([k, localStorage.getItem(k)]); } } catch {} return out; };
+const fadedNames = () => fadedWho(isGM ? [...partyAct, ...storedActs(lsEntries(), campaign, (a) => { const st = actMd?.[INIT];
+  return ACTIVE[a.n]?.until !== "combat" || (!!st?.open && (!a.sid || a.sid === st.sid)); })] : partyAct, selfAct, actGet(), ownName());
+window.addEventListener("storage", (e) => { if (e.key && e.key.startsWith("ns.active.")) setTimeout(fadeSync, 100); });
 // GM window: a "Faded 🌫️" label on every Wraith with Hit and Fade on, off again when it ends (Jake, Nov 30)
 let fadeBusy = false, fadeKey = "";
 // Jake, Nov 30 ("Wraith needs to have Faded above head"): the GM's windows label every Faded character's token, and the
@@ -6158,7 +6163,15 @@ const flipWant = (name, ko, dead) => dead ? flipOn() : !!ko && flipKoOn() && isM
 async function flipToken(id, down) { // checked inside the update, so two screens doing it at once can't flip it twice
   await OBR.scene.items.updateItems([id], (ds) => ds.forEach(d => flipDraft(d, down, FLIP)));
 }
-async function applyCond(name, ko, dead, wounded = ko, say = "") {
+// One label change at a time (Jake, Dec 1: Grasping Arm 1 KO'd with no Unconscious label). Two changes on one token at
+// once (the KO label and the Critical Line, or two windows' hits) both read the labels before either wrote; now they wait.
+let condQ = Promise.resolve();
+function applyCond(name, ko, dead, wounded = ko, say = "") {
+  const run = condQ.then(() => applyCond0(name, ko, dead, wounded, say)); condQ = run.catch(() => {});
+  if (!say && isGM) setTimeout(markHealSoon, 1500); // and the lost-label check looks again right after
+  return run;
+}
+async function applyCond0(name, ko, dead, wounded = ko, say = "") {
   try {
     if (!(await OBR.scene.isReady())) return;
     const want = say ? [say] : autoMarks(ko, dead, wounded);
