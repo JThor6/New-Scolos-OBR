@@ -565,6 +565,7 @@
   div.gcard { cursor:default; }
   .gcb2 { display:flex; gap:4px; margin-top:5px; } .gcb2 button { flex:1; font-size:11px; padding:3px; } .gcb2 button:disabled { opacity:.3; cursor:default; }
   .gpicked { font-size:13px; margin:4px 0 6px; }
+  .gnofight { display:block; width:100%; margin:4px 0 8px; } .gnofight.on { opacity:.75; }
   .gtray { position:sticky; top:0; z-index:5; background:#161826; border:2px solid #000; outline:1px solid #6b5aa0; border-radius:8px; padding:5px 5px 6px; margin-bottom:6px; }
   html.solid .gtray { background:#1b1e2e; }
   .gtt { font-family:'Bangers', Impact, sans-serif; font-size:16px; letter-spacing:1px; color:var(--accent); margin:0 0 3px 2px; }
@@ -2492,13 +2493,15 @@ async function showGen() {
       const lockedRows = list.filter(s => !allowed(s.name)).map(sk => `<div class="gsr glock" data-row="${esc2(sk.name)}" data-lock="1"><button class="gsk2" data-sk="${esc2(sk.name)}"><b>${esc2(baseShort(sk.name))}</b><em class="full">${esc2(onlyOf(sk.name))}s</em></button>${genAsk === sk.name ? `<div class="gsd gask"><div class="gmeta">${esc2(baseShort(sk.name))} is for ${esc2(onlyOf(sk.name))}s only. Ask your GM first.</div><div class="gopt"><button class="sbtn" data-askno="1">CANCEL</button><button class="sbtn" data-askyes="${esc2(sk.name)}">MY GM SAID YES, ADD IT</button></div></div>` : ""}</div>`).join("");
       const groups = ATTRS.slice().sort((a, b) => cg.attrs[b] - cg.attrs[a]).map(a => { const rows = avail.filter(s => s.attrs[0] === a && suggRank(s.name) < 0 && !fightList.includes(s));
         return rows.length ? `<div class="gsh">${a.toUpperCase()} <span>${sgn(cg.attrs[a])}</span></div>${rows.map(row).join("")}` : ""; }).join("");
-      const canFill = [...suggList, ...fightList].some(s => pickedIdx(s.name) < 0) && cg.skills.length < 8;
+      // Nov 30 night (Jake): one fighting skill is enough, and None is fine: Fill suggested adds at most one
+      const fillFight = cg.noFight || fightList.some(s => pickedIdx(s.name) >= 0) || suggList.some(s => /^(ranged weapons|melee weapon fighting)/i.test(s.name)) ? [] : fightList.slice(0, 1);
+      const canFill = [...suggList, ...fillFight].some(s => pickedIdx(s.name) < 0) && cg.skills.length < 8;
       put(bar + firstTime("How skills work", `<p>You get <b>8 skills</b>. Each one goes in a slot: one <b>+1</b>, three <b>0</b>, two <b>-2</b> and two <b>-3</b>.</p>
           <p>A skill's total is its attribute plus its slot. That total is what you add when you roll it. Example: Adroitness +1 in the 0 slot = <b>+1</b>.</p>
-          <p>Put the skills you'll use most in the best slots. <b>★</b> marks skills suggested for your type, and <b>★ Fill suggested</b> fills the open slots for you. Make sure you take a way to fight (Ranged Weapons or Melee Weapon Fighting).</p>`) + `<div class="gtray"><div class="gtt">SKILLS ${cg.skills.length}/8</div><div class="gtip">${genMove != null ? "Now tap another slot to move it there (or swap)." : `👉 Tap a skill below to fill the next slot.${cg.skills.length ? "<br>Once a skill is in, you can <b>drag it</b> (or tap it) to another slot to move or swap it, or tap <b>✕</b> to take it out." : ""}`}</div>${tray}</div>
+          <p>Put the skills you'll use most in the best slots. <b>★</b> marks skills suggested for your type, and <b>★ Fill suggested</b> fills the open slots for you. Most characters take one way to fight: Ranged Weapons or Melee Weapon Fighting. One is plenty, and you can go without.</p>`) + `<div class="gtray"><div class="gtt">SKILLS ${cg.skills.length}/8</div><div class="gtip">${genMove != null ? "Now tap another slot to move it there (or swap)." : `👉 Tap a skill below to fill the next slot.${cg.skills.length ? "<br>Once a skill is in, you can <b>drag it</b> (or tap it) to another slot to move or swap it, or tap <b>✕</b> to take it out." : ""}`}</div>${tray}</div>
         <div class="gnote">Tap a skill to pick it. Total = attribute + slot level. Tap a filled slot (or drag it) to move it.${need ? ` ${cg.type}s must take ${requiredSkill(cg.type)}.` : ""}</div>
         <div class="gtools"><input id="gq" class="gq" placeholder="Search skills…" value="${esc2(genQ)}">${canFill ? `<button id="gFill" class="sbtn" title="Put your type's suggested skills in the open slots, in order">★ Fill suggested</button>` : ""}</div>
-        <div id="gsl">${suggList.length ? `<div class="gsh">★ SUGGESTED FOR ${esc2(cg.type.toUpperCase())}</div>${suggNote ? `<div class="gsnote">${esc2(suggNote)}</div>` : ""}${suggList.map(row).join("")}` : ""}${fightList.length ? `<div class="gsh">⚔ EVERYONE: HOW YOU FIGHT</div><div class="gsnote2">Every character needs a way to shoot and hit back.</div>${fightList.map(row).join("")}` : ""}${groups}${lockedRows ? `<div class="gsh">OTHER TYPES ONLY <span>ask your GM</span></div>${lockedRows}` : ""}</div>
+        <div id="gsl">${suggList.length ? `<div class="gsh">★ SUGGESTED FOR ${esc2(cg.type.toUpperCase())}</div>${suggNote ? `<div class="gsnote">${esc2(suggNote)}</div>` : ""}${suggList.map(row).join("")}` : ""}${fightList.length ? `<div class="gsh">⚔ HOW YOU FIGHT <span>pick one, or none</span></div><div class="gsnote2">One is enough. Or tap None and fight another way.</div>${cg.noFight ? "" : fightList.map(row).join("")}<button id="gNoFight" class="sbtn gnofight ${cg.noFight ? "on" : ""}" title="${cg.noFight ? "Show the fighting skills again" : "No fighting skill: hide these"}">${cg.noFight ? "✓ None (tap to undo)" : "None"}</button>` : ""}${groups}${lockedRows ? `<div class="gsh">OTHER TYPES ONLY <span>ask your GM</span></div>${lockedRows}` : ""}</div>
         ${nav(stepWhy(2))}`);
       { const ns = cg.skills.find(specMissing); // by the NEXT button: SHOW ME opens that skill and puts the cursor in its box
         if (ns && $("gerr")) { $("gerr").insertAdjacentHTML("beforeend", ` <button id="gShowSpec" class="sbtn">SHOW ME</button>`);
@@ -2513,7 +2516,8 @@ async function showGen() {
         document.querySelectorAll("#gsl .gsh").forEach(h => { let n = h.nextElementSibling, any = false; while (n && !n.classList.contains("gsh")) { if (!n.hidden) any = true; n = n.nextElementSibling; } h.hidden = !any; }); };
       filter();
       $("gq").oninput = () => { genQ = $("gq").value; filter(); };
-      if ($("gFill")) $("gFill").onclick = () => { for (const s of [...suggList, ...fightList]) if (pickedIdx(s.name) < 0) addSkill(s.name); genTarget = null; genInfo = cg.skills.find(specMissing)?.base || genInfo; redraw(); };
+      if ($("gNoFight")) $("gNoFight").onclick = (e) => { e.stopPropagation(); cg.noFight = !cg.noFight; redraw(); };
+      if ($("gFill")) $("gFill").onclick = () => { for (const s of [...suggList, ...fillFight]) if (pickedIdx(s.name) < 0) addSkill(s.name); genTarget = null; genInfo = cg.skills.find(specMissing)?.base || genInfo; redraw(); };
       // the whole skill card is the button (except the option buttons, write-in box and ✕ inside it)
       document.querySelectorAll("[data-askno]").forEach(b => b.onclick = (e) => { e.stopPropagation(); genAsk = ""; redraw(); });
       document.querySelectorAll("[data-askyes]").forEach(b => b.onclick = (e) => { e.stopPropagation(); const n = b.dataset.askyes;
