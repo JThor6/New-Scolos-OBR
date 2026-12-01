@@ -69,6 +69,7 @@ export const POWER_CARDS = {
   "corpse walk": { c: "rv", t: "CORPSE WALK", s: "The dead get back up, and they don't feel pain" },
   "death burst": { c: "rv", t: "DEATH BURST", s: "The corpse breaks apart in a ghostly shock" },
   "coup de grace": { c: "cdg", t: "☠ COUP DE GRÂCE ☠", s: "Instant death", lab: 1 }, // the label names who (Nov 30)
+  "boss down": { c: "cdg", t: "☠ BOSS DOWN ☠", s: "The big one falls", lab: 1 }, // the label names who and their last words (Nov 30 night #15)
   "battle won": { c: "win", t: "⚔ BATTLE WON ⚔", s: "Every enemy is down", lab: 1 },
   "steady hold": { c: "mm", t: "STEADY HOLD", s: "Something huge stops dead in the air" },
   "hijack": { c: "dp", t: "HIJACK", s: "The tech in the room just changed sides" },
@@ -203,7 +204,7 @@ export function labelParts(label) {
   for (const seg of String(label || "").split("·").slice(1).map(x => x.trim())) {
     if (/damage|risen|unseen/i.test(seg) && !/^(FROM THE SHADOWS)/.test(seg)) { const m = seg.match(/([+-−]\d+)\s*(risen|unseen)$/i); if (m) out.push({ t: pre ? pre[0] : m[2][0].toUpperCase() + m[2].slice(1), v: parseInt(m[1].replace("−", "-"), 10) }); continue; }
     let m = seg.match(/^([+-−]\d+)\s+(bonus|penalty)$/i); if (m) { out.push({ t: "Next roll", v: parseInt(m[1].replace("−", "-"), 10) }); continue; }
-    m = seg.match(/^(.*?)\s+([+-−]\d+)$/); if (m && m[1]) out.push({ t: m[1], v: parseInt(m[2].replace("−", "-"), 10) });
+    m = seg.match(/^(.*?)\s+([+-−]\d+)$/); if (m && m[1]) out.push({ t: /^armor floor$/i.test(m[1]) ? "Armor" : m[1], v: parseInt(m[2].replace("−", "-"), 10) }); // "Armor floor" reads as Armor (Jake, Nov 30 night #8)
   }
   return out;
 }

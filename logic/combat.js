@@ -1,7 +1,7 @@
 // Combat: Combat Options, which skills are attacks, monster attack text, who can defend. Pure.
 import { sameName, woundFor, strikeBonus } from "../shared.js";
 import { nm, pCell } from "./util.js";
-import { monDeadCell, monDown, pcDown } from "./wounds.js";
+import { monDeadCell, monDown } from "./wounds.js";
 export const CO = {
   "acid touch": { s: "Auto hit by touch. For 3 rounds the target takes 1 extra wound each round (lightest box open).", fx: { end: "rounds", n: 3, foe: 1, t: "ACID TOUCH", x: "1 extra wound each round (lightest box open)" } },
   "attack twice": { roll: "atk", two: -1, s: "Two attacks. The second needs a second weapon and gets -1." },
@@ -114,14 +114,14 @@ export function rollParts(dice, mod, label, pb) {
   const segs = String(label || "").split(/\s*·\s*/).map(s => s.trim()).filter(Boolean), named = [], words = [];
   const open = (t) => (t.match(/\(/g) || []).length > (t.match(/\)/g) || []).length; // a name cut off mid-bracket ("Chain Whip (15 ft, +3")
   const tidy = (t) => open(t) ? t.slice(0, t.lastIndexOf("(")).trim() : t;
-  const caps = segs[0] && segs[0] === segs[0].toUpperCase() && /[A-Z]/.test(segs[0]) ? segs[0].toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) : "";
+  const caps = segs[0] && segs[0] === segs[0].toUpperCase() && /[A-Z]/.test(segs[0]) ? segs[0].toLowerCase().replace(/\b\w/g, c => c.toUpperCase()).replace(/\b(And|Of|The)\b/g, w => w.toLowerCase()) : "";
   let rest = Number(mod) || 0;
   segs.forEach((s, i) => {
     // a power's strike bonus: "Melee Weapon Fighting +2 risen" / "+1 unseen" (Corpse Walk, Disappear, Hit and Fade)
     const pw = s.match(/^(.*?)\s+([+\-−]\d+)\s+(risen|unseen)$/i);
     if (pw) { const v = Number(pw[2].replace("−", "-")); named.push([caps || pw[3][0].toUpperCase() + pw[3].slice(1), v]); rest -= v; if (pw[1]) words.push(tidy(pw[1])); return; }
     const m = i > 0 && !open(s) ? s.match(/^(.*?)\s+([+\-−]\d+)$/) : null;
-    if (m) { const v = Number(m[2].replace("−", "-")); named.push([m[1], v]); rest -= v; return; }
+    if (m) { const v = Number(m[2].replace("−", "-")); named.push([/^armor floor$/i.test(m[1]) ? "Armor" : m[1], v]); rest -= v; return; }
     if (i > 0 && /[+\-−]\d+$/.test(s) && !open(s)) return;
     if (!/^(attack|defense|auto|initiative|gm rolled|analog)$/i.test(s) && !(i === 0 && caps && segs.length > 1)) words.push(tidy(s));
   });
@@ -139,7 +139,8 @@ export function turnSkip(name, monRows, party, koSkip) {
   if (!name) return false;
   const v = monRows || [], row = monRowOf(v, name);
   if (row > 0) { const r = v[row]; return monDeadCell(r) || (koSkip && monDown(r)); }
-  const c = partyMatch(party, name); return !!(koSkip && c && pcDown(c.values));
+  // Nov 30 night (Jake #12): a KO'd character still gets their turn and presses END TURN; only monsters are skipped
+  return false;
 }
 // GM re-roll of a Success Delta result (Jake, Nov 29): roll the attack ("a") or the defense ("d") again with the same
 // modifier, and work the result out again. Returns a new result that replaces the old one (rrOf), or null if the old
@@ -240,4 +241,35 @@ export function attackKind(label) {
   if (RANGED_WORDS.test(s)) return "ranged";
   if (MELEE_WORDS.test(s)) return "melee";
   return "";
+}
+
+// The attack or power a roll was made with, for the Success Delta card (Jake, Nov 30 night #2: "hard to tell what it
+// is"). No details: a monster's range, damage or special effect in brackets stays hidden from the table.
+const GENERIC_SEG = /^(attack|defense|auto|analog|gm rolled|cast|fizzled|wild magic|cast, one size up!)$/i;
+export function attackName(label) {
+  const segs = String(label || "").split("·").map(x => x.replace(/^⚡\s*/, "").trim()).filter(Boolean);
+  let pre = "", i = 0;
+  if (segs[0] && /^[A-Z][A-Z !']+$/.test(segs[0]) && segs[0].length > 3 && !GENERIC_SEG.test(segs[0])) { pre = segs[0].toLowerCase().replace(/\b\w/g, c => c.toUpperCase()).replace(/\b(And|Of|The)\b/g, w => w.toLowerCase()); i = 1; }
+  if (/^spellcasting$/i.test(segs[i] || "") && segs[i + 1]) i++;
+  let n = "";
+  for (; i < segs.length; i++) { const sg = segs[i]; if (GENERIC_SEG.test(sg)) continue; n = sg; break; }
+  if (pre && /^(Smite|Meltdown)$/i.test(pre)) n = "";
+  n = n.replace(/\s+[+\-−]\d+\s+(unseen|risen)\b.*$/i, "").replace(/\s*\(.*$/, "").replace(/\s+[+\-−]\d+$/, "").trim();
+  if (!pre && /^(smite|meltdown)$/i.test(n)) return n[0].toUpperCase() + n.slice(1).toLowerCase();
+  return pre && n ? `${pre} · ${n}` : pre || n;
+}
+
+// Big bad guys dying (Jake, Nov 30 night #15): monsters whose Kind says Boss (or Leader / Named / Lieutenant) that are
+// Dead now and weren't before. was / now: the shared monster tags ({ dead: [names] }); kinds: { name: kind }
+export const BOSS_KIND = /boss|leader|named|lieutenant|villain/i;
+export function bossFalls(was, now, kinds) {
+  const before = new Set(((was && was.dead) || []).map(n => String(n).toLowerCase()));
+  if (!was || (was.enc && now?.enc && was.enc !== now.enc)) return []; // first look or a new encounter: nobody "just" died
+  return ((now && now.dead) || []).filter(n => !before.has(String(n).toLowerCase()) && BOSS_KIND.test(String((kinds || {})[n] || "")));
+}
+// A boss's last words: an optional "Death Line" column on the Extension Tracker (header row), like Catchphrase
+export function monDeathLine(row, hdr) {
+  const i = (hdr || []).findIndex(x => /^(death\s*-?\s*line|last\s*words)$/i.test(String(x ?? "").trim()));
+  const t = i >= 0 ? String(row?.[i] ?? "").trim().replace(/^["“”']+|["“”']+$/g, "") : "";
+  return t && t !== "-" ? t.slice(0, 70) : "";
 }

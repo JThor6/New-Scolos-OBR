@@ -40,10 +40,10 @@
   .b.pin:not(.on) { color:#8a91a6; border-style:dashed; background:transparent; }
   .b.pin.on { background:rgba(153,120,230,.28); border-color:rgba(187,153,255,.55); color:#e6dcff; }
   .b.pin.on:hover { background:rgba(153,120,230,.42); color:#fff; }
-  .cnt { font-size:10px; font-weight:800; color:#aab1c5; min-width:26px; text-align:center; font-variant-numeric:tabular-nums; }
+  .cnt { font-size:10px; font-weight:800; color:#aab1c5; min-width:28px; text-align:center; font-variant-numeric:tabular-nums; }
   .vs { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:6px; margin-top:4px; }
   .p { min-width:0; } .p.r { text-align:right; }
-  .p b { display:block; font-size:12.5px; font-weight:800; color:#eef0f7; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .p b { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; font-size:10.5px; line-height:1.2; font-weight:800; color:#eef0f7; overflow:hidden; word-break:break-word; } /* Nov 30 night #6: smaller, two lines, so names fit */
   .p span { font-size:10px; font-weight:700; color:#9aa2b8; letter-spacing:.4px; } .p span i { font-style:normal; color:#dfe3ef; font-weight:900; }
   .badge { display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:42px; height:38px; padding:0 6px; border-radius:9px; background:#1e2130; border:1px solid rgba(255,255,255,.16); }
   button.badge { font:inherit; color:inherit; cursor:default; } button.badge.rrok { cursor:pointer; } button.badge.rrok:hover { border-color:#7a6fb8; background:#262338; }
@@ -61,6 +61,7 @@
   .h1 { white-space:nowrap; font-family:'Bangers', Impact, sans-serif; font-size:20px; letter-spacing:1px; line-height:1; color:var(--wc, #eef0f7); }
   .h1.glow { text-shadow:0 0 10px var(--wc); }
   .h2 { font-size:10px; font-weight:700; color:#aab1c5; text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .an { margin-top:7px; padding-top:5px; border-top:1px solid rgba(255,255,255,.1); font-size:11px; font-weight:800; color:#cfd5e4; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .an small { font-size:9px; font-weight:900; letter-spacing:1px; color:#8a91a6; margin-right:5px; }
   .track { display:grid; grid-template-columns:repeat(5, 1fr); gap:3px; margin-top:5px; }
   .seg { height:17px; border-radius:4px; background:rgba(255,255,255,.07); display:flex; align-items:center; justify-content:center; font-size:8.5px; font-weight:900; color:#727a90; letter-spacing:.3px; }
   .seg.on { color:#16131a; box-shadow:0 0 9px var(--sc); transform:scaleY(1.12); }
@@ -90,7 +91,7 @@
 <script type="module">
   import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
   import { sdResult, WOUND_STEPS, BONUS_NAME, askReroll } from "./shared.js";
-import { rollParts } from "./logic/combat.js";
+import { rollParts, attackName } from "./logic/combat.js";
   const q = new URLSearchParams(location.search), room = q.get("room") || "";
   const ID = "com.newscolos.dice/delta", SDN = "com.newscolos.dice/sdn", SDCANCEL = "com.newscolos.dice/sdcancel";
   const ALIVE = "ns.sdAlive:" + room + ":" + (new URLSearchParams(location.search).get("tab") || ""); // this tab's heartbeat
@@ -130,14 +131,16 @@ import { rollParts } from "./logic/combat.js";
       (rrOpen === e.id ? `<div class="rrrow"><button id="rra">↻ Attack · ${esc(e.att)}</button><button id="rrd">↻ Defense · ${esc(e.def)}</button><button id="rrb" class="rrall">↻ Re-roll everything</button></div>` : "");
     // how both rolls were built: dice + each bonus = total (Nov 29)
     const how = (x, who) => { if (!x) return ""; const p = rollParts(x.d, x.m, x.l, x.pb);
-      return `<div class="how"><b>${esc(who)}</b> Roll <i>${sg(p.dice)}</i>${p.parts.map(([n, v]) => ` + ${esc(n)} <i>${sg(v)}</i>`).join("")} = <i>${sg(p.total)}</i></div>`; };
+      return `<div class="how"><b>${esc(who)}</b> Roll <i>${sg(p.dice)}</i>${p.parts.map(([n, v]) => ` + ${esc(String(n).replace(/\s*\(.*$/, ""))} <i>${sg(v)}</i>`).join("")} = <i>${sg(p.total)}</i></div>`; };
     h += (e.ar || e.dr) ? `<div class="hows">${how(e.ar, "Attack")}${how(e.dr, "Defense")}</div>` : "";
     if (!R.hit) return h + `<div class="eqn">${chip(sg(e.at), "Attack")}${op("−")}${chip(sg(e.dt), "Defense")}${op("=")}${chip(e.delta, "Delta", "res")}</div>` +
-      `<div class="head"><span class="h1">MISS</span><span class="h2">${esc(R.sub)}</span></div>`;
+      `<div class="head"><span class="h1">MISS</span><span class="h2">${esc(R.sub)}</span></div>` + anLine(e);
     return h + `<div class="eqn">${chip(e.delta, "Delta", "d0")}${op("+")}${chip(e.db != null ? Math.max(0, e.db) : "?", bk, "wide")}${op("−")}${chip(e.ab != null ? e.ab : "?", "Armor Bonus")}${op("=")}${chip(R.dmg != null ? R.dmg : "?", "Damage", "res")}</div>` +
       `<div class="head"><span class="h1 ${R.w >= 4 ? "glow" : ""}">${esc(R.headline.toUpperCase())}</span><span class="h2">${esc(R.tie ? "Tie: attacker wins" : R.dmg == null ? "Add the Damage Bonus" : w ? w.r + " damage" : "No wound")}</span></div>` +
-      `<div class="track">${WOUND_STEPS.map(s => `<div class="seg ${s.i === R.w ? "on" : ""}" style="--sc:${s.c};${s.i === R.w ? `background:${s.c}` : ""}">${esc(s.s.toUpperCase())}</div>`).join("")}</div>`;
+      anLine(e);
   }
+  // the attack or power, at the bottom (Nov 30 night #2); the five wound boxes are gone (#10: the headline already says it)
+  function anLine(e) { const n = attackName(e.ar?.l || ""); return n ? `<div class="an"><small>${e.sp ? "SPELL" : "WITH"}</small>${esc(n)}</div>` : ""; }
   function waitHtml(w, strip) {
     const n = w.n || 1, d = (w.defs || []).length, verb = w.sp ? "CASTS" : "ATTACKS";
     const ask = w.multi
@@ -145,7 +148,7 @@ import { rollParts } from "./logic/combat.js";
       : `<span class="t1">🛡 ${w.sp ? "If it's aimed at someone, they" : "Defender"}: roll ${w.dfa || "Adroitness"}</span>`;
     return `<div class="wait ${strip ? "strip" : ""}">` +
       `<div class="wa"><b>${esc(w.att)}${w.who ? `<small>${esc(w.who)}</small>` : ""}</b><span>${verb} <i>${sg(Number(w.at) || 0)}</i></span></div>` +
-      (w.l ? `<div class="wl">${esc(w.l)}</div>` : "") +
+      (attackName(w.l) ? `<div class="wl">${esc(attackName(w.l))}</div>` : "") +
       (w.tg ? `<div class="tg">${w.tg.length > 1 ? "Targets" : "Target"}: <b>${esc(w.tg.join(", "))}</b></div>`
         : w.notg ? `<div class="tg dim">No target selected · next ${w.dfa || "Adroitness"} roll defends</div>` : "") +
       `<div class="ask">${ask}<button class="b" id="drop" title="Not an attack on anyone: drop it for everyone">✕</button></div>` +
@@ -153,7 +156,7 @@ import { rollParts } from "./logic/combat.js";
   }
 
   function miniHtml(e, w, list, i, waitOnly) {
-    const nav = list.length > 1 ? `<button class="b" id="prev" ${(waitOnly ? list.length : i) <= 0 ? "disabled" : ""}>‹</button><span class="cnt">${waitOnly ? "NEW" : `${i + 1}/${list.length}`}</span><button class="b" id="next" ${waitOnly || idx < 0 ? "disabled" : ""}>›</button>` : "";
+    const nav = list.length > 1 ? `<button class="b" id="prev" ${(waitOnly ? list.length : i) <= 0 ? "disabled" : ""}>‹</button><span class="cnt">${waitOnly ? `${list.length + 1}/${list.length + 1}` : `${i + 1}/${list.length}`}</span><button class="b" id="next" ${waitOnly || idx < 0 ? "disabled" : ""}>›</button>` : "";
     let body = "";
     if (e) { const R = sdResult(e), wd = R.w ? WOUND_STEPS[R.w - 1] : null, col = !R.hit ? "#a9b0c3" : wd ? wd.c : "#c9cede";
       body = `<div class="mv" id="grow" title="Tap for the full card"><b>${esc(e.att)}</b> → <b>${esc(e.def)}</b></div>` +
@@ -173,12 +176,12 @@ import { rollParts } from "./logic/combat.js";
     if (!w && !list.length) { close(); return; }
     const i = idx < 0 ? list.length - 1 : idx, e = waitOnly ? null : list[i];
     const nav = list.length ? `<button class="b" id="prev" title="Older result" ${(waitOnly ? list.length : i) <= 0 ? "disabled" : ""}>‹</button>` +
-      `<span class="cnt">${waitOnly ? "NEW" : `${i + 1}/${list.length}`}</span>` +
+      `<span class="cnt">${waitOnly ? `${list.length + 1}/${list.length + 1}` : `${i + 1}/${list.length}`}</span>` +
       `<button class="b" id="next" title="Newer result" ${waitOnly || idx < 0 ? "disabled" : ""}>›</button>` : "";
     const pin = pinned();
     if (MINI && !big) document.getElementById("t").innerHTML = miniHtml(e, w, list, i, waitOnly); else
     document.getElementById("t").innerHTML =
-      `<div class="top"><span class="k">${waitOnly ? "Δ · Waiting" : e?.ar && e?.dr ? "Success Δ" : "Success Delta"}</span><span class="sp"></span>` +
+      `<div class="top"><span class="k">Success Δ</span><span class="sp"></span>` +
       `<button class="b see ${seeMode() ? "on" : ""}" id="see" title="${SEE_UI[seeMode()][1]}">${SEE_UI[seeMode()][0]}</button>${nav}` +
       (e?.ar && e?.dr ? `<button class="b rrgb ${rrOpen === e.id ? "on" : ""}" id="rrg2" title="Re-roll the attack, the defense, or everything (anyone can)">⚙</button>` : "") +
       `<button class="b pin ${pin ? "on" : ""}" id="pin" title="${pin ? "Stays up until you close it. Tap to make it fade 20 s after the last result" : "Fades 20 s after the last result. Tap to make it stay up until you close it"}"><span>${pin ? "PINNED" : "UNPINNED"}</span></button>` +
@@ -210,9 +213,12 @@ import { rollParts } from "./logic/combat.js";
     const t = $("t"), mode = (MINI ? (big ? "big" : "mini") : "full") + (waitOnly ? "|w" : "|r") + (rrOpen ? "|o" : "");
     // Nov 30 (Jake: "changing heights"): the full card keeps one height: the tallest it has been this session, at least
     // FULL_H. Only the mini card still fits its content.
-    if (mode !== sizeMode) { sizeMode = mode; if (MINI) maxH = 0; else maxH = Math.max(maxH, FULL_H); }
+    // Nov 30 night #13 ("got weirdly tall"): the full card is always FULL_H. Only a card that really needs more (re-roll
+    // buttons open) grows, and it goes back to FULL_H next time. The mini card still fits its content.
+    if (mode !== sizeMode) sizeMode = mode;
     t.style.minHeight = "";
-    maxH = Math.max(maxH, Math.ceil(t.getBoundingClientRect().height));
+    const need = Math.ceil(t.getBoundingClientRect().height);
+    maxH = MINI && !big ? need : Math.max(FULL_H, need);
     t.style.minHeight = maxH + "px";
     const h = maxH + 2;
     if (h !== lastH) { lastH = h; ready.then(() => OBR.popover.setHeight(ID, h)).catch(() => {}); }

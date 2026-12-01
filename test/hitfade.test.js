@@ -57,7 +57,7 @@ test("Hit and Fade +1 shows even when the label cut it off", () => {
   assert.match(html, /\+ Hit and Fade \(unseen\)<\/span><b>\+1/);
   assert.doesNotMatch(html, /Other/);
   const p = rollParts([1, 1, -1, 1], 7, label);
-  assert.deepEqual(p.parts, [["Melee Weapon Fighting", 6], ["Hit And Fade", 1]]);
+  assert.deepEqual(p.parts, [["Melee Weapon Fighting", 6], ["Hit and Fade", 1]]);
   // newer rolls carry the bonus themselves (From the Shadows can't be read from the name alone)
   assert.deepEqual(strikeBonus("FROM THE SHADOWS · Sneak Attack With A Really Long Weapon Name", ["From the Shadows (unseen)", 1]), { t: "From the Shadows (unseen)", v: 1 });
   assert.equal(strikeBonus("FROM THE SHADOWS · Sneak Attack With A Really Long Weapon Name"), null);

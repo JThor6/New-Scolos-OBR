@@ -32,21 +32,24 @@ async function critBanner(r, k) {
     anchorPosition: { left: Math.round(vw / 2), top: Math.max(200, vh - 24) }, anchorOrigin: { horizontal: "CENTER", vertical: "BOTTOM" },
     transformOrigin: { horizontal: "CENTER", vertical: "BOTTOM" }, disableClickAway: true, hidePaper: true });
 }
-// ⚔ BATTLE WON (Jake, Nov 30): every enemy down or dead. A big banner at the top for everyone, 20 s, tap ✕ to close.
+// Big banners for everyone, tap ✕ to close: ⚔ BATTLE WON at the top; Coup de grâce and a boss's death in the middle
+// of the screen, bigger (Jake, Nov 30 night #14, #15)
 async function winBanner(r) {
+  const mid = r.ap === "coup de grace" || r.ap === "boss down";
   const vw = await OBR.viewport.getWidth().catch(() => 1200), id = "com.newscolos.win";
   const url = new URL("go.html", location.href); url.searchParams.set("p", "toast");
   const ref = new URLSearchParams(location.search).get("obrref"); if (ref) url.searchParams.set("obrref", ref);
-  url.searchParams.set("id", id); url.searchParams.set("ms", "20000"); url.searchParams.set("ap", "battle won"); url.searchParams.set("big", "1");
+  url.searchParams.set("id", id); url.searchParams.set("ms", mid ? "9000" : "20000"); url.searchParams.set("ap", r.ap || "battle won"); url.searchParams.set("big", "1");
   url.searchParams.set("who", ""); url.searchParams.set("label", r.label || "Every enemy is down"); url.searchParams.set("dice", ""); url.searchParams.set("total", "0");
   await OBR.popover.close(id).catch(() => {});
-  await OBR.popover.open({ id, url: url.href, width: Math.min(560, vw - 40), height: 110, anchorReference: "POSITION",
-    anchorPosition: { left: Math.round(vw / 2), top: 80 }, anchorOrigin: { horizontal: "CENTER", vertical: "TOP" },
-    transformOrigin: { horizontal: "CENTER", vertical: "TOP" }, disableClickAway: true, hidePaper: true });
+  const vh = mid ? await OBR.viewport.getHeight().catch(() => 800) : 0;
+  await OBR.popover.open({ id, url: url.href, width: Math.min(mid ? 640 : 560, vw - 40), height: mid ? 150 : 110, anchorReference: "POSITION",
+    anchorPosition: { left: Math.round(vw / 2), top: mid ? Math.round(vh / 2) : 80 }, anchorOrigin: { horizontal: "CENTER", vertical: mid ? "CENTER" : "TOP" },
+    transformOrigin: { horizontal: "CENTER", vertical: mid ? "CENTER" : "TOP" }, disableClickAway: true, hidePaper: true });
 }
 async function showRoll(r, spin) {
   if (r.gmo && !amGM) return; // a hidden monster's secret roll: GM only (#46)
-  if (r.ap === "battle won") return winBanner(r);
+  if (r.ap === "battle won" || r.ap === "coup de grace" || r.ap === "boss down") return winBanner(r);
   { const k = isCrit(r); if (k) setTimeout(() => critBanner(r, k).catch(() => {}), spin ? 1900 : 300); }
   const now = Date.now();
   let slot = busyUntil.findIndex((t, i) => t < now && !held(TOAST + "/" + i));
@@ -392,7 +395,7 @@ OBR.onReady(async () => {
     const ref = new URLSearchParams(location.search).get("obrref"); if (ref) url.searchParams.set("obrref", ref);
     let vw = 1200, vh = 800; try { vw = await OBR.viewport.getWidth(); vh = await OBR.viewport.getHeight(); } catch {}
     OBR.popover.open({ id: "com.newscolos.turnpop", url: url.href, width: 260, height: 64, hidePaper: true,
-      anchorReference: "POSITION", anchorPosition: { left: Math.round(vw / 2), top: vh - 24 },
+      anchorReference: "POSITION", anchorPosition: { left: Math.round(vw / 2), top: vh - 96 }, // #5: higher, off the tokens and Owlbear's toolbar; same size
       anchorOrigin: { horizontal: "CENTER", vertical: "BOTTOM" }, transformOrigin: { horizontal: "CENTER", vertical: "BOTTOM" },
       disableClickAway: true }).catch(() => { turnUp = false; });
   }
@@ -422,7 +425,7 @@ OBR.onReady(async () => {
   async function initUpdate(md) {
     const st = md[INIT];
     camFollow(md).catch(() => {});
-    if (!isGM) { const k = turnKey(st); turnPop(rolledNow(k)); }
+    if (!isGM) { const k = turnKey(st); turnPop(!!k); } // Nov 30 night #4: END TURN pops up the moment the turn starts
     if (!st?.open || !st.cur) lastCur = ""; // new combat starts fresh, so its first turn always pings
     // "Your turn" ping for the player whose turn it is
     if (st?.open && st.cur && st.cur !== lastCur && !isGM) { // players only: the GM never gets these
@@ -478,7 +481,7 @@ OBR.onReady(async () => {
   // Joined while combat is already on and haven't rolled initiative yet: ask now
   { const md = await OBR.room.getMetadata(), st = md[INIT];
     if (!isGM && st?.open && st.sid && !st.cur && md[`${INIT}/p/${me}`]?.sid !== st.sid) initPop(st.sid).catch(() => {});
-    if (!isGM && st?.open && st.sid && md[`${INIT}/p/${me}`]?.sid !== st.sid) note("⚔ Combat is on! Roll for initiative: your next Adroitness roll (on your CHARACTER SHEET tab) counts.", "INFO", 8000); }
+    if (!isGM && st?.open && st.sid && st.cur && md[`${INIT}/p/${me}`]?.sid !== st.sid) note("⚔ Combat is on! Roll for initiative: your next Adroitness roll (on your CHARACTER SHEET tab) counts.", "INFO", 8000); }
   window.addEventListener("storage", async (e) => { if (e.key === "ns.barMin") initUpdate(await OBR.room.getMetadata()); });
   // other players' rolls
   // keep this browser's 100-roll log growing even while the panel is closed

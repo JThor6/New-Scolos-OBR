@@ -221,7 +221,7 @@ test("rollParts: dice, the named bonuses from the label, and the base modifier",
   const cw = rollParts([0, 0, 0, 0], 5, "CORPSE WALK · Melee Weapon Fighting +2 risen");
   assert.deepEqual(cw.parts, [["Melee Weapon Fighting", 3], ["Corpse Walk", 2]]);
   const hf = rollParts([0, 0, 0, 0], 4, "HIT AND FADE · Ranged Weapons +1 unseen");
-  assert.deepEqual(hf.parts, [["Ranged Weapons", 3], ["Hit And Fade", 1]]);
+  assert.deepEqual(hf.parts, [["Ranged Weapons", 3], ["Hit and Fade", 1]]);
 });
 test("monAttackList: \"+3 dmg\" in the name is that attack's damage bonus (Kessler's whip)", () => {
   const hdr = ["Name", "", "", "", "", "", "", "Attack", "Offense", "", "", "", "", "", "", "", "", "", "", "", "", "Attack 2", "", "", "", "", "", "Attack 3"];
@@ -261,7 +261,7 @@ test("turnSkip: dead or KO'd monsters and KO'd characters are skipped; mooks' pr
   assert.equal(turnSkip("Odo Grisk", mon, party, false), false); // switch off: only the dead are skipped
   assert.equal(turnSkip("Grunt Mook", mon, party, true), false);
   assert.equal(turnSkip("Hive Runner 1", mon, party, false), true);
-  assert.equal(turnSkip("Raxx", mon, party, true), true);
+  assert.equal(turnSkip("Raxx", mon, party, true), false); // Nov 30 night #12: KO'd characters get their turn
   assert.equal(turnSkip("Mort", mon, party, true), false);
 });
 

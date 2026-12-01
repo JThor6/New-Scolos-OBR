@@ -11,6 +11,8 @@
   * { box-sizing: border-box; }
   body { margin:0; zoom:0.85; font-family: system-ui, sans-serif; background:var(--bg); color:var(--ink); font-size:14px; }
   header { background:rgba(0,0,0,.6); padding:8px 12px; display:flex; flex-wrap:wrap; row-gap:4px; justify-content:space-between; align-items:center; }
+  /* Nov 30 night #3: the header (NEW SCOLOS + tabs) stays at the top for everyone while the page scrolls */
+  body > header { position:sticky; top:0; z-index:30; backdrop-filter:blur(6px); background:rgba(0,0,0,.78); }
   header h1 { font-family:'Bangers', Impact, sans-serif; font-weight:400; letter-spacing:1px; margin:0; font-size:22px; white-space:nowrap; }
   header span { font-family:'Bangers', Impact, sans-serif; font-size:16px; color:var(--dim); }
   main { padding:10px 12px; }
@@ -762,6 +764,8 @@
   .ksbar b { color:#ff6b5e; font-size:13.5px; letter-spacing:.5px; } .ksbar span { flex:1; }
   .ksbar button { background:none; border:1px solid #e04a3f; border-radius:5px; color:#ffe3e0; cursor:pointer; font-weight:800; width:24px; height:24px; }
   .skc.ksatk { outline:2px solid #e04a3f; outline-offset:-1px; background:rgba(150,25,25,.35) !important; }
+  .skc.ksatk { animation:kspulse 1.6s ease-in-out infinite; } /* Nov 30 night #9: the attacks Kill Shot works with pulse a little */
+  @keyframes kspulse { 50% { outline-color:#ff8a7f; box-shadow:0 0 12px rgba(255,90,80,.55); } }
   .bsaura { border-color:#7b6cc4; } .bsaura.on { background:#5b46b8; color:#fff; }
   /* powers that stay on: one bar on the sheet, flavored per power */
   .actbar { display:flex; gap:8px; align-items:flex-start; margin:4px 0 8px; padding:7px 9px; border:2px solid #9d86ff; border-radius:8px; background:rgba(60,40,130,.5); color:#ece6ff; font-size:12.5px; line-height:1.4; } .actbar[hidden] { display:none; }
@@ -939,7 +943,7 @@
 <body>
 <header><h1>NEW SCOLOS</h1><span class="hctl"><span id="syncdot" class="syncdot" hidden title="Syncing with Google Sheets">⟳</span><button id="solid" class="tab" title="See-through / solid">◐</button><button id="size" class="tab" title="Make the panel narrower"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M2 12h8M7 8l3 4-3 4M22 12h-8M17 8l-3 4 3 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span><nav><button class="tab on" data-t="sheet">CHARACTER SHEET</button><button class="tab" data-t="rules">REFERENCE</button><button class="tab" data-t="dice">DICE</button><button class="tab" data-t="gen">CHARACTER CREATOR</button><button class="tab" data-t="mon" id="monTab" hidden>GM</button></nav></header>
 <div id="defban" class="initban defban" hidden><span id="deft"></span><span id="defbtns" class="defbtns"></span><button id="defx" title="Hide">✕</button></div>
-<button id="turnban" class="turnban" hidden title="Done with your turn: pass to the next in order">⚔ YOUR TURN · END TURN ▶</button>
+<button id="turnban" class="turnban" hidden title="Done with your turn: pass to the next in order">END TURN ▶</button>
 <div id="initban" class="initban" hidden><span>⚔ Initiative! Your next Adroitness roll counts.</span><button id="initgo">ROLL</button><button id="initx" title="Hide">✕</button></div>
 <section id="sheet"><div id="ptyhead" class="uplhead"><b>PARTY OVERVIEW</b><button id="ptySolid" class="ptyhead-solid" title="See-through / solid">◐</button><button id="ptyx" title="Close">✕</button></div><div id="sh"><div class="empty">Loading…</div></div></section>
 <section id="rules" hidden><div id="ru"></div></section>
@@ -966,7 +970,7 @@ import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml } from "./rules.js";
 import { num, sgn, nm, tc, pCell , encSplit } from "./logic/util.js";
 import { BOX_START, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, woundSaid, trackOf, healTrack, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF, monMarkState, marksToRestore } from "./logic/wounds.js";
 import { SPELL_SIZES, FUDGE, castOdds, schoolsFromNotes, spellMath, SPELL_FX, spellFx } from "./logic/spells.js";
-import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monCatchphrase, SAY, deathBurstWound , fadeEnds, fadedPenalty, fadedWho, attackTargets, capTargets, encounterWith , turnSkipTags , attackKind } from "./logic/combat.js";
+import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monCatchphrase, SAY, deathBurstWound , fadeEnds, fadedPenalty, fadedWho, bossFalls, monDeathLine, attackTargets, capTargets, encounterWith , turnSkipTags , attackKind } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct } from "./logic/effects.js";
 import { cellQueue, withTimeout, limiter } from "./logic/queue.js";
 import { liveOf, liveApply, liveDiff, liveFresh, isLiveBody, liveWins } from "./logic/live.js";
@@ -1220,7 +1224,7 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
     // used up by this attack (Jake, Nov 30: Bee Lums stayed picked from round 1, so round 2's shot at Jead hit him too)
     testTgt = []; setTimeout(() => { try { testMonDraw(); testTurnDraw(true); } catch {} }, 0);
   } else if (r.atk && !standalone && !isGM && pTgtOn() && pTgt.length) { // player target buttons (Nov 29 #31)
-    const self = String(myChar() || ""), names = pTgt.filter(n => !sameName(n, self));
+    const names = [...pTgt]; // Self is allowed here: the player picked it (Nov 30 night)
     if (names.length) r.tg = names.slice(0, 12); else r.notg = 1;
     pTgt = []; setTimeout(pTgtDraw, 0); // used up by this attack: pick again for the next one
   } else if (r.atk && !standalone) { // 🎯 Targets on: the tokens this roller has selected are what the attack is aimed at
@@ -1265,7 +1269,7 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
   // so the Success Delta breakdown still adds up (Adroitness 0, Wounded -1, Armor floor +2 = +1)
   if (!r.atk && (r.ab || 0) > 0) { const w = sdWait();
     if (w && (/defen[cs]e/i.test(label) || String(label).trim().toLowerCase().startsWith(defAttr(w).toLowerCase()))) {
-      const fl = defenseFloor(r.mod, r.ab); if (fl !== r.mod) { r.total += fl - r.mod; r.label = `${r.label} · Armor floor +${fl - r.mod}`.slice(0, 80); r.mod = fl; } } }
+      const fl = defenseFloor(r.mod, r.ab); if (fl !== r.mod) { r.total += fl - r.mod; r.label = `${r.label} · Armor +${fl - r.mod}`.slice(0, 80); r.mod = fl; } } }
   if (br) { const [at, av, sr] = String(br).split("|"); r.at = String(at || "").trim().slice(0, 14); r.av = String(av || "").trim(); if (sr !== undefined) r.sr = String(sr).trim(); }
   // the always-running background page shows it in the bottom-right roll cards
   try { localStorage.setItem("ns.toastReq", JSON.stringify(r)); } catch {}
@@ -4171,7 +4175,7 @@ function gmLayout() {
 // Monster tags shared with the room (Jake, Nov 30): players' windows don't have the encounter sheet, so the GM's says
 // which monsters are Blind (no unseen bonuses for the Wraith) and which are Machines (no Corpse Walk, Echo, Mind Touch)
 const MONTAGS = "com.newscolos.dice/montags";
-let montags = {}, montagsSent = "";
+let montags = {}, montagsSent = "", montagsSent0 = false;
 const tagged = (kind, name) => (montags[kind] || []).some(n => sameName(n, name));
 function montagsPublish(v) {
   if (standalone || !isGM) return;
@@ -4182,8 +4186,22 @@ function montagsPublish(v) {
     (monDeadCell(v[r]) ? t.dead : monDown(v[r]) ? t.down : t.up).push(n); }
   const k = JSON.stringify(t); if (k === montagsSent) return; const was = montags; montagsSent = k; montags = t;
   OBR.room.setMetadata({ [MONTAGS]: t }).catch(() => {});
-  // ⚔ BATTLE WON (Jake, Nov 30): the last enemy standing just went down, in a fight. Once per fight and encounter.
-  if (!t.up.length && t.dead.length + t.down.length && (was?.up || []).length && was?.enc === t.enc) battleWon().catch(() => {});
+  // Nov 30 night #16: no BATTLE WON when the last enemy goes down; initiative keeps going (the GM ends the fight)
+  // #15: a boss that just died gets a big banner in the middle of the screen, with its Death Line if the sheet has one
+  if (montagsSent0) { const kinds = {}, lines = {}; for (let r = h + 1; r < v.length; r++) { const n = String(v[r]?.[0] ?? "").trim(); if (n) { kinds[n] = String(v[r]?.[2] ?? ""); lines[n] = monDeathLine(v[r], v[h]); } }
+    for (const n of bossFalls(was, t, kinds)) bossDown(n, lines[n]).catch(() => {}); }
+  montagsSent0 = true;
+}
+const BOSSK = "com.newscolos.bossdown";
+async function bossDown(n, line) {
+  // every GM window (main panel, Party pop-out, GM screen) sees the same death: only the first one announces it
+  const md = await OBR.room.getMetadata(), k = `${n}|${monId()}`, seen = Array.isArray(md[BOSSK]) ? md[BOSSK] : [];
+  if (seen.includes(k)) return; await OBR.room.setMetadata({ [BOSSK]: [...seen, k].slice(-20) });
+  const who = await OBR.player.getName().catch(() => "GM");
+  const r = { id: crypto.randomUUID().slice(0, 8), pid: me || "local", who, ap: "boss down", dice: [], mod: 0, total: 0, ts: Date.now(),
+    label: line ? `${n}: "${line}"` : `${n} is dead` };
+  try { localStorage.setItem("ns.toastReq", JSON.stringify(r)); } catch {}
+  saveRoll(r);
 }
 const WON = "com.newscolos.won";
 async function battleWon() {
@@ -5621,12 +5639,13 @@ async function updateInitBanner(md) {
   const owed = st?.open && !st.cur                                   // turns haven't started yet
     && Date.now() - (st.at || 0) < 3 * 60e3                          // called in the last 3 minutes
     && store.get("ns.initDone") !== st.sid && lastMd[`${INIT}/p/${me}`]?.sid !== st.sid // not rolled yet
-    && store.get("ns.initHide") !== st.sid;                         // not closed with ✕
+    && store.get("ns.initHide") !== st.sid                          // not closed with ✕
+    && store.get("ns.initPopUp") !== st.sid;                        // the map pop-up is asking already (Nov 30 night #1)
   $("initban").hidden = !owed;
   if (owed) tip("init", "A fight started. Roll Adroitness (the button on the pop-up or on your sheet): that's your initiative.");
   // END TURN shows once the player has rolled at least once this turn (background.html marks "ns.turnRolled")
   { const tb = $("turnban"); if (tb) { const k = st?.open && st.cur && me && st.cur === me ? `${st.sid}|${st.round || 1}|${st.cur}|${st.sub || 0}` : "";
-    tb.hidden = !k || store.get("ns.turnRolled") !== k; tb.disabled = false; } }
+    tb.hidden = !k; tb.disabled = false; } } // Nov 30 night #4: shows the moment your turn starts
   clearTimeout(updateInitBanner.t); if (owed) updateInitBanner.t = setTimeout(() => updateInitBanner(), 30e3);
 }
 $("turnban").onclick = async () => { const b = $("turnban"); b.disabled = true;
@@ -5700,6 +5719,7 @@ function defReq() {
   quickRoll(v, at + " · Defense");
 }
 window.addEventListener("storage", (e) => { if (e.key === "ns.defReq") defReq(); });
+window.addEventListener("storage", (e) => { if (e.key === "ns.initPopUp") updateInitBanner(); }); // the map pop-up closed without a roll: the panel asks instead
 // ⚔ ROLL INITIATIVE on the "Roll for initiative!" pop-up over the map (initpop.html): same idea as DEFEND!.
 // The roll goes through quickRoll, which counts a player's next Adroitness roll as their initiative.
 function initReq() {
@@ -6373,7 +6393,7 @@ function askTarget(label, names) {
     document.getElementById("tpick")?.remove();
     const d = document.createElement("div"); d.id = "tpick"; d.className = "tpick";
     d.innerHTML = `<div class="tpb"><button class="tpback" title="Go back: nothing is rolled or spent">◀ Back</button><div class="tph">Who are you aiming <b>${esc2(String(label).replace(/\s*·.*$/, ""))}</b> at?</div>
-      <div class="tpl">${names.map(n => `<button data-n="${esc2(n)}">◎ ${esc2(n)}</button>`).join("")}</div>
+      <div class="tpl">${names.map(n => `<button data-n="${esc2(n)}">◎ ${esc2(n)}</button>`).join("")}${!isGM && myChar() ? `<button class="pal" data-n="${esc2(myChar())}" title="Aim it at yourself">◎ Self</button>` : ""}</div>
       <button class="tpn">No target</button></div>`;
     document.body.appendChild(d);
     d.querySelectorAll("[data-n]").forEach(b => b.onclick = (e) => { e.stopPropagation(); d.remove(); done([b.dataset.n]); });
@@ -6387,10 +6407,10 @@ async function pTgtDraw() {
   if (!pTgtOn()) { box.innerHTML = `<button class="ptshow" title="Show the buttons for picking who you attack">◎ TARGETS</button>`;
     box.querySelector(".ptshow").onclick = () => { store.set("ns.ptgt", "1"); pTgtDraw(); }; return; }
   const names = await pTgtNames();
-  pTgt = pTgt.filter(n => names.includes(n)); // a token that left the map (or got hidden) isn't a target any more
+  pTgt = pTgt.filter(n => names.includes(n) || n === myChar()); // a token that left the map (or got hidden) isn't a target any more
   if (!names.length) { box.innerHTML = ""; return; }
   const party = new Set([...(partyNow() || []).map(c => nm(pCell(c.values || [], "C3"))), ...initEntries(actMd || lastMd || {}).filter(e => e.pc).map(e => nm(e.name))]);
-  box.innerHTML = `<small>TARGET</small>${names.map(n => `<button class="pt ${pTgt.includes(n) ? "on" : ""} ${party.has(nm(n)) ? "pal" : ""}" data-n="${esc2(n)}" title="${pTgt.includes(n) ? "Picked: tap to un-pick" : "Tap to aim your next attack at " + esc2(n)}">◎ ${esc2(n)}</button>`).join("")}<button class="pthide" title="Hide the target buttons (you'll be asked who after each attack instead)">HIDE</button>`;
+  box.innerHTML = `<small>TARGET</small>${names.map(n => `<button class="pt ${pTgt.includes(n) ? "on" : ""} ${party.has(nm(n)) ? "pal" : ""}" data-n="${esc2(n)}" title="${pTgt.includes(n) ? "Picked: tap to un-pick" : "Tap to aim your next attack at " + esc2(n)}">◎ ${esc2(n)}</button>`).join("")}${myChar() ? `<button class="pt pal ${pTgt.includes(myChar()) ? "on" : ""}" data-n="${esc2(myChar())}" title="Aim your next roll at yourself">◎ Self</button>` : ""}<button class="pthide" title="Hide the target buttons (you'll be asked who after each attack instead)">HIDE</button>`;
   box.querySelectorAll(".pt").forEach(b => b.onclick = (e) => { e.stopPropagation(); const n = b.dataset.n;
     pTgt = pTgt.includes(n) ? pTgt.filter(x => x !== n) : [...pTgt, n].slice(0, 12); pTgtDraw(); });
   box.querySelector(".pthide").onclick = (e) => { e.stopPropagation(); store.set("ns.ptgt", "0"); pTgt = []; pTgtDraw(); };
