@@ -35,3 +35,15 @@ test("picking a name on the bar sticks: the automatic first turn doesn't pull it
   assert.equal(picked.cur, "b");
   assert.equal(autoFirstTurn(fight({ ...picked })), null);
 });
+
+// Jake, Nov 30: two GM screens skipped differently (one had an old copy of the encounter). Both use the room's list now.
+import { turnSkipTags } from "../logic/combat.js";
+test("turnSkipTags: dead always skipped, KO'd only with the KO skip on, standing never, unknown -> null", () => {
+  const t = { dead: ["Chop Dog 1"], down: ["Grinder Unit 7"], up: ["Kessler Vane"] };
+  assert.equal(turnSkipTags("chop dog 1", t, false), true);
+  assert.equal(turnSkipTags("Grinder Unit 7", t, true), true);
+  assert.equal(turnSkipTags("Grinder Unit 7", t, false), false);
+  assert.equal(turnSkipTags("Kessler Vane", t, true), false);
+  assert.equal(turnSkipTags("Jead Merc", t, true), null);
+  assert.equal(turnSkipTags("x", {}, true), null);
+});

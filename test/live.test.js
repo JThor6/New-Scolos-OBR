@@ -30,3 +30,15 @@ test("isLiveBody: wound / track / uses / points / COP saves go live; anything el
   assert.equal(isLiveBody({ cells: { E20: 3 } }), false);
   assert.equal(isLiveBody({ on: true }), false);
 });
+
+// Jake, Nov 30: Jead took a Medium and got Down & KO'ed. The GM's window used an old Google copy (from before Reset for
+// Battle) once the room's entry was a minute past its save. The room's entry has to win over any copy read before it.
+import { liveWins } from "../logic/live.js";
+test("liveWins: the room's entry beats a copy read before it was saved, even long after", () => {
+  const e = { saved: 1, st: 1000, t: 900 }, now = 1000 + 10 * 60e3;
+  assert.equal(liveWins(e, now, 500), true);        // Google copy from before the save
+  assert.equal(liveWins(e, now, 0), true);          // a copy of unknown age
+  assert.equal(liveWins(e, now, 1000 + 60e3), false); // Google read a minute after the save: Google (and hand edits) count
+  assert.equal(liveWins({ saved: 0, t: 5 }, now, now), true); // not saved yet: always the room
+  assert.equal(liveWins(null, now, 0), false);
+});

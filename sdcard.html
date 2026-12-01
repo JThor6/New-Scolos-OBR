@@ -94,6 +94,7 @@ import { rollParts } from "./logic/combat.js";
   const q = new URLSearchParams(location.search), room = q.get("room") || "";
   const ID = "com.newscolos.dice/delta", SDN = "com.newscolos.dice/sdn", SDCANCEL = "com.newscolos.dice/sdcancel";
   const ALIVE = "ns.sdAlive:" + room + ":" + (new URLSearchParams(location.search).get("tab") || ""); // this tab's heartbeat
+  const FULL_H = 300; // the full card's height (px) unless something needs more
   const KEY = "ns.sd:" + room, PIN = "ns.sdPin", SEE = "ns.sdSee", WAIT = 3 * 60e3, AUTO = 20000;
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const sg = (n) => n > 0 ? "+" + n : String(n);
@@ -102,7 +103,8 @@ import { rollParts } from "./logic/combat.js";
   const state = () => { try { return JSON.parse(get(KEY) || "{}"); } catch { return {}; } };
   const pinned = () => get(PIN) !== "0"; // default: stays up until you close it
   // "always" | "hover" | "" (solid, default). "1" from the first version meant hover.
-  const seeMode = () => { const v = get(SEE); return v === "always" ? "always" : v === "hover" || v === "1" ? "hover" : ""; };
+  // Nov 30 (Jake): first time (nothing saved yet) = see-through until the mouse is on it
+  const seeMode = () => { const v = get(SEE); return v === null ? "hover" : v === "always" ? "always" : v === "hover" || v === "1" ? "hover" : ""; };
   const SEE_NEXT = { "": "always", always: "hover", hover: "" }; // Jake's order: see-through → see-through till hover → solid
   const SEE_UI = { "": ["●", "Solid. Tap: see-through all the time"], always: ["○", "See-through all the time. Tap: see-through until your mouse is on it"],
     hover: ["◐", "See-through until your mouse is on it, then solid. Tap: solid all the time"] };
@@ -206,7 +208,9 @@ import { rollParts } from "./logic/combat.js";
     // Nov 29: a new attack waiting (no result showing) starts from its own size: the card used to keep the height of an
     // earlier big result as an empty dark box that covered the "who defends?" buttons
     const t = $("t"), mode = (MINI ? (big ? "big" : "mini") : "full") + (waitOnly ? "|w" : "|r") + (rrOpen ? "|o" : "");
-    if (mode !== sizeMode) { sizeMode = mode; maxH = 0; }
+    // Nov 30 (Jake: "changing heights"): the full card keeps one height: the tallest it has been this session, at least
+    // FULL_H. Only the mini card still fits its content.
+    if (mode !== sizeMode) { sizeMode = mode; if (MINI) maxH = 0; else maxH = Math.max(maxH, FULL_H); }
     t.style.minHeight = "";
     maxH = Math.max(maxH, Math.ceil(t.getBoundingClientRect().height));
     t.style.minHeight = maxH + "px";

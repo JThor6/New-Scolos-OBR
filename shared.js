@@ -68,6 +68,8 @@ export const POWER_CARDS = {
   "spirit walk": { c: "rv", t: "SPIRIT WALK", s: "The body falls still. Something cold moves through the walls" },
   "corpse walk": { c: "rv", t: "CORPSE WALK", s: "The dead get back up, and they don't feel pain" },
   "death burst": { c: "rv", t: "DEATH BURST", s: "The corpse breaks apart in a ghostly shock" },
+  "coup de grace": { c: "cdg", t: "☠ COUP DE GRÂCE ☠", s: "Instant death", lab: 1 }, // the label names who (Nov 30)
+  "battle won": { c: "win", t: "⚔ BATTLE WON ⚔", s: "Every enemy is down", lab: 1 },
   "steady hold": { c: "mm", t: "STEADY HOLD", s: "Something huge stops dead in the air" },
   "hijack": { c: "dp", t: "HIJACK", s: "The tech in the room just changed sides" },
   // daily powers with no roll and nothing that stays on: a card so the table knows it was used
@@ -84,7 +86,7 @@ export const POWER_CARDS = {
   "commune": { c: "av", t: "COMMUNE", s: "Asks their god one question. A cryptic vision answers" },
 };
 // Any other daily power: gold card with its name
-export const powerCard = (n, label) => n === "inv" ? { c: "inv", t: String(label || "INVOCATION"), s: "Invocation" } : POWER_CARDS[n] || { c: "dp", t: String(label || n || "POWER").toUpperCase(), s: "Daily Extraordinary Power" };
+export const powerCard = (n, label) => n === "inv" ? { c: "inv", t: String(label || "INVOCATION"), s: "Invocation" } : POWER_CARDS[n]?.lab ? { ...POWER_CARDS[n], s: String(label || POWER_CARDS[n].s) } : POWER_CARDS[n] || { c: "dp", t: String(label || n || "POWER").toUpperCase(), s: "Daily Extraordinary Power" };
 
 // ---------------- Success Delta ----------------
 // Damage = Success Delta + Damage Bonus - defender's Armor Bonus, landing on the Vitality Track (Main Sheet row 15).

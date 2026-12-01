@@ -216,3 +216,25 @@ export function encounterWith(name, local, saved) {
   for (const v of [local, saved]) { if (!v) continue; const r = monRowOf(v, name); if (r > 0) return { vals: v, row: r }; }
   return null;
 }
+// Jake, Nov 30 (NEXT didn't skip dead Chop Dog 1; the second screen and the main one disagreed): every GM window skips
+// by the same list, the one the window that last changed the encounter shared with the room. tags = { dead:[], down:[] }.
+// Returns true / false, or null when the shared list doesn't know that name (then the window's own copy decides).
+export function turnSkipTags(name, tags, koSkip) {
+  if (!name || !tags || !Array.isArray(tags.dead)) return null;
+  const k = String(name).trim().toLowerCase(), has = (a) => (a || []).some(n => String(n).trim().toLowerCase() === k);
+  if (has(tags.dead)) return true;
+  if (has(tags.down)) return !!koSkip;
+  return has(tags.up) ? false : null;
+}
+// Jake, Nov 30: finishing someone who's down. Melee on a KO'd target = Coup de grâce (no roll, instant death). A ranged
+// shot at a KO'd target that hits (beats 0: they can't defend) kills them. Melee or ranged, from the attack's label.
+const RANGED_WORDS = /\branged\b|pistol|rifle|gun|smg|shotgun|bow\b|crossbow|sling|throw|thrown|blaster|laser|cannon|missile|rocket|grenade|\bshot\b|shoot|\d+\s*ft\b|spell|smite|blast|bolt|ray\b|beam/i;
+const MELEE_WORDS = /\bmelee\b|unarmed|brawl|martial|fist|punch|kick|claw|bite|jaw|blade|sword|knife|axe|club|whip|chain|hammer|spear|staff|dagger|katana|baton|tooth|fang|talon/i;
+export function attackKind(label) {
+  const s = String(label || "");
+  if (/\branged\b/i.test(s)) return "ranged";
+  if (/\bmelee\b/i.test(s)) return "melee";
+  if (RANGED_WORDS.test(s)) return "ranged";
+  if (MELEE_WORDS.test(s)) return "melee";
+  return "";
+}

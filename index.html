@@ -394,6 +394,7 @@
   .syncdot[hidden] { display:none; }
   body.rollbusy .rd { opacity:.35; pointer-events:none; }
   .tbar button.busy { opacity:.6; cursor:progress; }
+  .ptymsg { font-size:11.5px; font-weight:700; color:#bba6ff; margin:2px 2px 6px; } .ptymsg.error, .ptymsg.warning { color:#e8c070; } .ptymsg.success { color:#8fe0a8; }
   .stask { margin-top:6px; padding:8px; border:2px solid #b94a4a; border-radius:8px; background:#2a1a1e; font-size:12px; line-height:1.35; }
   .stbad { background:#b94a4a !important; color:#fff !important; border-color:#000 !important; }
   .encpick { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
@@ -963,12 +964,12 @@ import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml } from "./rules.js";
 import { num, sgn, nm, tc, pCell } from "./logic/util.js";
 import { BOX_START, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, woundSaid, trackOf, healTrack, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF, monMarkState, marksToRestore } from "./logic/wounds.js";
 import { SPELL_SIZES, FUDGE, castOdds, schoolsFromNotes, spellMath, SPELL_FX, spellFx } from "./logic/spells.js";
-import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monCatchphrase, SAY, deathBurstWound , fadeEnds, fadedPenalty, fadedWho, attackTargets, capTargets, encounterWith } from "./logic/combat.js";
+import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monCatchphrase, SAY, deathBurstWound , fadeEnds, fadedPenalty, fadedWho, attackTargets, capTargets, encounterWith , turnSkipTags , attackKind } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct } from "./logic/effects.js";
 import { cellQueue, withTimeout, limiter } from "./logic/queue.js";
-import { liveOf, liveApply, liveDiff, liveFresh, isLiveBody } from "./logic/live.js";
+import { liveOf, liveApply, liveDiff, liveFresh, isLiveBody, liveWins } from "./logic/live.js";
 const BL = limiter(3); // Sheet Bridge: 3 calls at a time from this window, saves first (Nov 30)
-import { cwFreshBox, cwFor, cwBySid, cwIsCorpse, cwHit, cwToggle, cwEnded } from "./logic/corpse.js";
+import { cwFreshBox, cwFor, cwBySid, cwIsCorpse, cwHit, cwToggle, cwEnded , cwByCorpse } from "./logic/corpse.js";
 import { levelOf, ptMaxOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTable, canLower, slotChoices, openSlot, skillTotal, isEmptySkillRow } from "./logic/sheet.js";
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
 import { barTap, BAR_CONFIRM, tapTwice } from "./logic/confirm.js";
@@ -1122,13 +1123,23 @@ async function quickRoll(modText, label, whoName, br = "", monPen = 0, cs = null
   // A distance alone ("Chain Whip (15 ft…", "Snub Pistol (30 ft…") is one target. Characters' attacks keep the AREA words.
   const monAtk = /^attack\b/i.test(String(label || "")), isArea = monAtk ? attackTargets(label) > 1 : AREA.test(String(label || "")) && ATK_LABEL(String(label || ""));
   if (!standalone && !pickTg?.length && isArea && !(isGM && testTgt.length) && !(!isGM && pTgt.length > 1)) {
-    try { let sel = 0; if (isGM && tgtOn()) try { sel = ((await OBR.player.getSelection()) || []).length; } catch {}
-      if (!sel) { const names = await areaNames(whoName || myChar()); if (names.length) { const pick = await askTargets(label, names); if (!pick) return; pickTg = pick; } } }
+    try { const names = await areaNames(whoName || myChar()); if (names.length) { const pick = await askTargets(label, names); if (!pick) return; pickTg = pick; } }
     catch (x) { gmNote("Couldn't list the targets (" + (x?.message || x) + "): rolling without them."); }
+    if (rollBusy) return; }
+  // GM rolling a monster's attack (Jake, Nov 30: no more aiming by selecting tokens on the map): who is it aimed at?
+  else if (isGM && whoName && monAtk && !standalone && !testTgt.length && !pickTg?.length && !noAskOnce) {
+    const names = (await areaNames(whoName)).filter(n => !sameName(n, whoName));
+    if (names.length) { const pick = await askTarget(label, names); if (pick === null) return; if (pick.length) pickTg = pick; }
     if (rollBusy) return; }
   else if (!isGM && !whoName && !standalone && pTgtOn() && !pTgt.length && !noAskOnce && ATK_LABEL(String(label || ""))) { // attack, then target
     const names = await pTgtNames(); if (names.length) { const pick = await askTarget(label, names); if (pick === null) return; if (pick.length) pTgt = pick; }
     if (rollBusy) return; }
+  // Coup de grâce (Jake, Nov 30): a melee attack at someone KO'd or downed isn't rolled: they die, with a card for the table
+  if (!standalone && (monAtk || ATK_LABEL(String(label || ""))) && attackKind(label) === "melee") {
+    const self = whoName || myChar() || "", tg = (pickTg?.length ? pickTg : !isGM && pTgt.length ? pTgt : isGM && testTgt.length ? testTgt : []).filter(n => !sameName(n, self));
+    if (tg.length === 1 && downAny(tg[0]) && !deadAny(tg[0])) {
+      pickTg = null; if (isGM) { testTgt = []; try { testMonDraw(); testTurnDraw(true); } catch {} } else { pTgt = []; pTgtDraw(); }
+      noAskOnce = false; await finishOff(tg[0], self, "melee"); return; } }
   noAskOnce = false;
   setRollBusy(true);
   const t0 = Date.now();
@@ -1227,6 +1238,12 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
   // targets are left out (no defense roll; the GM marks the hit by hand).
   if (r.tg && isGM && !standalone) { // a token "Tony" is the character "Test(Tony)": use the sheet name, so the defense roll counts
     const pl = partyNow(); r.tg = [...new Set(r.tg.map(n => { const c = monRowOf(monVals, n) > 0 ? null : partyMatch(pl, n); return c ? pCell(c.values, "C3") : n; }))]; }
+  // Shooting someone who's down (Jake, Nov 30): they can't defend; a hit (the attack beats 0) kills them
+  if (r.atk && r.tg?.length && !standalone) { const dn = r.tg.filter(n => downAny(n) && !deadAny(n));
+    if (dn.length) { const hit = r.total >= 0, by = whoName || myChar() || "";
+      r.tg = r.tg.filter(n => !dn.includes(n)); if (!r.tg.length) { delete r.tg; r.atk = 0; delete r.notg; }
+      r.label = `${r.label} · at ${dn.join(", ")} (down)${hit ? "" : ": missed"}`.slice(0, 90);
+      setTimeout(() => { for (const n of dn) hit ? finishOff(n, by, "ranged").catch(() => {}) : obrNote(`${n} is down, but the shot missed (needed 0 or more).`, "INFO"); }, 2200); } }
   if (r.tg && testOn() && !standalone) {
     const down = r.tg.filter(n => tgtDown(n)); r.tg = r.tg.filter(n => !tgtDown(n));
     if (r.tg.length) autoDef = true; else { delete r.tg; r.notg = 1; }
@@ -1489,7 +1506,7 @@ async function showSheetTab() {
 // or the GM's window if this one closed first). Everything else (skills, XP, Manage Character) still saves to Google.
 const LIVE = "com.newscolos.live/";
 let liveMd = {}, liveKey = "";
-const gRaw = new Map(); // id -> the last values Google gave (before the room's state goes on top): what a background save compares to
+const gRaw = new Map(), gRawT = new Map(); // id -> the last values Google gave, and when (before the room's state goes on top): what a background save compares to
 const withLive = (id, v) => { const e = liveMd[id]; return Array.isArray(v) && liveFresh(e, Date.now()) ? liveApply(v, e) : v; };
 async function liveSet(id, v, name) {
   if (standalone || !id || id === "__party" || !Array.isArray(v)) return false;
@@ -1499,11 +1516,16 @@ async function liveSet(id, v, name) {
   bgSaveSoon(id); return true;
 }
 // the newest values for a character: what this window has, with the room's state on top (Google only if nothing's here)
+// Nov 30 (Jead took a Medium and got Down & KO'ed): this used an old Google copy once the room's entry was a minute
+// past its save. Now the room's entry counts unless Google was read after that save (then Google, hand edits included).
 async function liveBase(id) {
-  let v = gRaw.get(id) || cache.get("sheet." + id) || (cache.get(ck("chars")) || []).find(c => c.id === id)?.values;
-  if (!v) { const r = await bridgeGet({ id }).catch(() => null); if (!r?.ok) throw new Error(r?.error || "couldn't read the sheet"); gRaw.set(id, r.values); v = r.values; }
-  return withLive(id, v);
+  let v = gRaw.get(id), at = gRawT.get(id) || 0;
+  if (!v) { v = cache.get("sheet." + id) || (cache.get(ck("chars")) || []).find(c => c.id === id)?.values; at = 0; }
+  if (!v) { const r = await bridgeGet({ id }).catch(() => null); if (!r?.ok) throw new Error(r?.error || "couldn't read the sheet"); gRaw.set(id, r.values); gRawT.set(id, Date.now()); v = r.values; at = Date.now(); }
+  return newestOf(id, v, at);
 }
+// values read at time `at` (0 = unknown), with the room's entry on top if that entry is newer
+function newestOf(id, v, at = 0) { const e = liveMd[id]; return Array.isArray(v) && liveWins(e, Date.now(), at) ? liveApply(v, e) : v; }
 const bgT = new Map(), bgRun = new Set();
 function bgSaveSoon(id, ms = 600) { clearTimeout(bgT.get(id)); bgT.set(id, setTimeout(() => bgSave(id).catch(() => {}), ms)); }
 async function bgSave(id, tries = 0) {
@@ -1512,7 +1534,7 @@ async function bgSave(id, tries = 0) {
   bgRun.add(id);
   try {
     let g = gRaw.get(id);
-    if (!g) { const r = await bridgeGet({ id }); if (!r?.ok) throw new Error(r?.error || "couldn't read the sheet"); g = r.values; gRaw.set(id, g); }
+    if (!g) { const r = await bridgeGet({ id }); if (!r?.ok) throw new Error(r?.error || "couldn't read the sheet"); g = r.values; gRaw.set(id, g); gRawT.set(id, Date.now()); }
     for (const body of liveDiff(e, g)) { const r = await bridgePost({ id, ...body }); if (!r?.ok) throw new Error(r?.error || "didn't save"); }
     gRaw.set(id, liveApply(g, e)); // Google matches the room now
     const now = liveMd[id];
@@ -1559,7 +1581,7 @@ if (!standalone) setInterval(async () => { try {
 // Old saved entries are cleared after 10 minutes (Google has them).
 if (!standalone) setInterval(() => { if (!isGM || PARTYPOP || UPLINK) return; const now = Date.now();
   for (const [id, e] of Object.entries(liveMd)) { if (!e.saved && now - e.t > 8e3 && !bgRun.has(id)) bgSave(id).catch(() => {});
-    else if (e.saved && now - (e.st || 0) > 10 * 60e3) { OBR.room.setMetadata({ [LIVE + id]: null }).catch(() => {}); } } }, 10e3);
+    else if (e.saved && now - (e.st || 0) > 8 * 3600e3) { OBR.room.setMetadata({ [LIVE + id]: null }).catch(() => {}); } } }, 10e3); // kept for the session (tiny)
 
 async function loadSheet(quiet) {
   if (!quiet) mgrOn = false;
@@ -1581,7 +1603,7 @@ async function loadSheet(quiet) {
     if (!isGM) setSheetId("");
     return connectForm(r.error);
   }
-  gRaw.set(id, r.values); r.values = withLive(id, r.values); // the room's live state wins over Google's copy until it's saved
+  gRaw.set(id, r.values); gRawT.set(id, Date.now()); r.values = withLive(id, r.values); // the room's live state wins over Google's copy until it's saved
   cache.set("sheet." + id, r.values);
   const ptWas = ptT(id), ptKnown = ptBridge; notePt(id, r);
   if (JSON.stringify(r.values) === JSON.stringify(sheetVals) && $("shbody")?.querySelector(".fld") && ptWas === ptT(id) && ptKnown === ptBridge) return; // nothing changed
@@ -1842,8 +1864,8 @@ function drawSpell() {
       ${list.map((s, i) => `<button class="spc ${i === P.pick ? "on" : ""}" data-i="${i}"><b>${esc2(s.n)}</b><span>${esc2(s.x)}</span></button>`).join("")}
       <button class="spc own ${own ? "on" : ""}" data-i="-2"><b>Your own spell</b><span>Describe it with a verb from your school and a target. The GM agrees the size with you before the roll.</span></button>
       ${own ? `<input id="spown" class="spin" maxlength="24" placeholder="Name it (e.g. Frost Lance)" value="${esc2(P.own)}">${sz[3] ? `<label class="spchk"><input type="checkbox" id="spatk" ${P.ownAtk ? "checked" : ""}> It's an attack: targets roll Adroitness, Damage Bonus +${sz[3]} (${esc2(sz[0])})</label>` : ""}` : ""}</div>
-    <div class="spfoot">${pick || own ? `<div class="spsum">${m.atk ? `<b>Attack.</b> Cast it, then ${m.area ? "each target" : "the target"} rolls <b>${esc2(m.dfa)}</b>: Damage = Delta + ${m.db}${m.area ? ". Hits several: select their tokens with Target Lock, or set how many on the Success Delta card" : ""}.`
-        : pick && m.vs ? `The target resists with <b>${esc2(m.dfa)}</b>. The GM compares the rolls.` : own ? `Not an attack: it just has to be cast.` : `No defense roll: it just has to be cast.`}${pick && spellFx(pick.n) ? `<br><b>When it's cast:</b> ${esc2(spellFx(pick.n).x)}. It goes on ${/foe/.test(spellFx(pick.n).who) ? "the targets you pick (◎ in test mode, or selected tokens)" : spellFx(pick.n).who === "self" ? "you" : spellFx(pick.n).who === "party" ? "the whole crew" : "you, or the ally you pick / select"}, shows on the sheet, and counts in the rolls by itself.` : pick && !m.atk ? `<br>The table sees what it does. The GM plays out the rest.` : ""}</div>` : ""}
+    <div class="spfoot">${pick || own ? `<div class="spsum">${m.atk ? `<b>Attack.</b> Cast it, then ${m.area ? "each target" : "the target"} rolls <b>${esc2(m.dfa)}</b>: Damage = Delta + ${m.db}${m.area ? ". Hits several: pick them in the list that opens when you roll" : ""}.`
+        : pick && m.vs ? `The target resists with <b>${esc2(m.dfa)}</b>. The GM compares the rolls.` : own ? `Not an attack: it just has to be cast.` : `No defense roll: it just has to be cast.`}${pick && spellFx(pick.n) ? `<br><b>When it's cast:</b> ${esc2(spellFx(pick.n).x)}. It goes on ${/foe/.test(spellFx(pick.n).who) ? "the targets you pick" : spellFx(pick.n).who === "self" ? "you" : spellFx(pick.n).who === "party" ? "the whole crew" : "you, or the ally you pick"}, shows on the sheet, and counts in the rolls by itself.` : pick && !m.atk ? `<br>The table sees what it does. The GM plays out the rest.` : ""}</div>` : ""}
       <div class="sprl">Spellcasting <b>${P.mod >= 0 ? "+" : ""}${P.mod}</b> vs difficulty <b>${sz[2] ? "+" + sz[2] : "0"}</b> · <b>${odds}%</b> to cast${sz[1] ? ` · costs <b>${sz[1]} SP</b>` : " · free"}</div>
       <button class="spgo" id="spgo" ${(!pick && !(own && P.own.trim())) || lack || blocked ? "disabled" : ""}>${blocked ? "Major school only" : lack ? "Not enough Spell Points" : `✦ CAST${pick ? " " + esc2(pick.n.toUpperCase()) : own && P.own.trim() ? " " + esc2(P.own.trim().toUpperCase()) : ""}`}</button>
       <div class="spnote">Miss: it fizzles, the SP stay spent. On +, +, +, +: one size up for free or a second target. On -, -, -, -: wild magic.</div></div>`;
@@ -1991,10 +2013,10 @@ function drawManager() {
   }).join("");
   const skillRows = (from, to) => { let h = ""; for (let i = from; i <= to; i++) { if (!V("B" + i)) continue;
     const r = skillLvl(i), up = stepCost(r), down = stepCost(r - 1), tot = skillTotal(V("C" + i), r, attrNow());
-    h += `<tr><td><span class="mord"><button data-mv="${i}" data-dir="-1" title="Move up">▲</button><button data-mv="${i}" data-dir="1" title="Move down">▼</button></span>${esc2(V("B" + i))}<small> ${esc2(V("C" + i))}</small></td><td class="mv" title="Skill level, then the final total you roll (attribute + level)">${sgn(r)}${tot != null ? `<span class="mtotv">= <b>${sgn(tot)}</b></span>` : ""}</td><td>${pm("S" + i, up != null && up <= xpNow(), down != null && r > -4 && (freeAt(i) == null || canLower(r, freeAt(i))) && down <= xpSpent(), up != null ? `+1: ${up} XP` : "ask GM")}<button class="mx" data-rm="${i}" title="Remove this skill: XP spent on it comes back, and a free starting slot stays open for a new skill (tap twice)">✕</button></td></tr>${fsAsk === i ? `<tr><td colspan="3"><div class="mnote">Which starting slot did ${esc2(V("B" + i))} get in the Character Creator? ${slotChoices(freeUsed(i)).map(l => `<button class="sbtn" data-fs="${i}" data-lv="${l}">${l > -4 ? sgn(l) : "None (bought with XP)"}</button>`).join(" ")}</div></td></tr>` : ""}`; } return h; };
+    h += `<tr><td><span class="mord"><button data-mv="${i}" data-dir="-1" title="Move up">▲</button><button data-mv="${i}" data-dir="1" title="Move down">▼</button></span>${esc2(V("B" + i))}<small> ${esc2(V("C" + i))}${attrRank(V("C" + i))}</small></td><td class="mv" title="Skill level, then the final total you roll (attribute + level)">${sgn(r)}${tot != null ? `<span class="mtotv">= <b>${sgn(tot)}</b></span>` : ""}</td><td>${pm("S" + i, up != null && up <= xpNow(), down != null && r > -4 && (freeAt(i) == null || canLower(r, freeAt(i))) && down <= xpSpent(), up != null ? `+1: ${up} XP` : "ask GM")}<button class="mx" data-rm="${i}" title="Remove this skill: XP spent on it comes back, and a free starting slot stays open for a new skill (tap twice)">✕</button></td></tr>${fsAsk === i ? `<tr><td colspan="3"><div class="mnote">Which starting slot did ${esc2(V("B" + i))} get in the Character Creator? ${slotChoices(freeUsed(i)).map(l => `<button class="sbtn" data-fs="${i}" data-lv="${l}">${l > -4 ? sgn(l) : "None (bought with XP)"}</button>`).join(" ")}</div></td></tr>` : ""}`; } return h; };
   const listRows = (from, to, cols, key) => { let h = ""; for (let i = from; i <= to; i++) { const txt = cols.map(c => V(c + i)).filter(Boolean).join(" - "); if (txt) h += `<div class="mli"><span>${esc2(txt)}</span><button class="mx" data-${key}="${i}" title="Remove">✕</button></div>`; } return h || `<div class="empty" style="padding:4px">Nothing yet.</div>`; };
   const notes = []; for (let i = L.notes[0]; i <= L.notes[1]; i++) notes.push(V(L.nc + i)); while (notes.length && !notes[notes.length - 1]) notes.pop();
-  const attrOpts = ["Adroitness", "Raw Strength", "Intellect", "Charm"].map(a => `<option>${a}</option>`).join("");
+  const attrOpts = ["Adroitness", "Raw Strength", "Intellect", "Charm"].map(a => `<option value="${a}">${a}${attrRank(a)}</option>`).join("");
   $("shbody").innerHTML = `
     <button id="mgr" class="sbtn mgrbtn on">✓ DONE MANAGING</button>
     <div class="mtitle">${esc2(V("C3"))} · Level ${levelOf(xpSpent())}</div>
@@ -2080,7 +2102,7 @@ function drawManager() {
   getTab("Skill List").then(v => { const dl = $("skList"); if (!dl) return; const att = {};
     dl.innerHTML = (v || []).filter(r => /^\d+$/.test(String(r[1] || "").trim()) && String(r[2] || "").trim()).map(r => {
       const n = String(r[2]).replace(/\s*\(Type Restricted[^)]*\)\s*/i, "").trim(), at = (String(r[3] || "").match(/^(Adroitness|Raw Strength|Intellect|Charm)/i) || [])[1];
-      if (at) att[n.toLowerCase()] = at; return `<option value="${esc2(n)}">`; }).join("");
+      if (at) att[n.toLowerCase()] = at; return `<option value="${esc2(n)}" label="${esc2(n)}${at ? ` · ${at}${attrRank(at)}` : ""}">`; }).join("");
     $("skName").addEventListener("input", () => { const at = att[$("skName").value.trim().toLowerCase()]; if (at && $("skAttr")) { $("skAttr").value = at; mgrKeep.skAttr = at; } });
   }).catch(() => {});
   $("skName").onkeydown = (e) => { if (e.key === "Enter") $("skGo").click(); };
@@ -2769,15 +2791,16 @@ async function coCandidates() {
   const out = []; const add = (n) => { n = String(n || "").trim(); if (n && !out.some(o => sameName(o, n))) out.push(n); };
   add(myChar());
   try { const md = actMd || await OBR.room.getMetadata(); if (md?.[INIT]?.open) initEntries(md).filter(e => e.pc).forEach(e => add(e.name)); } catch {}
-  try { const sel = (await OBR.player.getSelection()) || []; if (sel.length) (await OBR.scene.items.getItems(sel)).filter(i => i.type === "IMAGE").forEach(i => add(i.name)); } catch {}
+  try { (await pTgtNames()).forEach(add); } catch {} // everyone on the map (no more selecting tokens, Nov 30)
   return out;
 }
 async function coFoes() { // the tokens you have selected (the enemy the option is aimed at)
   if (lastTg && Date.now() - lastTg.at < 15e3 && lastTg.names.length) return lastTg.names.slice(0, 8); // an area spell's picks
   if (!isGM && pTgtOn() && pTgt.length) return pTgt.filter(n => !sameName(n, myChar())).slice(0, 6); // player target buttons (#31)
   if (testOn() && testTgt.length) return testTgt.filter(n => !sameName(n, myChar())).slice(0, 6); // test mode: the picked targets
-  try { const sel = (await OBR.player.getSelection()) || []; if (!sel.length) return [];
-    const me2 = myChar(); return [...new Set((await OBR.scene.items.getItems(sel)).filter(i => i.type === "IMAGE" && (i.layer === "CHARACTER" || i.layer === "MOUNT")).map(i => String(i.name || "").trim()).filter(n => n && !sameName(n, me2)))].slice(0, 6); } catch { return []; }
+  // nothing picked: ask (no more selecting tokens on the map, Nov 30)
+  try { const names = (await pTgtNames()).filter(n => !sameName(n, myChar())); if (!names.length) return [];
+    const pick = await askTargets("Who is it on?", names, { go: "✓ ON", none: true }); return (pick || []).slice(0, 6); } catch { return []; }
 }
 // The buttons under a Combat Option's description
 async function coPanelHtml(name) {
@@ -2802,8 +2825,8 @@ async function coPanelHtml(name) {
     if (coAlly.k !== coKey(name)) coAlly = { k: coKey(name), sel: fx.ally === "one" ? [myChar()] : [] };
     const c = await coCandidates();
     h += `<div class="pwtn">${fx.ally === "one" ? "Who gets it?" : `You${fx.self ? " always get it" : ""}. Add allies within 10 ft:`}</div><div class="coal">${c.filter(n => fx.ally === "one" || !sameName(n, myChar())).map(n => `<button class="sbtn coa ${coAlly.sel.some(x => sameName(x, n)) ? "on" : ""}" data-n="${esc2(n)}">${sameName(n, myChar()) ? "Me" : esc2(n)}</button>`).join("")}</div>
-      <div class="pwtn" style="font-weight:400">Missing someone? Select their token on the map, then reopen this.</div>`;
-  } else if (fx?.foe) h += `<div class="pwtn" style="font-weight:400">Select the target's token on the map first, so the table sees who it's on${fx.on || fx.dmg || fx.vs ? " and the bonus counts on its own" : ""}.</div>`;
+      <div class="pwtn" style="font-weight:400">Missing someone? They need a token on the map; then reopen this.</div>`;
+  } else if (fx?.foe) h += `<div class="pwtn" style="font-weight:400">Pick the target with ◎ (or in the list that opens), so the table sees who it's on${fx.on || fx.dmg || fx.vs ? " and the bonus counts on its own" : ""}.</div>`;
   if (fx?.grab) { const rs = Math.max(0, num(V("C8")) ?? 0); h += `<div class="pwtn">Holds for ${1 + rs} round${rs ? "s" : ""} (1 + Raw Strength).</div>`; }
   const btns = d.pick ? d.pick.map((p, i) => `<button class="pwroll cogo" data-u="1" data-p="${i}" ${none ? "disabled" : ""}>⚔<span>${esc2(p.u)}${lt}</span></button>`).join("")
     : `<button class="pwroll cogo" data-u="1" ${none ? "disabled" : ""}>⚔<span>Use ${esc2(tc(name))}: spend 1 COP${lt}</span></button>`;
@@ -2958,6 +2981,10 @@ let selfAct = null; // this player's own published power (player metadata), the 
 const fadedNames = () => fadedWho(partyAct, selfAct, actGet(), myChar());
 // GM window: a "Faded 🌫️" label on every Wraith with Hit and Fade on, off again when it ends (Jake, Nov 30)
 let fadeBusy = false, fadeKey = "";
+// a character's token: its exact name, or (Nov 30: "Hit and Fade, nothing happened" with a token just called "Morty") the
+// only token whose first word matches the character's first word
+function tokFor(toks, n) { const ex = toks.find(x => nm(x.name) === nm(n)); if (ex) return ex;
+  const w = nm(n).split(/\s+/)[0], c = toks.filter(x => nm(x.name).split(/\s+/)[0] === w); return c.length === 1 ? c[0] : null; }
 async function fadeSync() {
   if (standalone || !isGM || UPLINK || fadeBusy) return; const want = fadedNames(), k = JSON.stringify(want);
   fadeBusy = true;
@@ -2965,9 +2992,9 @@ async function fadeSync() {
     const marks = await OBR.scene.items.getItems(i => i.metadata?.[MARK_ITEM]?.text === FADED), toks = await OBR.scene.items.getItems(isToken);
     const seen = new Set(); // two GM windows adding at once: keep one label per token
     const gone = marks.sort((a, b) => (a.metadata[MARK_ITEM].n || 0) - (b.metadata[MARK_ITEM].n || 0)).filter(m => { const on = m.metadata[MARK_ITEM].on, t = toks.find(x => x.id === on);
-      if (!t || !want.some(n => nm(n) === nm(t.name)) || seen.has(on)) return true; seen.add(on); return false; });
+      if (!t || !want.some(n => tokFor(toks, n)?.id === t.id) || seen.has(on)) return true; seen.add(on); return false; });
     if (gone.length) await OBR.scene.items.deleteItems(gone.map(m => m.id));
-    for (const n of want) { const t = toks.find(x => nm(x.name) === nm(n)); if (t && !marks.some(m => m.metadata[MARK_ITEM].on === t.id)) await applyCond(n, false, false, false, FADED); }
+    for (const n of want) { const t = tokFor(toks, n); if (t && !marks.some(m => m.metadata[MARK_ITEM].on === t.id)) await applyCond(t.name, false, false, false, FADED); }
     fadeKey = k;
   } catch {} finally { fadeBusy = false; }
 }
@@ -3074,6 +3101,9 @@ const POWER_ROLLS = {
   "mind touch": { fn: "Planting a feeling?", fl: "Plant a feeling", follow: [{ k: "Insight", t: "Plant a feeling: roll Insight" }, { k: "Insight", x: -2, t: "Pushing it, whole room: Insight -2", l: "Pushing it" }] },
 };
 const ATTR_CELL = { Adroitness: "C7", "Raw Strength": "C8", Intellect: "C9", Charm: "C10" };
+// Manage Character (Jake, Nov 30): the attribute's rank beside its name, "Adroitness (+2)"
+const attrRank = (a) => { const k = Object.keys(ATTR_CELL).find(x => x.toLowerCase() === String(a || "").trim().toLowerCase()); if (!k) return "";
+  const n = parseInt(String(V(ATTR_CELL[k])).replace("−", "-"), 10); return Number.isFinite(n) ? ` (${n > 0 ? "+" + n : n})` : ""; };
 // Find what to add for a power roll: an attribute, or a skill on the character's sheet (trained, then untrained)
 function powerMod(k) {
   if (ATTR_CELL[k]) return { m: num(V(ATTR_CELL[k])) ?? 0, br: "" };
@@ -3353,7 +3383,7 @@ async function characterSheetsLoad() {
       const old = (cache.get(ck("chars")) || []).find(c => c.id === id); return old ? { ...old, stale: 1 } : null; }
     csFail.delete(id);
     notePt(id, r);
-    gRaw.set(id, r.values); const v = withLive(id, r.values), title = String(v[1]?.[1] || "").trim(), name = String(v[2]?.[2] || "").trim();
+    gRaw.set(id, r.values); gRawT.set(id, Date.now()); const v = withLive(id, r.values), title = String(v[1]?.[1] || "").trim(), name = String(v[2]?.[2] || "").trim();
     return /character sheet/i.test(title) && name ? { id, name, values: v } : null; };
   // the sheets we already know start loading at once, alongside the list (one Google round trip saved)
   const one = (id) => one0(id).then(c => { got.set(id, c); if (c) tell(); return c; });
@@ -3539,7 +3569,7 @@ function bindStasis() {
 function gmTools() {
   return `<div class="g3" style="margin:0 0 4px;grid-template-columns:1fr 1fr 1fr">
     <button id="gmDay" class="sbtn" title="Combat and utility uses back, invocations / spell points refilled, everyone's COP back to 0">☀ NEW DAY</button><button id="gmCop" class="sbtn" title="Everyone's COP to full (CALL FOR INITIATIVE does this too)">⚡ FILL COP</button><button id="gmCop0" class="sbtn" title="Everyone's COP to 0">○ EMPTY COP</button></div>
-    <button id="gmTgt" class="sbtn" style="width:100%;margin-bottom:4px" title="Off: whoever rolls Adroitness next defends (fast). On: select the target token(s) on the map before you roll a monster's attack, and only they defend. Just for you.">TARGET LOCK: …</button>
+    <button id="gmTgt" hidden class="sbtn" style="width:100%;margin-bottom:4px" title="Off: whoever rolls Adroitness next defends (fast). On: select the target token(s) on the map before you roll a monster's attack, and only they defend. Just for you.">TARGET LOCK: …</button>
     <button id="gmSkipKo" class="sbtn" style="width:100%;margin-bottom:4px" title="On: initiative skips the turn of anyone KO'd (monsters and characters), like it skips the dead. Off: only the dead are skipped.">SKIP KO'D TURNS: …</button>
     <button id="gmCam" class="sbtn" style="width:100%;margin-bottom:4px" title="On: during a fight, your map moves to whoever's turn it is (monster or character). Just for you; each player has their own switch on their sheet.">CAMERA FOLLOW: …</button>
     <button id="gmScr" class="sbtn" style="width:100%;margin-bottom:4px;font-weight:500" title="Opens a big window over the whole screen: Party, Success Delta results, what's happening right now (turn, Combat Options, conditions) and REFERENCE. ✕ at its top closes it.">GM SCREEN (full window)</button>
@@ -3560,8 +3590,8 @@ document.addEventListener("click", (e) => { const b = e.target.closest(".nbw .nb
 // Per person (this browser): each player and the GM turns it on for their own attacks if they want it.
 // ON by default (Jake, Nov 25). Key "ns.tgt2" is new, so everyone starts ON even if they'd switched the old "ns.tgt" off.
 // Players: Target Lock is always on and has no switch (Jake, Nov 29 #35); only the GM can turn it off
-const tgtOn = () => !isGM || store.get("ns.tgt2") !== "0";
-const tgtBtn = () => standalone ? "" : `<button id="tgtme" class="tgtme ${tgtOn() ? "on" : ""}" title="Off: whoever rolls Adroitness next defends (fast). On: select the target token(s) on the map before you roll an attack, and only they defend.">TARGET LOCK: ${tgtOn() ? "ON" : "OFF"}</button>`;
+const tgtOn = () => false; // Nov 30 (Jake): no aiming by selecting tokens; targets come from the ◎ buttons and pickers only
+const tgtBtn = () => standalone || true ? "" : `<button id="tgtme" class="tgtme ${tgtOn() ? "on" : ""}" title="Off: whoever rolls Adroitness next defends (fast). On: select the target token(s) on the map before you roll an attack, and only they defend.">TARGET LOCK: ${tgtOn() ? "ON" : "OFF"}</button>`;
 function drawTgt() {
   const g = $("gmTgt"); if (g) { g.textContent = tgtOn() ? "TARGET LOCK: ON (select targets, then roll the attack)" : "TARGET LOCK: OFF"; g.classList.toggle("on", tgtOn()); }
   const p = $("tgtme"); if (p) { p.textContent = "TARGET LOCK: " + (tgtOn() ? "ON" : "OFF"); p.classList.toggle("on", tgtOn()); }
@@ -3610,7 +3640,7 @@ async function gmAll(label, change, local) {
   try {
     // live (Nov 30): use the copies this window has (the room's live state on top) instead of reading every sheet first
     let chars = (cache.get(ck("chars")) || []).filter(c => c?.values);
-    if (!standalone && chars.length) { chars = chars.map(c => ({ ...c, values: withLive(c.id, c.values) }));
+    if (!standalone && chars.length) { chars = chars.map(c => ({ ...c, values: gRaw.has(c.id) ? newestOf(c.id, gRaw.get(c.id), gRawT.get(c.id)) : newestOf(c.id, c.values) }));
       const todo0 = chars.map(c => ({ c, b: change(c.values) })).filter(x => x.b);
       if (todo0.every(x => (Array.isArray(x.b) ? x.b : [x.b]).every(isLiveBody))) {
         if (!todo0.length) return say(`${label}: nothing to change. Everyone is already set.`);
@@ -3671,7 +3701,7 @@ function bindMonDrag() {
   const list = $("mlist"); if (!list || list.classList.contains("mlocked")) return;
   list.querySelectorAll(".mtop").forEach(bar => bar.onpointerdown = (e) => {
     if (e.button || e.target.closest("button")) return;
-    const card = bar.closest(".mcard"), y0 = e.clientY, sp = scrollParent(list);
+    const card = bar.closest(".mcard"), y0 = e.clientY, sp = scrollParent(list), touch = e.pointerType === "touch" || e.pointerType === "pen", tDown = Date.now();
     let on = false, lastY = e.clientY, raf = 0, ph = null, grabDy = 0;
     const others = () => [...list.children].filter(x => x !== card && x !== ph);
     const slide = (fn) => { // FLIP: move things in the DOM, then animate them from where they were
@@ -3708,6 +3738,8 @@ function bindMonDrag() {
     };
     const move = (ev) => {
       lastY = ev.clientY;
+      // tablets / phones (Jake, Nov 30): hold the banner a moment before it lifts; a quick swipe across it doesn't move the monster
+      if (!on && touch && Date.now() - tDown < 450) { if (Math.abs(ev.clientY - y0) > 8) up(); return; }
       if (!on) { if (Math.abs(ev.clientY - y0) < 5) return; start(); }
       ev.preventDefault();
       card.style.top = (lastY - grabDy) + "px";
@@ -3885,7 +3917,9 @@ async function pogIdsFor(ids) {
   return out;
 }
 async function partyDrop(only) {
-  const note = (t, k = "INFO") => obrNote(t, k);
+  // Nov 30 ("doesn't work"): the answer also shows right under the button (Owlbear's note can hide behind the GM screen)
+  const note = (t, k = "INFO") => { obrNote(t, k); document.querySelectorAll(".ptymsg").forEach(el => { el.hidden = false; el.textContent = t; el.className = "ptymsg " + k.toLowerCase(); }); };
+  note("Putting the party on the table…");
   try {
     if (!OBR.isReady) throw new Error("this only works inside Owlbear Rodeo");
     if (!(await OBR.scene.isReady())) throw new Error("no map is open yet");
@@ -4134,11 +4168,26 @@ let montags = {}, montagsSent = "";
 const tagged = (kind, name) => (montags[kind] || []).some(n => sameName(n, name));
 function montagsPublish(v) {
   if (standalone || !isGM) return;
-  const h = Math.max(0, v.findIndex(r => String(r?.[0] ?? "").trim().toLowerCase() === "name")), t = { blind: [], machine: [] };
+  const h = Math.max(0, v.findIndex(r => String(r?.[0] ?? "").trim().toLowerCase() === "name")), t = { blind: [], machine: [], dead: [], down: [], up: [], enc: monId() || "" };
   for (let r = h + 1; r < v.length; r++) { const n = String(v[r]?.[0] ?? "").trim(); if (!n) continue;
-    if (monBlind(v[r], v[h])) t.blind.push(n); if (monMachine(v[r], v[h])) t.machine.push(n); }
-  const k = JSON.stringify(t); if (k === montagsSent) return; montagsSent = k; montags = t;
+    if (monBlind(v[r], v[h])) t.blind.push(n); if (monMachine(v[r], v[h])) t.machine.push(n);
+    // Nov 30: who's dead / down, so every GM window skips the same turns (the second screen had an old copy)
+    (monDeadCell(v[r]) ? t.dead : monDown(v[r]) ? t.down : t.up).push(n); }
+  const k = JSON.stringify(t); if (k === montagsSent) return; const was = montags; montagsSent = k; montags = t;
   OBR.room.setMetadata({ [MONTAGS]: t }).catch(() => {});
+  // ⚔ BATTLE WON (Jake, Nov 30): the last enemy standing just went down, in a fight. Once per fight and encounter.
+  if (!t.up.length && t.dead.length + t.down.length && (was?.up || []).length && was?.enc === t.enc) battleWon().catch(() => {});
+}
+const WON = "com.newscolos.won";
+async function battleWon() {
+  const md = await OBR.room.getMetadata(), st = md[INIT]; if (!st?.open) return;
+  const key = `${st.sid}|${monId()}`; if (md[WON] === key) return;
+  await OBR.room.setMetadata({ [WON]: key });
+  const who = await OBR.player.getName().catch(() => "GM"), enc = (encList || []).find(e => e.id === monId());
+  const r = { id: crypto.randomUUID().slice(0, 8), pid: me || "local", who, ap: "battle won", dice: [], mod: 0, total: 0, ts: Date.now(),
+    label: `${enc?.name || enc?.title ? (enc.name || enc.title) + ": e" : "E"}very enemy is down or dead` };
+  try { localStorage.setItem("ns.toastReq", JSON.stringify(r)); } catch {}
+  saveRoll(r);
 }
 function drawMonsters() {
   const v = monVals || [], c = (row, i) => String(v[row]?.[i] ?? "").trim();
@@ -4264,6 +4313,7 @@ async function initDrop(name) {
     if (!ids.length) return;
     let cur = st.cur, sub = st.sub || 0;
     if (ids.includes(cur)) { const nx = initMove(md, 1); if (nx && !ids.includes(nx.cur)) { cur = nx.cur; sub = nx.sub; } else cur = ""; }
+    const fresh = (await OBR.room.getMetadata())[INIT]; if (turnKeyOf(fresh) !== turnKeyOf(st)) return initDrop(name); // the turn moved: work it out again
     await OBR.room.setMetadata({ [INIT]: { ...st, cur, sub, removed: [...new Set([...(st.removed || []), ...ids])] } });
   } catch {}
 }
@@ -4299,7 +4349,13 @@ async function syncDeadGroups() {
   // the one whose turn it was just died out completely: the turn moves on to the next one still standing
   let cur = st.cur;
   if (cur && removed.has(cur) && !(st.removed || []).includes(cur)) { const nx = initMove(md, 1); if (nx && !removed.has(nx.cur)) { cur = nx.cur; sub = nx.sub; } else { cur = ""; sub = 0; } }
-  await OBR.room.setMetadata({ [INIT]: { ...st, cur, removed: [...removed], sub }, [INIT + "/m"]: mlist });
+  // Nov 30 (NEXT jumped back to the monster before): this used to rewrite the turn from a copy read before someone tapped
+  // NEXT. Nothing changed -> no write; and if the turn moved meanwhile, start over from the room's turn.
+  const same = cur === st.cur && sub === (st.sub || 0) && JSON.stringify([...removed].sort()) === JSON.stringify([...(st.removed || [])].sort()) && JSON.stringify(mlist) === JSON.stringify(md[INIT + "/m"] || []);
+  if (same) return;
+  const fresh = (await OBR.room.getMetadata())[INIT]; if (turnKeyOf(fresh) !== turnKeyOf(st) && (syncDeadGroups.n = (syncDeadGroups.n || 0) + 1) < 4) return syncDeadGroups();
+  syncDeadGroups.n = 0;
+  await OBR.room.setMetadata({ [INIT]: { ...fresh, cur, removed: [...removed], sub }, [INIT + "/m"]: mlist });
 }
 
 // Monsters with more than one attack: the Attack cell (column H) can hold several, one per line or split by " / " or ";",
@@ -4322,7 +4378,8 @@ function monDeadName(n) {
 // Turns skipped by the GM's turn engine: dead monsters always; KO'd monsters and characters while SKIP KO'D TURNS is on
 // (Jake's handoff, Nov 29: automatic unconscious skip, GM only, on by default)
 const skipKoOn = () => store.get("ns.skipKo") !== "0";
-const skipNow = (n) => turnSkip(n, monVals, partyNow(), skipKoOn());
+const skipNow = (n) => { const t = montags?.enc && montags.enc === (monId() || "") ? turnSkipTags(n, montags, skipKoOn()) : null;
+  return t !== null ? t : turnSkip(n, monVals, partyNow(), skipKoOn()); };
 // If the turn lands on a dead member of a monster group (from ▶|, NEXT TURN or a player's END TURN), move on to the next
 // one still standing. The GM's panel does it, so every way of moving the turn is covered.
 let skipping = false;
@@ -4395,7 +4452,10 @@ async function initStep(d) {
   if (stepBusy) return; stepBusy = true;
   try {
     const seen = turnKeyOf((isGM ? initMd : lastMd)?.[INIT]), m = await OBR.room.getMetadata();
-    const nx = stepTurn(m, d, seen, (n) => isGM && skipNow(n)); // monster groups: one member at a time, skipping dead ones
+    let nx = stepTurn(m, d, seen, (n) => isGM && skipNow(n)); // monster groups: one member at a time, skipping dead ones
+    // Nov 30 (◀ "wouldn't go back"): this window's copy of the turn was behind, so the double-tap guard ignored the tap.
+    // Taps here are already 0.6 s apart, so go from the room's turn as it is now.
+    if (!nx && m[INIT]?.open && seen !== turnKeyOf(m[INIT])) nx = stepTurn(m, d, turnKeyOf(m[INIT]), (n) => isGM && skipNow(n));
     if (nx) await OBR.room.setMetadata({ [INIT]: nx });
   } finally { setTimeout(() => { stepBusy = false; }, 600); }
 }
@@ -4967,7 +5027,7 @@ function testBarHtml() {
     <button data-t="end" title="Tap twice">END COMBAT</button></div>
     <div class="tbtns" style="margin-top:4px"><button data-t="heal1" title="Every character: each wound moves one box left">✚ HEAL EVERYONE 1 STEP</button><button data-t="healall" title="Every character: all wounds off (Dead stays)">✚ FULL HEAL EVERYONE</button>
     <button data-t="cop" title="Everyone's COP to full">⚡ FILL COP</button><button data-t="day" title="Powers back, invocations / spell points refilled, COP to 0">☀ NEW DAY</button>
-    <button data-t="tgt" title="Target Lock: attacks go at the tokens you select">TARGET LOCK: ${tgtOn() ? "ON" : "OFF"}</button></div>
+</div>
     <div class="tmsg" id="tmsg" hidden></div><div class="tmon" id="tmon"></div></div>`; // (LATEST ROLLS list removed, Jake Nov 26: Roll History is in REFERENCE)
 }
 function testLast() { const el = $("tlast"); if (!el) return;
@@ -5121,7 +5181,8 @@ function testFollow() {
   const md = actMd || lastMd || {}, st = md[INIT];
   const cur = st?.open && st.cur ? turnNames(md).cur || "" : "", key = cur ? `${st.sid}|${st.round || 1}|${st.cur}|${st.sub || 0}` : "";
   turnNow = cur;
-  if (key === turnKey) return; turnKey = key; if (!cur) return;
+  if (key === turnKey) return; turnKey = key;
+  if (!cur) { const t = $("tside")?.querySelector(".tmturn"); if (t) { t.remove(); $("tside").dataset.h = ""; } return; } // fight over: no NEXT TURN left behind (Nov 30)
   const ch = partyNow().find(c => sameName(pCell(c.values, "C3"), cur));
   if (ch) {
     if (testSplit()) { if (sheetOverride !== ch.id) testOpen(ch.id); }
@@ -5157,6 +5218,32 @@ function testTurnDraw(refresh) {
 // ON / OFF TABLE tap, so ROLL ALL / ROLL PARTY INITIATIVE only rolled the monsters.
 const partyNow = () => partyAtTable(cache.get(ck("chars")), lastParty, offList());
 const partyLoad = async () => { if (!partyNow().length) await characterSheets().catch(() => {}); return partyNow(); };
+// down / dead for anyone: the party (live state), this window's encounter, or the GM's shared monster list (players)
+const deadAny = (n) => { const c = partyMatch(partyNow(), n); if (c) return trackOf(c.values)[6];
+  const v = monVals || [], row = monRowOf(v, n); if (row > 0) return monDeadCell(v[row]) || /^(x|true|yes)$/i.test(String(v[row][18] ?? "").trim());
+  return (montags?.dead || []).some(x => sameName(x, n)); };
+const downAny = (n) => tgtDown(n) || (montags?.dead || []).concat(montags?.down || []).some(x => sameName(x, n));
+// Coup de grâce / shot while down: a card for the table, and the target is marked Dead (the GM's window does the marking)
+const KILLREQ = "com.newscolos.kill";
+async function finishOff(target, by, kind) {
+  if (standalone) return;
+  const who = await OBR.player.getName().catch(() => "");
+  const r = { id: crypto.randomUUID().slice(0, 8), pid: me || "local", who, ap: "coup de grace", dice: [], mod: 0, total: 0, ts: Date.now(),
+    label: kind === "melee" ? `Instant death: ${target}` : `Shot while down: ${target} is dead`, char: by || undefined };
+  try { localStorage.setItem("ns.toastReq", JSON.stringify(r)); } catch {}
+  saveRoll(r);
+  if (isGM) await killTarget(target); else await OBR.room.setMetadata({ [KILLREQ]: { id: r.id, target, by, t: Date.now() } }).catch(() => {});
+}
+let killSeen = "";
+async function killTarget(n) {
+  const v = monVals || [], row = monRowOf(v, n);
+  if (row > 0) { const on = (i) => /^(x|true|yes)$/i.test(String(v[row]?.[i] ?? "").trim());
+    if (!on(18)) await monSet(row + 1, 19, true); if (!monDeadCell(v[row])) await monSet(row + 1, 20, true); monCond(row + 1); return true; }
+  const c = partyMatch(partyNow(), n);
+  if (c) { const base = await liveBase(c.id), w = liveOf(base).w.split(""); w[6] = "1";
+    await liveSet(c.id, liveApply(base, { ...liveOf(base), w: w.join("") }), n); applyCond(n, w[5] === "1", true, w[4] === "1" || w[5] === "1"); initDrop(n); return true; }
+  obrNote(`Coup de grâce: couldn't find ${n} on the encounter or in the party. Mark them Dead by hand.`, "WARNING"); return false;
+}
 function tgtDown(n) {
   const c = partyMatch(partyNow(), n); if (c) return pcDown(c.values);
   const v = monVals || [], row = monRowOf(v, n); return row > 0 && monDown(v[row]);
@@ -5371,7 +5458,7 @@ async function offToggle(id) {
 // The GM's button row on top of the Party view (POP OUT, PUT PARTY ON THE TABLE, TEST MODE + the test bar). Drawn on its
 // own (Jake, Nov 30): it used to come only with the party cards, so while the party was loading, couldn't load, or one
 // card failed to draw, there was no TEST MODE switch at all.
-const partyTopHtml = () => (isGM && testOn() ? `<div class="tban" id="tban" hidden></div>` : "") + (isGM ? `<div class="ptpop">${PARTYPOP ? "" : `<button id="ptyPop" title="Pop the Party overview out beside the map (only you see it)">${PTY_POP_ICON} POP OUT</button>`}<button id="ptyDrop" title="Every character with a pog who isn't on the map yet, in the middle of your screen">⬇ PUT PARTY ON THE TABLE</button><button id="ptyTest" class="${testOn() ? "on" : ""}" title="Test mode: run the whole party yourself (initiative, defense, turns${GMS ? ", and each character's full sheet beside the list" : ""})">TEST MODE: ${testOn() ? "ON" : "OFF"}</button></div>${testOn() ? testBarHtml() : ""}` : "");
+const partyTopHtml = () => (isGM && testOn() ? `<div class="tban" id="tban" hidden></div>` : "") + (isGM ? `<div class="ptpop">${PARTYPOP ? "" : `<button id="ptyPop" title="Pop the Party overview out beside the map (only you see it)">${PTY_POP_ICON} POP OUT</button>`}<button id="ptyDrop" title="Every character with a pog who isn't on the map yet, in the middle of your screen">⬇ PUT PARTY ON THE TABLE</button><button id="ptyTest" class="${testOn() ? "on" : ""}" title="Test mode: run the whole party yourself (initiative, defense, turns${GMS ? ", and each character's full sheet beside the list" : ""})">TEST MODE: ${testOn() ? "ON" : "OFF"}</button></div><div class="ptymsg" hidden></div>${testOn() ? testBarHtml() : ""}` : "");
 function bindPartyTop(body) { if (!isGM) return;
   if ($("ptyPop")) $("ptyPop").onclick = popParty;
   if ($("ptyDrop")) $("ptyDrop").onclick = async () => { const b = $("ptyDrop"); b.disabled = true; try { await partyDrop(); } finally { b.disabled = false; } };
@@ -5481,7 +5568,9 @@ async function popOut(k) {
   u.searchParams.set("k", k);
   const vw = await OBR.viewport.getWidth(), vh = await OBR.viewport.getHeight();
   const sh = spotOpen() ? parseInt(store.get("ns.spotH")) || 0 : 0; // the initiative list or Party pop-out is up: same height
-  OBR.popover.open({ id: "com.newscolos.rules", url: u.href, width: 340, height: sh || Math.max(300, Math.round(vh * 0.5)),
+  // the Analog Dice Uplink needs room (Jake, Nov 30: "much taller"): most of the screen's height, whatever else is up
+  const hgt = k === "__uplink" ? Math.max(420, vh - 150) : sh || Math.max(300, Math.round(vh * 0.5));
+  OBR.popover.open({ id: "com.newscolos.rules", url: u.href, width: k === "__uplink" ? 380 : 340, height: hgt,
     anchorReference: "POSITION", anchorPosition: { left: vw - 70, top: 70 },
     anchorOrigin: { horizontal: "RIGHT", vertical: "TOP" }, transformOrigin: { horizontal: "RIGHT", vertical: "TOP" },
     disableClickAway: true, hidePaper: true }).catch(() => {});
@@ -5907,7 +5996,13 @@ function cwNoSync(md) { const q = md?.[CWNO]; if (!q?.t || String(q.t) === cwNoS
   const a = actGet(); if (a?.n === "corpse walk" && sameName(a.corpse, q.corpse)) setActive("");
   useToggle("combat", false); // the combat use comes back
   OBR.notification.show(`${q.corpse} is a machine. Corpse Walk needs a body that was once alive. Your combat use is back.`, "WARNING").catch(() => {}); }
-function cwSync(md) { try { cwNoSync(md); } catch {} try { liveSync(md); } catch {} if (md?.[MONTAGS]) montags = md[MONTAGS]; const k = JSON.stringify(md?.[CWSTATE] || {}); if (k === cwKey) return; cwKey = k; const was = cwMd; cwMd = md?.[CWSTATE] || {};
+function cwSync(md) { try { cwNoSync(md); } catch {} try { liveSync(md); } catch {}
+  try { const k = md?.[KILLREQ]; if (k?.id && k.id !== killSeen) { const first = !killSeen; killSeen = k.id;
+    if (!first && isGM && !PARTYPOP && !UPLINK && Date.now() - (k.t || 0) < 60e3) killTarget(k.target).catch(() => {}); } } catch {}
+  if (md?.[MONTAGS] && JSON.stringify(md[MONTAGS]) !== JSON.stringify(montags)) { montags = md[MONTAGS];
+    // another GM window changed the encounter: take its saved copy (this browser) so both screens show the same monsters
+    try { if (isGM && JSON.stringify(md[MONTAGS]) !== montagsSent && monId() && md[MONTAGS].enc === monId()) { const c = cache.get("mon." + monId());
+      if (Array.isArray(c) && JSON.stringify(c) !== JSON.stringify(monVals)) { monVals = c; montagsSent = JSON.stringify(md[MONTAGS]); drawMonsters(); } } } catch {} } const k = JSON.stringify(md?.[CWSTATE] || {}); if (k === cwKey) return; cwKey = k; const was = cwMd; cwMd = md?.[CWSTATE] || {};
   // the GM's Reset for Battle cleared it (Jake, Nov 30): this Revenant's Corpse Walk bar goes away too, quietly (no "end" sent)
   try { const a = actGet(); if (a?.n === "corpse walk" && myChar() && cwEnded(was, cwMd, myChar())) { setActive(""); updateActive(); } } catch {}
   try { if (!mgrOn) drawSheet(); } catch {} try { fillPts(document); } catch {} try { if (isGM) keepScroll(drawMonsters); } catch {} }
@@ -6147,6 +6242,16 @@ async function applyWound(name, w) {
     const r = await bridgeGet({ id: monId(), tab: "Extension Tracker" }).catch(() => null);
     if (r?.ok) { monVals = r.values; cache.set("mon." + monId(), monVals); } else if (!k) await new Promise(res => setTimeout(res, 1200)); }
   const v = monVals || [], row = monRowOf(v, name);
+  // a Revenant inside a corpse (Corpse Walk part 2): the wound goes on the corpse's own track. Nov 30: checked first, and by
+  // the corpse's name too (attacks aim at the corpse's token), so it doesn't land on the dead monster's row.
+  { const cst = (await OBR.room.getMetadata())[CWSTATE] || {}, byC = cwByCorpse(cst, name), who = byC ? byC.who : name, cwE = byC ? byC.entry : cwFor(cst, name);
+    if (cwE) {
+      const h = cwHit(cwE, w); lastBox = h.i >= 0 ? { k: "cw", name: who, i: h.i } : null;
+      if (h.i >= 0) await cwSave(who, { ...cwE, box: h.box, dead: h.dead || !!cwE.dead });
+      if (!h.dead) applyCond(cwE.corpse, h.box[5], false, h.box[4] || h.box[5]); // Wounded / Unconscious on the corpse's token
+      if (h.dead) OBR.notification.show(`${cwE.corpse} (${who}'s corpse) is destroyed. ${who}: tap "Corpse destroyed" for the death burst.`, "WARNING").catch(() => {});
+      return `${cwE.corpse} (${who}'s corpse): ` + said(h.i);
+    } }
   if (row > 0) {
     const r = v[row], on = (i) => !!String(r[i] ?? "").trim() && !/^false$/i.test(String(r[i]));
     const i = pick([12, 13, 14, 15, 16, 17, 18].map(on));
@@ -6155,14 +6260,6 @@ async function applyWound(name, w) {
     monCond(row + 1); hurtPing("mon", name);
     if (i >= 0 && i < 6) catchphrase(name, monCatchphrase(r, v[Math.max(0, v.findIndex(x => String(x?.[0] || "").trim().toLowerCase() === "name"))]));
     return said(i);
-  }
-  // a Revenant inside a corpse (Corpse Walk part 2): the wound goes on the corpse's own track
-  const cwE = cwFor((await OBR.room.getMetadata())[CWSTATE] || {}, name);
-  if (cwE) {
-    const h = cwHit(cwE, w); lastBox = h.i >= 0 ? { k: "cw", name, i: h.i } : null;
-    if (h.i >= 0) await cwSave(name, { ...cwE, box: h.box, dead: h.dead || !!cwE.dead });
-    if (h.dead) OBR.notification.show(`${cwE.corpse} (${name}'s corpse) is destroyed. ${name}: tap "Corpse destroyed" for the death burst.`, "WARNING").catch(() => {});
-    return `${cwE.corpse} (corpse): ` + said(h.i);
   }
   // a character in this room's campaign?
   let chars = cache.get(ck("chars")) || [], c = chars.find(x => nm(x.name) === nm(name));
@@ -6266,7 +6363,7 @@ async function pTgtDraw() {
   pTgt = pTgt.filter(n => names.includes(n)); // a token that left the map (or got hidden) isn't a target any more
   if (!names.length) { box.innerHTML = ""; return; }
   const party = new Set([...(partyNow() || []).map(c => nm(pCell(c.values || [], "C3"))), ...initEntries(actMd || lastMd || {}).filter(e => e.pc).map(e => nm(e.name))]);
-  box.innerHTML = `<small>TARGET</small>${names.map(n => `<button class="pt ${pTgt.includes(n) ? "on" : ""} ${party.has(nm(n)) ? "pal" : ""}" data-n="${esc2(n)}" title="${pTgt.includes(n) ? "Picked: tap to un-pick" : "Tap to aim your next attack at " + esc2(n)}">◎ ${esc2(n)}</button>`).join("")}<button class="pthide" title="Hide the target buttons (select tokens on the map instead)">HIDE</button>`;
+  box.innerHTML = `<small>TARGET</small>${names.map(n => `<button class="pt ${pTgt.includes(n) ? "on" : ""} ${party.has(nm(n)) ? "pal" : ""}" data-n="${esc2(n)}" title="${pTgt.includes(n) ? "Picked: tap to un-pick" : "Tap to aim your next attack at " + esc2(n)}">◎ ${esc2(n)}</button>`).join("")}<button class="pthide" title="Hide the target buttons (you'll be asked who after each attack instead)">HIDE</button>`;
   box.querySelectorAll(".pt").forEach(b => b.onclick = (e) => { e.stopPropagation(); const n = b.dataset.n;
     pTgt = pTgt.includes(n) ? pTgt.filter(x => x !== n) : [...pTgt, n].slice(0, 12); pTgtDraw(); });
   box.querySelector(".pthide").onclick = (e) => { e.stopPropagation(); store.set("ns.ptgt", "0"); pTgt = []; pTgtDraw(); };

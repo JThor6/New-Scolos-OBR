@@ -35,6 +35,11 @@
   body.ap.wr { background:rgba(10,10,14,.55); border:1px dashed rgba(210,210,225,.5); box-shadow:none; } body.ap.wr .lbl { color:rgba(235,235,245,.55); letter-spacing:6px; text-shadow:0 0 8px rgba(255,255,255,.4); } body.ap.wr .left { color:rgba(220,220,230,.6); font-style:italic; }
   body.ap.mm { background:rgba(8,50,52,.82); border-color:#5ff0c8; box-shadow:0 0 14px rgba(95,240,200,.5); } body.ap.mm .lbl { color:#a8ffe6; text-shadow:0 5px 0 rgba(0,0,0,.45); }
   body.ap.rv { background:radial-gradient(circle at 25% 30%, rgba(75,15,100,.92), rgba(12,0,22,.95)); border-color:#8a3fd1; box-shadow:0 0 18px rgba(140,60,220,.75), inset 0 0 14px rgba(150,255,190,.15); }
+  body.ap.cdg { background:radial-gradient(circle at 50% 35%, rgba(60,0,10,.95), rgba(8,0,2,.97)); border-color:#d11a3a; box-shadow:0 0 20px rgba(209,26,58,.8), inset 0 0 18px rgba(209,26,58,.35); }
+  body.ap.cdg .lbl { font-family:'Creepster', 'Bangers', Impact, sans-serif; font-size:22px; color:#ff4d6a; letter-spacing:2px; text-shadow:0 0 8px #ff1a40; } body.ap.cdg .left { color:#ffd6dd; font-weight:900; }
+  body.ap.win { background:linear-gradient(135deg, rgba(70,40,120,.92), rgba(20,60,90,.92)); border-color:#ffd54d; box-shadow:0 0 22px rgba(255,213,77,.7); }
+  body.big.ap .lbl { font-size:40px; flex-basis:100%; text-align:center; } body.big.ap .left { font-size:16px; text-align:center; } body.big .who { display:none; }
+  body.ap.win .lbl { font-family:'Bangers', Impact, sans-serif; font-size:24px; color:#ffe27a; letter-spacing:2px; text-shadow:0 0 10px #ffb300; } body.ap.win .left { color:#fff3c4; font-weight:900; }
   body.ap.rv .lbl { font-family:'Creepster', 'Bangers', Impact, sans-serif; font-size:21px; color:#c6ffd8; text-shadow:0 0 6px #7dffa8, 0 0 16px #8a3fd1; } body.ap.rv .left { color:#d9c8f0; font-style:italic; }
   /* Success Delta: neutral slate card, left of the roll cards. Reads top to bottom:
      who vs who → the delta → the damage sum → where it lands on the Vitality Track */
@@ -170,5 +175,9 @@
     hold(Date.now() + 2000); clearInterval(keep); keep = setInterval(() => over && hold(Date.now() + 2000), 1000); });
   document.body.addEventListener("mouseleave", () => { over = false; clearInterval(keep); document.body.classList.remove("hold");
     hold(Date.now() + AFTER); schedule(AFTER); });
+  if (q.get("big")) { // the BATTLE WON banner: bigger, with ✕ to close it early
+    document.body.classList.add("big"); const x = document.createElement("button"); x.textContent = "✕"; x.title = "Close";
+    x.style.cssText = "position:fixed;top:6px;right:8px;background:none;border:0;color:#fff3c4;font:900 18px system-ui;cursor:pointer";
+    x.onclick = (e) => { e.stopPropagation(); close(); }; document.body.appendChild(x); }
   if (OBR.isAvailable) OBR.onReady(() => schedule(ms)); else schedule(ms);
 </script></body></html>

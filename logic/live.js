@@ -48,3 +48,6 @@ export function liveDiff(e, google) {
 const LIVE_KEYS = new Set(["wound", "on", "track", "power", "utility", "points", "copSpent", "id"]);
 export const isLiveBody = (b) => !!b && typeof b === "object" && !Array.isArray(b) && Object.keys(b).length > 0 &&
   Object.keys(b).every(k => LIVE_KEYS.has(k)) && Object.keys(b).some(k => k !== "id" && k !== "on");
+// Values read from Google at `at` (0 = unknown age): does the room's entry go on top? Yes until it's saved (and a moment
+// after), and always over a copy read before the save. A Google read well after the save wins (hand edits count again).
+export const liveWins = (e, now, at = 0) => !!e && (liveFresh(e, now) || at < (e.st || e.t || 0) + 5000);

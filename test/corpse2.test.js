@@ -39,3 +39,12 @@ test("cwEnded: my entry was in the room list and now it's gone (a reset), not be
   assert.equal(cwEnded(was, was, "rexx the pirate"), false);         // still in
   assert.equal(cwEnded({ Other: {} }, {}, "Rexx the Pirate"), false); // someone else's ended
 });
+
+// Jake, Nov 30: "the corpse took a critical hit and didn't get marked". Attacks aim at the corpse's token (the Revenant's
+// own token is hidden), so a hit on the corpse's name has to find the Revenant inside it.
+import { cwByCorpse } from "../logic/corpse.js";
+test("cwByCorpse: the Revenant entry for a corpse name", () => {
+  const st = { "Rexx the Pirate": { corpse: "Kessler Vane, the Chrome Butcher", box: [] } };
+  assert.equal(cwByCorpse(st, "kessler vane, the chrome butcher")?.who, "Rexx the Pirate");
+  assert.equal(cwByCorpse(st, "Mother Static"), null);
+});

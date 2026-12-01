@@ -23,3 +23,7 @@ export function cwToggle(box, i) {
 }
 // Was this Revenant in a corpse before the room's list changed, and isn't now? (Reset for Battle clears the list.)
 export const cwEnded = (before, after, name) => !!cwFor(before, name) && !cwFor(after, name);
+// the Revenant inside this corpse (attacks aim at the corpse's token): { who, entry } or null
+export function cwByCorpse(state, corpse) {
+  const k = Object.keys(state || {}).find(n => sameName(state[n]?.corpse, corpse)); return k ? { who: k, entry: state[k] } : null;
+}

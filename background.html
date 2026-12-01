@@ -32,8 +32,21 @@ async function critBanner(r, k) {
     anchorPosition: { left: Math.round(vw / 2), top: Math.max(200, vh - 24) }, anchorOrigin: { horizontal: "CENTER", vertical: "BOTTOM" },
     transformOrigin: { horizontal: "CENTER", vertical: "BOTTOM" }, disableClickAway: true, hidePaper: true });
 }
+// ⚔ BATTLE WON (Jake, Nov 30): every enemy down or dead. A big banner at the top for everyone, 20 s, tap ✕ to close.
+async function winBanner(r) {
+  const vw = await OBR.viewport.getWidth().catch(() => 1200), id = "com.newscolos.win";
+  const url = new URL("go.html", location.href); url.searchParams.set("p", "toast");
+  const ref = new URLSearchParams(location.search).get("obrref"); if (ref) url.searchParams.set("obrref", ref);
+  url.searchParams.set("id", id); url.searchParams.set("ms", "20000"); url.searchParams.set("ap", "battle won"); url.searchParams.set("big", "1");
+  url.searchParams.set("who", ""); url.searchParams.set("label", r.label || "Every enemy is down"); url.searchParams.set("dice", ""); url.searchParams.set("total", "0");
+  await OBR.popover.close(id).catch(() => {});
+  await OBR.popover.open({ id, url: url.href, width: Math.min(560, vw - 40), height: 110, anchorReference: "POSITION",
+    anchorPosition: { left: Math.round(vw / 2), top: 80 }, anchorOrigin: { horizontal: "CENTER", vertical: "TOP" },
+    transformOrigin: { horizontal: "CENTER", vertical: "TOP" }, disableClickAway: true, hidePaper: true });
+}
 async function showRoll(r, spin) {
   if (r.gmo && !amGM) return; // a hidden monster's secret roll: GM only (#46)
+  if (r.ap === "battle won") return winBanner(r);
   { const k = isCrit(r); if (k) setTimeout(() => critBanner(r, k).catch(() => {}), spin ? 1900 : 300); }
   const now = Date.now();
   let slot = busyUntil.findIndex((t, i) => t < now && !held(TOAST + "/" + i));
