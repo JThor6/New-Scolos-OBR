@@ -367,6 +367,8 @@
   body.gms .tsplit { grid-template-columns:1fr; } body.gms .tright { display:none; }
   body.gms.gmsopen .tsplit { grid-template-columns:minmax(240px,1fr) minmax(0,2fr); } body.gms.gmsopen .tright { display:block; }
   body.gms #gmsInit { display:none; } body.gms.gmsinit #gmsInit { display:block; }
+  #gmsMon .glay:not(.gmons) { display:none !important; } #gmsMon[hidden] { display:none !important; } #gmsRef[hidden], #gmsPick[hidden] { display:none !important; }
+  .gmsc h2 .gmsrv { flex:none; } .gmsc h2 .gmsrv button { font-family:system-ui; }
   body.gms #ptyhead { flex-wrap:wrap; background:#161827 !important; } body.pty .uplhead .gmsihd button { width:auto; height:auto; padding:5px 12px; border:1px solid #4a4466; background:#2e2450; color:#f1e9ff; font:800 12px system-ui; } .gmsihd { display:none; flex-basis:100%; } body.gms.gmsinit .gmsihd { display:block; } .gmsihd .gmsir { margin:6px 0 0; } body.gms.gmsinit #tlist { display:none; }
   .tleft { min-width:0; } .tsclose { position:sticky; top:0; z-index:3; display:flex; justify-content:flex-end; padding:4px 0; background:#222639; }
   .tsclose button, .gmshb { font:800 12px system-ui; letter-spacing:.5px; padding:4px 10px; border-radius:6px; border:1px solid #4a4466; background:#1e1830; color:#c9bff0; cursor:pointer; flex:none; }
@@ -5466,7 +5468,8 @@ async function testList() {
 function testOpen(id) {
   ptyOpen = id; sheetOverride = id; mgrOn = false; partyOn = false;
   document.querySelectorAll("#tlist .pcard[data-cid]").forEach(k => k.classList.toggle("open", k.dataset.cid === id));
-  if (GMS) document.body.classList.add("gmsopen"); // the sheet takes the right half of the GM screen
+  if (GMS) { document.body.classList.add("gmsopen"); // the sheet takes the right half of the GM screen
+    if (document.body.classList.contains("gmsrefbig")) { document.body.classList.remove("gmsrefbig"); store.set("ns.gmsBig", ""); if ($("gmsBig")) $("gmsBig").textContent = "⤢ HALF"; } } // and the left column goes back to normal size
   $("tside").dataset.h = ""; $("tside").innerHTML = `${GMS ? `<div class="tsclose"><button id="tsX" title="Close the sheet (or tap their name again)">✕ CLOSE SHEET</button></div>` : ""}<div id="shbody"></div>`; sheetVals = null; loadSheet();
   if ($("tsX")) $("tsX").onclick = () => testClose();
   if (GMS && $("gmsInit")) { $("gmsInit").dataset.h = ""; try { gmsInitDraw(); } catch {} }
@@ -6731,7 +6734,15 @@ function gmsSetup() {
   document.body.insertAdjacentHTML("beforeend", `
     <div class="gmsc" id="gmsSdCol"><h2><span>SUCCESS DELTA</span><span>${clearBtn("s", "CLEAR", standalone ? "" : OBR.room.id)}</span></h2><div id="gmsSd"><div class="empty">No results yet. Attacks and their defense rolls land here and stay.</div></div></div>
     <div class="gmsc" id="gmsNowCol"><h2><span>RIGHT NOW</span></h2><div id="gmsTurn" class="gmsturn"></div><div class="sub">Combat Options in play</div><div id="gmsFx" class="cofxbar"><div class="empty">Nothing in play.</div></div><div class="sub">Conditions</div><div id="gmsCond"><div class="empty">No conditions on the map.</div></div><div class="sub">At the Table</div><div id="gmsOn"><div class="empty">Checking…</div></div><div class="sub" style="display:flex;align-items:center">Dice Rolls<span style="margin-left:auto">${clearBtn("r", "CLEAR", standalone ? "" : OBR.room.id)}</span></div><div id="gmsRolls"><div class="empty">No rolls yet.</div></div></div>
-    <div class="gmsc" id="gmsRefCol"><h2><span>REFERENCE</span><button id="gmsBig" class="gmshb" title="Reference takes half the screen">⤢ HALF</button><select id="gmsPick"></select></h2><div id="gmsRef"><div class="rr">Loading…</div></div></div>`);
+    <div class="gmsc" id="gmsRefCol"><h2><span class="gmsvt gmsrv"><button data-rv="ref">REFERENCE</button><button data-rv="mon">MONSTERS</button></span><button id="gmsBig" class="gmshb" title="This column takes half the screen">⤢ HALF</button><select id="gmsPick"></select></h2><div id="gmsRef"><div class="rr">Loading…</div></div><div id="gmsMon" hidden></div></div>`);
+  // REFERENCE flips to MONSTERS (Jake, Dec 1): the GM tab's encounter picker and monster cards, right here
+  $("gmsMon").appendChild($("mo"));
+  const rview = (k) => { store.set("ns.gmsRV", k); const mon = k === "mon";
+    $("gmsRef").hidden = mon; $("gmsPick").hidden = mon; $("gmsMon").hidden = !mon;
+    document.querySelectorAll("[data-rv]").forEach(b => b.classList.toggle("on", b.dataset.rv === k));
+    if (mon && !$("mo").querySelector(".mcard")) showMonsters(); };
+  document.querySelectorAll("[data-rv]").forEach(b => b.onclick = (e) => { e.stopPropagation(); rview(b.dataset.rv); });
+  setTimeout(() => rview(store.get("ns.gmsRV") === "mon" ? "mon" : "ref"), 0);
   if (!standalone) bindClear(document, OBR, () => { gmsSdId = ""; render(rollLog(OBR.room.id, [])); });
   const pick = $("gmsPick");
   pick.innerHTML = REF_GROUPS.map(([g, keys]) => `<optgroup label="${esc2(g)}">${keys.map(k => SECTIONS.find(x => x[1] === k)).filter(Boolean).map(([t, k]) => `<option value="${esc2(k)}">${esc2(t)}</option>`).join("")}</optgroup>`).join("");
@@ -6739,7 +6750,7 @@ function gmsSetup() {
     try { const h = await sectionHtml(k); if (pick.value === k) m.innerHTML = h || `<div class="rr">Nothing here yet.</div>`; } catch (e) { m.innerHTML = `<div class="err">Couldn't load: ${esc2(e.message || e)}</div>`; } };
   pick.onchange = () => show(pick.value);
   // Reference at half the screen (Jake, Dec 1), remembered
-  const big = (on) => { store.set("ns.gmsBig", on ? "1" : ""); document.body.classList.toggle("gmsrefbig", on); $("gmsBig").textContent = on ? "⤡ SMALL" : "⤢ HALF"; };
+  const big = (on) => { store.set("ns.gmsBig", on ? "1" : ""); if (on && sheetOverride) testClose(); /* half the screen: the open sheet closes (Jake, Dec 1) */ document.body.classList.toggle("gmsrefbig", on); $("gmsBig").textContent = on ? "⤡ SMALL" : "⤢ HALF"; };
   $("gmsBig").onclick = () => big(!document.body.classList.contains("gmsrefbig")); big(store.get("ns.gmsBig") === "1");
   const first = SECTIONS.find(x => x[1] === store.get("ns.gmsRef"))?.[1] || pick.querySelector("option")?.value;
   if (first) show(first);
