@@ -261,6 +261,10 @@ async function initPop(sid) {
 // gmdef.html works out which monsters can defend and closes itself once they have.
 async function gmDefPop(a) {
   if (!amGM) return;
+  // Dec 1 (a bar flashing open and shut): monsters defend by themselves now, usually within a second or two, so wait a
+  // moment and only open the bar if this attack is still waiting on a defender
+  await new Promise(r => setTimeout(r, 2500));
+  { const b = openAttack; if (!b || b.id !== a.id || (b.defs || []).length >= (b.n || 1)) return; }
   // Jake, Nov 26: the GM's own attacks too (a monster attacking a party member the GM is running, or a party member the GM
   // rolled for attacking a monster), so the defend buttons are always there when the GM plays both sides
   const url = new URL("go.html", location.href); url.searchParams.set("p", "gmdef"); url.searchParams.set("room", OBR.room.id);
