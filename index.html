@@ -388,7 +388,7 @@
   .ppw + .ppw { margin-left:3px; }
   .ptpop { display:flex; justify-content:flex-end; gap:6px; margin-top:4px; }
   .ptpop button { display:flex; align-items:center; gap:5px; padding:4px 9px; font-size:11px; font-weight:800; letter-spacing:.5px; color:var(--dim); background:transparent; border:1px solid #3a3f58; border-radius:6px; cursor:pointer; }
-  .ptpop button:hover { color:#f1f3f9; border-color:#6b7394; }
+  .ptpop button:hover { color:#f1f3f9; border-color:#6b7394; } .ptpop button[hidden] { display:none; }
   /* GM strip on Party cards: small labelled numbers, defense first */
   .gmstrip { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; }
   .gmc { display:inline-flex; align-items:baseline; gap:4px; padding:2px 7px; border-radius:6px; background:rgba(255,255,255,.06); border:1px solid #3a3f58; font-size:12px; line-height:1.4; white-space:nowrap; }
@@ -1009,7 +1009,7 @@ import { levelOf, ptMaxOf, copEmpty, newDayChanges, partySkills, skillRefund, pa
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
 import { barTap, BAR_CONFIRM, tapTwice } from "./logic/confirm.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll } from "./logic/turns.js";
-import { isToken, tokIs, tokensOf, toggleHidden, isHidden, toHide, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monStartHidden, monMachine, monBlind, tokFor, fadeLabelPlan, partyDropList, startHiddenNames } from "./logic/tokens.js";
+import { isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, toHide, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monStartHidden, monMachine, monBlind, tokFor, fadeLabelPlan, partyDropList, startHiddenNames } from "./logic/tokens.js";
 
 const $ = (id) => document.getElementById(id);
 let mod = 0, me = null, standalone = !OBR.isAvailable, localRolls = [];
@@ -4037,7 +4037,7 @@ async function partyDrop(only) {
     if (!chars.length) chars = await characterSheets();
     const list = partyDropList(chars, only, offList());
     const onMap = (await OBR.scene.items.getItems(i => i.type === "IMAGE")).map(i => String(i.name || ""));
-    const off = list.filter(c => !onMap.some(n => sameName(n, c.name)));
+    const off = partyOffMap(list, onMap);
     if (!off.length) return note(only ? `${list[0]?.name || "That character"} is already on the map.` : "Every character is already on the map.", "WARNING");
     const pogs = await pogIdsFor(off.map(c => c.id));
     // Nov 26: a character with a portrait but no pog yet gets one made now, from their ★ portrait and its circle
@@ -5621,7 +5621,16 @@ async function offToggle(id) {
 // own (Jake, Nov 30): it used to come only with the party cards, so while the party was loading, couldn't load, or one
 // card failed to draw, there was no TEST MODE switch at all.
 const partyTopHtml = () => (isGM ? `<div class="ptpop">${PARTYPOP ? "" : `<button id="ptyPop" title="Pop the Party overview out beside the map (only you see it)">${PTY_POP_ICON} POP OUT</button>`}<button id="ptyDrop" title="Every character with a pog who isn't on the map yet, in the middle of your screen">⬇ PUT PARTY ON THE TABLE</button></div><div class="ptymsg" hidden></div>` : "");
-function bindPartyTop(body) { if (!isGM) return;
+// PUT PARTY ON THE TABLE only while someone at the table has no token on the map (Jake, Dec 1)
+let ptyDropT = 0; const ptyDropSoon = () => { clearTimeout(ptyDropT); ptyDropT = setTimeout(ptyDropSync, 600); };
+async function ptyDropSync() {
+  const b = $("ptyDrop"); if (!b || standalone) return;
+  try { if (!(await OBR.scene.isReady())) { b.hidden = true; return; }
+    const chars = (cache.get(ck("chars")) || []).filter(c => c?.id); if (!chars.length) return;
+    const onMap = (await OBR.scene.items.getItems(i => i.type === "IMAGE")).map(i => String(i.name || ""));
+    b.hidden = !partyOffMap(partyDropList(chars, "", offList()), onMap).length; } catch {}
+}
+function bindPartyTop(body) { if (!isGM) return; ptyDropSoon();
   if ($("ptyPop")) $("ptyPop").onclick = popParty;
   if ($("ptyDrop")) $("ptyDrop").onclick = async () => { const b = $("ptyDrop"); b.disabled = true; try { await partyDrop(); } finally { b.disabled = false; } };
   try { bindTestBar(body); } catch {} }
@@ -6942,7 +6951,7 @@ if (standalone) {
     readAct(await OBR.party.getPlayers()); OBR.party.onChange(readAct);
     const readSelf = (md) => { const v = md?.[ACT_MD] || null; if (JSON.stringify(v) !== JSON.stringify(selfAct)) { selfAct = v; fadeSync(); } };
     readSelf(await OBR.player.getMetadata()); OBR.player.onChange((p) => readSelf(p.metadata));
-    if (!UPLINK) { let fT = 0; OBR.scene.items.onChange(() => { pogQuickSoon(); partyPogSoon(); clearTimeout(fT); fT = setTimeout(fadeSync, 800); markHealSoon(); }); /* a Wraith's token put on the map gets its label */ OBR.scene.onReadyChange(() => { pogQuickSoon(); partyPogSoon(); }); }
+    if (!UPLINK) { let fT = 0; OBR.scene.items.onChange(() => { pogQuickSoon(); if (isGM) ptyDropSoon(); partyPogSoon(); clearTimeout(fT); fT = setTimeout(fadeSync, 800); markHealSoon(); }); /* a Wraith's token put on the map gets its label */ OBR.scene.onReadyChange(() => { pogQuickSoon(); partyPogSoon(); }); }
     if (isGM) OBR.broadcast.onMessage("com.newscolos.sheetv", ({ data }) => {
       const id = data?.id, v = data?.v; if (!id || !Array.isArray(v) || !Array.isArray(lastParty)) return;
       const c = lastParty.find(x => x.id === id); if (!c) return;

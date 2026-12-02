@@ -111,3 +111,7 @@ export function startHiddenNames(rows) {
   const v = rows || [], h = v.findIndex(r => String(r?.[0] ?? "").trim().toLowerCase() === "name"); if (h < 0) return [];
   return v.slice(h + 1).filter(r => String(r?.[0] ?? "").trim() && monStartHidden(r, v[h])).map(r => String(r[0]).trim());
 }
+
+// Party characters with no token on the map yet (names on the map: every picture's name). Same match as PUT PARTY ON
+// THE TABLE uses; empty = the whole party is on the table, so the button hides (Jake, Dec 1).
+export const partyOffMap = (list, onMap) => (list || []).filter(c => !(onMap || []).some(n => n && sameName(n, c.name)));
