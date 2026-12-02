@@ -6417,7 +6417,14 @@ async function markHeal() {
     const v = (monId() && (cache.get("mon." + monId()) || monVals)) || []; if (!(await OBR.scene.isReady())) return;
     const toks = (await OBR.scene.items.getItems(isToken)).flatMap(t => [{ id: t.id, name: t.name }, ...(t.text?.plainText && nm(t.text.plainText) !== nm(t.name) ? [{ id: t.id, name: t.text.plainText }] : [])]); // name or label (Dec 1)
     const marks = (await OBR.scene.items.getItems(i => !!i.metadata?.[MARK_ITEM]?.on)).map(m => m.metadata[MARK_ITEM]);
-    for (const n of marksToRestore(v, toks, marks, GHOST)) { const st = monMarkState(v[monRowOf(v, n)]); await applyCond(n, st.ko, st.dead, st.wounded); }
+    // Dec 2 (Rexx in Captain Thruun: the corpse got Dead back and flipped over): a body someone is Corpse Walking is never
+    // given Dead / Unconscious back, whatever its card says, and a stale Dead on it comes off
+    const cwNow = (await OBR.room.getMetadata())[CWSTATE] || {}, walked = (n) => Object.values(cwNow).some(e => e?.corpse && sameName(e.corpse, n));
+    for (const e of Object.values(cwNow)) { if (!e?.corpse) continue;
+      const ids = toks.filter(t => sameName(t.name, e.corpse)).map(t => t.id);
+      const stale = await OBR.scene.items.getItems(i => ids.includes(i.metadata?.[MARK_ITEM]?.on) && [AUTO_MARKS[0], AUTO_MARKS[1]].includes(i.metadata[MARK_ITEM].text)); // Dead / Unconscious (its own Wounded stays)
+      if (stale.length) { await OBR.scene.items.deleteItems(stale.map(i => i.id)); for (const id of ids) await flipToken(id, false).catch(() => {}); } }
+    for (const n of marksToRestore(v, toks, marks, GHOST)) { if (walked(n)) continue; const st = monMarkState(v[monRowOf(v, n)]); await applyCond(n, st.ko, st.dead, st.wounded); }
     // party characters too (Dec 2: Morty crit, no Wounded 🩸), from the live Vitality Track
     const chars = [];
     for (const c of partyNow()) { try { const b = await liveBase(c.id); chars.push({ name: pCell(b, "C3") || pCell(c.values, "C3"), w: liveOf(b).w }); } catch {} }
