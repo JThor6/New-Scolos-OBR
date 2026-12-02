@@ -1005,7 +1005,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}</s
 import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml } from "./rules.js";
 // Pure game logic, unit tested in test/ (npm test)
 import { num, sgn, nm, tc, pCell , encSplit, encFix, fitFont, errText } from "./logic/util.js";
-import { BOX_START, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, monWoundBox, isLightMook, woundSaid, trackOf, healTrack, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF, monMarkState, marksToRestore } from "./logic/wounds.js";
+import { BOX_START, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, monWoundBox, isLightMook, undoPick, woundSaid, trackOf, healTrack, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF, monMarkState, marksToRestore } from "./logic/wounds.js";
 import { SPELL_SIZES, FUDGE, castOdds, schoolsFromNotes, spellMath, SPELL_FX, spellFx } from "./logic/spells.js";
 import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, pickToggle, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monCatchphrase, monLineFor, SAY, deathBurstWound , fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, encounterWith , turnSkipTags , attackKind } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct, fxStack } from "./logic/effects.js";
@@ -4294,6 +4294,16 @@ function gmLayout() {
     t.title = "On: every attack rolls its targets' defense by itself (party and monsters), and calling initiative rolls the party's too. Off: players roll their own defense (monsters always roll theirs).";
     t.textContent = "Test mode: " + (testOn() ? "ON" : "OFF"); t.onclick = () => { store.set("ns.testMode2", testOn() ? "" : "1"); testApply(); };
     fight.querySelector(".gsec").appendChild(t); }
+  { const u = document.createElement("button"); u.id = "undoBtn"; u.className = "gscrbtn";
+    u.title = "Takes back the last wound auto damage marked (wrong target, wrong button). Tap twice. Up to 3 in a row.";
+    u.textContent = "↶ Undo"; u.onclick = async () => {
+      if (!u.dataset.arm) { const p = undoPick(adBoxes(), Date.now(), undoRun); if (!p) return gmNote(undoRun >= 3 ? "Undid 3 in a row: that's the limit." : "Nothing to undo: no wound marked in the last 20 minutes.", "INFO");
+        u.dataset.arm = "1"; u.textContent = `↶ Tap again: ${BOX_NAME[p.rec.i] || "wound"} off ${p.rec.name}`;
+        setTimeout(() => { if (u.isConnected) { delete u.dataset.arm; u.textContent = "↶ Undo"; } }, 4000); return; }
+      delete u.dataset.arm; u.disabled = true; u.textContent = "↶ Undoing…";
+      try { gmNote(await undoLastHit(), "INFO"); } catch (x) { gmNote("Undo didn't go through: " + (x?.message || x), "WARNING"); }
+      u.disabled = false; u.textContent = "↶ Undo"; };
+    fight.querySelector(".gsec").appendChild(u); }
   const scr = $("gmScr"); if (scr) { scr.className = "gscrbtn"; scr.removeAttribute("style"); scr.textContent = "⛶ GM screen"; fight.querySelector(".gsec").appendChild(scr); }
   take(r2, $("gmReset")); take(r2, $("gmDay")); take(r2, $("gmCop")); take(r2, $("gmCop0"));
   take(r3, $("gmHealW")); take(r3, $("gmClr")); take(r3, $("pcAll"));
@@ -6491,13 +6501,24 @@ async function autoDamage() {
       if (!e.ts || e.ts < since || Date.now() - e.ts > 10 * 60e3) continue;
       const R = sdResult(e); if (!R.hit || !R.w) continue; // miss, armor held, or spell damage unknown
       const t = await applyWound(e.def, R.w).catch(x => "Auto damage failed: " + (x?.message || x));
-      if (lastBox) { const b = adBoxes(); b[e.id] = lastBox; adBoxesSave(b); }
+      if (lastBox) { const b = adBoxes(); b[e.id] = { ...lastBox, at: Date.now() }; adBoxesSave(b); undoRun = 0; } // a new hit: ↶ UNDO can take 3 again
       if (t) { const md = await OBR.room.getMetadata(), ap = Array.isArray(md[APPLIED]) ? md[APPLIED] : [];
         await OBR.room.setMetadata({ [APPLIED]: [{ id: e.id, t }, ...ap].slice(0, 8) }).catch(() => {}); }
     }
   } finally { adBusy = false; if (adAgain) { adAgain = false; autoDamage(); } }
 }
 let lastBox = null; // the box applyWound just marked, so a GM re-roll can take it off again
+// GM ↶ UNDO (Jake, Dec 2): takes the newest wound auto damage marked back off (wrong target, wrong button), up to 3 in a row
+let undoRun = 0;
+async function undoLastHit() {
+  const b = adBoxes(), p = undoPick(b, Date.now(), undoRun);
+  if (!p) return undoRun >= 3 ? "Undid 3 in a row: that's the limit. Fix anything older by hand." : "Nothing to undo: no wound marked in the last 20 minutes.";
+  await unmarkBox(p.rec); delete b[p.id]; adBoxesSave(b); undoRun++;
+  try { const md = await OBR.room.getMetadata(), ap = Array.isArray(md[APPLIED]) ? md[APPLIED] : [];
+    await OBR.room.setMetadata({ [APPLIED]: [{ id: p.id, t: `↶ Undone by the GM: ${BOX_NAME[p.rec.i] || "wound"} off ${p.rec.name}` }, ...ap.filter(x => x.id !== p.id)].slice(0, 8) }); } catch {}
+  hurtPing(p.rec.k === "pc" ? "pc" : "mon", p.rec.id);
+  return `↶ Took the ${BOX_NAME[p.rec.i] || "wound"} back off ${p.rec.name}.`;
+}
 async function applyWound(name, w) {
   lastBox = null;
   const pick = (marks) => pickWoundBox(marks, w), said = (i) => woundSaid(name, i, w);

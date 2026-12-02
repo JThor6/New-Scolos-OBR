@@ -71,3 +71,10 @@ export function marksToRestore(rows, tokens, marks, skipPrefix = "") {
   }
   return out;
 }
+// GM ↶ UNDO (Jake, Dec 2): which marked wound comes off next. boxes: { resultId: { k, name, i, at } } as auto damage
+// saved them; the newest one from the last 20 minutes, and none once `run` (undone in a row) reaches 3.
+export const undoPick = (boxes, now, run = 0, max = 3) => {
+  if (run >= max) return null;
+  const l = Object.entries(boxes || {}).filter(([, r]) => r && r.at && now - r.at < 20 * 60e3).sort((a, b) => b[1].at - a[1].at);
+  return l.length ? { id: l[0][0], rec: l[0][1] } : null;
+};
