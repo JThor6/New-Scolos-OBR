@@ -323,3 +323,6 @@ export function leaseTake(cur, me, now, ttl = 5000) {
   const own = !cur || !cur.w || cur.w === me || now - (cur.t || 0) > ttl;
   return { own, val: own ? { w: me, t: now } : cur };
 }
+
+// A target picker tap (Jake, Dec 1): one-target options (Destroy Armor) keep only the newest pick; area pickers toggle.
+export const pickToggle = (picked, n, one) => (picked || []).includes(n) ? picked.filter(x => x !== n) : one ? [n] : [...(picked || []), n];

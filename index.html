@@ -998,7 +998,7 @@ import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml } from "./rules.js";
 import { num, sgn, nm, tc, pCell , encSplit, encFix, fitFont, errText } from "./logic/util.js";
 import { BOX_START, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, monWoundBox, isLightMook, woundSaid, trackOf, healTrack, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF, monMarkState, marksToRestore } from "./logic/wounds.js";
 import { SPELL_SIZES, FUDGE, castOdds, schoolsFromNotes, spellMath, SPELL_FX, spellFx } from "./logic/spells.js";
-import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monCatchphrase, monLineFor, SAY, deathBurstWound , fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, encounterWith , turnSkipTags , attackKind } from "./logic/combat.js";
+import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, pickToggle, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monCatchphrase, monLineFor, SAY, deathBurstWound , fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, encounterWith , turnSkipTags , attackKind } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct, fxStack } from "./logic/effects.js";
 import { cellQueue, withTimeout, limiter } from "./logic/queue.js";
 import { liveOf, liveApply, liveDiff, liveFresh, isLiveBody, liveWins } from "./logic/live.js";
@@ -2872,13 +2872,13 @@ async function coCandidates() {
   try { (await pTgtNames()).forEach(add); } catch {} // everyone on the map (no more selecting tokens, Nov 30)
   return out;
 }
-async function coFoes() { // the tokens you have selected (the enemy the option is aimed at)
+async function coFoes(one = false) { // the enemy the option is aimed at (one: Destroy Armor and other one-target options)
   if (lastTg && Date.now() - lastTg.at < 15e3 && lastTg.names.length) return lastTg.names.slice(0, 8); // an area spell's picks
   if (!isGM && pTgtOn() && pTgt.length) return pTgt.filter(n => !sameName(n, myChar())).slice(0, 6); // player target buttons (#31)
   if (testOn() && testTgt.length) return testTgt.filter(n => !sameName(n, myChar())).slice(0, 6); // test mode: the picked targets
   // nothing picked: ask (no more selecting tokens on the map, Nov 30)
   try { const names = (await pTgtNames()).filter(n => !sameName(n, myChar())); if (!names.length) return [];
-    const pick = await askTargets("Who is it on?", names, { go: "✓ ON", none: true }); return (pick || []).slice(0, 6); } catch { return []; }
+    const pick = await askTargets(one ? "Who is it on? (one target)" : "Who is it on?", names, { go: "✓ ON", none: true, one }); return (pick || []).slice(0, one ? 1 : 6); } catch { return []; }
 }
 // The buttons under a Combat Option's description
 async function coPanelHtml(name) {
@@ -2931,7 +2931,7 @@ function bindCoPanel(p, name) {
       await quickRoll(b.dataset.m, `⚔ ${d?.two ? "First attack" : nm} · ${b.dataset.r}${d?.x ? ` +${d.x}` : ""}`, "", b.dataset.b); // Attack Twice: "First attack" / "Second attack" (Jake, Nov 29)
       return;
     }
-    const fx = opt?.fx, foes = fx?.foe ? (await coFoes()).slice(0, fx.one ? 1 : 99) : []; // Destroy Armor: one opponent (Dec 1)
+    const fx = opt?.fx, foes = fx?.foe ? (await coFoes(!!fx.one)).slice(0, fx.one ? 1 : 99) : []; // Destroy Armor: one opponent (Dec 1)
     let to = fx?.ally ? [...coAlly.sel] : foes;
     if (fx?.ally && fx.self && !to.some(x => sameName(x, myChar()))) to = fx.ally === "one" && to.length ? to : [myChar(), ...to];
     const onWho = to.length && !(to.length === 1 && sameName(to[0], myChar())) ? ` → ${to.join(", ")}` : "";
@@ -6519,13 +6519,14 @@ function askTargets(label, names, o = {}) { // o.go: the button word (default RO
   return new Promise((done) => {
     document.getElementById("tpick")?.remove();
     const d = document.createElement("div"); d.id = "tpick"; d.className = "tpick"; const on = new Set();
-    d.innerHTML = `<div class="tpb"><button class="tpback" title="Go back: nothing is rolled">◀ Back</button><button class="tpreset" title="Clear the picks and start over">↺ Start over</button><div class="tph">Area: who did <b>${esc2(String(label).replace(/^attack\s*·\s*/i, ""))}</b> hit? Tap everyone in it, then roll.</div>
+    d.innerHTML = `<div class="tpb"><button class="tpback" title="Go back: nothing is rolled">◀ Back</button><button class="tpreset" title="Clear the picks and start over">↺ Start over</button><div class="tph">${o.one ? `<b>${esc2(label)}</b> Tap one.` : `Area: who did <b>${esc2(String(label).replace(/^attack\s*·\s*/i, ""))}</b> hit? Tap everyone in it, then roll.`}</div>
       <div class="tpl">${names.map(n => `<button class="tpm" data-n="${esc2(n)}">○ ${esc2(n)}</button>`).join("")}</div>
       <button class="tpgo" ${o.none ? "" : "disabled"}>${o.none ? `${o.go} (nobody next to it)` : "⚔ ROLL (pick targets)"}</button><button class="tpn">Cancel</button></div>`;
     document.body.appendChild(d);
     const go = d.querySelector(".tpgo");
     d.querySelectorAll("[data-n]").forEach(b => b.onclick = (e) => { e.stopPropagation(); const n = b.dataset.n;
-      on.has(n) ? on.delete(n) : on.add(n); b.classList.toggle("on", on.has(n)); b.textContent = (on.has(n) ? "● " : "○ ") + n;
+      const now = pickToggle([...on], n, !!o.one); on.clear(); now.forEach(x => on.add(x)); // one-target options: one pick only (Dec 1)
+      d.querySelectorAll("[data-n]").forEach(x => { x.classList.toggle("on", on.has(x.dataset.n)); x.textContent = (on.has(x.dataset.n) ? "● " : "○ ") + x.dataset.n; });
       go.disabled = !on.size && !o.none; go.textContent = on.size ? `${o.go || "⚔ ROLL AT"} ${on.size} TARGET${on.size > 1 ? "S" : ""}` : o.none ? `${o.go} (nobody next to it)` : "⚔ ROLL (pick targets)"; });
     go.onclick = (e) => { e.stopPropagation(); d.remove(); done([...on]); };
     d.querySelector(".tpn").onclick = (e) => { e.stopPropagation(); d.remove(); done(null); };
