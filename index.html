@@ -4439,7 +4439,9 @@ function drawMonsters() {
   const iBtn = (id, label, go) => { $(id).onclick = async () => { const b = $(id); if (b.disabled) return; b.disabled = true; b.textContent = "⚔ CALLING…";
     try { await go(); b.textContent = "✓ CALLED"; } catch (e) { b.textContent = "Didn't go through, tap again"; gmNote("Initiative didn't go through: " + (e?.message || e), "ERROR"); }
     setTimeout(() => { if ($(id)) { $(id).disabled = false; $(id).innerHTML = label; } }, 2500); }; };
-  iBtn("iCall", "⚔ CALL FOR INITIATIVE &amp; ROLL MONSTERS", async () => { await startFight(); await rollMonsterInit(); await npcInit(); if (testOn()) await partyInitAll(() => {}).catch(x => gmNote("Party initiative didn't roll: " + (x?.message || x), "WARNING")); });
+  iBtn("iCall", "⚔ CALL FOR INITIATIVE &amp; ROLL MONSTERS", async () => { await startFight(); await rollMonsterInit(); await npcInit(); if (testOn()) { // Test mode: the party rolls too (Dec 2: say what happened, never silently nothing)
+    let last = ""; await partyInitAll((t) => { last = t; }).catch(x => { last = "Party initiative didn't roll: " + (x?.message || x); });
+    gmNote(last ? "Test mode: " + last : "Test mode: party initiative done.", /didn't|No party/i.test(last) ? "WARNING" : "SUCCESS"); } });
   iBtn("iOrd", "CALL FOR INITIATIVE", async () => { await callInitiative(); await npcInit();
     gmNote("⚔ Initiative called (no monsters, no COP). Players' next Adroitness roll counts.", "SUCCESS"); });
   $("iEnd").onclick = () => { // two taps: the first asks, the second (within 4 s) ends combat
@@ -5417,7 +5419,7 @@ function testTurnDraw(refresh) {
 // minus anyone OFF TABLE. Nov 29 fix: it used the Party view's last list alone, which went empty (or stale) after an
 // ON / OFF TABLE tap, so ROLL ALL / ROLL PARTY INITIATIVE only rolled the monsters.
 const partyNow = () => partyAtTable(cache.get(ck("chars")), lastParty, offList());
-const partyLoad = async () => { if (!partyNow().length) await characterSheets().catch(() => {}); return partyNow(); };
+const partyLoad = async () => { if (!partyNow().length) { const ch = await characterSheets().catch(() => null); if (Array.isArray(ch) && ch.length && !partyNow().length) return partyAtTable(ch, lastParty, offList()); } return partyNow(); };
 // down / dead for anyone: the party (live state), this window's encounter, or the GM's shared monster list (players)
 const deadAny = (n) => { const c = partyMatch(partyNow(), n); if (c) return trackOf(c.values)[6];
   const v = monVals || [], row = monRowOf(v, n); if (row > 0) return monDeadCell(v[row]) || /^(x|true|yes)$/i.test(String(v[row][18] ?? "").trim());
