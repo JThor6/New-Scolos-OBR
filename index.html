@@ -1005,7 +1005,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}</s
 import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml } from "./rules.js";
 // Pure game logic, unit tested in test/ (npm test)
 import { num, sgn, nm, tc, pCell , encSplit, encFix, fitFont, errText } from "./logic/util.js";
-import { BOX_START, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, monWoundBox, isLightMook, undoPick, woundSaid, trackOf, healTrack, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF, monMarkState, marksToRestore } from "./logic/wounds.js";
+import { BOX_START, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, monWoundBox, isLightMook, undoPick, monSnap, monSnapDiff, woundSaid, trackOf, healTrack, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF, monMarkState, marksToRestore } from "./logic/wounds.js";
 import { SPELL_SIZES, FUDGE, castOdds, schoolsFromNotes, spellMath, SPELL_FX, spellFx } from "./logic/spells.js";
 import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, pickToggle, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monCatchphrase, monLineFor, SAY, deathBurstWound , fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, encounterWith , turnSkipTags , attackKind } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct, fxStack } from "./logic/effects.js";
@@ -3069,7 +3069,7 @@ const actGet = () => { try { const a = JSON.parse(store.get(actKey()) || "null")
 const actDef = () => { const a = actGet(); return a ? ACTIVE[a.n] : null; };
 // whose power it is: the sheet this window has open (never a character the GM is rolling for from the Party view)
 const ownName = () => String(sheetVals?.[2]?.[2] || "").trim().slice(0, 30);
-function setActive(n, extra = {}) { store.set(actKey(), n ? JSON.stringify({ n, sid: "", who: ownName(), ...extra }) : ""); publishActive(); }
+function setActive(n, extra = {}) { store.set(actKey(), n ? JSON.stringify({ n, sid: "", who: ownName(), at: Date.now(), ...extra }) : ""); publishActive(); }
 // Everyone else sees it in the Party view (and the GM while working out damage): the character's name and the power
 const ACT_MD = NS + "/active";
 let actPub = "";
@@ -4303,7 +4303,10 @@ function gmLayout() {
       delete u.dataset.arm; u.disabled = true; u.textContent = "↶ Undoing…";
       try { gmNote(await undoLastHit(), "INFO"); } catch (x) { gmNote("Undo didn't go through: " + (x?.message || x), "WARNING"); }
       u.disabled = false; u.textContent = "↶ Undo"; };
-    fight.querySelector(".gsec").appendChild(u); }
+    fight.querySelector(".gsec").appendChild(u);
+    const ut = document.createElement("button"); ut.id = "undoTurnBtn"; ut.className = "gscrbtn"; ut.textContent = "↶ Undo turn";
+    ut.title = "Take back a whole turn: wounds, powers used, invocations, COP and Combat Option effects go back to how they were when the turn started.";
+    ut.onclick = () => undoTurnAsk(); fight.querySelector(".gsec").appendChild(ut); }
   const scr = $("gmScr"); if (scr) { scr.className = "gscrbtn"; scr.removeAttribute("style"); scr.textContent = "⛶ GM screen"; fight.querySelector(".gsec").appendChild(scr); }
   take(r2, $("gmReset")); take(r2, $("gmDay")); take(r2, $("gmCop")); take(r2, $("gmCop0"));
   take(r3, $("gmHealW")); take(r3, $("gmClr")); take(r3, $("pcAll"));
@@ -6507,6 +6510,83 @@ async function autoDamage() {
     }
   } finally { adBusy = false; if (adAgain) { adAgain = false; autoDamage(); } }
 }
+
+// ---- ↶ Undo turn (Jake, Dec 2: "the GM needs to be able to take back a whole turn") ----
+// When a turn starts, the GM's window notes how everything stood: each character's live state (wounds, powers used,
+// invocations / spell points, COP spent), each monster's wound boxes, the Combat Option effects, Corpse Walks and the
+// initiative. ↶ Undo turn puts it all back to the start of this turn, or of the last one (and moves the turn back).
+// Rolls stay in Roll History. Kept in this browser (the last 3 turns).
+const UNDOTURN = NS + "/undoturn";
+const tsKey = () => "ns.turnSnap:" + (standalone ? "" : OBR.room.id);
+const tsList = () => { try { return JSON.parse(localStorage.getItem(tsKey()) || "[]"); } catch { return []; } };
+const tsTurnKey = (st) => st?.open && st.cur ? `${st.sid}|${st.round || 1}|${st.cur}|${st.sub || 0}` : "";
+let tsBusy = false;
+async function turnSnapTake(md) {
+  if (standalone || !isGM || UPLINK || (PARTYPOP && !GMS) || tsBusy) return;
+  const st = md?.[INIT], key = tsTurnKey(st); if (!key || tsList()[0]?.key === key) return;
+  tsBusy = true;
+  try {
+    const party = {};
+    for (const c of await partyLoad()) { if (!c?.id) continue;
+      try { const b = await liveBase(c.id); party[c.id] = { name: pCell(b, "C3") || pCell(c.values, "C3"), live: liveOf(b) }; } catch {} }
+    const id = monId(), v = id ? (cache.get("mon." + id) || monVals) : null;
+    const snap = { key, at: Date.now(), name: turnNames(md).cur || st.cur, init: st, party, fx: md[COFX] || null, cw: md[CWSTATE] || {},
+      mon: id && v ? { id, cells: monSnap(v) } : null };
+    if (tsList()[0]?.key === key) return; // another GM window got there first
+    try { localStorage.setItem(tsKey(), JSON.stringify([snap, ...tsList()].slice(0, 3))); } catch { store.set(tsKey(), JSON.stringify([snap])); }
+  } finally { tsBusy = false; }
+}
+async function undoTurn(snap, moveBack) {
+  const done = [];
+  // monsters: wound boxes back (fresh from Google first)
+  if (snap.mon && snap.mon.id === monId()) { await monFresh(4000);
+    const d = monSnapDiff(snap.mon.cells, monVals || []), rows = new Set();
+    for (const x of d) { await monSet(x.row, x.col, x.on); rows.add(x.row); }
+    for (const r of rows) monCond(r);
+    if (rows.size) done.push(`${rows.size} monster${rows.size > 1 ? "s" : ""}`); }
+  // characters: wounds, powers used, invocations / spell points, COP
+  let pc = 0;
+  for (const [id, p] of Object.entries(snap.party || {})) {
+    try { const base = await liveBase(id), now = liveOf(base);
+      if (JSON.stringify(now) === JSON.stringify(p.live)) continue;
+      await liveSet(id, liveApply(base, { ...p.live }), p.name); pc++;
+      const w = String(p.live.w || "");
+      applyCond(p.name, w[5] === "1", w[6] === "1", w[4] === "1" || w[5] === "1");
+      await OBR.room.setMetadata({ [SHEETPING]: { id, ts: Date.now(), hurt: 1 } }).catch(() => {});
+    } catch {} }
+  if (pc) done.push(`${pc} character${pc > 1 ? "s" : ""}`);
+  // Combat Option effects as they were
+  const md = await OBR.room.getMetadata();
+  if (JSON.stringify(md[COFX] || null) !== JSON.stringify(snap.fx || null)) { await OBR.room.setMetadata({ [COFX]: snap.fx || null }); done.push("Combat Option effects"); }
+  // a Corpse Walk that started in that turn ends (the Revenant back on the map)
+  const cwNow = md[CWSTATE] || {};
+  for (const w of Object.keys(cwNow)) if (!cwFor(snap.cw || {}, w)) { try { await cwHandle({ op: "end", who: w, corpse: cwNow[w]?.corpse || "" }); done.push(`${w}'s Corpse Walk`); } catch {} }
+  // powers switched on since: each player's own window turns its bar off
+  await OBR.room.setMetadata({ [UNDOTURN]: { ts: Date.now(), since: snap.at } }).catch(() => {});
+  // wounds auto damage marked since then aren't ↶ Undo's any more
+  const b = adBoxes(); for (const k of Object.keys(b)) if ((b[k]?.at || 0) >= snap.at) delete b[k]; adBoxesSave(b); undoRun = 0;
+  if (moveBack && snap.init) { await OBR.room.setMetadata({ [INIT]: { ...snap.init, ts: Date.now() } }); done.push(`turn back to ${snap.name}`); }
+  // this turn's start is now the newest note again
+  const l = tsList(), i = l.findIndex(x => x.key === snap.key); if (i > 0) { try { localStorage.setItem(tsKey(), JSON.stringify(l.slice(i))); } catch {} }
+  hurtPing("mon", ""); try { if (partyOn || testSplit()) showParty(); } catch {}
+  return done.length ? `↶ Turn undone: ${done.join(", ")} put back.` : "↶ Nothing had changed since that turn started.";
+}
+// a player's window: the GM undid a turn, so a power switched on since then goes off (the GM put its use back)
+let undoSeen = 0;
+function undoTurnHear(md) {
+  const q = md?.[UNDOTURN]; if (!q?.ts || q.ts === undoSeen) return; undoSeen = q.ts;
+  const a = actGet(); if (a && (a.at || 0) >= q.since) { setActive(""); if (sheetVals) drawSheet(); }
+}
+async function undoTurnAsk() {
+  const l = tsList(), md = actMd || lastMd || {}, curKey = tsTurnKey(md[INIT]);
+  const cur = l.find(x => x.key === curKey), prev = cur ? l[l.indexOf(cur) + 1] : l[0];
+  const opts = []; if (cur) opts.push([`This turn: ${cur.name} (back to the start of it)`, cur, false]);
+  if (prev) opts.push([`Last turn: ${prev.name} (and the turn goes back to them)`, prev, true]);
+  if (!opts.length) return gmNote("No turn to undo yet: it works once a fight is going (turns are noted as they start).", "INFO");
+  const pick = await askTarget("↶ Undo which turn? Wounds, powers used, invocations, COP and Combat Option effects go back. Rolls stay in the history.", opts.map(o => o[0]));
+  const o = pick && opts.find(x => x[0] === pick[0]); if (!o) return;
+  try { gmNote(await undoTurn(o[1], o[2]), "INFO"); } catch (x) { gmNote("Undo turn didn't finish: " + (x?.message || x) + ". Check the sheets by hand.", "WARNING"); }
+}
 let lastBox = null; // the box applyWound just marked, so a GM re-roll can take it off again
 // GM ↶ UNDO (Jake, Dec 2): takes the newest wound auto damage marked back off (wrong target, wrong button), up to 3 in a row
 let undoRun = 0;
@@ -7023,7 +7103,8 @@ if (standalone) {
     isGM = (await OBR.player.getRole()) === "GM";
     campaign = String((await OBR.room.getMetadata())[CAMP] || "");
     try { npcSync(await OBR.room.getMetadata()); } catch {}
-    OBR.room.onMetadataChange((md) => { try { npcSync(md); } catch {} });
+    OBR.room.onMetadataChange((md) => { try { npcSync(md); } catch {} turnSnapTake(md).catch(() => {}); try { undoTurnHear(md); } catch {} });
+    try { const m0 = await OBR.room.getMetadata(); undoSeen = m0[UNDOTURN]?.ts || 0; turnSnapTake(m0).catch(() => {}); } catch {}
     encList = cache.get(ck("encList")) || [];
     OBR.room.onMetadataChange((md) => { // GM switched this room to another campaign: reload whatever tab is open
       const c = String(md[CAMP] || ""); if (c === campaign) return;

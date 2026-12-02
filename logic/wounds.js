@@ -78,3 +78,12 @@ export const undoPick = (boxes, now, run = 0, max = 3) => {
   const l = Object.entries(boxes || {}).filter(([, r]) => r && r.at && now - r.at < 20 * 60e3).sort((a, b) => b[1].at - a[1].at);
   return l.length ? { id: l[0][0], rec: l[0][1] } : null;
 };
+// ↶ Undo turn (Jake, Dec 2). monSnap: each monster's 8 wound cells (M-T) as on/off, by name, from an Extension Tracker.
+// monSnapDiff: the cells to set back (row and col are 1-based, the way the Sheet Bridge counts) to get there again.
+export const monSnap = (vals) => (vals || []).slice(3).filter(r => String(r?.[0] ?? "").trim()).map(r => [String(r[0]).trim(), Array.from({ length: 8 }, (_, j) => onCell(r[12 + j]))]);
+export const monSnapDiff = (snap, vals) => {
+  const out = [];
+  (vals || []).forEach((r, ri) => { if (ri < 3) return; const n = String(r?.[0] ?? "").trim(); const s = n && (snap || []).find(x => x[0] === n); if (!s) return;
+    for (let j = 0; j < 8; j++) if (onCell(r[12 + j]) !== s[1][j]) out.push({ row: ri + 1, name: n, col: 13 + j, on: s[1][j] }); });
+  return out;
+};
