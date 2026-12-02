@@ -2770,7 +2770,7 @@ async function showGen() {
 // Always-on power and the daily Extraordinary Power options, read from the character's type tab in the Master file
 // Tap-to-read panels on the sheet: skills, combat options, COP, damage/armor bonuses, attributes.
 // One panel per section opens right under it; the open one stays open through refreshes.
-let infOpen = "";
+let infOpen = "", infFor = ""; // infFor: the sheet the open description belongs to
 const normName = (x) => String(x).toLowerCase().split(/\s*[(:\/]\s*/)[0].trim().replace(/s\b/g, "");
 async function infoHtml(key) {
   const row = (a, b) => `<div>${a ? `<b>${esc2(a)}:</b> ` : ""}${esc2(b)}</div>`;
@@ -2801,6 +2801,9 @@ async function infoHtml(key) {
   return "";
 }
 function bindInfo() {
+  // Dec 1 (Corpse Walk tapped, and Attack Twice "opened by itself"): an open description stayed open through every redraw,
+  // even on another character's sheet. It's forgotten when the sheet changes or a daily power is used.
+  if (infFor !== sheetId()) { infFor = sheetId(); infOpen = ""; }
   const show = async () => {
     document.querySelectorAll("#shbody [data-inf]").forEach(e => e.classList.toggle("ion", e.dataset.inf === infOpen));
     const el = [...document.querySelectorAll("#shbody [data-inf]")].find(e => e.dataset.inf === infOpen);
@@ -3323,8 +3326,8 @@ async function fillPowers() {
           const pick = await askTarget("Corpse Walk: which body do you rise in?", bodies);
           if (!pick || !pick.length) return;
           if (tagged("machine", pick[0])) { b.insertAdjacentHTML("afterend", `<div class="pwused">${esc2(pick[0])} is a machine. Corpse Walk needs a body that was once alive. Nothing was spent.</div>`); return; }
-          markPowerUsed(kd); startActive("corpse walk", { corpse: pick[0] }); cwSend({ op: "start", who: myChar(), corpse: pick[0], sid: sheetId() }); drawSheet(); return; }
-        markPowerUsed(kd);
+          infOpen = ""; markPowerUsed(kd); startActive("corpse walk", { corpse: pick[0] }); cwSend({ op: "start", who: myChar(), corpse: pick[0], sid: sheetId() }); drawSheet(); return; }
+        markPowerUsed(kd); infOpen = "";
         if (b.dataset.act) { startActive(b.dataset.act); drawSheet(); } else { announcePower(b.dataset.k, b.dataset.n); show(); } }); // every daily gets a table card
       box.querySelectorAll(".pwtether").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (rollBusy || !powerUsed(kd)) return; await quickRoll(b.dataset.m, b.dataset.l, "", b.dataset.b); });
       box.querySelectorAll(".pwroll:not(.ksarm):not(.pwuse):not(.pwtether):not(.bsaura)").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (rollBusy || powerUsed(kd)) return;
