@@ -48,6 +48,7 @@
   body.gms #sheet { padding-top:0; }
   /* GM screen initiative strip (Nov 29 #26) */
   body.gms { grid-template-rows:auto minmax(0,1fr); }
+  body.gms .gmsdef { grid-row:1; } body.gms #sheet, body.gms > .gmsc:not(.gmsdef) { grid-row:2; } /* the columns always fill the height, the defend bar above them only when it shows */
   body.gms .gmsdef { grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:6px 10px !important; border:1px solid #6b5aa0 !important; background:#241e3a !important; }
   body.gms .gmsdef[hidden] { display:none !important; } .gmsdef .gdk { font:800 13px system-ui; color:#e4defa; margin-right:4px; } .gmsdef .gdn { font:13px system-ui; color:#a9a2c8; }
   .gmsdef button { font:700 13px system-ui; padding:6px 12px; border-radius:8px; border:1px solid #6b5aa0; background:#2e2450; color:#f1e9ff; cursor:pointer; } .gmsdef button:disabled { opacity:.5; }
@@ -370,7 +371,8 @@
   .tsclose button, .gmshb { font:800 12px system-ui; letter-spacing:.5px; padding:4px 10px; border-radius:6px; border:1px solid #4a4466; background:#1e1830; color:#c9bff0; cursor:pointer; flex:none; }
   .gmsvt { display:inline-flex; gap:4px; } body.pty .uplhead .gmsvt button { width:auto; height:auto; padding:4px 12px; border:1px solid #3a3d58; } .gmsvt button { font:800 12px system-ui; letter-spacing:.6px; padding:4px 10px; border-radius:6px; border:1px solid #3a3d58; background:transparent; color:#8f95b2; cursor:pointer; }
   body.pty .uplhead .gmsvt button.on, .gmsvt button.on { background:#3a2d66; border-color:#9a83e0; color:#f0eaff; }
-  .gmsir { font:800 12px system-ui; letter-spacing:1px; color:#a99be0; margin:6px 0; }
+  .gmsir { display:flex; align-items:center; gap:6px; font:800 12px system-ui; letter-spacing:1px; color:#a99be0; margin:6px 0; } .gmsib { margin-left:auto; display:flex; gap:4px; }
+  .gmsib button { font:800 12px system-ui; padding:4px 10px; border-radius:6px; border:1px solid #4a4466; background:#2e2450; color:#f1e9ff; cursor:pointer; }
   .gmsi { display:flex; align-items:center; gap:8px; padding:7px 8px; border-radius:8px; border:1px solid #333a55; margin-bottom:5px; font-size:14px; }
   .gmsi .n { color:#6f7590; font-weight:800; width:18px; } .gmsi .nm { flex:1; min-width:0; } .gmsi .nm small { display:block; color:#8f95b2; font-size:11px; } .gmsi .nm small b { color:#f0eaff; }
   .gmsi .t { font-weight:800; color:#b8bdd6; } .gmsi.cur { background:#3a2d66; border-color:#9a83e0; } .gmsi.mon .nm { color:#c5c9de; }
@@ -6705,7 +6707,7 @@ function gmsSetup() {
   $("ptyx").onclick = () => standalone ? window.close() : OBR.modal.close(GMS_ID).catch(() => {});
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !standalone) OBR.modal.close(GMS_ID).catch(() => {}); });
   // initiative strip across the top (Jake, Nov 29 #26): the GM screen covers the initiative bar
-  document.body.insertAdjacentHTML("afterbegin", `<div class="gmsc gmsbar" id="gmsBar"></div><div class="gmsc gmsdef" id="gmsDef" hidden></div>`);
+  document.body.insertAdjacentHTML("afterbegin", `<div class="gmsc gmsdef" id="gmsDef" hidden></div>`); // no initiative strip (Jake, Dec 1): turns are in the Party column's INITIATIVE view
   document.body.insertAdjacentHTML("beforeend", `
     <div class="gmsc" id="gmsSdCol"><h2><span>SUCCESS DELTA</span><span>${clearBtn("s", "CLEAR", standalone ? "" : OBR.room.id)}</span></h2><div id="gmsSd"><div class="empty">No results yet. Attacks and their defense rolls land here and stay.</div></div></div>
     <div class="gmsc" id="gmsNowCol"><h2><span>RIGHT NOW</span></h2><div id="gmsTurn" class="gmsturn"></div><div class="sub">Combat Options in play</div><div id="gmsFx" class="cofxbar"><div class="empty">Nothing in play.</div></div><div class="sub">Conditions</div><div id="gmsCond"><div class="empty">No conditions on the map.</div></div><div class="sub">At the Table</div><div id="gmsOn"><div class="empty">Checking…</div></div><div class="sub" style="display:flex;align-items:center">Dice Rolls<span style="margin-left:auto">${clearBtn("r", "CLEAR", standalone ? "" : OBR.room.id)}</span></div><div id="gmsRolls"><div class="empty">No rolls yet.</div></div></div>
@@ -6784,10 +6786,10 @@ function gmsInitDraw(md0) {
   const box = $("gmsInit"); if (!box || !GMS) return;
   const md = md0 || fxMd || lastMd || {}, st = md[INIT], list = st?.open ? initEntries(md) : [], t = st?.open ? turnNames(md) : {};
   const h = !st?.open ? `<div class="empty">No fight going.</div>` : !list.length ? `<div class="empty">Waiting for initiative rolls.</div>` :
-    `<div class="gmsir">ROUND ${esc2(String(st.round || 1))}</div>` + list.map((e, i) => { const cur = e.id === st.cur;
+    `<div class="gmsir">ROUND ${esc2(String(st.round || 1))}<span class="gmsib"><button data-gs="-1" title="Previous turn">◀</button><button data-gs="1" title="Next turn">NEXT TURN ▶</button></span></div>` + list.map((e, i) => { const cur = e.id === st.cur;
       const mem = memOf(e).length > 1 ? `<small>${memOf(e).map(m => esc2(m) === esc2(t.cur) && cur ? `<b>${esc2(m)}</b>` : esc2(m)).join(" · ")}</small>` : "";
       return `<div class="gmsi ${cur ? "cur" : ""} ${e.pc ? "" : "mon"}"><span class="n">${i + 1}</span><span class="nm">${esc2(e.name)}${mem}</span><span class="t">${(e.total > 0 ? "+" : "") + e.total}</span></div>`; }).join("");
-  if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; }
+  if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; box.querySelectorAll("[data-gs]").forEach(b => b.onclick = () => initStep(+b.dataset.gs).catch(() => {})); }
 }
 function gmsBarDraw(md) {
   try { gmsInitDraw(md); } catch {}
