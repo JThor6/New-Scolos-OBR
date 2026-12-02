@@ -4253,7 +4253,7 @@ function gmLayout() {
 
   { const t = document.createElement("button"); t.id = "testBtn"; t.className = "gscrbtn" + (testOn() ? " on" : "");
     t.title = "On: every attack rolls its targets' defense by itself (party and monsters), and calling initiative rolls the party's too. Off: players roll their own defense (monsters always roll theirs).";
-    t.textContent = "🧪 Test mode: " + (testOn() ? "ON" : "OFF"); t.onclick = () => { store.set("ns.testMode2", testOn() ? "" : "1"); testApply(); };
+    t.textContent = "Test mode: " + (testOn() ? "ON" : "OFF"); t.onclick = () => { store.set("ns.testMode2", testOn() ? "" : "1"); testApply(); };
     fight.querySelector(".gsec").appendChild(t); }
   const scr = $("gmScr"); if (scr) { scr.className = "gscrbtn"; scr.removeAttribute("style"); scr.textContent = "⛶ GM screen"; fight.querySelector(".gsec").appendChild(scr); }
   take(r2, $("gmReset")); take(r2, $("gmDay")); take(r2, $("gmCop")); take(r2, $("gmCop0"));
@@ -5445,7 +5445,7 @@ function defendDraw() {
 }
 // switching test mode on or off: redraw the Party view (and on the GM screen, the columns)
 function testApply() {
-  const b = $("testBtn"); if (b) { b.textContent = "🧪 Test mode: " + (testOn() ? "ON" : "OFF"); b.classList.toggle("on", testOn()); }
+  const b = $("testBtn"); if (b) { b.textContent = "Test mode: " + (testOn() ? "ON" : "OFF"); b.classList.toggle("on", testOn()); }
 }
 // GM screen, test mode: the party list on the left of the column, the opened character's full sheet on the right
 async function testList() {
