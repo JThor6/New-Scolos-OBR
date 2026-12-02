@@ -6302,7 +6302,9 @@ async function flipToken(id, down) { // checked inside the update, so two screen
 // once (the KO label and the Critical Line, or two windows' hits) both read the labels before either wrote; now they wait.
 let condQ = Promise.resolve();
 function applyCond(name, ko, dead, wounded = ko, say = "") {
-  const run = condQ.then(() => applyCond0(name, ko, dead, wounded, say)); condQ = run.catch(() => {});
+  // Dec 1 (Dead labels missing now and then): one Owlbear call that never answers used to hold up every label after it
+  // in this window. Each change now gets 8 s, then the line moves on (the lost-label check below fixes what it missed).
+  const run = condQ.then(() => Promise.race([applyCond0(name, ko, dead, wounded, say), new Promise(r => setTimeout(r, 8000))])); condQ = run.catch(() => {});
   if (!say && isGM) setTimeout(markHealSoon, 1500); // and the lost-label check looks again right after
   return run;
 }
@@ -6348,8 +6350,12 @@ async function applyCond0(name, ko, dead, wounded = ko, say = "") {
 // Unconscious 💤. It only adds. Corpse Walk bodies are skipped. Uses the newest copy of the encounter in this browser.
 let markHealT = 0;
 function markHealSoon() { clearTimeout(markHealT); markHealT = setTimeout(markHeal, 2500); }
+// and every 5 s anyway (Dec 1: "the Dead label has to show every time"): a missed label comes back within seconds
+setInterval(() => { if (!standalone && isGM && !document.hidden) markHeal(); }, 5000);
 async function markHeal() {
-  try { if (standalone || !isGM || PARTYPOP || UPLINK || !adOn() || !monId()) return;
+  try { if (standalone || !isGM || (PARTYPOP && !GMS) || UPLINK || !adOn() || !monId()) return;
+    // one GM window at a time (the panel and the GM screen both check; Dec 1: the panel isn't always open)
+    const lk = "ns.markHealAt:" + OBR.room.id, last = parseInt(store.get(lk)) || 0; if (Date.now() - last < 2000) return; store.set(lk, String(Date.now()));
     const v = cache.get("mon." + monId()) || monVals; if (!v || !(await OBR.scene.isReady())) return;
     const toks = (await OBR.scene.items.getItems(isToken)).flatMap(t => [{ id: t.id, name: t.name }, ...(t.text?.plainText && nm(t.text.plainText) !== nm(t.name) ? [{ id: t.id, name: t.text.plainText }] : [])]); // name or label (Dec 1)
     const marks = (await OBR.scene.items.getItems(i => !!i.metadata?.[MARK_ITEM]?.on)).map(m => m.metadata[MARK_ITEM]);
