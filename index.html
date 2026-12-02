@@ -3596,7 +3596,8 @@ function stasisBox() {
     <button id="nukeGo" class="sbtn" style="width:100%">☢ NUKE SCREEN</button><div id="nukeMsg" class="help" hidden></div>
     <div class="sec" style="margin-top:18px">SETTINGS</div>
     <button id="flipGo" class="sbtn" style="width:100%" title="Dead tokens turn upside down (the image only; the Dead label stays put). Unmarking Dead turns them back.">${flipOn() ? "☠ Dead tokens flip upside down: ON" : "☠ Dead tokens flip upside down: OFF"}</button><div id="flipMsg" class="help" hidden></div>
-    <button id="flipKoGo" class="sbtn" style="width:100%;margin-top:6px" title="Monsters only: an Unconscious monster turns upside down. Clearing its KO box turns it back.">${flipKoOn() ? "💤 KO'd monsters flip upside down: ON" : "💤 KO'd monsters flip upside down: OFF"}</button></div>`;
+    <button id="flipKoGo" class="sbtn" style="width:100%;margin-top:6px" title="Monsters only: an Unconscious monster turns upside down. Clearing its KO box turns it back.">${flipKoOn() ? "💤 KO'd monsters flip upside down: ON" : "💤 KO'd monsters flip upside down: OFF"}</button>
+    <button id="cwResetGo" class="sbtn" style="width:100%;margin-top:6px" title="Safety switch: ends every Corpse Walk. Revenants come back on the map, visible, next to their corpse; 👻 and Asleep labels come off; corpses are Dead again. Tap twice.">👻 Reset Corpse Walk</button><div id="cwResetMsg" class="help" hidden></div></div>`;
 }
 // SETTINGS: Dead tokens flip upside down (on by default). Turning it off turns every flipped token back; turning it on
 // flips every token that has the Dead label now.
@@ -3613,6 +3614,14 @@ function bindFlip() {
       }
     } catch {}
     b.disabled = false; b.textContent = on ? "☠ Dead tokens flip upside down: ON" : "☠ Dead tokens flip upside down: OFF"; };
+  // Reset Corpse Walk (Jake, Dec 1): the safety switch if a Corpse Walk gets stuck mid-game
+  const cr = $("cwResetGo"); if (cr) cr.onclick = async () => { const msg = $("cwResetMsg"), say = (t) => { if (msg) { msg.hidden = false; msg.textContent = t; } };
+    if (standalone) return say("Only works inside Owlbear Rodeo.");
+    if (!cr.dataset.arm) { cr.dataset.arm = "1"; cr.textContent = "👻 Tap again to reset every Corpse Walk";
+      setTimeout(() => { if (cr.isConnected) { delete cr.dataset.arm; cr.textContent = "👻 Reset Corpse Walk"; } }, 4000); return; }
+    delete cr.dataset.arm; cr.disabled = true; cr.textContent = "👻 Resetting…";
+    try { say(await cwResetAll()); } catch (e) { say("Didn't finish: " + errText(e)); }
+    cr.disabled = false; cr.textContent = "👻 Reset Corpse Walk"; };
   const k = $("flipKoGo"); if (!k) return;
   k.onclick = async () => { if (standalone) { $("flipMsg").hidden = false; $("flipMsg").textContent = "Only works inside Owlbear Rodeo."; return; }
     const on = !flipKoOn(); k.disabled = true;
@@ -6219,6 +6228,21 @@ async function cwBurst(who, corpse) {
     updateActive(); if (sheetVals) drawSheet();
     obrNote(`${corpse} bursts${pick.length ? ` (hits ${pick.join(", ")})` : ""}. ${who} reforms beside it.`, "WARNING");
   } finally { cwBursting = ""; }
+}
+// Reset Corpse Walk (GM, Dec 1): end every Corpse Walk the normal way, then sweep up anything left over (👻 / Asleep
+// labels, a Revenant token still hidden by Corpse Walk). The players' power bars clear by themselves when the list empties.
+async function cwResetAll() {
+  const st = (await OBR.room.getMetadata())[CWSTATE] || {}, who = Object.keys(st);
+  for (const w of who) { try { await Promise.race([cwHandle({ op: "end", who: w, corpse: st[w]?.corpse || "" }), new Promise(r => setTimeout(r, 8000))]); } catch {} }
+  let n = 0;
+  if (await OBR.scene.isReady()) {
+    const left = await OBR.scene.items.getItems(i => { const t = String(i.metadata?.[MARK_ITEM]?.text || ""); return t.startsWith(GHOST) || /^asleep/i.test(t); });
+    if (left.length) { await OBR.scene.items.deleteItems(left.map(i => i.id)); n += left.length; }
+    const hid = await OBR.scene.items.getItems(i => !!i.metadata?.[CWHID]);
+    if (hid.length) { await OBR.scene.items.updateItems(hid.map(i => i.id), ds => ds.forEach(d => { d.visible = true; delete d.metadata[CWHID]; })); n += hid.length; }
+  }
+  cwMd = {}; await OBR.room.setMetadata({ [CWSTATE]: {} });
+  return who.length || n ? `Corpse Walk reset${who.length ? ` (${who.join(", ")})` : ""}. Revenants are back on the map.` : "No Corpse Walk was going. Nothing to reset.";
 }
 async function cwSave(name, entry) { // entry null removes it
   const md = await OBR.room.getMetadata(), st = { ...(md[CWSTATE] || {}) }, k = Object.keys(st).find(n => sameName(n, name)) || name;
