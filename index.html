@@ -375,7 +375,10 @@
   .gmsib button { font:800 12px system-ui; padding:4px 10px; border-radius:6px; border:1px solid #4a4466; background:#2e2450; color:#f1e9ff; cursor:pointer; }
   .gmsi { display:flex; align-items:center; gap:8px; padding:7px 8px; border-radius:8px; border:1px solid #333a55; margin-bottom:5px; font-size:14px; }
   .gmsi .n { color:#6f7590; font-weight:800; width:18px; } .gmsi .nm { flex:1; min-width:0; } .gmsi .nm small { display:block; color:#8f95b2; font-size:11px; } .gmsi .nm small b { color:#f0eaff; }
-  .gmsi .t { font-weight:800; color:#b8bdd6; } .gmsi.cur { background:#3a2d66; border-color:#9a83e0; } .gmsi.mon .nm { color:#c5c9de; }
+  .gmsi .t { font-weight:800; color:#b8bdd6; } .gmsi.cur { background:#3a2d66; border-color:#9a83e0; }
+  .gmsi[data-gi] { cursor:pointer; } .gmsi[data-gi]:hover { border-color:#6b7394; }
+  .gmsi.view { box-shadow:inset 4px 0 0 #4fd1c5; border-color:#4fd1c5; } .gmsi.view .nm { color:#bff3ec; } /* the sheet on the right (teal), separate from whose turn it is (purple) */
+  body.gms .pcard.open { outline:2px solid #4fd1c5 !important; } .gmsi.mon .nm { color:#c5c9de; }
   .tsplit { display:grid; grid-template-columns:minmax(260px,.85fr) minmax(340px,1.35fr); gap:10px; align-items:start; }
   .tsplit > div { min-width:0; } #tside { position:sticky; top:0; max-height:calc(100vh / 0.9 - 70px); overflow:auto; }
   .tsidehelp { padding:30px 10px; text-align:center; }
@@ -5464,6 +5467,7 @@ function testOpen(id) {
   if (GMS) document.body.classList.add("gmsopen"); // the sheet takes the right half of the GM screen
   $("tside").dataset.h = ""; $("tside").innerHTML = `${GMS ? `<div class="tsclose"><button id="tsX" title="Close the sheet (or tap their name again)">✕ CLOSE SHEET</button></div>` : ""}<div id="shbody"></div>`; sheetVals = null; loadSheet();
   if ($("tsX")) $("tsX").onclick = () => testClose();
+  if (GMS && $("gmsInit")) { $("gmsInit").dataset.h = ""; try { gmsInitDraw(); } catch {} }
 }
 // GM screen: close the open sheet; Success Delta and RIGHT NOW come back
 function testClose() {
@@ -5471,6 +5475,7 @@ function testClose() {
   document.body.classList.remove("gmsopen");
   document.querySelectorAll("#tlist .pcard[data-cid]").forEach(k => k.classList.remove("open"));
   if ($("tside")) { $("tside").dataset.h = ""; $("tside").innerHTML = `<div class="empty tsidehelp">Tap a character to open their full sheet.</div>`; }
+  if (GMS && $("gmsInit")) { $("gmsInit").dataset.h = ""; try { gmsInitDraw(); } catch {} }
 }
 // keep the list fresh while a sheet is open beside it (wounds, powers used, COP)
 setInterval(() => { if (testSplit() && $("tlist") && !rollBusy && !busy && !document.hidden) characterSheets().then(ch => { if (testSplit() && $("tlist")) drawParty($("tlist"), ch); }).catch(() => {}); }, 60e3); // was 20 s: one Google read per character each time (Nov 30 lag)
@@ -6788,8 +6793,22 @@ function gmsInitDraw(md0) {
   const h = !st?.open ? `<div class="empty">No fight going.</div>` : !list.length ? `<div class="empty">Waiting for initiative rolls.</div>` :
     `<div class="gmsir">ROUND ${esc2(String(st.round || 1))}<span class="gmsib"><button data-gs="-1" title="Previous turn">◀</button><button data-gs="1" title="Next turn">NEXT TURN ▶</button></span></div>` + list.map((e, i) => { const cur = e.id === st.cur;
       const mem = memOf(e).length > 1 ? `<small>${memOf(e).map(m => esc2(m) === esc2(t.cur) && cur ? `<b>${esc2(m)}</b>` : esc2(m)).join(" · ")}</small>` : "";
-      return `<div class="gmsi ${cur ? "cur" : ""} ${e.pc ? "" : "mon"}"><span class="n">${i + 1}</span><span class="nm">${esc2(e.name)}${mem}</span><span class="t">${(e.total > 0 ? "+" : "") + e.total}</span></div>`; }).join("");
-  if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; box.querySelectorAll("[data-gs]").forEach(b => b.onclick = () => initStep(+b.dataset.gs).catch(() => {})); }
+      const pc = e.pc ? partyMatch(partyNow(), e.name) : null, view = pc && pc.id === sheetOverride;
+      return `<div class="gmsi ${cur ? "cur" : ""} ${view ? "view" : ""} ${e.pc ? "" : "mon"}" ${pc ? `data-gi="${esc2(pc.id)}" title="Open ${esc2(e.name)}'s sheet"` : ""}><span class="n">${i + 1}</span><span class="nm">${esc2(e.name)}${mem}</span><span class="t">${(e.total > 0 ? "+" : "") + e.total}</span></div>`; }).join("");
+  if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; box.querySelectorAll("[data-gs]").forEach(b => b.onclick = () => initStep(+b.dataset.gs).catch(() => {}));
+    // tap someone in the order: their sheet opens on the right; the turn doesn't move (Jake, Dec 1)
+    box.querySelectorAll("[data-gi]").forEach(el => el.onclick = () => { if (sheetOverride === el.dataset.gi) testClose(); else testOpen(el.dataset.gi); gmsInitDraw(); }); }
+  gmsFollow(md);
+}
+// GM screen (Jake, Dec 1): when the turn moves to a party member, their sheet opens on the right by itself. Once per
+// turn, so tapping someone else to look at them sticks until the next turn.
+let gmsFollowKey = "";
+function gmsFollow(md) {
+  const st = md?.[INIT]; if (!GMS || !st?.open || !st.cur) { gmsFollowKey = ""; return; }
+  const cur = turnNames(md).cur || "", key = `${st.sid}|${st.round || 1}|${st.cur}|${st.sub || 0}`;
+  if (key === gmsFollowKey) return; gmsFollowKey = key;
+  const c = cur ? partyMatch(partyNow(), cur) : null;
+  if (c && sheetOverride !== c.id && $("tside")) { testOpen(c.id); const b = $("gmsInit"); if (b) { b.dataset.h = ""; gmsInitDraw(md); } }
 }
 function gmsBarDraw(md) {
   try { gmsInitDraw(md); } catch {}
