@@ -8,7 +8,7 @@
 // Not played (yet): Combat Options, Extraordinary Powers, spells, Smite, healing, movement, range, cover, monster specials.
 import { woundFor } from "../shared.js";
 import { num, pCell } from "./util.js";
-import { pickWoundBox, isMook } from "./wounds.js";
+import { pickWoundBox, isMook, isLightMook } from "./wounds.js";
 import { W_MEL } from "./combat.js";
 import { partySkills } from "./sheet.js";
 
@@ -48,7 +48,7 @@ export function monstersFromTracker(values) {
     const track = [12, 13, 14, 15, 16, 17, 18].map(i => !!c(r, i));
     if (mook && !track.some(Boolean)) { track[3] = track[4] = track[5] = true; } // pre-marked like the GM tab does
     out.push({ side: "foes", name, group: c(r, 1) || name, adr: num(c(r, 4)) ?? 0, ab: ab ?? 0, mook,
-      atk: mod == null ? null : { name: c(r, 7), mod, db: db ?? 0 }, track, oneHit: /any hit kills/i.test(c(r, 11)) });
+      atk: mod == null ? null : { name: c(r, 7), mod, db: db ?? 0 }, track, oneHit: /any hit kills/i.test(c(r, 11)) || isLightMook(r) });
   }
   return { monsters: out, warn };
 }

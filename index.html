@@ -990,7 +990,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}</s
 import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml } from "./rules.js";
 // Pure game logic, unit tested in test/ (npm test)
 import { num, sgn, nm, tc, pCell , encSplit, encFix, fitFont, errText } from "./logic/util.js";
-import { BOX_START, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, woundSaid, trackOf, healTrack, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF, monMarkState, marksToRestore } from "./logic/wounds.js";
+import { BOX_START, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, monWoundBox, isLightMook, woundSaid, trackOf, healTrack, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF, monMarkState, marksToRestore } from "./logic/wounds.js";
 import { SPELL_SIZES, FUDGE, castOdds, schoolsFromNotes, spellMath, SPELL_FX, spellFx } from "./logic/spells.js";
 import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monCatchphrase, monLineFor, SAY, deathBurstWound , fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, encounterWith , turnSkipTags , attackKind } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct, fxStack } from "./logic/effects.js";
@@ -6445,13 +6445,13 @@ async function applyWound(name, w) {
     } }
   if (row > 0) {
     const r = v[row], on = (i) => !!String(r[i] ?? "").trim() && !/^false$/i.test(String(r[i]));
-    const i = pick([12, 13, 14, 15, 16, 17, 18].map(on));
+    const i = monWoundBox(r, [12, 13, 14, 15, 16, 17, 18].map(on), w); // Light Minion: any hit kills (Dec 1)
     lastBox = i >= 0 ? { k: "mon", name, i, dead: i === 6 && !on(19) } : null;
     if (i >= 0) { await monSet(row + 1, 13 + i, true); if (i === 6 && !on(19)) await monSet(row + 1, 20, true); }
     monCond(row + 1); hurtPing("mon", name);
     // Dec 1: first hurt (Catchphrase), first Critical / KO'd (Critical Line), dying (Death Line), each said once a fight
     if (i >= 0) { const ln = monLineFor(r, v[Math.max(0, v.findIndex(x => String(x?.[0] || "").trim().toLowerCase() === "name"))], i); if (ln) catchphrase(name, ln.text, ln.kind); }
-    return said(i);
+    return isLightMook(r) && i === 6 ? `${name} is a Light Minion: any hit kills. Dead.` : said(i);
   }
   // a character in this room's campaign?
   let chars = cache.get(ck("chars")) || [], c = chars.find(x => nm(x.name) === nm(name));

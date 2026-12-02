@@ -23,6 +23,10 @@ export function healTrack(was, full) {
 }
 // Monster rows on an encounter's Extension Tracker tab: name in A, type in C, boxes M-S (12-18), Dead in T (19)
 export const isMook = (r) => /\b(mook|minion)s?\b/i.test(String(r?.[0] ?? "") + " " + String(r?.[2] ?? ""));
+// Light Minion (Jake, Dec 1): a mook that dies to ANY hit, whatever the Delta (Kind or name says "Light Minion")
+export const isLightMook = (r) => /\blight\s+minions?\b/i.test(String(r?.[0] ?? "") + " " + String(r?.[2] ?? ""));
+// Which box (0-6) a wound of level w marks on a monster row (marks: its 7 boxes M-S as true/false). -1 = already dead.
+export const monWoundBox = (r, marks, w) => isLightMook(r) ? (marks[6] ? -1 : 6) : pickWoundBox(marks, w);
 export const monDeadCell = (r) => /^(true|x|yes|dead)$/i.test(String(r?.[19] ?? "").trim());
 // Down (KO'd or Dead): no defense roll for them (Jake, Nov 27). A mook's KO box comes pre-marked, so only Dead counts there.
 const onCell = (x) => !!String(x ?? "").trim() && !/^false$/i.test(String(x).trim());
