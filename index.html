@@ -1008,7 +1008,7 @@ import { levelOf, ptMaxOf, copEmpty, newDayChanges, partySkills, skillRefund, pa
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
 import { barTap, BAR_CONFIRM, tapTwice } from "./logic/confirm.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll } from "./logic/turns.js";
-import { isToken, tokensOf, toggleHidden, isHidden, toHide, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monStartHidden, monMachine, monBlind, tokFor, fadeLabelPlan, partyDropList, startHiddenNames } from "./logic/tokens.js";
+import { isToken, tokIs, tokensOf, toggleHidden, isHidden, toHide, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monStartHidden, monMachine, monBlind, tokFor, fadeLabelPlan, partyDropList, startHiddenNames } from "./logic/tokens.js";
 
 const $ = (id) => document.getElementById(id);
 let mod = 0, me = null, standalone = !OBR.isAvailable, localRolls = [];
@@ -6212,7 +6212,7 @@ function cwSend(q) {
   if (isGM) { store.set("ns.cwTaken", q.t); return cwHandle(q).catch(() => {}); }
   OBR.room.setMetadata({ [CWREQ]: q }).catch(() => {});
 }
-const tokNamed = (name) => OBR.scene.items.getItems(i => i.type === "IMAGE" && (i.layer === "CHARACTER" || i.layer === "MOUNT") && nm(i.name) === nm(name));
+const tokNamed = (name) => OBR.scene.items.getItems(i => tokIs(i, name));
 async function cwHandle(q) {
   if (q.op === "strike") { const e = cwFor((await OBR.room.getMetadata())[CWSTATE] || {}, q.who); if (e && !e.st) await cwSave(q.who, { ...e, st: 1 }); return; } // the corpse's first strike is spent
   if (!(await OBR.scene.isReady())) return;
@@ -6283,7 +6283,9 @@ async function applyCond0(name, ko, dead, wounded = ko, say = "") {
   try {
     if (!(await OBR.scene.isReady())) return;
     const want = say ? [say] : autoMarks(ko, dead, wounded);
-    const toks = await OBR.scene.items.getItems(i => i.type === "IMAGE" && (i.layer === "CHARACTER" || i.layer === "MOUNT") && nm(i.name) === nm(name));
+    const toks = await OBR.scene.items.getItems(i => tokIs(i, name));
+    // nothing on the map answers to this name: say so, so a missing Dead label isn't a mystery (Dec 1)
+    if (!toks.length && (dead || ko) && isGM && !say) gmNote(`No token named "${name}" on the map, so its ${dead ? "Dead" : "Unconscious"} label couldn't go on. Check the token's name.`, "WARNING");
     const k = (await OBR.scene.grid.getDpi()) / 150;
     for (const t of toks) {
       const marks = await OBR.scene.items.getItems(i => i.metadata?.[MARK_ITEM]?.on === t.id);
@@ -6322,7 +6324,7 @@ function markHealSoon() { clearTimeout(markHealT); markHealT = setTimeout(markHe
 async function markHeal() {
   try { if (standalone || !isGM || PARTYPOP || UPLINK || !adOn() || !monId()) return;
     const v = cache.get("mon." + monId()) || monVals; if (!v || !(await OBR.scene.isReady())) return;
-    const toks = (await OBR.scene.items.getItems(isToken)).map(t => ({ id: t.id, name: t.name }));
+    const toks = (await OBR.scene.items.getItems(isToken)).flatMap(t => [{ id: t.id, name: t.name }, ...(t.text?.plainText && nm(t.text.plainText) !== nm(t.name) ? [{ id: t.id, name: t.text.plainText }] : [])]); // name or label (Dec 1)
     const marks = (await OBR.scene.items.getItems(i => !!i.metadata?.[MARK_ITEM]?.on)).map(m => m.metadata[MARK_ITEM]);
     for (const n of marksToRestore(v, toks, marks, GHOST)) { const st = monMarkState(v[monRowOf(v, n)]); await applyCond(n, st.ko, st.dead, st.wounded); }
   } catch {}

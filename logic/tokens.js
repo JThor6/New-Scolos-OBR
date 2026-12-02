@@ -4,7 +4,9 @@ import { sameName } from "../shared.js";
 
 export const isToken = (i) => i?.type === "IMAGE" && (i.layer === "CHARACTER" || i.layer === "MOUNT");
 // this monster's tokens: same name (case and extra spaces don't matter)
-export const tokensOf = (items, name) => (items || []).filter(i => isToken(i) && nm(i.name) === nm(name));
+// A token answers to its name or to the label shown under it (Owlbear keeps them apart: Dec 1, Wisp 2 never got its Dead label)
+export const tokIs = (i, name) => { const k = nm(name); return !!k && isToken(i) && (nm(i.name) === k || nm(i.text?.plainText) === k); };
+export const tokensOf = (items, name) => (items || []).filter(i => tokIs(i, name));
 // Hide on/off for one name in the GM's list of hidden monsters
 export function toggleHidden(list, name) {
   const l = (list || []).filter(Boolean), k = nm(name);
@@ -28,7 +30,7 @@ export function setAllHidden(list, names, on) {
 export function turnToken(items, name, gm) {
   if (!nm(name)) return null;
   const toks = (items || []).filter(i => isToken(i) && (gm || i.visible !== false));
-  const exact = toks.find(i => nm(i.name) === nm(name)); if (exact) return exact;
+  const exact = toks.find(i => nm(i.name) === nm(name) || nm(i.text?.plainText) === nm(name)); if (exact) return exact;
   const loose = toks.filter(i => sameName(i.name, name)); return loose.length === 1 ? loose[0] : null;
 }
 // Player target order (Jake's handoff, Nov 29): enemies first, then party members; nearest to your own token first within
