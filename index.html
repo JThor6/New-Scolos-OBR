@@ -6664,11 +6664,14 @@ async function priestMajorHeal(name) {
   if (!c) return `Couldn't find ${name} in this campaign's characters.`;
   const r0 = standalone ? await bridgeGet({ id: c.id }) : { ok: true, values: await liveBase(c.id) }; if (!r0?.ok) throw new Error(r0?.error || "couldn't read the sheet");
   if (!healSteps(r0.values || [], 1)) return `${name} has no wounds to heal. No invocations spent.`;
-  save({ points: have - 2 }, () => setCell("F13", String(have - 2)));
+  await save({ points: have - 2 }, () => setCell("F13", String(have - 2)));
   const pm = powerMod("Prayer"); await whenFree();
   const roll = await quickRoll(pm ? pm.m : 0, "✚✚ Major Healing · Prayer (difficulty +2)", "", pm?.br || "").catch(() => null);
-  const n = majorHealSteps(roll?.total), h = healSteps(r0.values || [], n), who = pCell(r0.values, "C3") || name;
-  const res = standalone ? await bridgePost({ id: c.id, track: h.track }) : { ok: await liveSet(c.id, liveApply(r0.values, { ...liveOf(r0.values), w: h.track.map(x => x ? "1" : "0").join("") }), who) };
+  // Dec 1: read the sheet again after spending (healing yourself: the old copy still had the invocations)
+  const fresh = standalone ? r0.values : (await liveBase(c.id)) || r0.values;
+  const n = majorHealSteps(roll?.total), h = healSteps(fresh || [], n) || healSteps(r0.values || [], n), who = pCell(r0.values, "C3") || name;
+  const res = standalone ? await bridgePost({ id: c.id, track: h.track }) : { ok: await liveSet(c.id, liveApply(fresh, { ...liveOf(fresh), w: h.track.map(x => x ? "1" : "0").join("") }), who) };
+  if (res?.ok && sheetVals && sheetId() === c.id) h.track.forEach((x, i) => setCell("BCDEFGH"[i] + "16", x ? "X" : ""));
   if (!res?.ok) throw new Error((res?.error || "couldn't save") + (/permission|access|denied/i.test(res?.error || "") ? " (the sheet must be shared with Jake as Editor)" : ""));
   try { applyCond(who, h.track[5], h.track[6], h.track[4] || h.track[5]); } catch {}
   const d = MAJOR_HEAL_DIFF, why = roll ? (roll.total - d >= 3 ? "success by 3+" : roll.total >= d ? "success" : "the prayer failed") : "no roll";
@@ -6682,10 +6685,14 @@ async function priestHeal(name) {
   if (!c) { chars = await characterSheets().catch(() => chars); c = partyMatch(chars, name); }
   if (!c) return `Couldn't find ${name} in this campaign's characters.`;
   const r = standalone ? await bridgeGet({ id: c.id }) : { ok: true, values: await liveBase(c.id) }; if (!r?.ok) throw new Error(r?.error || "couldn't read the sheet");
-  const h = healStep(r.values || []); if (!h) return `${name} has no wounds to heal. No invocation spent.`;
-  const res = standalone ? await bridgePost({ id: c.id, track: h.track }) : { ok: await liveSet(c.id, liveApply(r.values, { ...liveOf(r.values), w: h.track.map(x => x ? "1" : "0").join("") }), pCell(r.values, "C3") || name) };
+  if (!healStep(r.values || [])) return `${name} has no wounds to heal. No invocation spent.`;
+  // Dec 1 (a Priest healing herself: invocation spent, wound still there): spending the invocation saves this sheet, and
+  // it used to go AFTER the heal, writing the old wounds back over it. Spend first, then heal from a fresh read.
+  await save({ points: have - 1 }, () => setCell("F13", String(have - 1)));
+  const fresh = standalone ? r.values : await liveBase(c.id), h = healStep(fresh || []) || healStep(r.values || []);
+  const res = standalone ? await bridgePost({ id: c.id, track: h.track }) : { ok: await liveSet(c.id, liveApply(fresh, { ...liveOf(fresh), w: h.track.map(x => x ? "1" : "0").join("") }), pCell(r.values, "C3") || name) };
   if (!res?.ok) throw new Error((res?.error || "couldn't save") + (/permission|access|denied/i.test(res?.error || "") ? " (the sheet must be shared with Jake as Editor)" : ""));
-  save({ points: have - 1 }, () => setCell("F13", String(have - 1)));
+  if (sheetVals && sheetId() === c.id) h.track.forEach((x, i) => setCell("BCDEFGH"[i] + "16", x ? "X" : "")); // this sheet's own copy too
   await OBR.room.setMetadata({ [SHEETPING]: { id: c.id, ts: Date.now(), hurt: 1 } }).catch(() => {});
   try { applyCond(pCell(r.values, "C3") || name, h.track[5], h.track[6], h.track[4] || h.track[5]); } catch {}
   announceInv(`✚ Heal: ${pCell(r.values, "C3") || name} (1 wound off)`);
