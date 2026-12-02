@@ -3173,7 +3173,7 @@ function updateActive() {
     { const md = actMd || lastMd || {}, st0 = md[INIT]; if (st0?.open && st0.cur && !sameName(turnNames(md).cur || "", myChar())) { obrNote("Death burst takes your action: set it off on your turn.", "WARNING"); return; } }
     if (!cb.dataset.arm) { cb.dataset.arm = "1"; cb.textContent = "💥 TAP AGAIN: BLOW IT UP"; cb.classList.add("arm");
       setTimeout(() => { if (cb.isConnected) { delete cb.dataset.arm; cb.innerHTML = "💥 ACTIVATE DEATH BURST <small>(takes your action)</small>"; cb.classList.remove("arm"); } }, 4000); return; }
-    cwBurst(myChar(), a.corpse); };
+    cwBurst(myChar(), a.corpse, true); };
   const rb = bar.querySelector(".actrr:not(.actun)");
   if (rb) rb.onclick = () => { if (outC) { if (!sceneLeft) return; setActive(a.n, { ...a, sl: (a.sl || 0) + 1 }); } else setActive(a.n, { ...a, fr: rr ? "" : rnd }); updateActive(); };
   const ub = bar.querySelector(".actun"); if (ub) ub.onclick = () => { setActive(a.n, { ...a, sl: Math.max(0, (a.sl || 0) - 1) }); updateActive(); };
@@ -6248,14 +6248,15 @@ function cwSync(md) { try { cwNoSync(md); } catch {} try { liveSync(md); } catch
 // next to it gets hit, Damage Bonus +3 minus Armor, no roll), then the Revenant reforms beside it, awake (Dec 1). Jake, Nov 30:
 // it runs in whichever window destroyed the corpse (a hit from auto damage, or the Dead box tapped), and only once.
 let cwBursting = "";
-async function cwBurst(who, corpse) {
+async function cwBurst(who, corpse, manual = false) { // manual: the 💥 ACTIVATE DEATH BURST button (the corpse isn't destroyed yet)
   if (standalone || !who || !corpse || cwBursting === who) return;
   const e = cwFor((await OBR.room.getMetadata())[CWSTATE] || {}, who); if (!e || !sameName(e.corpse, corpse)) return; // already burst
   cwBursting = who;
   try {
     const names = (await areaNames(corpse)).filter(n => !sameName(n, who) && !sameName(n, corpse));
     const pick = names.length ? await askTargets(`Death burst: everyone next to ${corpse}, friend or foe`, names, { go: "💥 BURST", none: true }) : [];
-    if (pick === null) { obrNote(`${corpse} is destroyed. Tap 💥 on the Corpse Walk bar (or the Dead box again) for the death burst.`, "WARNING"); return; } // ◀ Back
+    if (pick === null) { obrNote(manual ? "Death burst called off: nothing happened. The corpse is still walking." // ◀ Back (Dec 2: it used to say the corpse was destroyed)
+      : `${corpse} is destroyed. Tap 💥 on the Corpse Walk bar (or the Dead box again) for the death burst.`, manual ? "INFO" : "WARNING"); return; }
     const e2 = cwFor((await OBR.room.getMetadata())[CWSTATE] || {}, who); if (!e2) return; // another window did it meanwhile
     announcePower("death burst"); cwSend({ op: "burst", who, corpse, targets: pick || [] });
     const a = actGet(); if (a?.n === "corpse walk" && sameName(myChar(), who)) setActive(""); // no "end": the burst does it
