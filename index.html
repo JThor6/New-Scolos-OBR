@@ -1005,7 +1005,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}</s
 import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml } from "./rules.js";
 // Pure game logic, unit tested in test/ (npm test)
 import { num, sgn, nm, tc, pCell , encSplit, encFix, fitFont, errText } from "./logic/util.js";
-import { BOX_START, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, monWoundBox, isLightMook, undoPick, monSnap, monSnapDiff, woundSaid, trackOf, healTrack, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF, monMarkState, marksToRestore } from "./logic/wounds.js";
+import { BOX_START, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, monWoundBox, isLightMook, undoPick, monSnap, monSnapDiff, pcMarksToRestore, woundSaid, trackOf, healTrack, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF, monMarkState, marksToRestore } from "./logic/wounds.js";
 import { SPELL_SIZES, FUDGE, castOdds, schoolsFromNotes, spellMath, SPELL_FX, spellFx } from "./logic/spells.js";
 import { CO, coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, monAttacks, defAttr, canDefend, monRowOf, partyMatch, pickToggle, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monCatchphrase, monLineFor, SAY, deathBurstWound , fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, encounterWith , turnSkipTags , attackKind } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct, fxStack } from "./logic/effects.js";
@@ -6407,13 +6407,18 @@ function markHealSoon() { clearTimeout(markHealT); markHealT = setTimeout(markHe
 // and every 5 s anyway (Dec 1: "the Dead label has to show every time"): a missed label comes back within seconds
 setInterval(() => { if (!standalone && isGM && !document.hidden) markHeal(); }, 5000);
 async function markHeal() {
-  try { if (standalone || !isGM || (PARTYPOP && !GMS) || UPLINK || !adOn() || !monId()) return;
+  try { if (standalone || !isGM || (PARTYPOP && !GMS) || UPLINK || !adOn()) return;
     // one GM window at a time (the panel and the GM screen both check; Dec 1: the panel isn't always open)
     const lk = "ns.markHealAt:" + OBR.room.id, last = parseInt(store.get(lk)) || 0; if (Date.now() - last < 2000) return; store.set(lk, String(Date.now()));
-    const v = cache.get("mon." + monId()) || monVals; if (!v || !(await OBR.scene.isReady())) return;
+    const v = (monId() && (cache.get("mon." + monId()) || monVals)) || []; if (!(await OBR.scene.isReady())) return;
     const toks = (await OBR.scene.items.getItems(isToken)).flatMap(t => [{ id: t.id, name: t.name }, ...(t.text?.plainText && nm(t.text.plainText) !== nm(t.name) ? [{ id: t.id, name: t.text.plainText }] : [])]); // name or label (Dec 1)
     const marks = (await OBR.scene.items.getItems(i => !!i.metadata?.[MARK_ITEM]?.on)).map(m => m.metadata[MARK_ITEM]);
     for (const n of marksToRestore(v, toks, marks, GHOST)) { const st = monMarkState(v[monRowOf(v, n)]); await applyCond(n, st.ko, st.dead, st.wounded); }
+    // party characters too (Dec 2: Morty crit, no Wounded 🩸), from the live Vitality Track
+    const chars = [];
+    for (const c of partyNow()) { try { const b = await liveBase(c.id); chars.push({ name: pCell(b, "C3") || pCell(c.values, "C3"), w: liveOf(b).w }); } catch {} }
+    for (const n of pcMarksToRestore(chars, toks, marks, GHOST)) { const w = chars.find(c => c.name === n).w;
+      await applyCond(n, w[5] === "1" && w[6] !== "1", w[6] === "1", w[6] !== "1" && (w[4] === "1" || w[5] === "1")); }
   } catch {}
 }
 function monCond(row) { const r = (monVals || [])[row - 1] || [], on = (i) => !!String(r[i] ?? "").trim() && !/^false$/i.test(String(r[i]));

@@ -62,7 +62,7 @@ export function marksToRestore(rows, tokens, marks, skipPrefix = "") {
   for (let i = hdr + 1; i < v.length; i++) {
     const r = v[i], name = String(r?.[0] ?? "").trim(); if (!name) continue;
     const st = monMarkState(r), want = autoMarks(st.ko, st.dead, st.wounded)[0];
-    if (!(st.dead || st.ko)) continue; // only Dead / Unconscious are put back
+    if (!(st.dead || st.ko || st.wounded)) continue; // Dead / Unconscious / Wounded (Wounded added Dec 2)
     const toks = (tokens || []).filter(t => key(t.name) === key(name));
     const missing = toks.some(t => { const on = (marks || []).filter(m => m?.on === t.id);
       if (skipPrefix && on.some(m => String(m.text || "").startsWith(skipPrefix))) return false;
@@ -87,3 +87,18 @@ export const monSnapDiff = (snap, vals) => {
     for (let j = 0; j < 8; j++) if (onCell(r[12 + j]) !== s[1][j]) out.push({ row: ri + 1, name: n, col: 13 + j, on: s[1][j] }); });
   return out;
 };
+
+// Same for party characters (Dec 2: Morty crit, no Wounded 🩸): chars [{ name, w: "0000100" }] (the live Vitality Track).
+export function pcMarksToRestore(chars, tokens, marks, skipPrefix = "") {
+  const key = (x) => String(x ?? "").toLowerCase().replace(/\s+/g, " ").trim(), out = [];
+  for (const c of chars || []) {
+    const w = String(c?.w || ""), dead = w[6] === "1", ko = !dead && w[5] === "1", wounded = !dead && (w[4] === "1" || w[5] === "1");
+    if (!c?.name || !(dead || ko || wounded)) continue;
+    const want = autoMarks(ko, dead, wounded)[0], toks = (tokens || []).filter(t => key(t.name) === key(c.name));
+    const missing = toks.some(t => { const on = (marks || []).filter(m => m?.on === t.id);
+      if (skipPrefix && on.some(m => String(m.text || "").startsWith(skipPrefix))) return false;
+      return !on.some(m => m.text === want); });
+    if (missing && !out.includes(c.name)) out.push(c.name);
+  }
+  return out;
+}
