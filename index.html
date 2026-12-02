@@ -367,8 +367,8 @@
   body.gms .tsplit { grid-template-columns:1fr; } body.gms .tright { display:none; }
   body.gms.gmsopen .tsplit { grid-template-columns:minmax(240px,1fr) minmax(0,2fr); } body.gms.gmsopen .tright { display:block; }
   body.gms #gmsInit { display:none; } body.gms.gmsinit #gmsInit { display:block; }
-  #gmsMon .glay:not(.gmons) { display:none !important; } #gmsMon[hidden] { display:none !important; } #gmsRef[hidden], #gmsPick[hidden] { display:none !important; }
-  .gmsc h2 .gmsrv { flex:none; } .gmsc h2 .gmsrv button { font-family:system-ui; }
+  #gmsMon .glay:not(.gmons), #gmsMon #stBox, #gmsMon #campWrap, #gmsMon #nukeSet { display:none !important; } #gmsMon[hidden] { display:none !important; } #gmsRef[hidden], #gmsPick[hidden] { display:none !important; }
+  .gmsc h2 .gmsrv { flex:none; } #gmsRefCol h2 { flex-wrap:wrap; row-gap:5px; } #gmsRefCol h2 select { flex-basis:100%; max-width:100%; } .gmsc h2 .gmsrv button { font-family:system-ui; }
   body.gms #ptyhead { flex-wrap:wrap; background:#161827 !important; } body.pty .uplhead .gmsihd button { width:auto; height:auto; padding:5px 12px; border:1px solid #4a4466; background:#2e2450; color:#f1e9ff; font:800 12px system-ui; } .gmsihd { display:none; flex-basis:100%; } body.gms.gmsinit .gmsihd { display:block; } .gmsihd .gmsir { margin:6px 0 0; } body.gms.gmsinit #tlist { display:none; }
   .tleft { min-width:0; } .tsclose { position:sticky; top:0; z-index:3; display:flex; justify-content:flex-end; padding:4px 0; background:#222639; }
   .tsclose button, .gmshb { font:800 12px system-ui; letter-spacing:.5px; padding:4px 10px; border-radius:6px; border:1px solid #4a4466; background:#1e1830; color:#c9bff0; cursor:pointer; flex:none; }
@@ -2880,7 +2880,8 @@ async function coFoes(one = false) { // the enemy the option is aimed at (one: D
   if (testOn() && testTgt.length) return testTgt.filter(n => !sameName(n, myChar())).slice(0, 6); // test mode: the picked targets
   // nothing picked: ask (no more selecting tokens on the map, Nov 30)
   try { const names = (await pTgtNames()).filter(n => !sameName(n, myChar())); if (!names.length) return [];
-    const pick = await askTargets(one ? "Who is it on? (one target)" : "Who is it on?", names, { go: "✓ ON", none: true, one }); return (pick || []).slice(0, one ? 1 : 6); } catch { return []; }
+    if (one) { const pick = await askTarget("Destroy Armor: who is it on? (one target)", names); return (pick || []).slice(0, 1); } // one tap, one target (Jake, Dec 1)
+    const pick = await askTargets("Who is it on?", names, { go: "✓ ON", none: true }); return (pick || []).slice(0, 6); } catch { return []; }
 }
 // The buttons under a Combat Option's description
 async function coPanelHtml(name) {
@@ -3578,12 +3579,12 @@ function stasisBox() {
       stList.map(c => `<option value="${esc2(c.id)}">${esc2(c.name)}</option>`).join("")}</select></div>
     <button id="stGo" class="sbtn" style="width:100%">MOVE TO STASIS</button>
     <div id="stMsg" class="help" hidden></div></div>
-    <div class="sec" style="margin-top:18px">NUKE SCREEN</div>
+    <div id="nukeSet"><div class="sec" style="margin-top:18px">NUKE SCREEN</div>
     <div class="help">Wipes the board of characters: every character, monster and mount token comes off this map, with its condition labels. Nothing else is touched: the map, props, drawings and notes all stay.</div>
     <button id="nukeGo" class="sbtn" style="width:100%">☢ NUKE SCREEN</button><div id="nukeMsg" class="help" hidden></div>
     <div class="sec" style="margin-top:18px">SETTINGS</div>
     <button id="flipGo" class="sbtn" style="width:100%" title="Dead tokens turn upside down (the image only; the Dead label stays put). Unmarking Dead turns them back.">${flipOn() ? "☠ Dead tokens flip upside down: ON" : "☠ Dead tokens flip upside down: OFF"}</button><div id="flipMsg" class="help" hidden></div>
-    <button id="flipKoGo" class="sbtn" style="width:100%;margin-top:6px" title="Monsters only: an Unconscious monster turns upside down. Clearing its KO box turns it back.">${flipKoOn() ? "💤 KO'd monsters flip upside down: ON" : "💤 KO'd monsters flip upside down: OFF"}</button>`;
+    <button id="flipKoGo" class="sbtn" style="width:100%;margin-top:6px" title="Monsters only: an Unconscious monster turns upside down. Clearing its KO box turns it back.">${flipKoOn() ? "💤 KO'd monsters flip upside down: ON" : "💤 KO'd monsters flip upside down: OFF"}</button></div>`;
 }
 // SETTINGS: Dead tokens flip upside down (on by default). Turning it off turns every flipped token back; turning it on
 // flips every token that has the Dead label now.
@@ -6515,7 +6516,7 @@ const pTgtOn = () => store.get("ns.ptgt") !== "0";
 // the tokens a player can aim at: enemies first, then party, nearest first (Jake's handoff, Nov 29)
 async function pTgtNames() {
   try { if (!(await OBR.scene.isReady())) return [];
-    const toks = await OBR.scene.items.getItems(i => isToken(i) && i.visible !== false);
+    const toks = await OBR.scene.items.getItems(i => isToken(i) && (isGM || i.visible !== false)); // the GM can aim at hidden monsters too (Dec 1)
     const pcs = [...(partyNow() || []).map(c => pCell(c.values || [], "C3")), ...initEntries(actMd || lastMd || {}).filter(e => e.pc).map(e => e.name)];
     return orderTargets(toks, myChar(), pcs); } catch { return []; }
 }
@@ -6737,6 +6738,8 @@ function gmsSetup() {
     <div class="gmsc" id="gmsRefCol"><h2><span class="gmsvt gmsrv"><button data-rv="ref">REFERENCE</button><button data-rv="mon">MONSTERS</button></span><button id="gmsBig" class="gmshb" title="This column takes half the screen">⤢ HALF</button><select id="gmsPick"></select></h2><div id="gmsRef"><div class="rr">Loading…</div></div><div id="gmsMon" hidden></div></div>`);
   // REFERENCE flips to MONSTERS (Jake, Dec 1): the GM tab's encounter picker and monster cards, right here
   $("gmsMon").appendChild($("mo"));
+  { const fit = () => { const w = $("gmsMon").clientWidth; if (w) $("mo").style.zoom = String(Math.min(1, w / 430)); }; // Dec 1: squashed cards in a narrow column
+    new ResizeObserver(fit).observe($("gmsMon")); }
   const rview = (k) => { store.set("ns.gmsRV", k); const mon = k === "mon";
     $("gmsRef").hidden = mon; $("gmsPick").hidden = mon; $("gmsMon").hidden = !mon;
     document.querySelectorAll("[data-rv]").forEach(b => b.classList.toggle("on", b.dataset.rv === k));
