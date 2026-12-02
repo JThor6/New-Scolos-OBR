@@ -35,3 +35,6 @@ export function cwRedirect(state, targets) {
   for (const n of targets) { const by = cwByCorpse(state, n), t = by ? by.who : n; if (!out.some(x => sameName(x, t))) out.push(t); }
   return out;
 }
+// Whose token shows the turn (Jake, Dec 1): a Revenant inside a corpse plays through the corpse, so the ring and the
+// camera go there; everyone else is themselves.
+export const cwTurnName = (state, name) => (name && cwFor(state, name)?.corpse) || name || "";
