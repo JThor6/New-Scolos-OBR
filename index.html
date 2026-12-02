@@ -3491,6 +3491,17 @@ const atkDesc = (n) => { const s = String(n || ""), i = s.indexOf("("); return i
 const DEFAULT_ENCOUNTER = "1bZy2SITk6KEyIYH-cgiheQbp5-RUFGEkubag49ukPBM"; // Scratch Encounter Tracking Sheet
 let monVals = null;
 const monId = () => store.get(ck("ns.encounter")) || (campaign ? (encList[0]?.id || "") : DEFAULT_ENCOUNTER);
+// Dec 1 (Wisp 1 left out of initiative, Wisp 2 not killed): this panel can be working from an old copy of the encounter
+// (the one saved in this browser from an earlier test). Before initiative and before a monster's wound, read it from
+// Google again. ms: give up after this long and keep the copy we have. Returns true when the copy is fresh.
+async function monFresh(ms = 4000) {
+  const id = monId(); if (!id || standalone) return false;
+  const r = await Promise.race([bridgeGet(encSplit(id)).catch(() => null), new Promise(res => setTimeout(() => res(null), ms))]);
+  if (!r?.ok || id !== monId()) return false;
+  cache.set("mon." + id, r.values);
+  if (JSON.stringify(r.values) !== JSON.stringify(monVals)) { monVals = r.values; try { keepScroll(drawMonsters); } catch {} }
+  return true;
+}
 async function showMonsters() {
   const box = $("mo");
   if (!store.get("ns.code")) { box.innerHTML = `<div class="empty">Open the CHARACTER SHEET tab and enter the table code first.</div>`; return; }
@@ -3503,7 +3514,7 @@ async function showMonsters() {
   sync(1);
   const r = await bridgeGet(encSplit(monId())).catch(e => ({ ok: false, error: e.message }));
   sync(-1);
-  if (!r.ok) { if (!saved) box.innerHTML = `${pickers()}<div class="err">Couldn't load monsters: ${esc2(r.error)}</div>` + stasisBox(); gmLayout(); bindPicker(); bindStasis(); bindNuke(); return; }
+  if (!r.ok) { if (!saved) box.innerHTML = `${pickers()}<div class="err">Couldn't load monsters: ${esc2(r.error)}</div>` + stasisBox(); gmLayout(); bindPicker(); bindStasis(); bindNuke(); if (saved && !standalone) gmNote("Couldn't reload the encounter from Google, so the GM tab shows the copy saved in this browser (it may be old). Pick the encounter again before the fight.", "WARNING"); return; }
   cache.set("mon." + monId(), r.values);
   if (JSON.stringify(r.values) !== JSON.stringify(monVals)) { monVals = r.values; drawMonsters(); }
   markHealSoon();
@@ -4581,6 +4592,7 @@ async function startFight(force = false) {
 const gmNote = (t, k = "INFO") => OBR.notification.show(t, k).then(id => setTimeout(() => OBR.notification.close(id).catch(() => {}), 4000)).catch(() => {});
 // Each monster group rolls once into the fight that's on (CALL FOR INITIATIVE & ROLL MONSTERS starts it first)
 async function rollMonsterInit() {
+  if (!(await monFresh())) gmNote("Couldn't re-read the encounter from Google: monsters rolled from this panel's copy. Check every monster made the bar.", "WARNING");
   const v = monVals || [], c = (row, i) => String(v[row]?.[i] ?? "").trim();
   if (!v.length) { gmNote("Fight started, but no monsters are loaded. Open an encounter on the GM tab, then add them by hand or call again.", "WARNING"); return; }
   const sid = (await OBR.room.getMetadata())[INIT].sid;
@@ -6379,7 +6391,9 @@ async function applyWound(name, w) {
   // Nov 30 (wounds slow to show): a party character isn't on the encounter, so don't read the encounter again for them
   const isPc = (cache.get(ck("chars")) || []).some(x => nm(x.name) === nm(name)) || partyNow().some(x => nm(pCell(x.values || [], "C3")) === nm(name));
   // Nov 30: the newest copy saved in this browser first (another window may have the fresher one), then Google, twice
-  if (!isPc && monId()) { const f = encounterWith(name, monVals, cache.get("mon." + monId())); if (f && f.vals !== monVals) monVals = f.vals; }
+  // Dec 1: read the encounter fresh first, so the box is picked from what the sheet says now, not an old copy
+  const fresh = !isPc && monId() ? await monFresh(3000) : false;
+  if (!isPc && monId() && !fresh) { const f = encounterWith(name, monVals, cache.get("mon." + monId())); if (f && f.vals !== monVals) monVals = f.vals; }
   if (!isPc && monRowOf(monVals, name) < 0 && monId()) for (let k = 0; k < 2 && monRowOf(monVals, name) < 0; k++) {
     const r = await bridgeGet(encSplit(monId())).catch(() => null);
     if (r?.ok) { monVals = r.values; cache.set("mon." + monId(), monVals); } else if (!k) await new Promise(res => setTimeout(res, 1200)); }
