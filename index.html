@@ -730,6 +730,7 @@
   .pcard .offb { margin-left:4px; vertical-align:1px; padding:1px 6px; border-radius:6px; border:1px solid #3a3d55; background:transparent; color:#6f7590; font:800 9.5px system-ui; letter-spacing:.6px; cursor:pointer; }
   .pcard .offb.isoff { border-color:#5a5280; color:#a99be0; }
   /* NPC tag (Dec 1): GM only; on = soft deep purple, players can't pick or see that character */
+  .npct { display:inline-block; vertical-align:middle; margin-left:6px; padding:1px 6px; border-radius:5px; background:#3a2d66; border:1px solid #9a83e0; color:#e2d8ff; font:800 10px system-ui; letter-spacing:.8px; text-transform:none; }
   .pcard .npcb.isnpc { border-color:#6a55a8; background:#2c2548; color:#c9b8ff; }
   .pcard.offt { opacity:.45; } .pcard.offt:hover { opacity:.8; }
   /* attack, then target (Nov 29) */
@@ -1458,6 +1459,10 @@ function npcSync(md) {
   if (PARTYPOP && !isGM) return;
   if (mustRepick(sheetId(), npcs, isGM)) { setSheetId(""); sheetVals = null; partyOn = false;
     if (!$("sheet").hidden) pickCharacter(NPC_MSG); return; }
+  // the purple NPC tag (Dec 2) comes and goes on the GM's cards, the open sheet and the GM screen's initiative list
+  if (isGM) { try { if (testSplit() && $("tlist") && lastParty) drawParty($("tlist"), lastParty); } catch {}
+    try { if (sheetVals && $("shbody") && !partyOn && !mgrOn) drawSheet(); } catch {}
+    try { if ($("gmsInit")) { $("gmsInit").dataset.h = ""; gmsInitDraw(); } } catch {} }
   if (!$("sheet").hidden && $("shbody") && partyOn && lastParty) drawParty($("shbody"), lastParty);
   else if (!isGM && !$("sheet").hidden && !sheetId() && store.get("ns.code") && document.querySelector(".pickc, #chcode")) pickCharacter();
 }
@@ -1718,7 +1723,7 @@ function drawSheet() {
   const trained = chips(...L.trained, "skills"), untrained = chips(...L.untrained, "untrained");
   const copMaxT = V("H28");
   $("shbody").innerHTML = `
-    ${V("H16") ? "" : (deadSeen.set(sheetId(), false), "")}<div class="shead">${ptHead()}<div class="shn"><b>${esc2(V("C3") || "Unnamed")}${V("H16") ? ` <span class="deadtag">(DEAD)</span>` : ""}</b><button id="pogQuick" class="sbtn pogq" hidden title="Put your pog in the middle of your screen">⬇ PUT POG ON THE TABLE</button><small>${[V("C4"), V("F5") !== "" ? "Level " + V("F5") : ""].filter(Boolean).map(esc2).join(" · ")}${V("F7") !== "" ? `<span class="cred" title="Credits">¤ ${esc2((n => n == null ? V("F7") : n.toLocaleString("en-US"))(num(V("F7"))))} credits</span>` : ""}</small></div>
+    ${V("H16") ? "" : (deadSeen.set(sheetId(), false), "")}<div class="shead">${ptHead()}<div class="shn"><b>${esc2(V("C3") || "Unnamed")}${isGM && npcs.includes(sheetId()) ? ` <span class="npct" title="NPC: the GM plays this character">NPC</span>` : ""}${V("H16") ? ` <span class="deadtag">(DEAD)</span>` : ""}</b><button id="pogQuick" class="sbtn pogq" hidden title="Put your pog in the middle of your screen">⬇ PUT POG ON THE TABLE</button><small>${[V("C4"), V("F5") !== "" ? "Level " + V("F5") : ""].filter(Boolean).map(esc2).join(" · ")}${V("F7") !== "" ? `<span class="cred" title="Credits">¤ ${esc2((n => n == null ? V("F7") : n.toLocaleString("en-US"))(num(V("F7"))))} credits</span>` : ""}</small></div>
       <span class="shcol"><span class="shbtns"><button id="reload" class="ibtn" title="Reload from Google Sheet">↻</button><button id="mgr" class="ibtn mgrb" title="Manage character: XP, skills, gear, notes">⚙ Manage Character</button></span><button class="sref hist" data-k="__rolls" title="Open Roll History beside the map">${REF_SVG}Roll History</button></span></div>
     <div id="ksbar" class="ksbar" hidden></div><div id="actbar" class="actbar" hidden></div><div id="cofxbar" class="cofxbar" hidden></div>
     <div class="stabrow"><div class="stab">ATTRIBUTES</div>${nbChips("p")}</div>
@@ -5681,7 +5686,7 @@ function drawParty(body, chars) {
       const cname = cell(v, "C3");
       const isOff = off.includes(c.id);
       return `<div class="pcard ${isGM ? "gmc-on" : ""} ${ptyOpen === c.id ? "open" : ""} ${isOff ? "offt" : ""}" data-cid="${esc2(c.id)}">
-        <div class="ptop">${ptIcon(c.id, cname)}<div class="ptn"><b>${esc2(cname)}</b><small>${esc2(cell(v, "C4"))}${isGM ? ` <button class="offb ${isOff ? "isoff" : ""}" data-off="${esc2(c.id)}" title="${isOff ? "Off the table today: tap to bring them back" : "Tap if this player isn't here today"}">${isOff ? "OFF TABLE" : "ON TABLE"}</button><button class="offb npcb ${npcs.includes(c.id) ? "isnpc" : ""}" data-npc="${esc2(c.id)}" title="${npcs.includes(c.id) ? "NPC: players can't pick or see this character. Tap to let players pick them again" : "Tap to make this an NPC: players can't pick, open or see them"}">NPC</button>` : ""}</small></div><div class="ppws">${hasU ? `<span class="ppw ${used ? "u" : ""}">${used ? "COMBAT USED" : "COMBAT READY"}</span><span class="ppw ${usedU ? "u" : ""}">${usedU ? "UTILITY USED" : "UTILITY READY"}</span>` : `<span class="ppw ${used ? "u" : ""}">${used ? "POWER USED" : "POWER READY"}</span>`}</div></div>
+        <div class="ptop">${ptIcon(c.id, cname)}<div class="ptn"><b>${esc2(cname)}${isGM && npcs.includes(c.id) ? ` <span class="npct" title="NPC: the GM plays this character">NPC</span>` : ""}</b><small>${esc2(cell(v, "C4"))}${isGM ? ` <button class="offb ${isOff ? "isoff" : ""}" data-off="${esc2(c.id)}" title="${isOff ? "Off the table today: tap to bring them back" : "Tap if this player isn't here today"}">${isOff ? "OFF TABLE" : "ON TABLE"}</button><button class="offb npcb ${npcs.includes(c.id) ? "isnpc" : ""}" data-npc="${esc2(c.id)}" title="${npcs.includes(c.id) ? "NPC: players can't pick or see this character. Tap to let players pick them again" : "Tap to make this an NPC: players can't pick, open or see them"}">NPC</button>` : ""}</small></div><div class="ppws">${hasU ? `<span class="ppw ${used ? "u" : ""}">${used ? "COMBAT USED" : "COMBAT READY"}</span><span class="ppw ${usedU ? "u" : ""}">${usedU ? "UTILITY USED" : "UTILITY READY"}</span>` : `<span class="ppw ${used ? "u" : ""}">${used ? "POWER USED" : "POWER READY"}</span>`}</div></div>
         ${isGM && ptT(c.id) ? `<div class="ptbtns"><button class="pogb" data-pog="${esc2(c.id)}" data-n="${esc2(cell(v, "C3"))}" title="Add this character's pog to your Owlbear characters">◎ POG</button><button class="pogb pogt" data-pt="${esc2(c.id)}" data-n="${esc2(cell(v, "C3"))}" hidden title="Put this character's pog on the map (middle of your screen). Only shows while they aren't on the map.">⬇ PUT POG ON THE TABLE</button><button class="pogb pogp" hidden title="Every character with a pog who isn't on the map yet, in the middle of your screen">⬇ PUT PARTY ON THE TABLE</button></div>` : ""}
         ${isGM ? gmStrip(v, cell) : ""}${actBadge(cell(v, "C3"))}<div class="pvit">${marks.map((m, i) => `<i><small>${["LW", "LW", "LW", "MW", "CW", "KO", "D"][i]}</small><span class="${m ? "x" : ""}"></span></i>`).join("")}<em class="${worst >= 4 ? "bad" : ""}">${esc2(status)}</em></div>
         ${isGM ? `<div class="pstrip" data-ps="${esc2(c.id)}"></div><div class="prl" data-pr="${esc2(c.id)}" ${ptyOpen === c.id ? "" : "hidden"}>${ptyOpen === c.id ? partyRollsHtml(c) : ""}</div>` : ""}
@@ -6875,7 +6880,7 @@ function gmsInitDraw(md0) {
     list.map((e, i) => { const cur = e.id === st.cur;
       const mem = memOf(e).length > 1 ? `<small>${memOf(e).map(m => esc2(m) === esc2(t.cur) && cur ? `<b>${esc2(m)}</b>` : esc2(m)).join(" · ")}</small>` : "";
       const pc = e.pc ? partyMatch(partyNow(), e.name) : null, view = pc && pc.id === sheetOverride;
-      return `<div class="gmsi ${cur ? "cur" : ""} ${view ? "view" : ""} ${e.pc ? "" : "mon"}" ${pc ? `data-gi="${esc2(pc.id)}" title="Open ${esc2(e.name)}'s sheet"` : ""}><span class="n">${i + 1}</span><span class="nm">${esc2(e.name)}${mem}</span><span class="t">${(e.total > 0 ? "+" : "") + e.total}</span></div>`; }).join("");
+      return `<div class="gmsi ${cur ? "cur" : ""} ${view ? "view" : ""} ${e.pc ? "" : "mon"}" ${pc ? `data-gi="${esc2(pc.id)}" title="Open ${esc2(e.name)}'s sheet"` : ""}><span class="n">${i + 1}</span><span class="nm">${esc2(e.name)}${pc && npcs.includes(pc.id) ? ` <span class="npct">NPC</span>` : ""}${mem}</span><span class="t">${(e.total > 0 ? "+" : "") + e.total}</span></div>`; }).join("");
   const hd = $("gmsIhd"), hh = st?.open && list.length ? `<div class="gmsir">ROUND ${esc2(String(st.round || 1))}<span class="gmsib"><button data-gs="-1" title="Previous turn">◀</button><button data-gs="1" title="Next turn">NEXT TURN ▶</button></span></div>` : "";
   if (hd && hd.dataset.h !== hh) { hd.dataset.h = hh; hd.innerHTML = hh; hd.querySelectorAll("[data-gs]").forEach(b => b.onclick = () => initStep(+b.dataset.gs).catch(() => {})); }
   if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h;
