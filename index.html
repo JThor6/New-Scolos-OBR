@@ -3080,13 +3080,14 @@ function publishActive() {
   if (j === actPub) return; actPub = j; OBR.player.setMetadata({ [ACT_MD]: v }).catch(() => {}); setTimeout(fadeSync, 0); // the Faded label on/off
 }
 let partyAct = []; // [{name, n}] from the other players
-const FADED = "Faded 🌫️";
+const FADED = "Faded 🌫️", VANISHED = "Vanished 🌑"; // Vanished: Disappear Completely (Jake, Dec 2: "something to show no one can see him")
+const FADE_LABELS = [["hit and fade", FADED], ["disappear completely", VANISHED]];
 let selfAct = null; // this player's own published power (player metadata), the same in all their windows
 // Dec 1 (Faded blinked while the GM tested alone): a GM window also counts every power stored in this browser, so the
 // GM's windows (panel, GM screen, pop-out) agree and stop taking each other's label off.
 const lsEntries = () => { const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith("ns.active.")) out.push([k, localStorage.getItem(k)]); } } catch {} return out; };
-const fadedNames = () => fadedWho(isGM ? [...partyAct, ...storedActs(lsEntries(), campaign, (a) => { const st = actMd?.[INIT];
-  return ACTIVE[a.n]?.until !== "combat" || (!!st?.open && (!a.sid || a.sid === st.sid)); })] : partyAct, selfAct, actGet(), ownName());
+const fadedNames = (power = "hit and fade") => fadedWho(isGM ? [...partyAct, ...storedActs(lsEntries(), campaign, (a) => { const st = actMd?.[INIT];
+  return ACTIVE[a.n]?.until !== "combat" || (!!st?.open && (!a.sid || a.sid === st.sid)); })] : partyAct, selfAct, actGet(), ownName(), power);
 window.addEventListener("storage", (e) => { if (e.key && e.key.startsWith("ns.active.")) setTimeout(fadeSync, 100); });
 // GM window: a "Faded 🌫️" label on every Wraith with Hit and Fade on, off again when it ends (Jake, Nov 30)
 let fadeBusy = false, fadeKey = "";
@@ -3104,15 +3105,18 @@ async function fadeSync() {
   if (standalone || UPLINK) return; if (fadeBusy) { fadeAgain = true; return; }
   const mine = isGM ? "" : ownName(); if (!isGM && !mine) return;
   if (isGM && !fadeLease()) return; // Dec 1: one GM window puts Faded on and takes it off (several of them made it flash)
-  if (mine && fadeKey === "[]" && !fadedNames().some(n => sameName(n, mine))) return; // a player not Faded and no label put on: nothing to do
+  if (mine && fadeKey === "[]" && !FADE_LABELS.some(([p]) => fadedNames(p).some(n => sameName(n, mine)))) return; // a player with neither on and no label put on: nothing to do
   fadeBusy = true;
   try { if (!(await OBR.scene.isReady())) return;
-    const want = fadedNames().filter(n => !mine || sameName(n, mine));
-    const marks = await OBR.scene.items.getItems(i => i.metadata?.[MARK_ITEM]?.text === FADED), toks = await OBR.scene.items.getItems(isToken);
-    const plan = fadeLabelPlan(want, marks.map(m => ({ id: m.id, on: m.metadata[MARK_ITEM].on, n: m.metadata[MARK_ITEM].n })), toks, mine);
-    if (plan.del.length) await OBR.scene.items.deleteItems(plan.del);
-    for (const id of plan.add) { const t = toks.find(x => x.id === id); if (t) await applyCond(t.name, false, false, false, FADED); }
-    fadeKey = JSON.stringify(want);
+    const toks = await OBR.scene.items.getItems(isToken), all = [];
+    for (const [power, LBL] of FADE_LABELS) {
+      const want = fadedNames(power).filter(n => !mine || sameName(n, mine)); all.push(...want);
+      const marks = await OBR.scene.items.getItems(i => i.metadata?.[MARK_ITEM]?.text === LBL);
+      const plan = fadeLabelPlan(want, marks.map(m => ({ id: m.id, on: m.metadata[MARK_ITEM].on, n: m.metadata[MARK_ITEM].n })), toks, mine);
+      if (plan.del.length) await OBR.scene.items.deleteItems(plan.del);
+      for (const id of plan.add) { const t = toks.find(x => x.id === id); if (t) await applyCond(t.name, false, false, false, LBL); }
+    }
+    fadeKey = JSON.stringify(all);
   } catch {} finally { fadeBusy = false; if (fadeAgain) { fadeAgain = false; setTimeout(fadeSync, 300); } }
 }
 const actBadge = (name) => { const me2 = actGet(), list = me2 ? [...partyAct, { name: me2.who || ownName(), n: me2.n }] : partyAct;

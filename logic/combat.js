@@ -217,11 +217,11 @@ export const fadeEnds = (track) => !!(track?.[4] || track?.[5] || track?.[6]);
 // Who has Hit and Fade on: the other players (party metadata), this player's published power (player metadata: the same
 // in every one of their windows), and this window's own sheet. Nov 30 fix: without the published one, the GM's other
 // windows disagreed with the main panel and took the Faded label off again and again (it blinked).
-export function fadedWho(partyAct, selfPub, localAct, myName) {
+export function fadedWho(partyAct, selfPub, localAct, myName, power = "hit and fade") { // power: Disappear Completely too (Dec 2)
   const out = [];
   const own = localAct ? (localAct.who || myName) : ""; // the power remembers its owner (Nov 30: not whoever this window rolls for)
   for (const p of [...(partyAct || []), selfPub, localAct && own ? { name: own, n: localAct.n } : null])
-    if (p?.n === "hit and fade" && p.name && !out.some(n => String(n).trim().toLowerCase() === String(p.name).trim().toLowerCase())) out.push(p.name);
+    if (p?.n === power && p.name && !out.some(n => String(n).trim().toLowerCase() === String(p.name).trim().toLowerCase())) out.push(p.name);
   return out;
 }
 export const fadedPenalty = (targets, isFaded, blindAttacker) =>
