@@ -356,8 +356,24 @@
   .pcard.turn { outline:2px solid #b9a6ff; box-shadow:0 0 12px rgba(157,134,255,.45); }
   /* test mode (Jake, Nov 26): only Party (list + the open sheet) and RIGHT NOW on the right; Success Delta and Reference hide */
   /* test mode (Jake, Nov 26): the Party column takes the whole screen (list + the open sheet); the latest rolls show in the list */
-  body.gms.gmtest { grid-template-columns:1fr; }
-  body.gms.gmtest > .gmsc { display:none !important; }
+  /* GM screen (Jake, Dec 1): REFERENCE | PARTY (or INITIATIVE) | SUCCESS DELTA | RIGHT NOW. A tapped character's sheet
+     takes the right half (the last two columns); ⤢ HALF gives REFERENCE half the screen. */
+  body.gms .gmsbar, body.gms .gmsdef { order:0; } body.gms #gmsRefCol { order:1; } body.gms #sheet { order:2; } body.gms #gmsSdCol { order:3; } body.gms #gmsNowCol { order:4; }
+  body.gms { grid-template-columns:minmax(260px,1fr) minmax(280px,1fr) minmax(260px,1fr) minmax(240px,.9fr) !important; }
+  body.gms.gmsopen #sheet { grid-column:span 3; } body.gms.gmsopen #gmsSdCol, body.gms.gmsopen #gmsNowCol { display:none !important; }
+  body.gms.gmsrefbig { grid-template-columns:repeat(4, minmax(0,1fr)) !important; } body.gms.gmsrefbig #gmsRefCol { grid-column:span 2; } body.gms.gmsrefbig #gmsNowCol { display:none !important; }
+  body.gms.gmsrefbig.gmsopen #sheet { grid-column:span 2; } body.gms.gmsrefbig.gmsopen #gmsSdCol { display:none !important; }
+  body.gms .tsplit { grid-template-columns:1fr; } body.gms .tright { display:none; }
+  body.gms.gmsopen .tsplit { grid-template-columns:minmax(240px,1fr) minmax(0,2fr); } body.gms.gmsopen .tright { display:block; }
+  body.gms #gmsInit { display:none; } body.gms.gmsinit #gmsInit { display:block; } body.gms.gmsinit #tlist { display:none; }
+  .tleft { min-width:0; } .tsclose { position:sticky; top:0; z-index:3; display:flex; justify-content:flex-end; padding:4px 0; background:#222639; }
+  .tsclose button, .gmshb { font:800 12px system-ui; letter-spacing:.5px; padding:4px 10px; border-radius:6px; border:1px solid #4a4466; background:#1e1830; color:#c9bff0; cursor:pointer; flex:none; }
+  .gmsvt { display:inline-flex; gap:4px; } body.pty .uplhead .gmsvt button { width:auto; height:auto; padding:4px 12px; border:1px solid #3a3d58; } .gmsvt button { font:800 12px system-ui; letter-spacing:.6px; padding:4px 10px; border-radius:6px; border:1px solid #3a3d58; background:transparent; color:#8f95b2; cursor:pointer; }
+  body.pty .uplhead .gmsvt button.on, .gmsvt button.on { background:#3a2d66; border-color:#9a83e0; color:#f0eaff; }
+  .gmsir { font:800 12px system-ui; letter-spacing:1px; color:#a99be0; margin:6px 0; }
+  .gmsi { display:flex; align-items:center; gap:8px; padding:7px 8px; border-radius:8px; border:1px solid #333a55; margin-bottom:5px; font-size:14px; }
+  .gmsi .n { color:#6f7590; font-weight:800; width:18px; } .gmsi .nm { flex:1; min-width:0; } .gmsi .nm small { display:block; color:#8f95b2; font-size:11px; } .gmsi .nm small b { color:#f0eaff; }
+  .gmsi .t { font-weight:800; color:#b8bdd6; } .gmsi.cur { background:#3a2d66; border-color:#9a83e0; } .gmsi.mon .nm { color:#c5c9de; }
   .tsplit { display:grid; grid-template-columns:minmax(260px,.85fr) minmax(340px,1.35fr); gap:10px; align-items:start; }
   .tsplit > div { min-width:0; } #tside { position:sticky; top:0; max-height:calc(100vh / 0.9 - 70px); overflow:auto; }
   .tsidehelp { padding:30px 10px; text-align:center; }
@@ -968,7 +984,7 @@
 </main>
 <script type="module">
 import OBR, { buildImage, buildImageUpload, buildLabel } from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
-import { NS, KEEP, looseName, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, CWSTATE, CWNO, askReroll, POWER_CARDS, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, HIDDEN, guardRoom } from "./shared.js";
+import { NS, KEEP, looseName, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, CWSTATE, CWNO, askReroll, POWER_CARDS, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, memOf, HIDDEN, guardRoom } from "./shared.js";
 guardRoom(OBR, (t) => OBR.player.getRole().then(r => { if (r === "GM") OBR.notification.show(t, "ERROR"); }).catch(() => {}));
 document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}</style>`);
 import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml } from "./rules.js";
@@ -1689,7 +1705,7 @@ function drawSheet() {
   const copMaxT = V("H28");
   $("shbody").innerHTML = `
     ${V("H16") ? "" : (deadSeen.set(sheetId(), false), "")}<div class="shead">${ptHead()}<div class="shn"><b>${esc2(V("C3") || "Unnamed")}${V("H16") ? ` <span class="deadtag">(DEAD)</span>` : ""}</b><button id="pogQuick" class="sbtn pogq" hidden title="Put your pog in the middle of your screen">⬇ PUT POG ON THE TABLE</button><small>${[V("C4"), V("F5") !== "" ? "Level " + V("F5") : ""].filter(Boolean).map(esc2).join(" · ")}${V("F7") !== "" ? `<span class="cred" title="Credits">¤ ${esc2((n => n == null ? V("F7") : n.toLocaleString("en-US"))(num(V("F7"))))} credits</span>` : ""}</small></div>
-      <span class="shcol"><span class="shbtns">${testOn() ? `<button id="shNext" class="ibtn shnext" hidden title="Test mode: move the turn on">NEXT TURN ▶</button>` : ""}<button id="reload" class="ibtn" title="Reload from Google Sheet">↻</button><button id="mgr" class="ibtn mgrb" title="Manage character: XP, skills, gear, notes">⚙ Manage Character</button></span><button class="sref hist" data-k="__rolls" title="Open Roll History beside the map">${REF_SVG}Roll History</button></span></div>
+      <span class="shcol"><span class="shbtns"><button id="reload" class="ibtn" title="Reload from Google Sheet">↻</button><button id="mgr" class="ibtn mgrb" title="Manage character: XP, skills, gear, notes">⚙ Manage Character</button></span><button class="sref hist" data-k="__rolls" title="Open Roll History beside the map">${REF_SVG}Roll History</button></span></div>
     <div id="ksbar" class="ksbar" hidden></div><div id="actbar" class="actbar" hidden></div><div id="cofxbar" class="cofxbar" hidden></div>
     <div class="stabrow"><div class="stab">ATTRIBUTES</div>${nbChips("p")}</div>
     <div class="g5">${[["Adroitness", "C7"], ["Raw Str.", "C8"], ["Intellect", "C9"], ["Charm", "C10"]].map(([n, c]) => `<div class="att"><small class="inft" data-inf="at:${{ "Raw Str.": "Raw Strength" }[n] || n}" data-sec="attr">${n}</small><b>${esc2(V(c))}</b><button class="rd ra" data-m="${esc2(V(c))}" data-l="${{ "Raw Str.": "Raw Strength" }[n] || n}" data-b="${({ "Raw Str.": "Raw Strength" }[n] || n) + "|" + esc2(V(c))}" title="Roll ${n}">${ROLL_ICON}</button></div>`).join("")}
@@ -4234,10 +4250,11 @@ function gmLayout() {
   r1.className = r2.className = r3.className = "grow";
   take(r1, $("gmPty")); take(r1, tools?.querySelector('[data-k="__rolls"]'));
   // GM screen: a small, quiet toggle on the right of the FIGHT heading (Jake, Nov 29)
-  { const t = document.createElement("button"); t.className = "gscrbtn" + (amdOn() ? " on" : ""); t.id = "amdBtn";
-    t.title = "On: when a player attacks monsters they've targeted, the monsters' defense rolls by itself"; t.textContent = "🛡 Auto defense: " + (amdOn() ? "ON" : "OFF");
-    t.onclick = () => { store.set(AMD, amdOn() ? "" : "1"); t.textContent = "🛡 Auto defense: " + (amdOn() ? "ON" : "OFF"); t.classList.toggle("on", amdOn()); if (amdOn()) autoMonDef().catch(() => {}); };
-    mons.querySelector(".gsec").appendChild(t); }
+
+  { const t = document.createElement("button"); t.id = "testBtn"; t.className = "gscrbtn" + (testOn() ? " on" : "");
+    t.title = "On: every attack rolls its targets' defense by itself (party and monsters), and calling initiative rolls the party's too. Off: players roll their own defense (monsters always roll theirs).";
+    t.textContent = "🧪 Test mode: " + (testOn() ? "ON" : "OFF"); t.onclick = () => { store.set("ns.testMode2", testOn() ? "" : "1"); testApply(); };
+    fight.querySelector(".gsec").appendChild(t); }
   const scr = $("gmScr"); if (scr) { scr.className = "gscrbtn"; scr.removeAttribute("style"); scr.textContent = "⛶ GM screen"; fight.querySelector(".gsec").appendChild(scr); }
   take(r2, $("gmReset")); take(r2, $("gmDay")); take(r2, $("gmCop")); take(r2, $("gmCop0"));
   take(r3, $("gmHealW")); take(r3, $("gmClr")); take(r3, $("pcAll"));
@@ -4370,7 +4387,7 @@ function drawMonsters() {
   const iBtn = (id, label, go) => { $(id).onclick = async () => { const b = $(id); if (b.disabled) return; b.disabled = true; b.textContent = "⚔ CALLING…";
     try { await go(); b.textContent = "✓ CALLED"; } catch (e) { b.textContent = "Didn't go through, tap again"; gmNote("Initiative didn't go through: " + (e?.message || e), "ERROR"); }
     setTimeout(() => { if ($(id)) { $(id).disabled = false; $(id).innerHTML = label; } }, 2500); }; };
-  iBtn("iCall", "⚔ CALL FOR INITIATIVE &amp; ROLL MONSTERS", async () => { await startFight(); await rollMonsterInit(); await npcInit(); });
+  iBtn("iCall", "⚔ CALL FOR INITIATIVE &amp; ROLL MONSTERS", async () => { await startFight(); await rollMonsterInit(); await npcInit(); if (testOn()) await partyInitAll(() => {}).catch(x => gmNote("Party initiative didn't roll: " + (x?.message || x), "WARNING")); });
   iBtn("iOrd", "CALL FOR INITIATIVE", async () => { await callInitiative(); await npcInit();
     gmNote("⚔ Initiative called (no monsters, no COP). Players' next Adroitness roll counts.", "SUCCESS"); });
   $("iEnd").onclick = () => { // two taps: the first asks, the second (within 4 s) ends combat
@@ -5127,8 +5144,14 @@ let lastParty = null;
 // roll everyone's initiative, defend for every targeted character, turns, end combat). On the GM screen it also hides
 // REFERENCE, makes the Party column twice as wide, and opens the tapped character's full sheet beside the list, so their
 // powers, Combat Options, spells and wounds are all one tap away. Remembered in this browser.
-const testOn = () => isGM && store.get("ns.testMode") === "1";
-const testSplit = () => GMS && testOn();
+// TEST MODE (Jake, Dec 1, replaces the old one): one switch on the GM tab, next to the GM screen button. On: every attack
+// rolls its targets' defense by itself (party and monsters), and calling initiative rolls the party's too. Off: players
+// roll their own defense; monsters always defend by themselves (autoMonDef). The old test mode (test bar, the GM running
+// every character from the Party view) is gone: oldTest() is always false, so its leftover code never runs.
+const testOn = () => isGM && store.get("ns.testMode2") === "1";
+const oldTest = () => false;
+// GM screen: the party list, and the tapped character's full sheet across the right half (always, Jake Dec 1)
+const testSplit = () => GMS;
 function testBarHtml() {
   return `<div class="tbar" id="tbar"><div class="tstat" id="tstat"></div><div class="tbtns">
     <button data-t="fight" title="New fight: everyone's COP to full, and everyone rolls initiative (party and monsters)">⚔ START FIGHT &amp; ROLL ALL</button>
@@ -5249,7 +5272,7 @@ function afterGmAll() { const ch = cache.get(ck("chars")); if (ch && $("tlist"))
 // The encounter's monsters (from the GM tab) are listed with their attack and defend rolls, so a fight runs from here.
 let testTgt = [], tmonLoading = false;
 function testMonDraw() {
-  const box = $("tmon"); if (!box || !testOn()) return;
+  const box = $("tmon"); if (!box || !oldTest()) return;
   if (!monVals && monId() && !tmonLoading) { tmonLoading = true;
     bridgeGet(encSplit(monId())).then(r => { if (r?.ok) monVals = r.values; }).catch(() => {}).finally(() => { tmonLoading = false; testMonDraw(); }); }
   const v = monVals || [];
@@ -5295,7 +5318,7 @@ function bindTmon(box) {
 // turn the middle shows that monster: its attacks, defend and the targets to pick.
 let turnNow = "", turnKey = "";
 function testFollow() {
-  if (!testOn()) return;
+  if (!oldTest()) return;
   const md = actMd || lastMd || {}, st = md[INIT];
   const cur = st?.open && st.cur ? turnNames(md).cur || "" : "", key = cur ? `${st.sid}|${st.round || 1}|${st.cur}|${st.sub || 0}` : "";
   turnNow = cur;
@@ -5310,7 +5333,7 @@ function testFollow() {
 }
 // the monster whose turn it is, in the middle of the GM screen
 function testTurnDraw(refresh) {
-  if (!testSplit() || !$("tside")) return;
+  if (!oldTest() || !testSplit() || !$("tside")) return;
   const cur = turnNow; if (!cur || partyNow().some(c => sameName(pCell(c.values, "C3"), cur))) return;
   if (refresh && !$("tside").querySelector(".tmturn")) return;
   const rows = tmonRows(cur);
@@ -5376,6 +5399,9 @@ async function autoDefend(id, tg) {
   if (!monVals && monId()) { const r = await bridgeGet(encSplit(monId())).catch(() => null); if (r?.ok) monVals = r.values; }
   for (const n of tg || []) {
     if (!testOn() || tgtDown(n)) continue;
+    { const w2 = sdWait(); if (!w2 || w2.id !== id || !canDefend(w2, n)) continue; // already defended (e.g. a monster's own auto defense)
+      const key = id + "|" + nm(n); let done = []; try { done = JSON.parse(store.get("ns.amdDone") || "[]"); } catch {}
+      if (done.includes(key)) continue; store.set("ns.amdDone", JSON.stringify([...done, key].slice(-40))); }
     const c = partyMatch(partyNow(), n);
     if (c) { await rollAs(c, num(pCell(c.values, ATTR_CELL[a] || "C7")) ?? 0, a + " · Defense · auto"); continue; }
     const v = monVals || [], row = monRowOf(v, n); if (row < 0) { obrNote(`Auto defense: no character or monster named "${n}". Roll its defense by hand.`, "WARNING"); continue; }
@@ -5413,19 +5439,19 @@ function bindDefend(root) {
     finally { setTimeout(() => { if (b.isConnected) b.disabled = false; }, 1500); } });
 }
 function defendDraw() {
-  const h = testOn() ? defendBtns() : "";
+  const h = oldTest() ? defendBtns() : "";
   const box = $("tdef"); if (box && box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; box.hidden = !h; bindDefend(box); }
   return h;
 }
 // switching test mode on or off: redraw the Party view (and on the GM screen, the columns)
 function testApply() {
-  if (GMS) { document.body.classList.toggle("gmtest", testOn()); if (!testOn()) { sheetOverride = ""; sheetVals = null; } $("sh").innerHTML = ""; return showParty(); }
-  if (partyOn) return showParty();
+  const b = $("testBtn"); if (b) { b.textContent = "🧪 Test mode: " + (testOn() ? "ON" : "OFF"); b.classList.toggle("on", testOn()); }
 }
 // GM screen, test mode: the party list on the left of the column, the opened character's full sheet on the right
 async function testList() {
   partyOn = false;
-  if (!$("tlist")) $("sh").innerHTML = `<div class="tsplit"><div id="tlist"></div><div class="tright"><div id="tdef" class="tdef" hidden></div><div id="tside">${sheetOverride ? `<div id="shbody"></div>` : `<div class="empty tsidehelp">Tap a character to run them here: every roll, their Extraordinary Powers, Combat Options, spells and wounds.</div>`}</div></div></div>`;
+  if (!$("tlist")) $("sh").innerHTML = `<div class="tsplit"><div class="tleft"><div id="tlist"></div><div id="gmsInit" class="gmsinitl"></div></div><div class="tright"><div id="tdef" class="tdef" hidden></div><div id="tside">${sheetOverride ? `<div id="shbody"></div>` : `<div class="empty tsidehelp">Tap a character to run them here: every roll, their Extraordinary Powers, Combat Options, spells and wounds.</div>`}</div></div></div>`;
+  try { gmsInitDraw(); } catch {}
   const body = $("tlist"), saved = lastParty || cache.get(ck("chars"));
   if (saved?.length) drawParty(body, saved); else partyMsg(body, `<div class="empty">Loading party…</div>`);
   try { const chars = await characterSheets(); if (testSplit() && $("tlist")) drawParty($("tlist"), chars); } catch (e) { if (!saved?.length) partyMsg(body, `<div class="err">Couldn't load the party: ${esc2(e.message || e)}</div>`); }
@@ -5433,7 +5459,16 @@ async function testList() {
 function testOpen(id) {
   ptyOpen = id; sheetOverride = id; mgrOn = false; partyOn = false;
   document.querySelectorAll("#tlist .pcard[data-cid]").forEach(k => k.classList.toggle("open", k.dataset.cid === id));
-  $("tside").dataset.h = ""; $("tside").innerHTML = `<div id="shbody"></div>`; sheetVals = null; loadSheet();
+  if (GMS) document.body.classList.add("gmsopen"); // the sheet takes the right half of the GM screen
+  $("tside").dataset.h = ""; $("tside").innerHTML = `${GMS ? `<div class="tsclose"><button id="tsX" title="Close the sheet (or tap their name again)">✕ CLOSE SHEET</button></div>` : ""}<div id="shbody"></div>`; sheetVals = null; loadSheet();
+  if ($("tsX")) $("tsX").onclick = () => testClose();
+}
+// GM screen: close the open sheet; Success Delta and RIGHT NOW come back
+function testClose() {
+  ptyOpen = ""; sheetOverride = ""; sheetVals = null; mgrOn = false;
+  document.body.classList.remove("gmsopen");
+  document.querySelectorAll("#tlist .pcard[data-cid]").forEach(k => k.classList.remove("open"));
+  if ($("tside")) { $("tside").dataset.h = ""; $("tside").innerHTML = `<div class="empty tsidehelp">Tap a character to open their full sheet.</div>`; }
 }
 // keep the list fresh while a sheet is open beside it (wounds, powers used, COP)
 setInterval(() => { if (testSplit() && $("tlist") && !rollBusy && !busy && !document.hidden) characterSheets().then(ch => { if (testSplit() && $("tlist")) drawParty($("tlist"), ch); }).catch(() => {}); }, 60e3); // was 20 s: one Google read per character each time (Nov 30 lag)
@@ -5497,7 +5532,7 @@ function partyStrips() {
 function bindRollBtns(root, c) {
   root.querySelectorAll("button[data-rm]").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (b.disabled) return;
     b.disabled = true; try { await rollAs(c, b.dataset.rm, b.dataset.rl, b.dataset.rb || ""); } finally { if (b.isConnected) b.disabled = false; } });
-  root.querySelectorAll("button[data-open]").forEach(b => b.onclick = (e) => { e.stopPropagation(); gmOpenSheet(c.id); });
+  root.querySelectorAll("button[data-open]").forEach(b => b.onclick = (e) => { e.stopPropagation(); if (testSplit()) testOpen(c.id); else gmOpenSheet(c.id); });
   root.querySelectorAll("button[data-spell]").forEach(b => b.onclick = async (e) => { e.stopPropagation();
     if (testSplit()) testOpen(c.id); else gmOpenSheet(c.id);
     for (let i = 0; i < 80 && !(sheetVals && sheetId() === c.id && $("shbody")?.querySelector(".att")); i++) await new Promise(r => setTimeout(r, 100));
@@ -5519,7 +5554,7 @@ function bindPartyRolls(body) {
   body.querySelectorAll(".pcard[data-cid]").forEach(card => {
     const c = partyNow().find(x => x.id === card.dataset.cid); if (!c) return;
     card.onclick = (e) => { if (e.target.closest("button, a, input, .prl, .pti")) return;
-      if (testSplit()) return testOpen(c.id);
+      if (testSplit()) return sheetOverride === c.id ? testClose() : testOpen(c.id); // tap the open one again: close it
       ptyOpen = ptyOpen === c.id ? "" : c.id;
       body.querySelectorAll(".pcard[data-cid]").forEach(k => { const on = k.dataset.cid === ptyOpen, pr = k.querySelector(".prl");
         k.classList.toggle("open", on); if (!pr) return; pr.hidden = !on;
@@ -5576,7 +5611,7 @@ async function offToggle(id) {
 // The GM's button row on top of the Party view (POP OUT, PUT PARTY ON THE TABLE, TEST MODE + the test bar). Drawn on its
 // own (Jake, Nov 30): it used to come only with the party cards, so while the party was loading, couldn't load, or one
 // card failed to draw, there was no TEST MODE switch at all.
-const partyTopHtml = () => (isGM && testOn() ? `<div class="tban" id="tban" hidden></div>` : "") + (isGM ? `<div class="ptpop">${PARTYPOP ? "" : `<button id="ptyPop" title="Pop the Party overview out beside the map (only you see it)">${PTY_POP_ICON} POP OUT</button>`}<button id="ptyDrop" title="Every character with a pog who isn't on the map yet, in the middle of your screen">⬇ PUT PARTY ON THE TABLE</button><button id="ptyTest" class="${testOn() ? "on" : ""}" title="Test mode: run the whole party yourself (initiative, defense, turns${GMS ? ", and each character's full sheet beside the list" : ""})">TEST MODE: ${testOn() ? "ON" : "OFF"}</button></div><div class="ptymsg" hidden></div>${testOn() ? testBarHtml() : ""}` : "");
+const partyTopHtml = () => (isGM ? `<div class="ptpop">${PARTYPOP ? "" : `<button id="ptyPop" title="Pop the Party overview out beside the map (only you see it)">${PTY_POP_ICON} POP OUT</button>`}<button id="ptyDrop" title="Every character with a pog who isn't on the map yet, in the middle of your screen">⬇ PUT PARTY ON THE TABLE</button></div><div class="ptymsg" hidden></div>` : "");
 function bindPartyTop(body) { if (!isGM) return;
   if ($("ptyPop")) $("ptyPop").onclick = popParty;
   if ($("ptyDrop")) $("ptyDrop").onclick = async () => { const b = $("ptyDrop"); b.disabled = true; try { await partyDrop(); } finally { b.disabled = false; } };
@@ -5832,7 +5867,7 @@ function initReq() {
 // AUTO MONSTER DEFENSE (Jake, Nov 29): switch beside the MONSTERS heading. On: when a player's attack is aimed at
 // monsters (targets picked), this screen rolls each targeted monster's defense right away. One screen does it (the main
 // panel, or the Party pop-out if that's the one open), never twice for the same monster and attack.
-const AMD = "ns.autoMonDef", amdOn = () => store.get(AMD) === "1";
+const AMD = "ns.autoMonDef", amdOn = () => true; // Jake, Dec 1: monsters always defend by themselves (the switch is gone)
 let amdBusy = false;
 // one monster rolls its defense against the waiting attack (Adroitness unless the attack says otherwise)
 async function monDefRoll(n) {
@@ -6659,8 +6694,13 @@ async function openGms() {
 let gmsSdId = ""; // the Success Delta result being looked at ("" = always the newest)
 function gmsSetup() {
   document.documentElement.classList.add("gmsh"); document.body.classList.add("gms");
-  if (store.get("ns.testMode") === "1") document.body.classList.add("gmtest"); // GM-only screen; the Party view checks the role again
-  const hb = document.querySelector("#ptyhead b"); if (hb) hb.textContent = "PARTY";
+  const hb = document.querySelector("#ptyhead b"); if (hb) { hb.textContent = "";
+    hb.insertAdjacentHTML("afterbegin", `<span class="gmsvt"><button data-gv="party">PARTY</button><button data-gv="init">INITIATIVE</button></span>`); }
+  // Jake, Dec 1: the Party column flips between the party list and the initiative order
+  const view = (k) => { store.set("ns.gmsView", k); document.body.classList.toggle("gmsinit", k === "init");
+    document.querySelectorAll("[data-gv]").forEach(b => b.classList.toggle("on", b.dataset.gv === k)); gmsInitDraw(); };
+  document.querySelectorAll("[data-gv]").forEach(b => b.onclick = (e) => { e.stopPropagation(); view(b.dataset.gv); });
+  setTimeout(() => view(store.get("ns.gmsView") === "init" ? "init" : "party"), 0);
   $("ptyx").title = "Close the GM screen";
   $("ptyx").onclick = () => standalone ? window.close() : OBR.modal.close(GMS_ID).catch(() => {});
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !standalone) OBR.modal.close(GMS_ID).catch(() => {}); });
@@ -6668,14 +6708,17 @@ function gmsSetup() {
   document.body.insertAdjacentHTML("afterbegin", `<div class="gmsc gmsbar" id="gmsBar"></div><div class="gmsc gmsdef" id="gmsDef" hidden></div>`);
   document.body.insertAdjacentHTML("beforeend", `
     <div class="gmsc" id="gmsSdCol"><h2><span>SUCCESS DELTA</span><span>${clearBtn("s", "CLEAR", standalone ? "" : OBR.room.id)}</span></h2><div id="gmsSd"><div class="empty">No results yet. Attacks and their defense rolls land here and stay.</div></div></div>
-    <div class="gmsc"><h2><span>RIGHT NOW</span></h2><div id="gmsTurn" class="gmsturn"></div><div class="sub">Combat Options in play</div><div id="gmsFx" class="cofxbar"><div class="empty">Nothing in play.</div></div><div class="sub">Conditions</div><div id="gmsCond"><div class="empty">No conditions on the map.</div></div><div class="sub">At the Table</div><div id="gmsOn"><div class="empty">Checking…</div></div><div class="sub" style="display:flex;align-items:center">Dice Rolls<span style="margin-left:auto">${clearBtn("r", "CLEAR", standalone ? "" : OBR.room.id)}</span></div><div id="gmsRolls"><div class="empty">No rolls yet.</div></div></div>
-    <div class="gmsc" id="gmsRefCol"><h2><span>REFERENCE</span><select id="gmsPick"></select></h2><div id="gmsRef"><div class="rr">Loading…</div></div></div>`);
+    <div class="gmsc" id="gmsNowCol"><h2><span>RIGHT NOW</span></h2><div id="gmsTurn" class="gmsturn"></div><div class="sub">Combat Options in play</div><div id="gmsFx" class="cofxbar"><div class="empty">Nothing in play.</div></div><div class="sub">Conditions</div><div id="gmsCond"><div class="empty">No conditions on the map.</div></div><div class="sub">At the Table</div><div id="gmsOn"><div class="empty">Checking…</div></div><div class="sub" style="display:flex;align-items:center">Dice Rolls<span style="margin-left:auto">${clearBtn("r", "CLEAR", standalone ? "" : OBR.room.id)}</span></div><div id="gmsRolls"><div class="empty">No rolls yet.</div></div></div>
+    <div class="gmsc" id="gmsRefCol"><h2><span>REFERENCE</span><button id="gmsBig" class="gmshb" title="Reference takes half the screen">⤢ HALF</button><select id="gmsPick"></select></h2><div id="gmsRef"><div class="rr">Loading…</div></div></div>`);
   if (!standalone) bindClear(document, OBR, () => { gmsSdId = ""; render(rollLog(OBR.room.id, [])); });
   const pick = $("gmsPick");
   pick.innerHTML = REF_GROUPS.map(([g, keys]) => `<optgroup label="${esc2(g)}">${keys.map(k => SECTIONS.find(x => x[1] === k)).filter(Boolean).map(([t, k]) => `<option value="${esc2(k)}">${esc2(t)}</option>`).join("")}</optgroup>`).join("");
   const show = async (k) => { pick.value = k; store.set("ns.gmsRef", k); const m = $("gmsRef"); m.innerHTML = `<div class="rr">Loading…</div>`;
     try { const h = await sectionHtml(k); if (pick.value === k) m.innerHTML = h || `<div class="rr">Nothing here yet.</div>`; } catch (e) { m.innerHTML = `<div class="err">Couldn't load: ${esc2(e.message || e)}</div>`; } };
   pick.onchange = () => show(pick.value);
+  // Reference at half the screen (Jake, Dec 1), remembered
+  const big = (on) => { store.set("ns.gmsBig", on ? "1" : ""); document.body.classList.toggle("gmsrefbig", on); $("gmsBig").textContent = on ? "⤡ SMALL" : "⤢ HALF"; };
+  $("gmsBig").onclick = () => big(!document.body.classList.contains("gmsrefbig")); big(store.get("ns.gmsBig") === "1");
   const first = SECTIONS.find(x => x[1] === store.get("ns.gmsRef"))?.[1] || pick.querySelector("option")?.value;
   if (first) show(first);
   gmsTurn();
@@ -6716,7 +6759,7 @@ async function gmsOnline() {
 }
 function gmsRolls() {
   const box = $("gmsRolls"); if (!box) return;
-  const rolls = (lastRolls || []).filter(r => !r.sd || testOn()).slice(0, 40); // test mode hides the Success Delta column, so the results show here
+  const rolls = (lastRolls || []).filter(r => !r.sd || oldTest()).slice(0, 40); // test mode hides the Success Delta column, so the results show here
   box.innerHTML = rolls.length ? rolls.map(r => rollLine(r, false)).join("") : `<div class="empty">No rolls yet.</div>`;
   gmsOnline(); // the character names come from the rolls
 }
@@ -6736,7 +6779,18 @@ async function gmsCond() {
       : `<div class="empty">No conditions on the map.</div>`;
   } catch (e) { box.innerHTML = `<div class="err">Couldn't read the map: ${esc2(e?.message || e)}</div>`; }
 }
+// GM screen, Party column flipped to INITIATIVE (Jake, Dec 1): the turn order, current turn highlighted
+function gmsInitDraw(md0) {
+  const box = $("gmsInit"); if (!box || !GMS) return;
+  const md = md0 || fxMd || lastMd || {}, st = md[INIT], list = st?.open ? initEntries(md) : [], t = st?.open ? turnNames(md) : {};
+  const h = !st?.open ? `<div class="empty">No fight going.</div>` : !list.length ? `<div class="empty">Waiting for initiative rolls.</div>` :
+    `<div class="gmsir">ROUND ${esc2(String(st.round || 1))}</div>` + list.map((e, i) => { const cur = e.id === st.cur;
+      const mem = memOf(e).length > 1 ? `<small>${memOf(e).map(m => esc2(m) === esc2(t.cur) && cur ? `<b>${esc2(m)}</b>` : esc2(m)).join(" · ")}</small>` : "";
+      return `<div class="gmsi ${cur ? "cur" : ""} ${e.pc ? "" : "mon"}"><span class="n">${i + 1}</span><span class="nm">${esc2(e.name)}${mem}</span><span class="t">${(e.total > 0 ? "+" : "") + e.total}</span></div>`; }).join("");
+  if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; }
+}
 function gmsBarDraw(md) {
+  try { gmsInitDraw(md); } catch {}
   const el = $("gmsBar"); if (!el) return; const st = md[INIT];
   if (!st?.open) { el.innerHTML = `<span class="gbr">INITIATIVE</span><span class="gbe">No fight going.</span>`; return; }
   const list = initEntries(md), t = turnNames(md);
@@ -6781,7 +6835,7 @@ let ptyMaxH = 600, ptyLastH = 0;
 function ptyFit() {
   if (standalone || !PARTYPOP || GMS) return;
   // test mode pop-out: as tall as the screen allows (Jake, Nov 29 #33); otherwise it grows to fit, never truncated
-  const want = isGM && testOn() ? ptyMaxH : Math.ceil(document.body.getBoundingClientRect().height) + 2, h = Math.max(120, Math.min(want, ptyMaxH));
+  const want = isGM && oldTest() ? ptyMaxH : Math.ceil(document.body.getBoundingClientRect().height) + 2, h = Math.max(120, Math.min(want, ptyMaxH));
   if (Math.abs(h - ptyLastH) < 3) return; ptyLastH = h;
   OBR.popover.setHeight(PARTY_POP, h).catch(() => {});
   store.set("ns.spotH", String(h)); OBR.popover.setHeight("com.newscolos.rules", h).catch(() => {}); // REFERENCE behind it matches
@@ -6851,7 +6905,7 @@ if (standalone) {
     render(rollLog(OBR.room.id, allRolls(await OBR.room.getMetadata())));
     OBR.room.onMetadataChange((md) => { try { adMeta(md); } catch {} render(rollLog(OBR.room.id, allRolls(md))); updateInitBanner(md); actSync(md); try { cwSync(md); } catch {} try { fxSync(md); } catch {} try { tipsMeta(md); } catch {} try { partyStrips(); } catch {}
       // test mode bar (Party view, pop-out, GM screen): the fight ending / starting anywhere shows here at once (Jake, Nov 29)
-      if (isGM && testOn()) { const k = JSON.stringify([md[INIT]?.open, md[INIT]?.sid, md[INIT]?.cur, md[INIT]?.round]); if (k !== tbarKey) { tbarKey = k; try { testBarUpdate(); } catch {} try { if (GMS) gmsTurn(); } catch {} } } });
+      if (isGM && oldTest()) { const k = JSON.stringify([md[INIT]?.open, md[INIT]?.sid, md[INIT]?.cur, md[INIT]?.round]); if (k !== tbarKey) { tbarKey = k; try { testBarUpdate(); } catch {} try { if (GMS) gmsTurn(); } catch {} } } });
     updateInitBanner(); actSync(await OBR.room.getMetadata()); try { cwSync(await OBR.room.getMetadata()); } catch {} try { fxSync(await OBR.room.getMetadata()); tipsRoom = (await OBR.room.getMetadata())[TIPS_MD] || []; } catch {} adMeta(await OBR.room.getMetadata(), true);
     window.addEventListener("storage", (e) => { if (e.key === "ns.sd:" + OBR.room.id) autoDamage(); });
     if (isGM && !UPLINK) { const beat = () => store.set("ns.adAlive:" + OBR.room.id, String(Date.now())); beat(); setInterval(beat, 2000); }
