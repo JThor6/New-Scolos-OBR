@@ -800,6 +800,8 @@
   .actbar { display:flex; gap:8px; align-items:flex-start; margin:4px 0 8px; padding:7px 9px; border:2px solid #9d86ff; border-radius:8px; background:rgba(60,40,130,.5); color:#ece6ff; font-size:12.5px; line-height:1.4; } .actbar[hidden] { display:none; }
   .actbar > span { flex:1; } .actbar b { font-family:'Bangers', Impact, sans-serif; font-weight:400; font-size:17px; letter-spacing:1px; color:#c7b6ff; }
   .actbar .actx { flex:none; background:none; border:1px solid currentColor; border-radius:5px; color:inherit; cursor:pointer; font-weight:800; width:24px; height:24px; }
+  .cwboom { display:block; width:100%; margin:6px 0 2px; padding:9px 10px; border-radius:8px; border:2px solid #ff8a5c; background:linear-gradient(#5a2318,#3a160f); color:#ffe2d6; font:800 14px system-ui; letter-spacing:.6px; cursor:pointer; box-shadow:0 0 10px rgba(255,120,70,.35); }
+  .cwboom:hover { background:linear-gradient(#6d2b1d,#451a12); } .cwboom.arm { background:#b8401f; color:#fff; animation:cwpulse .6s infinite alternate; } @keyframes cwpulse { to { box-shadow:0 0 18px rgba(255,120,70,.8); } }
   .actrr { margin-top:5px; padding:3px 8px; border:1px solid currentColor; border-radius:6px; background:rgba(0,0,0,.25); color:inherit; font:700 11.5px system-ui; cursor:pointer; } .actrr.on { background:rgba(255,255,255,.18); }
   .actbar.bs { border-color:#9d86ff; background:rgba(60,40,130,.5); } .actbar.bs b { color:#c7b6ff; }
   .actbar.av { border-color:#e8b5ff; background:linear-gradient(135deg, rgba(25,60,120,.7), rgba(110,30,120,.7)); color:#fbeaff; } .actbar.av b { color:#ffd9ff; text-shadow:0 0 8px #c77dff; }
@@ -3047,7 +3049,7 @@ const ACTIVE = {
   // Jake, Nov 29: replaces Death Mark. Every attack from the sheet gets +1 (unseen) and the power stays on for the fight.
   "hit and fade": { t: "HIT AND FADE", x: "For the rest of the fight: after every attack you vanish again until your next turn. Every attack from the sheet gets +1 (unseen). Attacks against you are -2 between your turns (not from things that don't hunt by sight). Ends when the fight ends or you mark a Critical Wound.", until: "combat", strike: 1, every: true },
   "death mark": { t: "DEATH MARK", x: "You sense your target's direction and rough distance until your next night's sleep. Your first attack on them ignores armour (only the first). They feel watched.", until: "manual" },
-  "corpse walk": { t: "CORPSE WALK", x: "You're in the corpse for the scene: your skills and attributes, its body. Wounds go on the corpse, not you, and it ignores wound penalties until it reaches Dead. Its first attack after rising gets +2. When it's destroyed, a death burst hits everyone next to it (Damage Bonus +3), and you reform asleep beside it.", until: "manual", strike: 2, keep: true },
+  "corpse walk": { t: "CORPSE WALK", x: "You're in the corpse for the scene: your skills and attributes, its body. Wounds go on the corpse, not you, and it ignores wound penalties until it reaches Dead. Its first attack after rising gets +2. When it's destroyed, a death burst hits everyone next to it (Damage Bonus +3), and you reform beside it. You can set the burst off yourself on your turn.", until: "manual", strike: 2, keep: true },
 };
 for (const [k, d] of Object.entries(ACTIVE)) d.c = POWER_CARDS[k]?.c || "bs";
 const actKey = () => ck("ns.active." + sheetId());
@@ -3146,10 +3148,14 @@ function updateActive() {
   const rrBtn = !d.reroll ? "" : outC
     ? `<br><button class="actrr ${sceneLeft ? "" : "on"}" ${sceneLeft ? "" : "disabled"}>${sceneLeft ? `Use a reroll (${sceneLeft} of ${d.scene} left this scene)` : "No rerolls left this scene"}</button>${a.sl ? ` <button class="actrr actun">Undo</button>` : ""}`
     : `<br><button class="actrr ${rr ? "on" : ""}">${rr ? `Reroll used (round ${rnd}). Tap to undo` : `Use this round's reroll`}</button>`;
-  const cw = a.n === "corpse walk" && a.corpse ? `<br><b>In: ${esc2(a.corpse)}</b><br><button class="actrr cwboom" title="The corpse is destroyed: pick who's next to it for the death burst. Then you reform beside it, asleep.">💥 Corpse destroyed: death burst</button>` : "";
+  const cw = a.n === "corpse walk" && a.corpse ? `<br><b>In: ${esc2(a.corpse)}</b><button class="cwboom" title="Blow the corpse apart: pick who's next to it for the death burst, then you reform beside it. Tap twice.">💥 ACTIVATE DEATH BURST</button>` : "";
   bar.innerHTML = `<span><b>${esc2(d.t)}</b><br>${esc2(d.x)}${cw}${rrBtn}</span><button class="actx" title="End it">✕</button>`;
   bar.querySelector(".actx").onclick = () => endActive();
-  const cb = bar.querySelector(".cwboom"); if (cb) cb.onclick = () => cwBurst(myChar(), a.corpse);
+  // Jake, Dec 1: set the burst off on purpose (tap twice, so a stray tap can't blow up the corpse)
+  const cb = bar.querySelector(".cwboom"); if (cb) cb.onclick = (ev) => { ev.stopPropagation();
+    if (!cb.dataset.arm) { cb.dataset.arm = "1"; cb.textContent = "💥 TAP AGAIN: BLOW IT UP"; cb.classList.add("arm");
+      setTimeout(() => { if (cb.isConnected) { delete cb.dataset.arm; cb.textContent = "💥 ACTIVATE DEATH BURST"; cb.classList.remove("arm"); } }, 4000); return; }
+    cwBurst(myChar(), a.corpse); };
   const rb = bar.querySelector(".actrr:not(.actun)");
   if (rb) rb.onclick = () => { if (outC) { if (!sceneLeft) return; setActive(a.n, { ...a, sl: (a.sl || 0) + 1 }); } else setActive(a.n, { ...a, fr: rr ? "" : rnd }); updateActive(); };
   const ub = bar.querySelector(".actun"); if (ub) ub.onclick = () => { setActive(a.n, { ...a, sl: Math.max(0, (a.sl || 0) - 1) }); updateActive(); };
@@ -6190,7 +6196,7 @@ function cwSync(md) { try { cwNoSync(md); } catch {} try { liveSync(md); } catch
   try { const a = actGet(); if (a?.n === "corpse walk" && myChar() && cwEnded(was, cwMd, myChar())) { setActive(""); updateActive(); } } catch {}
   try { if (!mgrOn) drawSheet(); } catch {} try { fillPts(document); } catch {} try { if (isGM) keepScroll(drawMonsters); } catch {} }
 // The corpse is destroyed: the death burst, like an area spell (everyone on the map is listed, friends too: whoever is
-// next to it gets hit, Damage Bonus +3 minus Armor, no roll), then the Revenant reforms beside it, asleep. Jake, Nov 30:
+// next to it gets hit, Damage Bonus +3 minus Armor, no roll), then the Revenant reforms beside it, awake (Dec 1). Jake, Nov 30:
 // it runs in whichever window destroyed the corpse (a hit from auto damage, or the Dead box tapped), and only once.
 let cwBursting = "";
 async function cwBurst(who, corpse) {
@@ -6205,7 +6211,7 @@ async function cwBurst(who, corpse) {
     announcePower("death burst"); cwSend({ op: "burst", who, corpse, targets: pick || [] });
     const a = actGet(); if (a?.n === "corpse walk" && sameName(myChar(), who)) setActive(""); // no "end": the burst does it
     updateActive(); if (sheetVals) drawSheet();
-    obrNote(`${corpse} bursts${pick.length ? ` (hits ${pick.join(", ")})` : ""}. ${who} reforms beside it, asleep: a loud noise or a hard shake wakes them.`, "WARNING");
+    obrNote(`${corpse} bursts${pick.length ? ` (hits ${pick.join(", ")})` : ""}. ${who} reforms beside it.`, "WARNING");
   } finally { cwBursting = ""; }
 }
 async function cwSave(name, entry) { // entry null removes it
@@ -6216,8 +6222,8 @@ async function cwSave(name, entry) { // entry null removes it
 // ---- Corpse Walk on the map (Jake, Nov 29) ----
 // start: the corpse loses its Dead label (and turns upright), gets a "👻 <Revenant>" label, and the Revenant's token hides.
 // end: the Revenant's token comes back beside the corpse, the corpse is Dead again. burst: Damage Bonus +3 minus Armor
-// Bonus on each pick (no roll), then the Revenant reforms asleep. The GM's window does the token work.
-const GHOST = "👻 ", ASLEEP = "Asleep 💤", CWHID = "com.newscolos/cwhid";
+// Bonus on each pick (no roll), then the Revenant reforms beside it, awake. The GM's window does the token work.
+const GHOST = "👻 ", CWHID = "com.newscolos/cwhid";
 async function cwBodies() {
   try { if (!(await OBR.scene.isReady())) return []; return deadBodies(await OBR.scene.items.getItems(), MARK_ITEM, AUTO_MARKS[0]); } catch { return []; }
 }
@@ -6266,7 +6272,7 @@ async function cwHandle(q) {
     await OBR.scene.items.updateItems(me2.map(t => t.id), ds => ds.forEach(d => { if (d.metadata[CWHID] || d.visible === false) d.visible = true; delete d.metadata[CWHID]; if (at) d.position = at; })); }
   if (cIds.length) await applyCond(q.corpse, false, true, true);
   await cwSave(q.who, null).catch(() => {}); // the corpse track goes away, the card comes back (dead)
-  if (q.op === "burst") await applyCond(q.who, false, false, false, ASLEEP);
+  // (no Asleep label any more: the Revenant comes back awake, Jake Dec 1)
 }
 if (!standalone) OBR.onReady(async () => {
   if ((await OBR.player.getRole()) !== "GM") return;
