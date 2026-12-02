@@ -3049,7 +3049,7 @@ const ACTIVE = {
   // Jake, Nov 29: replaces Death Mark. Every attack from the sheet gets +1 (unseen) and the power stays on for the fight.
   "hit and fade": { t: "HIT AND FADE", x: "For the rest of the fight: after every attack you vanish again until your next turn. Every attack from the sheet gets +1 (unseen). Attacks against you are -2 between your turns (not from things that don't hunt by sight). Ends when the fight ends or you mark a Critical Wound.", until: "combat", strike: 1, every: true },
   "death mark": { t: "DEATH MARK", x: "You sense your target's direction and rough distance until your next night's sleep. Your first attack on them ignores armour (only the first). They feel watched.", until: "manual" },
-  "corpse walk": { t: "CORPSE WALK", x: "You're in the corpse for the scene: your skills and attributes, its body. Wounds go on the corpse, not you, and it ignores wound penalties until it reaches Dead. Its first attack after rising gets +2. When it's destroyed, a death burst hits everyone next to it (Damage Bonus +3), and you reform beside it. You can set the burst off yourself on your turn.", until: "manual", strike: 2, keep: true },
+  "corpse walk": { t: "CORPSE WALK", x: "You're in the corpse for the scene: your skills and attributes, its body. Wounds go on the corpse, not you, and it ignores wound penalties until it reaches Dead. Its first attack after rising gets +2. When it's destroyed, a death burst hits everyone next to it (Damage Bonus +3), and you reform beside it. You can set the burst off yourself any time; it doesn't take an action.", until: "manual", strike: 2, keep: true },
 };
 for (const [k, d] of Object.entries(ACTIVE)) d.c = POWER_CARDS[k]?.c || "bs";
 const actKey = () => ck("ns.active." + sheetId());
