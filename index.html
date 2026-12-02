@@ -366,7 +366,8 @@
   body.gms.gmsrefbig.gmsopen #sheet { grid-column:span 2; } body.gms.gmsrefbig.gmsopen #gmsSdCol { display:none !important; }
   body.gms .tsplit { grid-template-columns:1fr; } body.gms .tright { display:none; }
   body.gms.gmsopen .tsplit { grid-template-columns:minmax(240px,1fr) minmax(0,2fr); } body.gms.gmsopen .tright { display:block; }
-  body.gms #gmsInit { display:none; } body.gms.gmsinit #gmsInit { display:block; } body.gms.gmsinit #tlist { display:none; }
+  body.gms #gmsInit { display:none; } body.gms.gmsinit #gmsInit { display:block; }
+  body.gms #ptyhead { flex-wrap:wrap; background:#161827 !important; } body.pty .uplhead .gmsihd button { width:auto; height:auto; padding:5px 12px; border:1px solid #4a4466; background:#2e2450; color:#f1e9ff; font:800 12px system-ui; } .gmsihd { display:none; flex-basis:100%; } body.gms.gmsinit .gmsihd { display:block; } .gmsihd .gmsir { margin:6px 0 0; } body.gms.gmsinit #tlist { display:none; }
   .tleft { min-width:0; } .tsclose { position:sticky; top:0; z-index:3; display:flex; justify-content:flex-end; padding:4px 0; background:#222639; }
   .tsclose button, .gmshb { font:800 12px system-ui; letter-spacing:.5px; padding:4px 10px; border-radius:6px; border:1px solid #4a4466; background:#1e1830; color:#c9bff0; cursor:pointer; flex:none; }
   .gmsvt { display:inline-flex; gap:4px; } body.pty .uplhead .gmsvt button { width:auto; height:auto; padding:4px 12px; border:1px solid #3a3d58; } .gmsvt button { font:800 12px system-ui; letter-spacing:.6px; padding:4px 10px; border-radius:6px; border:1px solid #3a3d58; background:transparent; color:#8f95b2; cursor:pointer; }
@@ -6704,7 +6705,8 @@ let gmsSdId = ""; // the Success Delta result being looked at ("" = always the n
 function gmsSetup() {
   document.documentElement.classList.add("gmsh"); document.body.classList.add("gms");
   const hb = document.querySelector("#ptyhead b"); if (hb) { hb.textContent = "";
-    hb.insertAdjacentHTML("afterbegin", `<span class="gmsvt"><button data-gv="party">PARTY</button><button data-gv="init">INITIATIVE</button></span>`); }
+    hb.insertAdjacentHTML("afterbegin", `<span class="gmsvt"><button data-gv="party">PARTY</button><button data-gv="init">INITIATIVE</button></span>`);
+    $("ptyhead").insertAdjacentHTML("beforeend", `<div id="gmsIhd" class="gmsihd"></div>`); } // round + turn buttons, pinned under the header (Jake, Dec 1)
   // Jake, Dec 1: the Party column flips between the party list and the initiative order
   const view = (k) => { store.set("ns.gmsView", k); document.body.classList.toggle("gmsinit", k === "init");
     document.querySelectorAll("[data-gv]").forEach(b => b.classList.toggle("on", b.dataset.gv === k)); gmsInitDraw(); };
@@ -6793,11 +6795,13 @@ function gmsInitDraw(md0) {
   const box = $("gmsInit"); if (!box || !GMS) return;
   const md = md0 || fxMd || lastMd || {}, st = md[INIT], list = st?.open ? initEntries(md) : [], t = st?.open ? turnNames(md) : {};
   const h = !st?.open ? `<div class="empty">No fight going.</div>` : !list.length ? `<div class="empty">Waiting for initiative rolls.</div>` :
-    `<div class="gmsir">ROUND ${esc2(String(st.round || 1))}<span class="gmsib"><button data-gs="-1" title="Previous turn">◀</button><button data-gs="1" title="Next turn">NEXT TURN ▶</button></span></div>` + list.map((e, i) => { const cur = e.id === st.cur;
+    list.map((e, i) => { const cur = e.id === st.cur;
       const mem = memOf(e).length > 1 ? `<small>${memOf(e).map(m => esc2(m) === esc2(t.cur) && cur ? `<b>${esc2(m)}</b>` : esc2(m)).join(" · ")}</small>` : "";
       const pc = e.pc ? partyMatch(partyNow(), e.name) : null, view = pc && pc.id === sheetOverride;
       return `<div class="gmsi ${cur ? "cur" : ""} ${view ? "view" : ""} ${e.pc ? "" : "mon"}" ${pc ? `data-gi="${esc2(pc.id)}" title="Open ${esc2(e.name)}'s sheet"` : ""}><span class="n">${i + 1}</span><span class="nm">${esc2(e.name)}${mem}</span><span class="t">${(e.total > 0 ? "+" : "") + e.total}</span></div>`; }).join("");
-  if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; box.querySelectorAll("[data-gs]").forEach(b => b.onclick = () => initStep(+b.dataset.gs).catch(() => {}));
+  const hd = $("gmsIhd"), hh = st?.open && list.length ? `<div class="gmsir">ROUND ${esc2(String(st.round || 1))}<span class="gmsib"><button data-gs="-1" title="Previous turn">◀</button><button data-gs="1" title="Next turn">NEXT TURN ▶</button></span></div>` : "";
+  if (hd && hd.dataset.h !== hh) { hd.dataset.h = hh; hd.innerHTML = hh; hd.querySelectorAll("[data-gs]").forEach(b => b.onclick = () => initStep(+b.dataset.gs).catch(() => {})); }
+  if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h;
     // tap someone in the order: their sheet opens on the right; the turn doesn't move (Jake, Dec 1)
     box.querySelectorAll("[data-gi]").forEach(el => el.onclick = () => { if (sheetOverride === el.dataset.gi) testClose(); else testOpen(el.dataset.gi); gmsInitDraw(); }); }
   gmsFollow(md);
