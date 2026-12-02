@@ -29,7 +29,9 @@ export function fxPlan(list, r, ctx) {
   const add = (v0, t) => { const v = Math.max(-2, Math.min(2, sum + v0)) - sum; if (!v) return; sum += v;
     r.mod += v; r.total += v; r.label = `${r.label} · ${t} ${v > 0 ? "+" : ""}${v}`.slice(0, 80); };
   let armSum = 0, armBase = null;
-  const armBy = (v) => { if (armBase === null) armBase = r.ab; armSum = Math.max(-2, armSum + v); r.ab = Math.max(0, armBase + armSum); };
+  const armBy = (v, o) => { if (armBase === null) armBase = r.ab; armSum = Math.max(-2, armSum + v); r.ab = Math.max(0, armBase + armSum);
+    // say it on the roll (Dec 1: "it did nothing" — the armor dropped, but the breakdown never said why)
+    r.label = `${r.label} · ${o} ${armBase > 0 ? `armor ${armSum}` : "(no armor to lose)"}`.slice(0, 90); };
   // Jake, Nov 26: the same option never adds up (two Encourages on Raxx = +1, not +2)
   const seen = new Set(), once = (e) => { const k = e.o + "|" + (e.on || e.vs || e.arm || e.dmg); if (seen.has(k)) return false; seen.add(k); return true; };
   // out of a fight, a bonus that would last "until your next turn" is used up by its first roll (Jake, Nov 26);
@@ -60,7 +62,7 @@ export function fxPlan(list, r, ctx) {
       if (r.atk && e.on === "atk" && once(e)) { add(e.v, e.o); used(e, whoName); }
       if (e.on === "all" && once(e)) add(e.v, e.o); // Drain / Weaken spells on a monster
       if (r.atk && e.dmg && r.db != null && once(e)) { r.db += e.dmg; r.label = `${r.label} · ${e.o} ${e.dmg} damage`.slice(0, 80); acts.push({ a: "end", id: e.id }); }
-      if (e.arm && r.ab != null && once(e)) armBy(e.arm); // Destroy Armor / Break Armor: counts when this monster defends (-2 at most)
+      if (e.arm && r.ab != null && once(e)) armBy(e.arm, e.o); // Destroy Armor / Break Armor: counts when this monster defends (-2 at most)
       if (e.on === "adroit" && defense && once(e)) { add(e.v, e.o); used(e, whoName); } // Heat Shimmer on a monster (#38)
       // Stone Skin / Deflect on a monster (Nov 29 #38): its defense against a hit that would land: no damage
       if (e.nohit && defense && once(e)) { const w = ctx.wait;

@@ -2936,6 +2936,7 @@ function bindCoPanel(p, name) {
     if (fx?.ally && fx.self && !to.some(x => sameName(x, myChar()))) to = fx.ally === "one" && to.length ? to : [myChar(), ...to];
     const onWho = to.length && !(to.length === 1 && sameName(to[0], myChar())) ? ` → ${to.join(", ")}` : "";
     announceCop(got.left, got.max, nm, `${opt?.s || ""}${onWho}`.slice(0, 90));
+    if (fx?.foe && !to.length) obrNote(`${nm}: no target picked, so it isn't on anyone. Use it again and tap who it's on.`, "WARNING"); // Dec 1
     if (fx) fxAdd(nm, fx, to).then(id => { if (coLast && coLast.nm === nm) coLast.fx = id || ""; }).catch(() => {});
     if (typeof drawSheet === "function") setTimeout(drawSheet, 0);
   });
