@@ -4083,7 +4083,7 @@ async function partyDrop(only) {
     const want = off.filter(c => pogs[c.id]), none = off.filter(c => !pogs[c.id]).map(c => c.name);
     if (!want.length) return note(`No picture yet for ${none.join(", ")}, so there's no pog to put down. Add a portrait in Manage Character → Portrait (or the Creator's last step).`, "WARNING");
     const vw = await OBR.viewport.getWidth(), vh = await OBR.viewport.getHeight(), dpi = await OBR.scene.grid.getDpi();
-    const c = await OBR.viewport.inverseTransformPoint({ x: vw / 2, y: vh / 2 });
+    const c = await viewCenter();
     // Dec 1 (still "undefined"): one pog at a time worked, the whole party didn't. Each pog now goes down on its own,
     // so one bad pog can't stop the rest, and the note names who didn't make it and why.
     const placed = [], failed = [];
@@ -4118,7 +4118,7 @@ async function monDropAll() {
     });
     if (!want.length) return obrNote(`Every living monster with art is already on the map${noArt.length ? ` (${noArt.length} with no art yet)` : ""}.`, "WARNING");
     const vw = await OBR.viewport.getWidth(), vh = await OBR.viewport.getHeight(), dpi = await OBR.scene.grid.getDpi();
-    const c = await OBR.viewport.inverseTransformPoint({ x: vw / 2, y: vh / 2 });
+    const c = await viewCenter();
     const cols = Math.min(5, want.length), rows = Math.ceil(want.length / cols);
     const items = [];
     const gap = Math.max(1, ...want.map(w => Math.round(w[2].ft / 5))); // room for the biggest one
@@ -4947,13 +4947,20 @@ async function pogRename(from, to) {
 }
 // Players (Nov 26): if their own Owlbear can't add it (the room doesn't let players add tokens, or it silently didn't land),
 // the GM's screen adds it for them, owned by the player (background.html, "com.newscolos.pogreq").
+// Where new tokens go (Jake, Dec 2: "the center of what I'm looking at"): the middle of the map you can see, so not
+// behind the extension panel when it's open on the left
+async function viewCenter() {
+  const vw = await OBR.viewport.getWidth(), vh = await OBR.viewport.getHeight(); let left = 0;
+  try { if (await OBR.action.isOpen()) left = Math.min(vw * 0.6, (await OBR.action.getWidth()) || 0); } catch {}
+  return OBR.viewport.inverseTransformPoint({ x: left + (vw - left) / 2, y: vh / 2 });
+}
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 async function pogDrop(pogId, itemName, opt = {}) { // opt: { ft: size in feet (5 = one square), hidden: start hidden }
   if (!OBR.isReady) throw new Error("this only works inside Owlbear Rodeo");
   if (!pogId) throw new Error("there's no pog yet. Tap MAKE POG first.");
   if (!(await OBR.scene.isReady())) throw new Error("no map is open yet. Wait for the GM to open a scene.");
   const vw = await OBR.viewport.getWidth(), vh = await OBR.viewport.getHeight();
-  let pos = await OBR.viewport.inverseTransformPoint({ x: vw / 2, y: vh / 2 });
+  let pos = await viewCenter();
   try { pos = await OBR.scene.grid.snapPosition(pos); } catch {}
   const k = Math.max(1, Math.round((opt.ft || 5) / 5)); // squares across: Large 2, Gigantic 3
   if (k % 2 === 0) { const dpi = await OBR.scene.grid.getDpi().catch(() => 150); pos = { x: pos.x + dpi / 2, y: pos.y + dpi / 2 }; } // even sizes sit on grid lines
