@@ -2760,7 +2760,7 @@ async function showGen() {
 // Always-on power and the daily Extraordinary Power options, read from the character's type tab in the Master file
 // Tap-to-read panels on the sheet: skills, combat options, COP, damage/armor bonuses, attributes.
 // One panel per section opens right under it; the open one stays open through refreshes.
-let infOpen = "", infFor = ""; // infFor: the sheet the open description belongs to
+let infOpen = "", infFor = "", pwUseBusy = false; // infFor: the sheet the open description belongs to
 const normName = (x) => String(x).toLowerCase().split(/\s*[(:\/]\s*/)[0].trim().replace(/s\b/g, "");
 async function infoHtml(key) {
   const row = (a, b) => `<div>${a ? `<b>${esc2(a)}:</b> ` : ""}${esc2(b)}</div>`;
@@ -3301,7 +3301,9 @@ async function fillPowers() {
         if (actGet()?.n === "bullet stop") return endActive();
         if (powerUsed(kd)) return;
         markPowerUsed(kd); startActive("bullet stop"); drawSheet(); });
-      box.querySelectorAll(".pwuse").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (powerUsed(kd)) return;
+      box.querySelectorAll(".pwuse").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (powerUsed(kd) || pwUseBusy) return;
+        // Dec 2 bug check: a double tap used to open two pickers (two Corpse Walks); one at a time now
+        pwUseBusy = true; setTimeout(() => { pwUseBusy = false; }, 1500); try {
         // Mind Touch (Jake, Nov 30): pick the mind first; a Machine has none
         if (b.dataset.k === "mind touch" && !standalone) { const names = await pTgtNames();
           if (names.length) { const pick = await askTarget("Mind Touch", names); if (pick === null) return;
@@ -3320,7 +3322,8 @@ async function fillPowers() {
           if (tagged("machine", pick[0])) { b.insertAdjacentHTML("afterend", `<div class="pwused">${esc2(pick[0])} is a machine. Corpse Walk needs a body that was once alive. Nothing was spent.</div>`); return; }
           infOpen = ""; markPowerUsed(kd); startActive("corpse walk", { corpse: pick[0] }); cwSend({ op: "start", who: myChar(), corpse: pick[0], sid: sheetId() }); drawSheet(); return; }
         markPowerUsed(kd); infOpen = "";
-        if (b.dataset.act) { startActive(b.dataset.act); drawSheet(); } else { announcePower(b.dataset.k, b.dataset.n); show(); } }); // every daily gets a table card
+        if (b.dataset.act) { startActive(b.dataset.act); drawSheet(); } else { announcePower(b.dataset.k, b.dataset.n); show(); }
+        } finally { pwUseBusy = false; } }); // every daily gets a table card
       box.querySelectorAll(".pwtether").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (rollBusy || !powerUsed(kd)) return; await quickRoll(b.dataset.m, b.dataset.l, "", b.dataset.b); });
       box.querySelectorAll(".pwroll:not(.ksarm):not(.pwuse):not(.pwtether):not(.bsaura)").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (rollBusy || powerUsed(kd)) return;
         // once per day: lock every power button right away so a second click can't roll it again
@@ -6345,7 +6348,9 @@ function undoTurnHear(md) {
   const q = md?.[UNDOTURN]; if (!q?.ts || q.ts === undoSeen) return; undoSeen = q.ts;
   const a = actGet(); if (a && (a.at || 0) >= q.since) { setActive(""); if (sheetVals) drawSheet(); }
 }
-async function undoTurnAsk() {
+let undoTurnBusy = false;
+async function undoTurnAsk() { if (undoTurnBusy) return; undoTurnBusy = true; try { await undoTurnAsk0(); } finally { undoTurnBusy = false; } } // one at a time (Dec 2)
+async function undoTurnAsk0() {
   const l = tsList(), md = actMd || lastMd || {}, curKey = tsTurnKey(md[INIT]);
   const cur = l.find(x => x.key === curKey), prev = cur ? l[l.indexOf(cur) + 1] : l[0];
   const opts = []; if (cur) opts.push([`This turn: ${cur.name} (back to the start of it)`, cur, false]);
