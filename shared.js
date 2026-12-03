@@ -242,7 +242,7 @@ export function rollLine(r, histDetail, opt = {}) {
   const extra = parts.reduce((a, p) => a + p.v, 0) + (pen || 0), base = baseOfLabel(label);
   if (r.at) {
     rows.push([`${esc(r.at)} <small>attribute</small>`, n(r.av) ?? 0]);
-    if (r.sr !== undefined) rows.push([`${esc(base)} <small>skill rank</small>`, n(r.sr) ?? 0]);
+    if (r.sr !== undefined) rows.push([`${esc(base)} <small>skill level</small>`, n(r.sr) ?? 0]);
     const other = (r.mod || 0) - (n(r.av) ?? 0) - (n(r.sr) ?? 0) - extra; if (other) rows.push(["Other", other]);
   } else {
     const other = (r.mod || 0) - extra; // the skill or attribute the roll was made with

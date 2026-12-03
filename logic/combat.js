@@ -326,3 +326,7 @@ export function leaseTake(cur, me, now, ttl = 5000) {
 
 // A target picker tap (Jake, Dec 1): one-target options (Destroy Armor) keep only the newest pick; area pickers toggle.
 export const pickToggle = (picked, n, one) => (picked || []).includes(n) ? picked.filter(x => x !== n) : one ? [n] : [...(picked || []), n];
+
+// Picker extras (Jake, Dec 3: Corpse Walk took two tries). A body picker shows bodies only: no "Self" and no "No target"
+// (both picked nothing that works). Other pickers keep them; the GM never gets "Self".
+export const pickerExtras = (o = {}, isGM = false, me = "") => ({ self: !o.bodyOnly && !isGM && !!me, none: !o.bodyOnly });

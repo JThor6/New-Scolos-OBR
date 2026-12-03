@@ -1002,18 +1002,18 @@ import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml } from "./rules.js";
 import { num, sgn, nm, tc, pCell , encSplit, encFix, fitFont, errText } from "./logic/util.js";
 import { BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, monWoundBox, isLightMook, undoPick, monSnap, monSnapDiff, pcMarksToRestore, woundSaid, trackOf, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF, monMarkState, marksToRestore } from "./logic/wounds.js";
 import { SPELL_SIZES, castOdds, schoolsFromNotes, spellMath, spellFx } from "./logic/spells.js";
-import { coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, defAttr, canDefend, monRowOf, partyMatch, pickToggle, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monLineFor, SAY, deathBurstWound, fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, encounterWith, turnSkipTags, attackKind } from "./logic/combat.js";
+import { coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, defAttr, canDefend, monRowOf, partyMatch, pickToggle, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monLineFor, SAY, deathBurstWound, fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, encounterWith, turnSkipTags, attackKind, pickerExtras } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct, fxStack } from "./logic/effects.js";
 import { cellQueue, withTimeout, limiter } from "./logic/queue.js";
 import { liveOf, liveApply, liveDiff, liveFresh, isLiveBody, liveWins } from "./logic/live.js";
 import { NPC, npcList, npcToggle, forPlayer, mustRepick } from "./logic/npc.js";
 const BL = limiter(3); // Sheet Bridge: 3 calls at a time from this window, saves first (Nov 30)
-import { cwFreshBox, cwFor, cwBySid, cwIsCorpse, cwHit, cwToggle, cwEnded, cwByCorpse, cwRedirect } from "./logic/corpse.js";
+import { cwFreshBox, cwFor, cwBySid, cwIsCorpse, cwHit, cwToggle, cwEnded, cwByCorpse, cwRedirect, cwNewlyDead, cwBurstHere } from "./logic/corpse.js";
 import { levelOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTable, canLower, slotChoices, openSlot, skillTotal, isEmptySkillRow } from "./logic/sheet.js";
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
 import { tapTwice } from "./logic/confirm.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll } from "./logic/turns.js";
-import { isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames } from "./logic/tokens.js";
+import { isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead } from "./logic/tokens.js";
 
 const $ = (id) => document.getElementById(id);
 let mod = 0, me = null, standalone = !OBR.isAvailable, localRolls = [];
@@ -3317,7 +3317,7 @@ async function fillPowers() {
         if (b.dataset.k === "corpse walk" && !standalone) { // Jake, Nov 29: pick the body first; the GM's window moves you into it
           const bodies = await cwBodies();
           if (!bodies.length) { b.insertAdjacentHTML("afterend", `<div class="pwused">No dead body on the map yet. Corpse Walk needs a fresh corpse (died in the last hour).</div>`); return; }
-          const pick = await askTarget("Corpse Walk: which body do you rise in?", bodies);
+          const pick = await askTarget("Corpse Walk", bodies, { bodyOnly: true, head: "Corpse Walk: which body do you rise in?" });
           if (!pick || !pick.length) return;
           if (tagged("machine", pick[0])) { b.insertAdjacentHTML("afterend", `<div class="pwused">${esc2(pick[0])} is a machine. Corpse Walk needs a body that was once alive. Nothing was spent.</div>`); return; }
           infOpen = ""; markPowerUsed(kd); startActive("corpse walk", { corpse: pick[0] }); cwSend({ op: "start", who: myChar(), corpse: pick[0], sid: sheetId() }); drawSheet(); return; }
@@ -5995,6 +5995,9 @@ function cwSync(md) { try { cwNoSync(md); } catch {} try { liveSync(md); } catch
       if (Array.isArray(c) && JSON.stringify(c) !== JSON.stringify(monVals)) { monVals = c; montagsSent = JSON.stringify(md[MONTAGS]); drawMonsters(); } } } catch {} } const k = JSON.stringify(md?.[CWSTATE] || {}); if (k === cwKey) return; cwKey = k; const was = cwMd; cwMd = md?.[CWSTATE] || {};
   // the GM's Reset for Battle cleared it (Jake, Nov 30): this Revenant's Corpse Walk bar goes away too, quietly (no "end" sent)
   try { const a = actGet(); if (a?.n === "corpse walk" && myChar() && cwEnded(was, cwMd, myChar())) { setActive(""); updateActive(); } } catch {}
+  // Dec 3: my corpse was just destroyed by a hit (auto damage in the GM's window): the death burst picker opens here, for me
+  try { const me3 = myChar(); if (!isGM && me3 && cwNewlyDead(was, cwMd, me3)) { const e3 = cwFor(cwMd, me3);
+    obrNote(`${e3.corpse} is destroyed. Pick who the death burst hits.`, "WARNING"); setTimeout(() => cwBurst(me3, e3.corpse).catch(() => {}), 300); } } catch {}
   try { if (!mgrOn) drawSheet(); } catch {} try { fillPts(document); } catch {} try { if (isGM) keepScroll(drawMonsters); } catch {} }
 // The corpse is destroyed: the death burst, like an area spell (everyone on the map is listed, friends too: whoever is
 // next to it gets hit, Damage Bonus +3 minus Armor, no roll), then the Revenant reforms beside it, awake (Dec 1). Jake, Nov 30:
@@ -6005,7 +6008,8 @@ async function cwBurst(who, corpse, manual = false) { // manual: the 💥 ACTIVA
   const e = cwFor((await OBR.room.getMetadata())[CWSTATE] || {}, who); if (!e || !sameName(e.corpse, corpse)) return; // already burst
   cwBursting = who;
   try {
-    const names = (await areaNames(corpse)).filter(n => !sameName(n, who) && !sameName(n, corpse));
+    const all = (await areaNames(corpse)).filter(n => !sameName(n, who) && !sameName(n, corpse)), near = await nearNames(corpse, all);
+    const names = near.length ? near : all; // Dec 3: only who touches the corpse (the whole map was too many buttons); nobody close: everyone, as before
     const pick = names.length ? await askTargets(`Death burst: everyone next to ${corpse}, friend or foe`, names, { go: "💥 BURST", none: true }) : [];
     if (pick === null) { obrNote(manual ? "Death burst called off: nothing happened. The corpse is still walking." // ◀ Back (Dec 2: it used to say the corpse was destroyed)
       : `${corpse} is destroyed. Tap 💥 on the Corpse Walk bar (or the Dead box again) for the death burst.`, manual ? "INFO" : "WARNING"); return; }
@@ -6177,6 +6181,8 @@ async function markHeal() {
       const ids = toks.filter(t => sameName(t.name, e.corpse)).map(t => t.id);
       const stale = await OBR.scene.items.getItems(i => ids.includes(i.metadata?.[MARK_ITEM]?.on) && [AUTO_MARKS[0], AUTO_MARKS[1]].includes(i.metadata[MARK_ITEM].text)); // Dead / Unconscious (its own Wounded stays)
       if (stale.length) { await OBR.scene.items.deleteItems(stale.map(i => i.id)); for (const id of ids) await flipToken(id, false).catch(() => {}); } }
+    if (flipOn()) { const all = await OBR.scene.items.getItems(isToken); // Dec 3: a Dead pog that never turned upside down turns now
+      for (const id of unflippedDead(all, marks, AUTO_MARKS[0], FLIP)) await flipToken(id, true).catch(() => {}); }
     for (const n of marksToRestore(v, toks, marks, GHOST)) { if (walked(n)) continue; const st = monMarkState(v[monRowOf(v, n)]); await applyCond(n, st.ko, st.dead, st.wounded); }
     // party characters too (Dec 2: Morty crit, no Wounded 🩸), from the live Vitality Track
     const chars = [];
@@ -6395,7 +6401,7 @@ async function applyWound(name, w) {
       const h = cwHit(cwE, w); lastBox = h.i >= 0 ? { k: "cw", name: who, i: h.i } : null;
       if (h.i >= 0) await cwSave(who, { ...cwE, box: h.box, dead: h.dead || !!cwE.dead });
       if (!h.dead) applyCond(cwE.corpse, h.box[5], false, h.box[4] || h.box[5]); // Wounded / Unconscious on the corpse's token
-      if (h.dead) setTimeout(() => cwBurst(who, cwE.corpse).catch(() => {}), 600); // destroyed by this hit: the death burst picker opens here
+      if (h.dead && cwBurstHere({ isGM, me: myChar(), who, partyAct })) setTimeout(() => cwBurst(who, cwE.corpse).catch(() => {}), 600); // destroyed by this hit: the death burst picker opens here (Dec 3: the Revenant's own window does it when that player is at the table, see cwSync)
       return `${cwE.corpse} (${who}'s corpse): ` + said(h.i);
     } }
   if (row > 0) {
@@ -6489,16 +6495,22 @@ async function areaNames(attacker) {
     const monFirst = !partyNow().some(c => sameName(pCell(c.values || [], "C3"), attacker));
     return names.sort((a, b) => (monFirst ? isPc(b) - isPc(a) : isPc(a) - isPc(b)) || a.localeCompare(b)); } catch { return []; }
 }
-function askTarget(label, names) {
+// who is touching this token (death burst, Dec 3): names from list whose token centre is within a square of its edge
+async function nearNames(center, list) {
+  try { const c = await tokNamed(center); if (!c.length) return [];
+    const box = await OBR.scene.items.getItemBounds([c[0].id]), dpi = await OBR.scene.grid.getDpi(), toks = await OBR.scene.items.getItems(isToken);
+    return list.filter(n => toks.some(t => sameName(t.name, n) && nextTo(box, t.position, dpi))); } catch { return []; }
+}
+function askTarget(label, names, o = {}) { // o.bodyOnly: a body picker (Corpse Walk): no Self, no No target; o.head: the question
   return new Promise((done) => {
     document.getElementById("tpick")?.remove();
-    const d = document.createElement("div"); d.id = "tpick"; d.className = "tpick";
-    d.innerHTML = `<div class="tpb"><button class="tpback" title="Go back: nothing is rolled or spent">◀ Back</button><div class="tph">Who are you aiming <b>${esc2(String(label).replace(/\s*·.*$/, ""))}</b> at?</div>
-      <div class="tpl">${names.map(n => `<button data-n="${esc2(n)}">◎ ${esc2(n)}</button>`).join("")}${!isGM && myChar() ? `<button class="pal" data-n="${esc2(myChar())}" title="Aim it at yourself">◎ Self</button>` : ""}</div>
-      <button class="tpn">No target</button></div>`;
+    const d = document.createElement("div"); d.id = "tpick"; d.className = "tpick"; const x = pickerExtras(o, isGM, myChar());
+    d.innerHTML = `<div class="tpb"><button class="tpback" title="Go back: nothing is rolled or spent">◀ Back</button><div class="tph">${o.head ? `<b>${esc2(o.head)}</b>` : `Who are you aiming <b>${esc2(String(label).replace(/\s*·.*$/, ""))}</b> at?`}</div>
+      <div class="tpl">${names.map(n => `<button data-n="${esc2(n)}">◎ ${esc2(n)}</button>`).join("")}${x.self ? `<button class="pal" data-n="${esc2(myChar())}" title="Aim it at yourself">◎ Self</button>` : ""}</div>
+      ${x.none ? `<button class="tpn">No target</button>` : ""}</div>`;
     document.body.appendChild(d);
     d.querySelectorAll("[data-n]").forEach(b => b.onclick = (e) => { e.stopPropagation(); d.remove(); done([b.dataset.n]); });
-    d.querySelector(".tpn").onclick = (e) => { e.stopPropagation(); d.remove(); done([]); };
+    d.querySelector(".tpn")?.addEventListener("click", (e) => { e.stopPropagation(); d.remove(); done([]); });
     d.querySelector(".tpback").onclick = (e) => { e.stopPropagation(); d.remove(); done(null); }; // back out: no roll (Jake, Nov 29)
   });
 }
@@ -6507,11 +6519,12 @@ async function pTgtDraw() {
   if (!pTgtSub) { pTgtSub = true; OBR.scene.items.onChange(() => { clearTimeout(pTgtT); pTgtT = setTimeout(pTgtDraw, 400); }); }
   if (!pTgtOn()) { box.innerHTML = `<button class="ptshow" title="Show the buttons for picking who you attack">◎ TARGETS</button>`;
     box.querySelector(".ptshow").onclick = () => { store.set("ns.ptgt", "1"); pTgtDraw(); }; return; }
-  const names = await pTgtNames();
-  pTgt = pTgt.filter(n => names.includes(n) || n === myChar()); // a token that left the map (or got hidden) isn't a target any more
+  const partyL = [...(partyNow() || []).map(c => pCell(c.values || [], "C3")), ...initEntries(actMd || lastMd || {}).filter(e => e.pc).map(e => e.name)];
+  const names = enemyNames(await pTgtNames(), partyL); // Dec 3: enemies only (on a tiny laptop the whole party crowded them out)
+  pTgt = pTgt.filter(n => names.includes(n)); // a token that left the map (or got hidden) isn't a target any more
   if (!names.length) { box.innerHTML = ""; return; }
-  const party = new Set([...(partyNow() || []).map(c => nm(pCell(c.values || [], "C3"))), ...initEntries(actMd || lastMd || {}).filter(e => e.pc).map(e => nm(e.name))]);
-  box.innerHTML = `<small>TARGET</small>${names.map(n => `<button class="pt ${pTgt.includes(n) ? "on" : ""} ${party.has(nm(n)) ? "pal" : ""}" data-n="${esc2(n)}" title="${pTgt.includes(n) ? "Picked: tap to un-pick" : "Tap to aim your next attack at " + esc2(n)}">◎ ${esc2(n)}</button>`).join("")}${myChar() ? `<button class="pt pal ${pTgt.includes(myChar()) ? "on" : ""}" data-n="${esc2(myChar())}" title="Aim your next roll at yourself">◎ Self</button>` : ""}<button class="pthide" title="Hide the target buttons (you'll be asked who after each attack instead)">HIDE</button>`;
+  const party = new Set();
+  box.innerHTML = `<small>TARGET</small>${names.map(n => `<button class="pt ${pTgt.includes(n) ? "on" : ""} ${party.has(nm(n)) ? "pal" : ""}" data-n="${esc2(n)}" title="${pTgt.includes(n) ? "Picked: tap to un-pick" : "Tap to aim your next attack at " + esc2(n)}">◎ ${esc2(n)}</button>`).join("")}<button class="pthide" title="Hide the target buttons (you'll be asked who after each attack instead)">HIDE</button>`;
   box.querySelectorAll(".pt").forEach(b => b.onclick = (e) => { e.stopPropagation(); const n = b.dataset.n;
     pTgt = pTgt.includes(n) ? pTgt.filter(x => x !== n) : [...pTgt, n].slice(0, 12); pTgtDraw(); });
   box.querySelector(".pthide").onclick = (e) => { e.stopPropagation(); store.set("ns.ptgt", "0"); pTgt = []; pTgtDraw(); };

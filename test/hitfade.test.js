@@ -53,7 +53,7 @@ test("Hit and Fade +1 shows even when the label cut it off", () => {
   assert.equal(strikeBonus("Ranged Weapons · Zed is blind: no unseen bonus"), null);
   assert.equal(baseOfLabel(label), "Melee Weapon Fighting");
   const html = rollLine({ label, dice: [1, 1, -1, 1], mod: 7, total: 9, at: "Adroitness", av: 2, sr: 4, ts: 0, who: "x" }, true);
-  assert.match(html, /Melee Weapon Fighting <small>skill rank/);
+  assert.match(html, /Melee Weapon Fighting <small>skill level/);
   assert.match(html, /\+ Hit and Fade \(unseen\)<\/span><b>\+1/);
   assert.doesNotMatch(html, /Other/);
   const p = rollParts([1, 1, -1, 1], 7, label);

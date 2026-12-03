@@ -38,3 +38,10 @@ export function cwRedirect(state, targets) {
 // Whose token shows the turn (Jake, Dec 1): a Revenant inside a corpse plays through the corpse, so the ring and the
 // camera go there; everyone else is themselves.
 export const cwTurnName = (state, name) => (name && cwFor(state, name)?.corpse) || name || "";
+// Dec 3 (Jake: "when the corpse died it didn't explode automatically and ask the player to pick targets"): a hit from auto
+// damage destroys the corpse in the GM's window. The Revenant's own player picks the death burst targets; the GM's window
+// does it only when no player at the table has that Corpse Walk on (the GM playing the Revenant, or the player gone).
+export const cwNewlyDead = (before, after, name) => !!cwFor(after, name)?.dead && !cwFor(before, name)?.dead;
+export const cwBurstHere = ({ isGM, me, who, partyAct }) => isGM
+  ? !(partyAct || []).some(p => p?.n === "corpse walk" && sameName(p.name, who))
+  : !!me && sameName(me, who);

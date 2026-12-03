@@ -45,6 +45,8 @@ export function orderTargets(toks, me, partyNames) {
 // Dead tokens flip upside down (Jake, Nov 29). d = an Owlbear item draft. key = metadata key holding { r: rotation before }.
 export function flipDraft(d, down, key) { d.metadata = d.metadata || {}; const was = d.metadata[key];
   if (down && was == null) { d.metadata[key] = { r: d.rotation || 0 }; d.rotation = ((d.rotation || 0) + 180) % 360; }
+  // Dec 3: flagged as flipped but sitting the way it started (a copied token, or a reset that missed it): turn it now
+  else if (down && ((d.rotation || 0) % 360 + 360) % 360 === (((was.r || 0) % 360) + 360) % 360) d.rotation = ((was.r || 0) + 180) % 360;
   else if (!down && was != null) { d.rotation = was.r || 0; delete d.metadata[key]; } }
 // Corpse Walk (Jake, Nov 29): the names of tokens wearing the Dead label (items = every scene item; mk = the label's
 // metadata key; dead = the Dead label's text). One name per body.
@@ -115,3 +117,19 @@ export function startHiddenNames(rows) {
 // Party characters with no token on the map yet (names on the map: every picture's name). Same match as PUT PARTY ON
 // THE TABLE uses; empty = the whole party is on the table, so the button hides (Jake, Dec 1).
 export const partyOffMap = (list, onMap) => (list || []).filter(c => !(onMap || []).some(n => n && sameName(n, c.name)));
+// The TARGET bar (Jake, Dec 3: on a tiny laptop it listed every player too, and he couldn't find the enemies): enemies only.
+export const enemyNames = (names, partyNames) => { const P = (partyNames || []).filter(Boolean);
+  return (names || []).filter(n => !P.some(p => sameName(p, n))); };
+// Death burst (Dec 3): who is next to the corpse. box: the corpse token's bounds, p: another token's centre. Touching
+// means its centre is within one square of the corpse's edge (diagonals count).
+export function nextTo(box, p, dpi) {
+  if (!box || !p) return false;
+  const dx = Math.max(box.min.x - p.x, 0, p.x - box.max.x), dy = Math.max(box.min.y - p.y, 0, p.y - box.max.y);
+  return Math.hypot(dx, dy) <= dpi * 1.05;
+}
+// Dead pogs that never turned upside down (Jake, Dec 3: twice in one night): tokens wearing the Dead label with no flip
+// on record. toks: [{id, metadata}], marks: [{on, text}], key: the flip metadata key. Returns token ids to turn.
+export function unflippedDead(toks, marks, deadText, key) {
+  const dead = new Set((marks || []).filter(m => m?.text === deadText).map(m => m.on));
+  return (toks || []).filter(t => dead.has(t.id) && t.metadata?.[key] == null).map(t => t.id);
+}
