@@ -133,3 +133,6 @@ export function unflippedDead(toks, marks, deadText, key) {
   const dead = new Set((marks || []).filter(m => m?.text === deadText).map(m => m.on));
   return (toks || []).filter(t => dead.has(t.id) && t.metadata?.[key] == null).map(t => t.id);
 }
+// A party character's pog (Jake, Dec 3: Wounded / Unconscious never showed on "Morty the Ninja Wraith" for the sheet "Mort"):
+// the exact name first, then the one pog whose first word matches (tokFor). Party characters only: monsters stay exact.
+export const pcToken = (toks, name) => tokFor(toks, name);

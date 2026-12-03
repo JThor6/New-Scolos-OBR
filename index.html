@@ -1013,7 +1013,7 @@ import { levelOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTabl
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
 import { tapTwice } from "./logic/confirm.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll } from "./logic/turns.js";
-import { isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead } from "./logic/tokens.js";
+import { isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken } from "./logic/tokens.js";
 
 const $ = (id) => document.getElementById(id);
 let mod = 0, me = null, standalone = !OBR.isAvailable, localRolls = [];
@@ -6127,7 +6127,10 @@ async function applyCond0(name, ko, dead, wounded = ko, say = "") {
   try {
     if (!(await OBR.scene.isReady())) return;
     const want = say ? [say] : autoMarks(ko, dead, wounded);
-    const toks = await OBR.scene.items.getItems(i => tokIs(i, name));
+    let toks = await OBR.scene.items.getItems(i => tokIs(i, name));
+    // Dec 3 (Wounded / Unconscious missing on party pogs): a character's pog can be named longer than the sheet
+    // ("Morty the Ninja Wraith" for "Mort"); party characters only, monsters stay exact
+    if (!toks.length && partyMatch(partyNow(), name)) { const t = pcToken(await OBR.scene.items.getItems(isToken), name); if (t) toks = [t]; }
     // nothing on the map answers to this name: say so, so a missing Dead label isn't a mystery (Dec 1)
     if (!toks.length && (dead || ko) && isGM && !say) gmNote(`No token named "${name}" on the map, so its ${dead ? "Dead" : "Unconscious"} label couldn't go on. Check the token's name.`, "WARNING");
     const k = (await OBR.scene.grid.getDpi()) / 150;
@@ -6166,7 +6169,7 @@ async function applyCond0(name, ko, dead, wounded = ko, say = "") {
 let markHealT = 0;
 function markHealSoon() { clearTimeout(markHealT); markHealT = setTimeout(markHeal, 2500); }
 // and every 5 s anyway (Dec 1: "the Dead label has to show every time"): a missed label comes back within seconds
-setInterval(() => { if (!standalone && isGM && !document.hidden) markHeal(); }, 5000);
+setInterval(() => { if (!standalone && isGM) markHeal(); }, 5000); // Dec 3: also while the panel is out of sight (one window at a time, see the lock)
 async function markHeal() {
   try { if (standalone || !isGM || (PARTYPOP && !GMS) || UPLINK || !adOn()) return;
     // one GM window at a time (the panel and the GM screen both check; Dec 1: the panel isn't always open)

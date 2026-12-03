@@ -1,4 +1,5 @@
 // The Vitality Track: 7 boxes (3 Light, Medium, Critical, Down & KO'ed, Dead). Pure.
+import { tokFor } from "./tokens.js";
 export const BOX_START = [0, 0, 3, 4, 5, 6];             // wound level 1..5 -> its first box
 export const BOX_NAME = ["Light Wound", "Light Wound", "Light Wound", "Medium Wound", "Critical Wound", "Down & KO'ed", "Dead"];
 export const WOUNDS = ["LW", "LW", "LW", "MW", "CW", "KO", "D"];
@@ -94,7 +95,8 @@ export function pcMarksToRestore(chars, tokens, marks, skipPrefix = "") {
   for (const c of chars || []) {
     const w = String(c?.w || ""), dead = w[6] === "1", ko = !dead && w[5] === "1", wounded = !dead && (w[4] === "1" || w[5] === "1");
     if (!c?.name || !(dead || ko || wounded)) continue;
-    const want = autoMarks(ko, dead, wounded)[0], toks = (tokens || []).filter(t => key(t.name) === key(c.name));
+    let toks = (tokens || []).filter(t => key(t.name) === key(c.name)); const want = autoMarks(ko, dead, wounded)[0];
+    if (!toks.length) { const t = tokFor(tokens, c.name); if (t) toks = [t]; } // Dec 3: pog named longer than the sheet ("Morty the Ninja Wraith")
     const missing = toks.some(t => { const on = (marks || []).filter(m => m?.on === t.id);
       if (skipPrefix && on.some(m => String(m.text || "").startsWith(skipPrefix))) return false;
       return !on.some(m => m.text === want); });
