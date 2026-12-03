@@ -1008,7 +1008,7 @@ import { cellQueue, withTimeout, limiter } from "./logic/queue.js";
 import { liveOf, liveApply, liveDiff, liveFresh, isLiveBody, liveWins } from "./logic/live.js";
 import { NPC, npcList, npcToggle, forPlayer, mustRepick } from "./logic/npc.js";
 const BL = limiter(3); // Sheet Bridge: 3 calls at a time from this window, saves first (Nov 30)
-import { cwFreshBox, cwFor, cwBySid, cwIsCorpse, cwHit, cwToggle, cwEnded, cwByCorpse, cwRedirect, cwNewlyDead, cwBurstHere } from "./logic/corpse.js";
+import { cwFreshBox, cwFor, cwBySid, cwIsCorpse, cwHit, cwToggle, cwEnded, cwByCorpse, cwRedirect, cwNewlyDead, cwBurstHere, cwActive } from "./logic/corpse.js";
 import { levelOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTable, canLower, slotChoices, openSlot, skillTotal, isEmptySkillRow } from "./logic/sheet.js";
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
 import { tapTwice } from "./logic/confirm.js";
@@ -3133,7 +3133,9 @@ function endActive(note) {
 function updateActive() {
   const bar = $("actbar"); if (!bar) return;
   let a = actGet();
-  if (a && !powerUsed(kindOf(a.n)) && ACTIVE[a.n].until !== "combat") { setActive(""); a = null; } // New Day ends the scene-long ones; combat ones last until the combat ends
+  if (a && a.n !== "corpse walk" && !powerUsed(kindOf(a.n)) && ACTIVE[a.n].until !== "combat") { setActive(""); a = null; } // New Day ends the scene-long ones; combat ones last until the combat ends
+  try { a = cwActive(a, cwMd, myChar()); } catch {} // Dec 3: Corpse Walk follows the room (the bar was missing in a window that hadn't started it)
+  if (a?.n === "corpse walk" && !cwFor(cwMd, myChar()) && !actGet()) a = null;
   const d = a && ACTIVE[a.n];
   bar.className = "actbar " + (d ? d.c : ""); bar.hidden = !d;
   document.querySelectorAll("#shbody .skc").forEach(b => { const l = b.querySelector(".rd")?.dataset.l || "";
@@ -3149,7 +3151,8 @@ function updateActive() {
     : `<br><button class="actrr ${rr ? "on" : ""}">${rr ? `Reroll used (round ${rnd}). Tap to undo` : `Use this round's reroll`}</button>`;
   const cw = a.n === "corpse walk" && a.corpse ? `<br><b>In: ${esc2(a.corpse)}</b><button class="cwboom" title="Takes your action. Blow the corpse apart: pick who's next to it for the death burst, then you reform beside it. Tap twice.">💥 ACTIVATE DEATH BURST <small>(takes your action)</small></button>` : "";
   bar.innerHTML = `<span><b>${esc2(d.t)}</b><br>${esc2(d.x)}${cw}${rrBtn}</span><button class="actx" title="End it">✕</button>`;
-  bar.querySelector(".actx").onclick = () => endActive();
+  bar.querySelector(".actx").onclick = () => { // a Corpse Walk this window didn't start still ends the normal way (Dec 3)
+    if (!actGet() && a.n === "corpse walk") { cwSend({ op: "end", who: myChar(), corpse: a.corpse }); return; } endActive(); };
   // Jake, Dec 1: set the burst off on purpose (tap twice, so a stray tap can't blow up the corpse)
   const cb = bar.querySelector(".cwboom"); if (cb) cb.onclick = (ev) => { ev.stopPropagation();
     // takes your action (Jake, Dec 1): in a fight, only on your own turn

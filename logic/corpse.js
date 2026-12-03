@@ -45,3 +45,11 @@ export const cwNewlyDead = (before, after, name) => !!cwFor(after, name)?.dead &
 export const cwBurstHere = ({ isGM, me, who, partyAct }) => isGM
   ? !(partyAct || []).some(p => p?.n === "corpse walk" && sameName(p.name, who))
   : !!me && sameName(me, who);
+// The Corpse Walk bar follows the room (Jake, Dec 3: Rexx was in a corpse, but a window that hadn't started it, or had
+// reloaded, showed no bar and no 💥 death burst button). local: this window's own power, state: the room's list.
+export function cwActive(local, state, me) {
+  const e = cwFor(state, me);
+  if (local && local.n !== "corpse walk") return local;
+  if (!e) return local || null;
+  return { ...(local || { n: "corpse walk", who: me }), corpse: e.corpse };
+}
