@@ -15,6 +15,9 @@
   .t .h { display:block; font:800 17px system-ui; letter-spacing:.8px; color:#e6dcff; }
   .bs button { flex:1 1 150px; padding:11px 14px; border-radius:10px; border:1px solid #6a4fa0; background:#3b2563; color:#f1e9ff;
     font:800 16px system-ui; cursor:pointer; white-space:nowrap; }
+  /* Dec 6 targeting colours: the attacker's enemies muted crimson (listed first), their side teal */
+  .bs button.foe { border-color:#8a3442; background:#3a1a26; color:#ffdce1; } .bs button.foe:hover { background:#4a2030; }
+  .bs button.pal { border-color:#2f7d78; background:#163838; color:#d4fbf6; } .bs button.pal:hover { background:#1d4848; }
   .bs button:hover { background:#4a2f7a; } .bs button:disabled { opacity:.55; cursor:default; }
   .x { flex:none; width:26px; height:26px; border-radius:7px; border:1px solid #3a3058; background:transparent; color:#8f84b0; font:800 13px system-ui; cursor:pointer; }
   .x:hover { color:#fff; }
@@ -60,7 +63,10 @@
     if (!can.length) return close();
     $("t").innerHTML = `<span class="h">🛡 ROLL ${esc(at.toUpperCase())}</span><b>${esc(w.att)}</b> ${w.sp ? "casts" : "attacks"} ${sg(w.at)}<small>${miss ? `Target ${esc(w.tg.join(", "))} isn't on the list: who defends?` : w.tg?.length ? "Target:" : "No target picked: who defends?"}</small>`;
     const key = can.join("|"); if (key === lastKey) return; lastKey = key;
-    $("bs").innerHTML = can.map(n => `<button data-n="${esc(n)}" title="Roll ${esc(n)}'s ${esc(at)} to defend">🛡 ${esc(n)}</button>`).join("");
+    // Dec 6: the attacker's enemies first and in the enemy colour (monsters when a character attacks, the party when a monster does)
+    const isPc = (n) => partyAll.some(p => sameName(p, n)), foe = (n) => atkIsPc ? !isPc(n) : isPc(n);
+    const ord = [...can].sort((a, b) => foe(b) - foe(a));
+    $("bs").innerHTML = ord.map(n => `<button class="${foe(n) ? "foe" : "pal"}" data-n="${esc(n)}" title="Roll ${esc(n)}'s ${esc(at)} to defend">🛡 ${esc(n)}</button>`).join("");
     fitH();
     $("bs").querySelectorAll("button").forEach(b => b.onclick = () => {
       b.disabled = true; const ts = Date.now();

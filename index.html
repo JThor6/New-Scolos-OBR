@@ -1106,8 +1106,9 @@ async function quickRoll(modText, label, whoName, br = "", monPen = 0, cs = null
     const names = (await areaNames(whoName)).filter(n => !sameName(n, whoName));
     if (names.length) { const pick = await askTarget(label, names, { tgt: 1, mon: 1 }); if (pick === null) return; if (pick.length) pickTg = pick; }
     if (rollBusy) return; }
-  else if (!isGM && !whoName && !standalone && pTgtOn() && !pTgt.length && !noAskOnce && ATK_LABEL(String(label || ""))) { // attack, then target
-    const names = await pTgtNames(); if (names.length) { const pick = await askTarget(label, names, { tgt: 1 }); if (pick === null) return; if (pick.length) pTgt = pick; }
+  // attack, then target. Dec 6: the GM rolling a character's attack (their sheet or Party card) gets asked too ("No target picked")
+  else if (!whoName && !standalone && (isGM || pTgtOn()) && !pTgt.length && !pickTg?.length && !noAskOnce && ATK_LABEL(String(label || ""))) {
+    const names = await pTgtNames(); if (names.length) { const pick = await askTarget(label, names, { tgt: 1 }); if (pick === null) return; if (pick.length) { if (isGM) pickTg = pick; else pTgt = pick; } }
     if (rollBusy) return; }
   // Coup de grâce (Jake, Nov 30): a melee attack at someone KO'd or downed isn't rolled: they die, with a card for the table
   if (!standalone && (monAtk || ATK_LABEL(String(label || ""))) && attackKind(label) === "melee") {
