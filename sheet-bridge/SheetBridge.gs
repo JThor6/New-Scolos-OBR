@@ -22,10 +22,11 @@ const CO_SLOTS = 10; // Combat Options boxes on the Main Sheet (G column under t
 function campaignFolder(rootId, name) {
   name = String(name || '').trim();
   if (!name) return DriveApp.getFolderById(rootId);
+  // Dec 6 (Jake's layout): a campaign's session sheets live in New Scolos > <campaign name> (e.g. New Scolos > New Scolos
+  // Origins > 12/02/2026 On Silori Part 2). That folder wins; Game Master > <campaign> is only the old fallback.
+  if (rootId === ENCOUNTER_FOLDER_ID) { const top = DriveApp.getFolderById(NEW_SCOLOS_ID).getFoldersByName(name); if (top.hasNext()) return top.next(); }
   const it = DriveApp.getFolderById(rootId).getFoldersByName(name);
   if (it.hasNext()) return it.next();
-  // Dec 6 (Jake's layout): a campaign's session folder can also sit right in the top New Scolos folder
-  if (rootId === ENCOUNTER_FOLDER_ID) { const top = DriveApp.getFolderById(NEW_SCOLOS_ID).getFoldersByName(name); if (top.hasNext()) return top.next(); }
   return null;
 }
 // Encounters (Dec 1): every Google Sheet anywhere under the campaign's Game Master folder (up to 5 folders deep), whatever
@@ -42,7 +43,7 @@ function encTabs(id, name, tabs, t) {
   return out;
 }
 function campaignEncounters(campaign) {
-  const cache = CacheService.getScriptCache(), key = 'enc2:' + (campaign || '');
+  const cache = CacheService.getScriptCache(), key = 'enc3:' + (campaign || '');
   const hit = cache.get(key); if (hit) return JSON.parse(hit);
   const out = [], root = campaignFolder(ENCOUNTER_FOLDER_ID, campaign), since = Date.now() - 120 * 864e5;
   function scan(folder, depth) {
