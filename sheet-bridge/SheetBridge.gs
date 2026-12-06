@@ -209,6 +209,32 @@ function moveToStasis(id) {
   return { ok: true, name: name || file.getName(), pdfs: pdfs };
 }
 
+// Dec 6 (Jake): delete a character for good, from the Stasis Chamber only. The sheet, its exported PDF, its portraits
+// and its pogs go to Google Drive's trash (Drive keeps them there 30 days, then they're gone). A Danger Room clone's
+// pictures belong to its original, so deleting a clone never touches them.
+function deleteCharacter(id) {
+  id = String(id || '');
+  if (!id) throw new Error('Pick a character first.');
+  if (id === MASTER_ID || id === TEMPLATE_ID) throw new Error('That is the template or the rules file.');
+  const file = DriveApp.getFileById(id), stasis = stasisFolder();
+  let inStasis = false; const ps = file.getParents(); while (ps.hasNext()) if (ps.next().getId() === stasis.getId()) inStasis = true;
+  if (!inStasis) throw new Error('Only characters in the Stasis Chamber can be deleted. Move it to Stasis first.');
+  let name = ''; try { name = String(mainTab(SpreadsheetApp.openById(id)).getRange('C3').getDisplayValue()).trim(); } catch (e) {}
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  let pics = 0, pogs = 0, pdfs = 0;
+  try {
+    const props = PropertiesService.getScriptProperties(), info = portraitInfo(id);
+    if (info && !info.borrowed) {
+      info.pics.forEach(function (pic) { trashPortraitFiles(pic); pics++; });
+      [info.pog].concat(info.oldPogs || []).forEach(function (fid) { if (!fid) return; try { DriveApp.getFileById(fid).setTrashed(true); pogs++; } catch (e) {} });
+    }
+    props.deleteProperty('pt:' + id); props.deleteProperty('rs:' + id);
+    if (name) { const it = stasis.getFilesByName(name + ' - New Scolos Sheet.pdf'); while (it.hasNext()) { try { it.next().setTrashed(true); pdfs++; } catch (e) {} } }
+    file.setTrashed(true);
+  } finally { lock.releaseLock(); }
+  return { ok: true, name: name || file.getName(), pics: pics, pogs: pogs, pdfs: pdfs };
+}
+
 const WOUND_CELLS = ['B16', 'C16', 'D16', 'E16', 'F16', 'G16', 'H16'];
 const POWER_CELL = 'F6'; // combat use
 const UTILITY_CELL = 'F8'; // utility use
@@ -853,6 +879,12 @@ function doGet(e) {
       out.sort();
       return json({ ok: true, campaigns: out });
     }
+    if (p.list === 'stasis') { // Dec 6: character sheets in the Stasis Chamber (only these can be deleted for good)
+      const out = [], it = stasisFolder().getFilesByType(MimeType.GOOGLE_SHEETS);
+      while (it.hasNext()) { const f = it.next(); out.push({ id: f.getId(), name: f.getName() }); }
+      out.sort(function (a, b) { return a.name.localeCompare(b.name); });
+      return json({ ok: true, sheets: out });
+    }
     if (p.list === 'encounters') { // every encounter in this campaign's Game Master folder (see campaignEncounters), newest edited first
       const out = campaignEncounters(p.campaign);
       out.sort(function (a, b) { return b.t - a.t; });
@@ -893,6 +925,7 @@ function doPost(e) {
     if (b.create) return json(createCharacter(b.create, b.campaign));
     if (b.stasis) return json(moveToStasis(b.id));
     if (b.cloneTo) return json(cloneCharacter(b.id, b.cloneTo));
+    if (b.deleteChar) return json(deleteCharacter(b.id));
     if (b.portrait) return json(savePortrait(b.id, b.portrait));
     if (b.pog) return json(savePog(b.id, b.pog));
     if (b.monArt) return json(saveMonArt(b.monArt));
