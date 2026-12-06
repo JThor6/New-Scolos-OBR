@@ -941,6 +941,7 @@ import { BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, monWoundBox, isLightMook, un
 import { SPELL_SIZES, castOdds, schoolsFromNotes, spellMath, spellFx } from "./logic/spells.js";
 import { coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, defAttr, canDefend, monRowOf, partyMatch, pickToggle, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monLineFor, SAY, deathBurstWound, fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, encounterWith, turnSkipTags, attackKind, pickerExtras } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct, fxStack } from "./logic/effects.js";
+import { attrStartCost, attrFixCells, skillFixCells, xpFixCells } from "./logic/fix.js";
 import { cellQueue, withTimeout, limiter } from "./logic/queue.js";
 import { liveOf, liveApply, liveDiff, liveFresh, isLiveBody, liveWins } from "./logic/live.js";
 import { NPC, npcList, npcToggle, forPlayer, mustRepick } from "./logic/npc.js";
@@ -1996,6 +1997,71 @@ function keepTyping() {
     const f = fid && $(fid); if (f) { f.focus({ preventScroll: true }); if (pos) try { f.setSelectionRange(pos[0], pos[1]); } catch {} }
   };
 }
+// GM "Fix mistakes" (Jake, Dec 6): redo attributes / skills / XP of a character made with a mistake. Works on a draft
+// (fixDraft) that survives the panel's redraws; SAVE writes it to the sheet in one go, CANCEL drops it.
+let fixOpen = "", fixDraft = null, fixFor = "";
+const FIX_ATTRS = [["Adroitness", "C7"], ["Raw Strength", "C8"], ["Intellect", "C9"], ["Charm", "C10"]];
+function fixStart(kind) {
+  fixOpen = fixOpen === kind ? "" : kind; fixFor = sheetId();
+  if (kind === "attr") fixDraft = { attrs: Object.fromEntries(FIX_ATTRS.map(([a, c]) => [a, num(V(c)) ?? 0])), spent: num(V("F10")) || 0 };
+  else if (kind === "skills") { const L = layout(), rows = [];
+    for (const [a, b] of [L.trained, L.untrained]) for (let i = a; i <= b; i++) if (V("B" + i)) rows.push({ name: V("B" + i), attr: V("C" + i).trim(), level: skillLvl(i), slot: num(V("I" + i)) ?? "" });
+    fixDraft = { rows }; }
+  else if (kind === "xp") fixDraft = { now: xpNow(), spent: xpSpent() };
+}
+function fixHtml() {
+  if (!fixOpen || !fixDraft || fixFor !== sheetId()) return "";
+  const opt = (from, to, v) => { let h = ""; for (let n = from; n <= to; n++) h += `<option value="${n}" ${n === +v ? "selected" : ""}>${sgn(n)}</option>`; return h; };
+  const btns = `<div class="mrow"><button id="fixSave" class="sbtn" style="flex:1">✓ SAVE TO SHEET</button><button id="fixCancel" class="sbtn">CANCEL</button></div><div id="fixErr" class="err" hidden></div>`;
+  if (fixOpen === "attr") {
+    const cost = attrStartCost(fixDraft.attrs);
+    return `<table class="mtab">${FIX_ATTRS.map(([a]) => `<tr><td>${a}</td><td><select data-fa="${a}">${opt(-5, 9, fixDraft.attrs[a])}</select></td></tr>`).join("")}
+      <tr><td>Attribute points spent</td><td><input id="fixSp" inputmode="numeric" value="${fixDraft.spent}" style="width:5em"></td></tr></table>
+      <div class="mnote" style="color:var(--dim)">${cost == null ? "Some are outside -3 to +3, so this isn't a starting set (fine if they were raised later)." : `As a starting set this costs <b>${cost}</b> of 42 points${cost > 42 ? " (over!)" : ""}.`} Attribute points spent is what was spent raising them after creation.</div>${btns}`;
+  }
+  if (fixOpen === "skills") {
+    const attrSel = (v, i) => `<select data-fs="${i}" data-k="attr"><option value="">Attribute…</option>${["Adroitness", "Raw Strength", "Intellect", "Charm"].map(a => `<option ${a === v ? "selected" : ""}>${a}</option>`).join("")}</select>`;
+    const slotSel = (v, i) => `<select data-fs="${i}" data-k="slot" title="Free starting slot (blank: bought with XP)"><option value="">—</option>${[1, 0, -2, -3].map(n => `<option value="${n}" ${v !== "" && +v === n ? "selected" : ""}>${sgn(n)}</option>`).join("")}</select>`;
+    return `<div class="mnote" style="color:var(--dim)">Level -4 is Untrained. Order is kept (trained first). Start slot: which free starting slot it took (+1, 0, -2, -3); blank if it was bought with XP.</div>
+      <table class="mtab fixsk"><tr><td><small>Skill</small></td><td><small>Attribute</small></td><td><small>Level</small></td><td><small>Start</small></td><td></td></tr>
+      ${fixDraft.rows.map((r, i) => `<tr><td><input data-fs="${i}" data-k="name" list="skList" value="${esc2(r.name)}" style="width:100%"></td><td>${attrSel(r.attr, i)}</td><td><select data-fs="${i}" data-k="level">${opt(-4, 10, r.level)}</select></td><td>${slotSel(r.slot, i)}</td><td><button class="mx" data-fsx="${i}" title="Remove">✕</button></td></tr>`).join("")}</table>
+      <button id="fixAdd" class="sbtn" style="width:100%">+ ADD A SKILL ROW</button>${btns}`;
+  }
+  if (fixOpen === "xp") return `<div class="g4"><div class="fld"><small>XP to spend</small><input id="fixNow" inputmode="numeric" value="${fixDraft.now}"></div><div class="fld"><small>XP spent</small><input id="fixSpent" inputmode="numeric" value="${fixDraft.spent}"></div></div>
+      <div class="mnote" style="color:var(--dim)">Level comes from XP spent.</div>${btns}`;
+  return "";
+}
+function bindFix() {
+  if (!isGM || !$("fixA")) return;
+  const redraw = () => { const b = $("fixBox"); if (b) { b.innerHTML = fixHtml(); bindFixBox(); } ["fixA", "fixS", "fixX"].forEach((id, k) => $(id).classList.toggle("on", fixOpen === ["attr", "skills", "xp"][k])); };
+  $("fixA").onclick = () => { fixStart("attr"); redraw(); };
+  $("fixS").onclick = () => { fixStart("skills"); redraw(); };
+  $("fixX").onclick = () => { fixStart("xp"); redraw(); };
+  function bindFixBox() {
+    const box = $("fixBox"); if (!box || !fixDraft) return;
+    const ferr = (m) => { const e = $("fixErr"); if (e) { e.hidden = !m; e.textContent = m || ""; } };
+    box.querySelectorAll("[data-fa]").forEach(el => el.onchange = () => { fixDraft.attrs[el.dataset.fa] = +el.value; redraw(); });
+    if ($("fixSp")) $("fixSp").oninput = () => { fixDraft.spent = $("fixSp").value; };
+    box.querySelectorAll("[data-fs]").forEach(el => el[el.tagName === "SELECT" ? "onchange" : "oninput"] = () => {
+      const r = fixDraft.rows[+el.dataset.fs], k = el.dataset.k; r[k] = k === "level" ? +el.value : k === "slot" ? (el.value === "" ? "" : +el.value) : el.value; });
+    box.querySelectorAll("[data-fsx]").forEach(b => b.onclick = () => { fixDraft.rows.splice(+b.dataset.fsx, 1); redraw(); });
+    if ($("fixAdd")) $("fixAdd").onclick = () => { fixDraft.rows.push({ name: "", attr: "", level: 0, slot: "" }); redraw(); };
+    if ($("fixNow")) $("fixNow").oninput = () => { fixDraft.now = $("fixNow").value; };
+    if ($("fixSpent")) $("fixSpent").oninput = () => { fixDraft.spent = $("fixSpent").value; };
+    if ($("fixCancel")) $("fixCancel").onclick = () => { fixOpen = ""; fixDraft = null; redraw(); };
+    if ($("fixSave")) $("fixSave").onclick = () => {
+      let cells;
+      try {
+        if (fixOpen === "attr") cells = attrFixCells(fixDraft.attrs, fixDraft.spent);
+        else if (fixOpen === "skills") { const L = layout(); cells = skillFixCells(fixDraft.rows, L.trained, L.untrained); }
+        else cells = xpFixCells(fixDraft.now, fixDraft.spent);
+      } catch (e) { return ferr(e.message); }
+      fixOpen = ""; fixDraft = null;
+      mgrSave(cells, () => drawSheet());
+    };
+  }
+  bindFixBox();
+}
 function drawManager() {
   const restoreTyping = keepTyping();
   const L = layout();
@@ -2026,6 +2092,10 @@ function drawManager() {
     <div class="stab">UNTRAINED SKILLS</div><button class="sref" data-k="tab:Skill List" title="Open the Skill List beside the map">${REF_SVG}Skill List</button><table class="mtab">${skillRows(...L.untrained) || `<tr><td class="empty">None yet.</td></tr>`}</table>
     <div class="madd"><input id="skName" list="skList" placeholder="Pick a skill or type a new one" autocomplete="off"><datalist id="skList"></datalist><select id="skAttr">${attrOpts}</select><button id="skGo" class="sbtn">ADD</button></div>
     <div class="mnote">New skills start Untrained at -4 and move to Trained at -3. Raising a skill spends XP; raising an attribute spends attribute points (costs from the chart on your sheet). − refunds the last step.</div>
+    ${isGM ? `<div class="stab">FIX MISTAKES <small style="opacity:.7">GM only</small></div>
+    <div class="mnote" style="color:var(--dim)">For a sheet made with a mistake: change things straight on the sheet, with no XP or attribute-point cost.</div>
+    <div class="mrow"><button id="fixA" class="sbtn ${fixOpen === "attr" ? "on" : ""}">✎ REDO ATTRIBUTES</button><button id="fixS" class="sbtn ${fixOpen === "skills" ? "on" : ""}">✎ REDO SKILLS</button><button id="fixX" class="sbtn ${fixOpen === "xp" ? "on" : ""}">✎ FIX XP</button></div>
+    <div id="fixBox">${fixHtml()}</div>` : ""}
     <div class="stab">EQUIPPED</div>${listRows(...L.inv, ["E"], "eq")}
     <div class="mrow"><input id="eqName" placeholder="Equip an item"><button id="eqGo" class="sbtn">ADD</button></div>
     <div class="stab">INVENTORY</div>${listRows(...L.inv, ["B", "C", "D"], "inv")}
@@ -2092,6 +2162,7 @@ function drawManager() {
     if (!b.classList.contains("arm")) { b.classList.add("arm"); b.textContent = `✕ remove${back ? `, +${back} XP back` : ""}${slot}?`; setTimeout(() => { b.classList.remove("arm"); b.textContent = "✕"; }, 4000); return; }
     mgrSave({ ["B" + i]: "", ["C" + i]: "", ["E" + i]: free > -4 ? free : "", ["I" + i]: free > -4 ? free : "", F3: xpNow() + back, F4: Math.max(0, xpSpent() - back) }); });
   restoreTyping();
+  bindFix();
   // the Skill List as a pick-list for the new skill's name; picking one sets its attribute too
   getTab("Skill List").then(v => { const dl = $("skList"); if (!dl) return; const att = {};
     dl.innerHTML = (v || []).filter(r => /^\d+$/.test(String(r[1] || "").trim()) && String(r[2] || "").trim()).map(r => {
