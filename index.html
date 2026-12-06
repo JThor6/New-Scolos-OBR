@@ -931,7 +931,7 @@ guardRoom(OBR, (t) => OBR.player.getRole().then(r => { if (r === "GM") OBR.notif
 const MSGLOG = "ns.msglog";
 const msgLog = () => { try { return JSON.parse(localStorage.getItem(MSGLOG) || "[]"); } catch { return []; } };
 try { const show0 = OBR.notification.show.bind(OBR.notification);
-  OBR.notification.show = (m, k) => { if (k === "WARNING" || k === "ERROR") { try { const l = msgLog(); l.unshift({ t: Date.now(), k, m: String(m).slice(0, 800) }); localStorage.setItem(MSGLOG, JSON.stringify(l.slice(0, 20))); } catch {} } return show0(m, k); }; } catch {}
+  OBR.notification.show = (m, k) => { if (!/^⚔ (Your turn|On deck)/.test(String(m))) { try { const l = msgLog(); l.unshift({ t: Date.now(), k, m: String(m).slice(0, 800) }); localStorage.setItem(MSGLOG, JSON.stringify(l.slice(0, 20))); } catch {} } return show0(m, k); }; } catch {}
 const noteMs = (k, ms) => (k === "WARNING" || k === "ERROR") ? 12000 : ms; // orange / red notices stay up 12 s (others as before)
 document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}</style>`);
 import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml } from "./rules.js";
@@ -3503,9 +3503,9 @@ let stList = cache.get(ck("stList")) || [];
 function msgLogHtml() {
   const l = msgLog(); if (!l.length) return "";
   const when = (t) => new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-  return `<details style="margin-top:18px"><summary class="sec" style="cursor:pointer">RECENT WARNINGS (${l.length})</summary>
-    <div class="help">Orange and red messages from Owlbear, newest first, so you can read the ones that vanished.</div>
-    ${l.map(x => `<div class="help" style="margin-top:6px"><b>${esc2(when(x.t))}</b> ${x.k === "ERROR" ? "(red)" : "(orange)"}: ${esc2(x.m)}</div>`).join("")}
+  return `<details style="margin-top:18px"><summary class="sec" style="cursor:pointer">RECENT MESSAGES (${l.length})</summary>
+    <div class="help">Every message the extension showed, newest first, so you can read the ones that vanished.</div>
+    ${l.map(x => `<div class="help" style="margin-top:6px"><b>${esc2(when(x.t))}</b> ${x.k === "ERROR" ? "(red)" : x.k === "WARNING" ? "(orange)" : x.k === "SUCCESS" ? "(green)" : "(grey)"}: ${esc2(x.m)}</div>`).join("")}
     <button id="msgClr" class="sbtn" style="width:100%;margin-top:8px">CLEAR THIS LIST</button></details>`;
 }
 function stasisBox() {
