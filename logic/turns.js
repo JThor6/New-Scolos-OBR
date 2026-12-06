@@ -47,3 +47,6 @@ export function stillToRoll(names, entries) {
   const rolled = (entries || []).filter(e => e.pc).map(e => key(e.name));
   return [...new Set((names || []).filter(Boolean))].filter(n => !rolled.some(r => r === key(n) || r === first(n) || first(r) === first(n)));
 }
+// Test mode (Jake, Dec 6): the GM's NEXT TURN on the character sheet shows after he rolls for the character whose turn
+// it is, on the Character Sheet tab, until the turn moves. rolledK = the turn he last rolled in, key = the turn now.
+export const gmNextShow = ({ test, rolledK, key, onSheet }) => !!(test && onSheet && key && rolledK === key);

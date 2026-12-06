@@ -961,7 +961,7 @@ import { cwFreshBox, cwFor, cwBySid, cwIsCorpse, cwHit, cwToggle, cwEnded, cwByC
 import { levelOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTable, canLower, slotChoices, openSlot, skillTotal, isEmptySkillRow } from "./logic/sheet.js";
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
 import { tapTwice } from "./logic/confirm.js";
-import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll } from "./logic/turns.js";
+import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow } from "./logic/turns.js";
 import { isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList } from "./logic/tokens.js";
 
 const $ = (id) => document.getElementById(id);
@@ -1139,7 +1139,9 @@ async function quickRoll(modText, label, whoName, br = "", monPen = 0, cs = null
   noAskOnce = false;
   setRollBusy(true);
   const t0 = Date.now();
-  try { return await doQuickRoll(modText, label, whoName, whoName ? monPen : sheetPen(), br, null, cs); }
+  try { const r = await doQuickRoll(modText, label, whoName, whoName ? monPen : sheetPen(), br, null, cs);
+    if (isGM && !whoName && !standalone) gmRolledFor(myChar()); // test mode: NEXT TURN on the sheet after this roll
+    return r; }
   finally { setTimeout(() => setRollBusy(false), Math.max(0, 1500 - (Date.now() - t0))); }
 }
 async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = null, cs = null) {
@@ -1427,6 +1429,7 @@ const esc2 = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<"
 const V = (a1) => { const m = a1.match(/^([A-L])(\d+)$/); const row = curVals()?.[+m[2] - 1] || []; return String(row[m[1].charCodeAt(0) - 65] ?? "").trim(); };
 
 document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
+  setTimeout(() => { try { gmTurnBan(); } catch {} }, 0);
   document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === b));
   for (const t of ["dice", "sheet", "rules", "mon", "gen"]) $(t).hidden = b.dataset.t !== t;
   if (b.dataset.t === "gen") showGen();
@@ -5954,7 +5957,20 @@ async function updateInitBanner(md) {
   clearTimeout(updateInitBanner.t); if (owed) updateInitBanner.t = setTimeout(() => updateInitBanner(), 30e3);
 }
 $("turnban").onclick = async () => { const b = $("turnban"); b.disabled = true;
-  try { const m = await OBR.room.getMetadata(); if (m[INIT]?.cur === me) await initStep(1); } finally { setTimeout(() => { b.disabled = false; }, 800); } };
+  try { const m = await OBR.room.getMetadata(); if (m[INIT]?.cur === me || isGM && testOn()) { if (isGM) { gmRolledK = ""; b.hidden = true; } await initStep(1); } }
+  finally { setTimeout(() => { b.disabled = false; }, 800); } };
+// TEST MODE (Jake, Dec 6: "a NEXT TURN that pops up after I roll for each character"): when the GM rolls from the
+// character sheet of the character whose turn it is, the big button at the top shows (NEXT TURN ▶), so he doesn't have
+// to reach for the initiative bar. Only in test mode, only on the Character Sheet tab, gone once the turn moves.
+let gmRolledK = "";
+const gmTurnKey = () => { const st = initMd?.[INIT]; if (!st?.open || !st.cur) return "";
+  const e = initEntries(initMd).find(x => x.id === st.cur); return e?.pc ? `${st.sid}|${st.round || 1}|${st.cur}|${st.sub || 0}|${e.name}` : ""; };
+function gmRolledFor(who) { const k = gmTurnKey(); if (k && who && sameName(k.split("|").pop(), who)) { gmRolledK = k; setTimeout(gmTurnBan, 1800); } } // after the dice land
+function gmTurnBan() {
+  const tb = $("turnban"); if (!tb || !isGM || standalone) return;
+  const show = gmNextShow({ test: testOn(), rolledK: gmRolledK, key: gmTurnKey(), onSheet: !$("sheet").hidden });
+  tb.hidden = !show; if (show) { tb.textContent = "NEXT TURN ▶"; tb.title = "Done with this character: move to the next turn"; }
+}
 $("initx").onclick = () => { const s = lastMd?.[INIT]; if (s) store.set("ns.initHide", s.sid); $("initban").hidden = true; };
 $("initgo").onclick = () => {
   if (rollBusy) return setTimeout(() => $("initgo").click(), 800); // don't drop the tap while the last roll is landing
@@ -7104,7 +7120,7 @@ if (standalone) {
     else document.querySelector(isGM && !UPLINK && !FULLSHEET ? '.tab[data-t="mon"]' : '.tab[data-t="sheet"]').click(); // open the first tab once the role is known: GM for the GM, Character Sheet for players
     if (isGM && !PARTYPOP && !UPLINK && !FULLSHEET) { const h = hidList(), now = (await OBR.room.getMetadata())[HIDDEN];
       if (JSON.stringify(now || []) !== JSON.stringify(h.slice(0, 60))) OBR.room.setMetadata({ [HIDDEN]: h.slice(0, 60) }).catch(() => {}); } // share the hidden list (#41)
-    if (isGM && !FULLSHEET) { initMd = await OBR.room.getMetadata(); OBR.room.onMetadataChange((m) => { initMd = m; drawInitList(); markTurn(); skipDeadTurn(); autoFirst(); try { testSnap(); } catch {} });
+    if (isGM && !FULLSHEET) { initMd = await OBR.room.getMetadata(); OBR.room.onMetadataChange((m) => { initMd = m; drawInitList(); markTurn(); gmTurnBan(); skipDeadTurn(); autoFirst(); try { testSnap(); } catch {} });
       fixMarkScale(); OBR.scene.onReadyChange((r) => { if (r) fixMarkScale(); }); }
     if (!UPLINK && !PARTYPOP && !FULLSHEET) applySize();
     render(rollLog(OBR.room.id, allRolls(await OBR.room.getMetadata())));
