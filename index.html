@@ -2018,8 +2018,11 @@ function rsStart() {
     const f = freeAt(i); rows.push({ name: V("B" + i), attr: V("C" + i).trim(), slot: f != null && f > -4 ? f : "", level: skillLvl(i) }); }
   const finals = attrNow(), starts = guessStarts(finals, num(V("F10")) || 0, stepCost) || Object.fromEntries(Object.entries(finals).map(([a, v]) => [a, Math.max(-3, Math.min(3, v))]));
   rsD = { id: sheetId(), type: V("C4").trim(), xpTotal: xpNow() + xpSpent(), had: rows.map(r => r.name), rows: rows.map(r => ({ ...r })),
-    attrs: FIX_ATTRS.map(([a]) => ({ a, start: starts[a], final: finals[a] })),
-    preset: setOf(starts),
+    // Jake, Dec 6: the attribute step opens on Set 1 (not on whatever set the character's numbers look like, which can be
+    // one of the -3 sets); "keep my current attributes" puts the character's own back
+    mine: FIX_ATTRS.map(([a]) => ({ a, start: starts[a], final: finals[a] })), minePreset: setOf(starts),
+    attrs: applySet(FIX_ATTRS.map(([a]) => ({ a, start: starts[a], final: finals[a] })), ATTR_SETS[0]),
+    preset: 0,
     before: { attrs: finals, skills: rows.map(r => ({ ...r })), level: levelOf(xpSpent()), xpLeft: xpNow() } };
   rsOn = true; rsStep = 1;
 }
@@ -2048,6 +2051,7 @@ function drawRespec() {
       <div class="mnote">Starting buy: <b>${at.startCost}</b> of 42 · Attribute points: <b>${at.used}</b> of ${sk.level} used</div>
       <div class="sec" style="margin-top:6px">PICK A SET</div>${setBtns(rsD.preset, "data-rset")}${setWarn()}
       <div class="mnote" style="color:var(--dim)">${rsD.preset != null ? `Using <b>Set ${rsD.preset + 1}</b>: pick which value goes on each attribute (changing one swaps it with the attribute that had that value). <a href="#" id="rsCustom">or spend the 42 points myself</a>` : `Spending the 42 points yourself (−3 costs 0, −2: 1, −1: 3, 0: 7, +1: 14, +2: 25, +3: 41). Or tap a set above.`}</div>
+      ${JSON.stringify(rsD.attrs) !== JSON.stringify(rsD.mine) ? `<button id="rsMine" class="sbtn" style="width:100%">↺ Keep my current attributes (${rsD.mine.map(r => `${r.a.split(" ").map(w => w[0]).join("")} ${sgn(r.final)}`).join(" · ")})</button>` : ""}
       <table class="mtab"><tr><td></td><td><small>Start</small></td><td><small>Now</small></td></tr>
       ${rsD.attrs.map((r, i) => `<tr><td>${r.a}</td><td><select data-ra="${i}">${(rsD.preset != null ? [...new Set(ATTR_SETS[rsD.preset])].sort((x, y) => y - x) : [3, 2, 1, 0, -1, -2, -3]).map(n => `<option value="${n}" ${n === r.start ? "selected" : ""}>${sgn(n)}</option>`).join("")}</select></td>
         <td style="white-space:nowrap"><span class="mctl"><button data-rf="${i}" data-d="-1">−</button></span> <b>${sgn(r.final)}</b> <span class="mctl"><button data-rf="${i}" data-d="1">+</button></span></td></tr>`).join("")}</table>
@@ -2078,6 +2082,7 @@ function drawRespec() {
     re(); });
   $("shbody").querySelectorAll("[data-rset]").forEach(b => b.onclick = () => { rsD.preset = +b.dataset.rset; rsD.attrs = applySet(rsD.attrs, ATTR_SETS[rsD.preset]); re(); });
   if ($("rsCustom")) $("rsCustom").onclick = (e) => { e.preventDefault(); rsD.preset = null; re(); };
+  if ($("rsMine")) $("rsMine").onclick = () => { rsD.attrs = rsD.mine.map(r => ({ ...r })); rsD.preset = rsD.minePreset; re(); };
   $("shbody").querySelectorAll("[data-rf]").forEach(b => b.onclick = () => { const r = rsD.attrs[+b.dataset.rf]; r.final = Math.max(r.start, Math.min(9, r.final + +b.dataset.d)); re(); });
   if ($("rsAdd")) $("rsAdd").onclick = () => { rsD.rows.push({ name: "", attr: "", slot: "", level: -4 }); re(); };
   if ($("rsCancel")) $("rsCancel").onclick = () => { rsOn = false; rsD = null; drawSheet(); };
