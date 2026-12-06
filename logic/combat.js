@@ -97,6 +97,17 @@ export function attackTargets(name) {
   if (up) return Math.max(1, Math.min(12, Number(up[1])));
   return /\barea\b|\beveryone\b|\ball within\b|\bcone\b|\bburst\b/i.test(t) ? 12 : 1;
 }
+// How many targets a character's attack or spell hits (Jake, Dec 6: Crystal Spike, "Spell attack on one target up to
+// 60 ft", let him pick several: the distance looked like an area). "one target" means one; "up to N targets" means N;
+// area words (area, burst, blast, radius, cone, shockwave, everyone, all in/within) mean everyone picked. A distance
+// alone ("30 ft", "up to 60 ft") is range, not an area.
+export function heroTargets(label, text = "") {
+  const t = String(label || "") + " \n " + String(text || "");
+  if (/\bone (?:target|creature|enemy|person|foe)\b|\bsingle target\b/i.test(t)) return 1;
+  const up = t.match(/\bup to (\d+) (?:targets|creatures|people|enemies|foes)\b/i);
+  if (up) return Math.max(1, Math.min(12, Number(up[1])));
+  return /\b(?:area|burst|blast|radius|cone|shockwave|everyone|all in|all within)\b/i.test(t) ? 12 : 1;
+}
 // The targets an attack really hits: the first ones picked, up to what it can hit. dropped = the rest.
 export function capTargets(tg, max) {
   const list = Array.isArray(tg) ? tg : [], n = Math.max(1, Number(max) || 1);

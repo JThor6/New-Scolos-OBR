@@ -945,7 +945,7 @@ import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml, rulesLines } from "./
 import { num, sgn, nm, tc, pCell , encSplit, encFix, fitFont, errText } from "./logic/util.js";
 import { BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, monWoundBox, isLightMook, undoPick, monSnap, monSnapDiff, pcMarksToRestore, withPending, woundSaid, trackOf, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF, monMarkState, marksToRestore } from "./logic/wounds.js";
 import { SPELL_SIZES, castOdds, schoolsFromNotes, spellMath, spellFx } from "./logic/spells.js";
-import { coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, defAttr, canDefend, monRowOf, partyMatch, pickToggle, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monLineFor, SAY, deathBurstWound, fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, encounterWith, turnSkipTags, attackKind, pickerExtras } from "./logic/combat.js";
+import { coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, defAttr, canDefend, monRowOf, partyMatch, pickToggle, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monLineFor, SAY, deathBurstWound, fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, heroTargets, encounterWith, turnSkipTags, attackKind, pickerExtras } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct, fxStack } from "./logic/effects.js";
 import { attrStartCost, attrFixCells, skillFixCells, xpFixCells } from "./logic/fix.js";
 import { checkSkills, checkAttrs, guessStarts, respecSummary, START_SLOTS, setOf, applySet, swapInSet } from "./logic/respec.js";
@@ -1104,7 +1104,7 @@ async function quickRoll(modText, label, whoName, br = "", monPen = 0, cs = null
   // area attack (monster or character, GM or player): pick everyone it hits, then roll (Jake, Nov 29)
   // Monster attacks (Nov 30): only names that say area / everyone / cone / burst / "up to N targets" (attackTargets).
   // A distance alone ("Chain Whip (15 ft…", "Snub Pistol (30 ft…") is one target. Characters' attacks keep the AREA words.
-  const monAtk = /^attack\b/i.test(String(label || "")), isArea = monAtk ? attackTargets(label) > 1 : AREA.test(String(label || "")) && ATK_LABEL(String(label || ""));
+  const monAtk = /^attack\b/i.test(String(label || "")), heroMax = monAtk ? attackTargets(label) : heroTargets(label, pendingSpell?.x || ""), isArea = monAtk ? heroMax > 1 : heroMax > 1 && ATK_LABEL(String(label || ""));
   if (!standalone && !pickTg?.length && isArea && !(!isGM && pTgt.length > 1)) {
     try { const names = await areaNames(whoName || myChar()); if (names.length) { const pick = await askTargets(label, names, { mon: !!whoName }); if (!pick) return; pickTg = pick; } }
     catch (x) { gmNote("Couldn't list the targets (" + (x?.message || x) + "): rolling without them."); }
@@ -1124,6 +1124,14 @@ async function quickRoll(modText, label, whoName, br = "", monPen = 0, cs = null
     if (tg.length === 1 && downAny(tg[0]) && !deadAny(tg[0])) {
       pickTg = null; if (!isGM) { pTgt = []; pTgtDraw(); }
       noAskOnce = false; await finishOff(tg[0], self, "melee"); return; } }
+  // one-target attacks and spells hit one (Jake, Dec 6: Crystal Spike took several picks). Picks past what it can hit
+  // are dropped, first picks kept, with a note saying who was left out.
+  if (!standalone && (monAtk || ATK_LABEL(String(label || "")))) {
+    const cut = (list) => { const { keep, dropped } = capTargets(list, heroMax);
+      if (dropped.length) obrNote(`${String(label).replace(/^(attack|spellcasting)\s*·?\s*/i, "").replace(/\s*\(.*$/, "") || "That"} hits ${heroMax === 1 ? "one target" : "up to " + heroMax}: ${keep.join(", ")}. Not ${dropped.join(", ")}.`, "WARNING");
+      return keep; };
+    if (pickTg?.length > heroMax) pickTg = cut(pickTg);
+    if (!isGM && pTgt.length > heroMax) { pTgt = cut(pTgt); pTgtDraw(); } }
   noAskOnce = false;
   setRollBusy(true);
   const t0 = Date.now();
@@ -1191,7 +1199,7 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
     const ab = num(cs.ab), db = num(cs.db); if (ab != null) r.ab = ab;
     if (/^attack\b/i.test(label)) { r.atk = 1; if (db != null) { r.db = db; r.dbk = "offense"; } }
   }
-  { const spl = !whoName ? pendingSpell : null; pendingSpell = null; if (spl) applySpell(r, spl); } // a spell from the spell window
+  let splText = ""; { const spl = !whoName ? pendingSpell : null; pendingSpell = null; if (spl) { splText = spl.x || ""; applySpell(r, spl); } } // a spell from the spell window
   let autoDef = false;
   if (!standalone && pickTg?.length) { // area picker (Nov 29); kept for a spell's lasting effect too (lastTg)
     const self = String(whoName || myChar() || ""), names = pickTg.filter(n => !sameName(n, self)); pickTg = null; lastTg = { names, at: Date.now() };
@@ -1213,7 +1221,7 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
   }
   // One target or an area (Jake, Nov 30): a monster's attack hits only as many targets as its name allows (see
   // attackTargets: "area", "everyone", "cone", "burst", "up to 4 targets"); extra picks are dropped, first picks kept
-  if (whoName && r.atk && r.tg?.length > 1) { const max = attackTargets(label), { keep, dropped } = capTargets(r.tg, max);
+  if (r.atk && r.tg?.length > 1) { const max = whoName ? attackTargets(label) : heroTargets(label, splText), { keep, dropped } = capTargets(r.tg, max);
     if (dropped.length) { r.tg = keep; obrNote(`${String(label).replace(/^attack\s*·?\s*/i, "").replace(/\s*\(.*$/, "") || "That attack"} hits ${max === 1 ? "one target" : "up to " + max}: ${keep.join(", ")}. Not ${dropped.join(", ")}. (Put "area" in its name on the encounter sheet to hit everyone picked.)`, "INFO"); } }
   // Test mode auto defense (Jake, Nov 27): targets picked with ◎ OR selected on the map with Target Lock. KO'd / Dead
   // targets are left out (no defense roll; the GM marks the hit by hand).
@@ -1895,7 +1903,7 @@ async function castSpell(pick, sz, m) {
   const name = (pick ? pick.n : P.own.trim() || "Spell").slice(0, 22);
   const label = `Spellcasting · ${name} (${sz[0]}${sz[2] ? " +" + sz[2] : ""})`;
   // an area spell (burst, blast, 10 ft…): pick everyone it hits BEFORE the Spell Points come off, so ◀ Back costs nothing
-  if (!standalone && (AREA.test(label) || AREA.test(pick?.x || "")) && !(!isGM && pTgt.length > 1)) {
+  if (!standalone && heroTargets(label, pick?.x || "") > 1 && !(!isGM && pTgt.length > 1)) { // Dec 6: "one target up to 60 ft" is not an area
     try { const names = await areaNames(myChar()); if (names.length) { const tg = await askTargets(label, names);
       if (!tg) { if (spellPk === P) drawSpell(); return; } pickTg = tg; } }
     catch (x) { obrNote("Couldn't list the targets: " + (x?.message || x) + ". Casting without them.", "WARNING"); } }
@@ -6612,7 +6620,6 @@ async function pTgtNames() {
 const ATK_LABEL = (l) => KS_ATTACK.test(l) || /^smite\b|spellcast|meltdown|burn their gear/i.test(l);
 // Area attacks (Jake, Nov 29): "10 ft", burst, blast, radius, cone... pick every target first, then it rolls; each one
 // defends (test mode: automatically; otherwise each player rolls their own, monsters by the GM or Auto monster defense)
-const AREA = /\b\d+\s*(?:ft|feet|foot)\b|\b(?:area|burst|blast|radius|cone|shockwave|everyone|all in)\b/i;
 let pickTg = null; // targets picked in the area picker, used by the very next attack roll
 let lastTg = null; // { names, at }: who that area roll was aimed at, for the spell's effect a moment later
 let noAskOnce = false; // a Combat Option attack already asked for its target (before spending the COP)
