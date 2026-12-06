@@ -996,6 +996,13 @@
 import OBR, { buildImage, buildImageUpload, buildLabel } from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
 import { NS, KEEP, looseName, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, CWSTATE, CWNO, askReroll, POWER_CARDS, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, memOf, HIDDEN, guardRoom } from "./shared.js";
 guardRoom(OBR, (t) => OBR.player.getRole().then(r => { if (r === "GM") OBR.notification.show(t, "ERROR"); }).catch(() => {}));
+// Dec 6 (Jake: orange messages vanish too fast to read): every orange (WARNING) / red (ERROR) notice is also kept, newest
+// first, in this browser (last 20). The GM tab shows them under RECENT WARNINGS at the bottom.
+const MSGLOG = "ns.msglog";
+const msgLog = () => { try { return JSON.parse(localStorage.getItem(MSGLOG) || "[]"); } catch { return []; } };
+try { const show0 = OBR.notification.show.bind(OBR.notification);
+  OBR.notification.show = (m, k) => { if (k === "WARNING" || k === "ERROR") { try { const l = msgLog(); l.unshift({ t: Date.now(), k, m: String(m).slice(0, 800) }); localStorage.setItem(MSGLOG, JSON.stringify(l.slice(0, 20))); } catch {} } return show0(m, k); }; } catch {}
+const noteMs = (k, ms) => (k === "WARNING" || k === "ERROR") ? 12000 : ms; // orange / red notices stay up 12 s (others as before)
 document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}</style>`);
 import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml } from "./rules.js";
 // Pure game logic, unit tested in test/ (npm test)
@@ -3127,7 +3134,7 @@ function endActive(note) {
   const was = actGet();
   setActive("");
   if (was?.n === "corpse walk" && was.corpse) cwSend({ op: "end", who: myChar(), corpse: was.corpse }); // the Revenant reforms by the corpse
-  if (note && !standalone) OBR.notification.show(note, "WARNING").then(id => setTimeout(() => OBR.notification.close(id).catch(() => {}), 4000)).catch(() => {});
+  if (note && !standalone) OBR.notification.show(note, "WARNING").then(id => setTimeout(() => OBR.notification.close(id).catch(() => {}), noteMs("WARNING", 4000))).catch(() => {});
   if (sheetVals) drawSheet();
 }
 function updateActive() {
@@ -3584,6 +3591,14 @@ function campaignPicker() {
 const pickers = () => gmTools() + encounterPicker();
 // Bottom of the GM tab: move a character into the Stasis folder (nothing is deleted; GM empties Stasis in Drive)
 let stList = cache.get(ck("stList")) || [];
+function msgLogHtml() {
+  const l = msgLog(); if (!l.length) return "";
+  const when = (t) => new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  return `<details style="margin-top:18px"><summary class="sec" style="cursor:pointer">RECENT WARNINGS (${l.length})</summary>
+    <div class="help">Orange and red messages from Owlbear, newest first, so you can read the ones that vanished.</div>
+    ${l.map(x => `<div class="help" style="margin-top:6px"><b>${esc2(when(x.t))}</b> ${x.k === "ERROR" ? "(red)" : "(orange)"}: ${esc2(x.m)}</div>`).join("")}
+    <button id="msgClr" class="sbtn" style="width:100%;margin-top:8px">CLEAR THIS LIST</button></details>`;
+}
 function stasisBox() {
   // the campaign dropdown sits down here, between the monsters and Clean Up, since it's rarely changed
   return `<div style="margin-top:18px" id="campWrap">${campaignPicker()}</div><div id="stBox"><div class="sec">CLEAN UP CHARACTERS</div>
@@ -3598,7 +3613,7 @@ function stasisBox() {
     <div class="sec" style="margin-top:18px">SETTINGS</div>
     <button id="flipGo" class="sbtn" style="width:100%" title="Dead tokens turn upside down (the image only; the Dead label stays put). Unmarking Dead turns them back.">${flipOn() ? "☠ Dead tokens flip upside down: ON" : "☠ Dead tokens flip upside down: OFF"}</button><div id="flipMsg" class="help" hidden></div>
     <button id="flipKoGo" class="sbtn" style="width:100%;margin-top:6px" title="Monsters only: an Unconscious monster turns upside down. Clearing its KO box turns it back.">${flipKoOn() ? "💤 KO'd monsters flip upside down: ON" : "💤 KO'd monsters flip upside down: OFF"}</button>
-    <button id="cwResetGo" class="sbtn" style="width:100%;margin-top:6px" title="Safety switch: ends every Corpse Walk. Revenants come back on the map, visible, next to their corpse; 👻 and Asleep labels come off; corpses are Dead again. Tap twice.">👻 Reset Corpse Walk</button><div id="cwResetMsg" class="help" hidden></div></div>`;
+    <button id="cwResetGo" class="sbtn" style="width:100%;margin-top:6px" title="Safety switch: ends every Corpse Walk. Revenants come back on the map, visible, next to their corpse; 👻 and Asleep labels come off; corpses are Dead again. Tap twice.">👻 Reset Corpse Walk</button><div id="cwResetMsg" class="help" hidden></div></div>${msgLogHtml()}`;
 }
 // SETTINGS: Dead tokens flip upside down (on by default). Turning it off turns every flipped token back; turning it on
 // flips every token that has the Dead label now.
@@ -3675,6 +3690,7 @@ async function refreshStList() {
   if (stList.some(c => c.id === keep)) sel.value = keep;
 }
 function bindStasis() {
+  if ($("msgClr")) $("msgClr").onclick = () => { try { localStorage.removeItem(MSGLOG); } catch {} const d = $("msgClr").closest("details"); if (d) d.remove(); };
   const go = $("stGo"); if (!go) return;
   const msg = $("stMsg"), say = (t) => { msg.hidden = false; msg.textContent = t; };
   $("stSel").onchange = () => { msg.hidden = true; if (go.dataset.armed === "1") { armed(go); go.innerHTML = "MOVE TO STASIS"; } };
@@ -4637,7 +4653,7 @@ async function startFight(force = false) {
   let offN = ""; try { const off = offList(), ch = cache.get(ck("chars")) || []; offN = off.map(id => ch.find(c => c?.id === id)?.name).filter(Boolean).join(", "); } catch {}
   OBR.notification.show("⚔ Initiative called. Players' next Adroitness roll counts." + (offN ? ` Off the table (left out): ${offN}. Tap their name under AT THE TABLE to bring them back.` : ""), "SUCCESS").then(id => setTimeout(() => OBR.notification.close(id).catch(() => {}), 4000)).catch(() => {});
 }
-const gmNote = (t, k = "INFO") => OBR.notification.show(t, k).then(id => setTimeout(() => OBR.notification.close(id).catch(() => {}), 4000)).catch(() => {});
+const gmNote = (t, k = "INFO") => OBR.notification.show(t, k).then(id => setTimeout(() => OBR.notification.close(id).catch(() => {}), noteMs(k, 4000))).catch(() => {});
 // Each monster group rolls once into the fight that's on (CALL FOR INITIATIVE & ROLL MONSTERS starts it first)
 async function rollMonsterInit() {
   if (!(await monFresh())) gmNote("Couldn't re-read the encounter from Google: monsters rolled from this panel's copy. Check every monster made the bar.", "WARNING");
@@ -4961,7 +4977,7 @@ async function pogDrop(pogId, itemName, opt = {}) { // opt: { ft: size in feet (
   for (let i = 0; i < 24; i++) { await sleep(250); if (await landed()) return; }
   throw new Error("this room doesn't let players add tokens, and the GM's Owlbear didn't place it either. The GM needs to be in the room (or turn on players adding Characters in the room settings).");
 }
-const obrNote = (t, kind = "INFO") => OBR.notification.show(t, kind).then(id => setTimeout(() => OBR.notification.close(id).catch(() => {}), 5000)).catch(() => {});
+const obrNote = (t, kind = "INFO") => OBR.notification.show(t, kind).then(id => setTimeout(() => OBR.notification.close(id).catch(() => {}), noteMs(kind, 5000))).catch(() => {});
 
 // ---------- Manage Character → PORTRAIT ----------
 // Every picture this character has (★ = the portrait), + to add one, and the Adjust Circle editor
@@ -5487,7 +5503,7 @@ function drawParty(body, chars) {
     fillPts(body);
     body.querySelectorAll(".pti").forEach(b => b.onclick = () => ptView(b.dataset.ptv, b.dataset.n, false));
     body.querySelectorAll(".pogb:not(.pogt)").forEach(b => b.onclick = async () => {
-      const note = (t, k = "INFO") => { OBR.notification.show(t, k).then(id => setTimeout(() => OBR.notification.close(id).catch(() => {}), 5000)).catch(() => {}); };
+      const note = (t, k = "INFO") => { OBR.notification.show(t, k).then(id => setTimeout(() => OBR.notification.close(id).catch(() => {}), noteMs(k, 5000))).catch(() => {}); };
       b.disabled = true; b.textContent = "…";
       try {
         const r = await bridgeGet({ pog: b.dataset.pog });
