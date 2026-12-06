@@ -181,14 +181,14 @@ label(lx + 4, y - 6, "Raise", size=5.6); label(lx + lw - 4, y - 6, "XP", size=5.
 y -= 9
 chart = [("-4 to -3", "1"), ("-3 to -2", "1"), ("-2 to -1", "2"), ("-1 to 0", "4"), ("0 to +1", "7"),
          ("+1 to +2", "11"), ("+2 to +3", "16"), ("+3 to +4", "22"), ("+4 to +5", "29")]
-rh = 12.2
+rh = (y - 2 - M) / len(chart)  # stretch to the bottom margin, level with the other columns
 box(lx, y - rh * len(chart) - 2, lw, rh * len(chart) + 2, r=3)
 for i, (a, b) in enumerate(chart):
     yy = y - (i + 1) * rh
     if i % 2 == 0:
         c.setFillColor(TINT); c.rect(lx + 1, yy - 1, lw - 2, rh, stroke=0, fill=1)
-    c.setFillColor(INK); c.setFont("Helvetica", 7); c.drawString(lx + 6, yy + 2.3, a)
-    c.setFont("Helvetica-Bold", 7); c.drawRightString(lx + lw - 6, yy + 2.3, b)
+    c.setFillColor(INK); c.setFont("Helvetica", 7); c.drawString(lx + 6, yy + rh / 2 - 3.5, a)
+    c.setFont("Helvetica-Bold", 7); c.drawRightString(lx + lw - 6, yy + rh / 2 - 3.5, b)
 left_bottom = y - rh * len(chart) - 2
 
 # ---- MIDDLE column: extraordinary power, skills
