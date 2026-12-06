@@ -1397,6 +1397,14 @@ const setSheetId = (v) => store.set(ck("ns.sheetId"), v);
 // NPC tag (Jake, Dec 1): characters the GM runs. Players can't pick, open or see them; the GM untags to hand one over.
 let npcs = [], npcK = "";
 const NPC_MSG = "That character is an NPC now (the GM is running them). Pick your character.";
+// PLAYER RESPEC (Jake, Dec 6): a room switch in the GM tab, ON by default (playtest). Off: players can't RESPEC (or undo
+// one); the GM can, and NPCs can always be respecced.
+const RESPEC_OFF = "com.newscolos/respecOff";
+let respecOff = false;
+const respecAllowed = () => isGM || !respecOff || npcs.includes(sheetId());
+function respecSync(md) { const v = !!md?.[RESPEC_OFF]; if (v === respecOff) return; respecOff = v;
+  if (!$("sheet").hidden && $("shbody") && mgrOn) drawSheet();
+  const b = $("gmRespec"); if (b) { b.textContent = "PLAYER RESPEC: " + (respecOff ? "OFF" : "ON"); b.classList.toggle("on", !respecOff); } }
 function npcSync(md) {
   const l = npcList(md), k = JSON.stringify(l); if (k === npcK) return; npcK = k; npcs = l;
   if (PARTYPOP && !isGM) return;
@@ -2048,7 +2056,7 @@ function rsStart() {
 const rsSk = () => { const L = layout(); return checkSkills(rsD.rows, { step: stepCost, type: rsD.type, xpTotal: rsD.xpTotal, had: rsD.had, trainedRoom: L.trained[1] - L.trained[0] + 1, untrainedRoom: L.untrained[1] - L.untrained[0] + 1 }); };
 const rsAt = (sk) => checkAttrs(rsD.attrs, { step: stepCost, points: sk.level });
 function drawRespec() {
-  if (!rsD || rsD.id !== sheetId()) { rsOn = false; rsD = null; return drawManager(); }
+  if (!rsD || rsD.id !== sheetId() || !respecAllowed()) { rsOn = false; rsD = null; return drawManager(); } // the GM may have just turned it off
   const sk = rsSk(), at = rsAt(sk), errs = (list) => list.length ? `<div class="err" style="margin:6px 0">${list.map(esc2).join("<br>")}</div>` : `<div class="help" style="margin:6px 0">✓ All inside the rules.</div>`;
   const steps = ["Attributes", "Skills", "Check & save"].map((t, i) => `<b style="opacity:${rsStep === i + 1 ? 1 : .45}">${i + 1} ${t}</b>`).join(" › ");
   let body = "";
@@ -2265,8 +2273,8 @@ function drawManager() {
     <div class="mrow"><span class="mtot" title="Current XP + Spent XP">Total earned<b>${xpNow() + xpSpent()}</b></span><input id="xpAdd" inputmode="numeric" placeholder="XP"><button id="xpGo" class="sbtn">+ ADD XP</button><button id="xpSub" class="sbtn">− SUBTRACT XP</button></div>
     <div class="stab">RESPEC</div>
     <div class="mnote" style="color:var(--dim)">Rebuild your attributes and skills in one go, inside the rules. Every XP point you've earned comes back to re-spend. You can always undo it.</div>
-    <button id="rsGo" class="sbtn" style="width:100%">↺ RESPEC ATTRIBUTES &amp; SKILLS</button>
-    ${(() => { const st = rsState.get(sheetId()) || {}; return (st.last || st.orig) ? `<div class="mrow">${st.last ? `<button id="rsUndo" class="sbtn" style="flex:1">${rsArmK === "last" ? "TAP AGAIN TO UNDO" : "↶ UNDO LAST RESPEC"}</button>` : ""}${st.orig ? `<button id="rsOrig" class="sbtn" style="flex:1">${rsArmK === "original" ? "TAP AGAIN: BACK TO ORIGINAL" : "⟲ BACK TO ORIGINAL"}</button>` : ""}</div>${isGM ? `<button id="rsClear" class="sbtn" style="width:100%;opacity:.8">${rsArmK === "clear" ? "TAP AGAIN TO FORGET IT" : "GM: forget the saved original (keep the sheet as it is now)"}</button>` : ""}` : ""; })()}
+    ${respecAllowed() ? `<button id="rsGo" class="sbtn" style="width:100%">↺ RESPEC ATTRIBUTES &amp; SKILLS</button>` : `<div class="mnote" style="color:var(--dim)">Respec is turned off by the GM right now.</div>`}
+    ${!respecAllowed() ? "" : (() => { const st = rsState.get(sheetId()) || {}; return (st.last || st.orig) ? `<div class="mrow">${st.last ? `<button id="rsUndo" class="sbtn" style="flex:1">${rsArmK === "last" ? "TAP AGAIN TO UNDO" : "↶ UNDO LAST RESPEC"}</button>` : ""}${st.orig ? `<button id="rsOrig" class="sbtn" style="flex:1">${rsArmK === "original" ? "TAP AGAIN: BACK TO ORIGINAL" : "⟲ BACK TO ORIGINAL"}</button>` : ""}</div>${isGM ? `<button id="rsClear" class="sbtn" style="width:100%;opacity:.8">${rsArmK === "clear" ? "TAP AGAIN TO FORGET IT" : "GM: forget the saved original (keep the sheet as it is now)"}</button>` : ""}` : ""; })()}
     <div class="stab">ATTRIBUTES</div><table class="mtab">${attrRows}</table>
     <div class="stab">TRAINED SKILLS</div><button class="sref" data-k="tab:Skill List" title="Open the Skill List beside the map">${REF_SVG}Skill List</button><table class="mtab">${skillRows(...L.trained) || `<tr><td class="empty" colspan="9" style="text-align:left">None yet.</td></tr>`}</table>${(() => { const o = openFree(); return o ? `<div class="mnote">Open free slot: <b>${sgn(o.free)}</b>. Your next new skill goes in at ${sgn(o.free)}, no XP needed.</div>` : ""; })()}
     <div class="stab">UNTRAINED SKILLS</div><button class="sref" data-k="tab:Skill List" title="Open the Skill List beside the map">${REF_SVG}Skill List</button><table class="mtab">${skillRows(...L.untrained) || `<tr><td class="empty" colspan="9" style="text-align:left">None yet.</td></tr>`}</table>
@@ -3956,6 +3964,7 @@ function gmTools() {
     <button id="gmTgt" hidden class="sbtn" style="width:100%;margin-bottom:4px" title="Off: whoever rolls Adroitness next defends (fast). On: select the target token(s) on the map before you roll a monster's attack, and only they defend. Just for you.">TARGET LOCK: …</button>
     <button id="gmSkipKo" class="sbtn" style="width:100%;margin-bottom:4px" title="On: initiative skips the turn of anyone KO'd (monsters and characters), like it skips the dead. Off: only the dead are skipped.">SKIP KO'D TURNS: …</button>
     <button id="gmCam" class="sbtn" style="width:100%;margin-bottom:4px" title="On: during a fight, your map moves to whoever's turn it is (monster or character). Just for you; each player has their own switch on their sheet.">CAMERA FOLLOW: …</button>
+    <button id="gmRespec" class="sbtn" style="width:100%;margin-bottom:4px" title="On: players can RESPEC their characters (rebuild attributes and skills) in Manage Character. Off: only you can. NPCs can always be respecced. For everyone in this room.">PLAYER RESPEC: …</button>
     <div id="gmMsg" class="help" hidden></div><div id="gmFx" class="cofxbar" hidden></div>`;
 }
 // 🎯 Targets (room setting, off by default): when on, an attack roll takes the tokens its roller has selected as its targets,
@@ -3993,6 +4002,8 @@ function bindGmTools() {
   try { fxDraw(); } catch {}
   if ($("gmTgt")) { drawTgt(); $("gmTgt").onclick = flipTgt; }
   if ($("gmCam")) { drawCam(); $("gmCam").onclick = flipCam; }
+  if ($("gmRespec")) { const d = () => { $("gmRespec").textContent = "PLAYER RESPEC: " + (respecOff ? "OFF" : "ON"); $("gmRespec").classList.toggle("on", !respecOff); };
+    d(); $("gmRespec").onclick = async () => { respecOff = !respecOff; d(); try { await OBR.room.setMetadata({ [RESPEC_OFF]: respecOff }); } catch {} }; }
   if ($("gmSkipKo")) { const d = () => { $("gmSkipKo").textContent = "SKIP KO'D TURNS: " + (skipKoOn() ? "ON" : "OFF"); $("gmSkipKo").classList.toggle("on", skipKoOn()); };
     d(); $("gmSkipKo").onclick = () => { store.set("ns.skipKo", skipKoOn() ? "0" : "1"); d(); }; }
   const arm = (b, label, run) => { if (!b) return; b.onclick = () => {
@@ -6996,8 +7007,8 @@ if (standalone) {
     me = await OBR.player.getId();
     isGM = (await OBR.player.getRole()) === "GM";
     campaign = String((await OBR.room.getMetadata())[CAMP] || "");
-    try { npcSync(await OBR.room.getMetadata()); } catch {}
-    OBR.room.onMetadataChange((md) => { try { npcSync(md); } catch {} turnSnapTake(md).catch(() => {}); try { undoTurnHear(md); } catch {} });
+    try { const md0 = await OBR.room.getMetadata(); npcSync(md0); respecSync(md0); } catch {}
+    OBR.room.onMetadataChange((md) => { try { npcSync(md); } catch {} try { respecSync(md); } catch {} turnSnapTake(md).catch(() => {}); try { undoTurnHear(md); } catch {} });
     try { const m0 = await OBR.room.getMetadata(); undoSeen = m0[UNDOTURN]?.ts || 0; turnSnapTake(m0).catch(() => {}); } catch {}
     encList = cache.get(ck("encList")) || [];
     OBR.room.onMetadataChange((md) => { // GM switched this room to another campaign: reload whatever tab is open
