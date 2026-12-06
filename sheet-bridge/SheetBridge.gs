@@ -315,7 +315,7 @@ async function exportPdf(id) {
           .sort(function (x, y) { return ORDER.indexOf(String(x[1]).trim().toLowerCase()) - ORDER.indexOf(String(y[1]).trim().toLowerCase()); })
           .forEach(function (r) { list.push(r); });
       });
-      list.slice(0, 40).forEach(function (r, i) { const z = String(r[1]).trim();
+      list.slice(0, 68).forEach(function (r, i) { const z = String(r[1]).trim();
         set('Spell' + (i + 1) + '_Name', String(r[2]).trim()); set('Spell' + (i + 1) + '_School', String(r[0]).trim());
         set('Spell' + (i + 1) + '_Size', z); set('Spell' + (i + 1) + '_SP', String(SZ[z.toLowerCase()])); });
     } catch (e) {}
@@ -336,6 +336,13 @@ async function exportPdf(id) {
   const invList = [], eq = [];
   for (let r = inv + 1; r <= end; r++) { const t = ['B', 'C', 'D'].map(function (c) { return v(c + r); }).filter(String).join(' - '); if (t) invList.push(t); if (v('E' + r)) eq.push(v('E' + r)); }
   set('Inventory', invList.join('\n')); set('Equipped', eq.join('\n'));
+
+  // Page 2 (spells and invocations) is for Priests and Mages only: everyone else gets a one-page sheet
+  if (!/priest|mage/i.test(type) && pdf.getPageCount() > 1) {
+    form.getFields().forEach(function (f) { const n = f.getName();
+      if (/^(Name2|Type2|PointsName|PointsCurrent|PointsMax|God|MajorSchool|MinorSchool|Pip\d+|Spell\d+_)/.test(n) && !/^Points(Current|Max)1$/.test(n)) form.removeField(f); });
+    pdf.removePage(1);
+  }
 
   // Save next to the character sheet, replacing this character's previous export, viewable by anyone with the link
   const name = (v('C3') || 'Character') + ' - New Scolos Sheet.pdf';

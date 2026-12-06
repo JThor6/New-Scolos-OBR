@@ -253,16 +253,27 @@ field_box(rx, y - 32, hw, 32, "COP per combat", "COPPerCombat", size=12, center=
 field_box(rx + hw + 4, y - 32, hw, 32, "COP spent", "COPSpent", size=12, center=True)
 y -= 40
 
-heading(rx, y - 15, rw, "Combat Options"); y -= 18
-box(rx, M, rw, y - M)
-ruled("CombatOptions", rx + 4, y, rw - 8, M)
+def ruled_section(title, name, x, y, w, bottom):
+    heading(x, y - 15, w, title); y -= 18
+    box(x, bottom, w, y - bottom)
+    ruled(name, x + 4, y, w - 8, bottom)
+
+
+# Combat Options: room for 5 (Jake, Dec 6: "up to 4 or 5")
+co_bottom = y - 18 - (5 * STEP + 9)
+ruled_section("Combat Options", "CombatOptions", rx, y, rw, co_bottom)
+y = co_bottom - 8
+# Inventory and Notes share the rest of the right column
+inv_bottom = M + (y - M) * 0.33
+ruled_section("Inventory", "Inventory", rx, y, rw, inv_bottom)
+ruled_section("Notes", "Notes", rx, inv_bottom - 8, rw, M)
 
 c.setFillColor(SOFT); c.setFont("Helvetica", 5.5)
-c.drawCentredString(W / 2, 12, "New Scolos  ·  page 1 of 2  ·  powers, spells, inventory and notes on page 2")
+c.drawCentredString(W / 2, 12, "New Scolos  ·  Priests and Mages: spells and invocations on page 2")
 c.showPage()
 
 # ---------------------------------------------------------------- PAGE 2
-page_header("POWERS, SPELLS & GEAR", None)
+page_header("SPELLS & INVOCATIONS", None)
 top = H - M - 50
 field_box(206, top + 6, 222, 40, "Character Name", "Name2", size=13)
 field_box(434, top + 6, W - M - 434, 40, "Type", "Type2", size=12)
@@ -301,13 +312,13 @@ y -= 30
 label(M, y - 2, "Minor school: Tricks to Medium only.  Full spell text: Spell Book (Owlbear REFERENCE).", size=5.8, font="Helvetica", col=SOFT)
 y -= 8
 
-# spell list, two columns of 20
+# spell list, two columns filling the page
 heading(M, y - 15, W - 2 * M, "Spells · Invocations · Prayers"); y -= 18
 gap = 8
 cw = (W - 2 * M - gap) / 2
 sc = [("Name", 0, cw * 0.50), ("School", cw * 0.50, cw * 0.22), ("Size", cw * 0.72, cw * 0.17), ("SP", cw * 0.89, cw * 0.11)]
-rows = 20
-rh = 13.6
+rh = 15.4
+rows = int((y - 10 - M) // rh)
 for col in range(2):
     xx = M + col * (cw + gap)
     for lab, off, w in sc:
@@ -329,19 +340,8 @@ for col in range(2):
         yy = yt - (i + 1) * rh
         for (lab, off, w) in sc:
             tf(f"Spell{k}_{lab}", xx + off + 2, yy + 1, w - 4, rh - 2, size=8, align="c" if lab in ("Size", "SP") else None)
-y = y - 10 - rows * rh - 8
-
-# inventory and notes
-iw = (W - 2 * M - gap) * 0.55
-nw = W - 2 * M - gap - iw
-heading(M, y - 15, iw, "Inventory"); heading(M + iw + gap, y - 15, nw, "Notes · Background")
-y -= 18
-for xx, ww, name in [(M, iw, "Inventory"), (M + iw + gap, nw, "Notes")]:
-    box(xx, M, ww, y - M)
-    ruled(name, xx + 4, y, ww - 8, M)
-
 c.setFillColor(SOFT); c.setFont("Helvetica", 5.5)
-c.drawCentredString(W / 2, 12, "New Scolos  ·  page 2 of 2")
+c.drawCentredString(W / 2, 12, "New Scolos  ·  spellcasting page (Priests and Mages)")
 c.showPage()
 c.save()
 
