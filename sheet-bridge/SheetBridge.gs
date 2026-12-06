@@ -264,6 +264,7 @@ function setupPermissions() {
 // Fills Jake's fillable template (New_Scolos_Character_Sheet.pdf) from a character's Main Sheet,
 // saves it in the character folder (replacing that character's previous export) and returns a link.
 const PDF_TEMPLATE_ID = '1nJhcRYr7xSSEk89Oi0ELtabyUgHUMGVF';
+const PDF_TEMPLATE_URL = 'https://raw.githubusercontent.com/JThor6/New-Scolos-OBR/main/sheet-bridge/pdf/New_Scolos_Character_Sheet.pdf';
 // Run once from the editor (function dropdown -> authorizePdf -> Run -> Allow) so the bridge may download pdf-lib.
 function authorizePdf() { UrlFetchApp.fetch('https://unpkg.com/pdf-lib@1.17.1/package.json'); Logger.log('PDF export allowed. Now deploy a new version.'); }
 // pdf-lib needs setTimeout, which Apps Script doesn't have
@@ -280,7 +281,11 @@ async function exportPdf(id) {
   let end = grid.length; while (end > inv && !grid[end - 1].slice(1, 7).join('').trim()) end--;
 
   eval(UrlFetchApp.fetch('https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js').getContentText());
-  const tpl = DriveApp.getFileById(PDF_TEMPLATE_ID).getBlob().getBytes();
+  // Dec 6: the template comes from the extension's GitHub (always the newest sheet, nothing to upload to Drive);
+  // the Drive copy (PDF_TEMPLATE_ID) is only the fallback if GitHub doesn't answer
+  let tpl = null;
+  try { const res = UrlFetchApp.fetch(PDF_TEMPLATE_URL, { muteHttpExceptions: true }); if (res.getResponseCode() === 200) tpl = res.getContent(); } catch (e) {}
+  if (!tpl) tpl = DriveApp.getFileById(PDF_TEMPLATE_ID).getBlob().getBytes();
   const pdf = await PDFLib.PDFDocument.load(new Uint8Array(tpl));
   const form = pdf.getForm();
   const set = function (f, val) { try { form.getTextField(f).setText(val || ''); } catch (e) {} };
