@@ -958,7 +958,7 @@ import { levelOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTabl
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
 import { tapTwice } from "./logic/confirm.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll } from "./logic/turns.js";
-import { isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList } from "./logic/tokens.js";
+import { isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList } from "./logic/tokens.js";
 
 const $ = (id) => document.getElementById(id);
 let mod = 0, me = null, standalone = !OBR.isAvailable, localRolls = [];
@@ -4311,12 +4311,12 @@ async function monDropAll() {
     const c = await viewCenter();
     const cols = Math.min(5, want.length), rows = Math.ceil(want.length / cols);
     const items = [];
-    const gap = Math.max(1, ...want.map(w => Math.round(w[2].ft / 5))); // room for the biggest one
+    const gap = Math.max(1, ...want.map(w => Math.ceil(w[2].ft / 5))); // room for the biggest one
     for (let i = 0; i < want.length; i++) {
-      const [name, pogId, o] = want[i], col = i % cols, row = Math.floor(i / cols), k = Math.max(1, Math.round(o.ft / 5));
+      const [name, pogId, o] = want[i], col = i % cols, row = Math.floor(i / cols), { k, onLine } = pogScale(o.ft);
       let pos = { x: c.x + (col - (cols - 1) / 2) * dpi * gap, y: c.y + (row - (rows - 1) / 2) * dpi * gap };
       try { pos = await OBR.scene.grid.snapPosition(pos); } catch {}
-      if (k % 2 === 0) pos = { x: pos.x + dpi / 2, y: pos.y + dpi / 2 }; // even sizes sit on grid lines
+      if (onLine) pos = { x: pos.x + dpi / 2, y: pos.y + dpi / 2 }; // even sizes sit on grid lines
       items.push(buildImage({ url: pogSrc(pogId), mime: "image/png", width: 512, height: 512 }, { dpi: 512, offset: { x: 256, y: 256 } }).name(name).plainText(name).textType("PLAIN").position(pos).layer("CHARACTER").scale({ x: k, y: k }).visible(!o.hidden).build());
     }
     await OBR.scene.items.addItems(items);
@@ -4331,13 +4331,13 @@ function monStartHid(names) { const add = names.filter(n => !isHidden(hidList(),
 function monDropOpt(name) {
   const v = monVals || [], h = v.findIndex(r => String(r?.[0] ?? "").trim().toLowerCase() === "name"), row = monRowOf(v, name);
   if (h < 0 || row < 0) return { ft: 5, hidden: false };
-  return { ft: monSizeFt(v[row], v[h]), hidden: monStartHidden(v[row], v[h]) };
+  return { ft: monPogFt(v[row], v[h]), hidden: monStartHidden(v[row], v[h]) };
 }
 async function monArtTable(k, name) {
   const a = monArt.get(k);
   if (!a?.pogId) return obrNote("This pog isn't ready to drop yet. Tap ↻ RELOAD MONSTERS and try again.", "WARNING");
   const o = monDropOpt(name);
-  try { await pogDrop(a.pogId, name, o); if (o.hidden) monStartHid([name]); obrNote(`${name} is on the table (middle of your screen)${o.ft > 5 ? `, ${o.ft} ft x ${o.ft} ft` : ""}${o.hidden ? ", hidden from players" : ""}.`, "SUCCESS"); }
+  try { await pogDrop(a.pogId, name, o); if (o.hidden) monStartHid([name]); obrNote(`${name} is on the table (middle of your screen)${o.ft !== 5 ? `, ${o.ft} ft x ${o.ft} ft` : ""}${o.hidden ? ", hidden from players" : ""}.`, "SUCCESS"); }
   catch (e) { obrNote("Couldn't put it on the table: " + (e.message || e), "ERROR"); }
 }
 function bindMonArt() {
@@ -5157,8 +5157,8 @@ async function pogDrop(pogId, itemName, opt = {}) { // opt: { ft: size in feet (
   if (!(await OBR.scene.isReady())) throw new Error("no map is open yet. Wait for the GM to open a scene.");
   let pos = await viewCenter();
   try { pos = await OBR.scene.grid.snapPosition(pos); } catch {}
-  const k = Math.max(1, Math.round((opt.ft || 5) / 5)); // squares across: Large 2, Gigantic 3
-  if (k % 2 === 0) { const dpi = await OBR.scene.grid.getDpi().catch(() => 150); pos = { x: pos.x + dpi / 2, y: pos.y + dpi / 2 }; } // even sizes sit on grid lines
+  const { k, onLine } = pogScale(opt.ft || 5); // squares across: Large 2, Gigantic 3, a 4 ft pog 0.8 (Dec 6: exact feet)
+  if (onLine) { const dpi = await OBR.scene.grid.getDpi().catch(() => 150); pos = { x: pos.x + dpi / 2, y: pos.y + dpi / 2 }; } // even sizes sit on grid lines
   const item = buildImage({ url: pogSrc(pogId), mime: "image/png", width: 512, height: 512 }, { dpi: 512, offset: { x: 256, y: 256 } })
     .name(itemName).plainText(itemName).textType("PLAIN").position(pos).layer("CHARACTER").scale({ x: k, y: k }).visible(!opt.hidden).build();
   const landed = async () => { try { return (await OBR.scene.items.getItems([item.id])).length > 0; } catch { return false; } };

@@ -62,6 +62,19 @@ export function monSizeFt(row, hdr) {
   if (Number.isFinite(n) && n > 0) return Math.max(5, Math.round(n / 5) * 5);
   return /^large/.test(v) ? 10 : /^(gigantic|huge)/.test(v) ? 15 : /^(gargantuan|colossal)/.test(v) ? 20 : 5;
 }
+// "Pog Size (ft)" column (Jake, Dec 6): how big the pog lands on the table, in feet, exactly (one square = 5 ft).
+// Smaller than a square is fine (a 4 ft Easy Hive Runner), and so is in-between (a 6 ft Hive Captain). Blank or no
+// column: the Size column decides, as before (monSizeFt).
+export function monPogFt(row, hdr) {
+  const i = (hdr || []).findIndex(x => /^pog\s*(?:size)?\s*(?:\(ft\)|ft|feet)?$/i.test(String(x ?? "").trim()));
+  if (i >= 0) { const n = parseFloat(String(row?.[i] ?? "").replace(",", ".")); if (Number.isFinite(n) && n > 0) return Math.max(1, Math.min(60, n)); }
+  return monSizeFt(row, hdr);
+}
+// The pog's scale (one square = 1) and whether it sits on a grid line: whole even squares (10 ft, 20 ft) do.
+export function pogScale(ft) {
+  const k = Math.max(0.2, (Number(ft) || 5) / 5);
+  return { k, onLine: Number.isInteger(k) && k % 2 === 0 };
+}
 // "Start Hidden" column: yes / x / true puts the token down hidden from players
 export function monStartHidden(row, hdr) {
   const i = (hdr || []).findIndex(x => /^start\s*hidden$/i.test(String(x ?? "").trim())); if (i < 0) return false;
