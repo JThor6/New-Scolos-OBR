@@ -13,7 +13,8 @@ const CHARACTER_FOLDER_ID = '1AGoMytVf6xI8DWzMewiEtZF65M9kie88';
 const ENCOUNTER_FOLDER_ID = '1UQ_Zq4skyRzjUcaly95g98C2figf6tQs'; // Game Master > <campaign> > session sheets (Jake's layout, Dec 6)
 const GAME_ASSETS_ID = '1YIQF_sLWOl0NAdRNTLktwXlB-RRgZ2Hv';      // New Scolos > Game Assets (art, maps, Misc Encounters, music)
 const MISC_ENCOUNTERS = 'Misc Encounters';                        // Game Assets > Misc Encounters: listed in every campaign
-const ALLOWED_FOLDER_IDS = [CHARACTER_FOLDER_ID, ENCOUNTER_FOLDER_ID, GAME_ASSETS_ID];
+const NEW_SCOLOS_ID = '1d5KkXIM31hFIHWNt7ca4OnVO8AN3xIwm';       // the top New Scolos folder (Dec 6: campaign folders sit right in it)
+const ALLOWED_FOLDER_IDS = [CHARACTER_FOLDER_ID, ENCOUNTER_FOLDER_ID, GAME_ASSETS_ID, NEW_SCOLOS_ID]; // anything inside New Scolos
 const TRACKER_TAB = 'Extension Tracker';
 const CO_SLOTS = 10; // Combat Options boxes on the Main Sheet (G column under the heading)
 // Campaigns: each campaign is a subfolder (same name) inside the character folder and the encounter folder.
@@ -22,7 +23,10 @@ function campaignFolder(rootId, name) {
   name = String(name || '').trim();
   if (!name) return DriveApp.getFolderById(rootId);
   const it = DriveApp.getFolderById(rootId).getFoldersByName(name);
-  return it.hasNext() ? it.next() : null;
+  if (it.hasNext()) return it.next();
+  // Dec 6 (Jake's layout): a campaign's session folder can also sit right in the top New Scolos folder
+  if (rootId === ENCOUNTER_FOLDER_ID) { const top = DriveApp.getFolderById(NEW_SCOLOS_ID).getFoldersByName(name); if (top.hasNext()) return top.next(); }
+  return null;
 }
 // Encounters (Dec 1): every Google Sheet anywhere under the campaign's Game Master folder (up to 5 folders deep), whatever
 // it's called ("Copy of 12/02/2026 ..." counts too). A sheet's "Extension Tracker" tab is the sheet itself (id "<sheet id>");
