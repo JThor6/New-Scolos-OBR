@@ -2000,9 +2000,9 @@ function keepTyping() {
   };
 }
 // ---------------- RESPEC (Jake, Dec 6) ----------------
-// Any player, any time: rebuild attributes and skills inside the rules (logic/respec.js checks everything). Three steps:
-// 1 skills (the 8 starting slots, then XP raises), 2 attributes (42-point buy, then the attribute points the re-spent
-// XP gives), 3 before -> after, then SAVE. The bridge keeps the sheet as it was: UNDO LAST RESPEC / BACK TO ORIGINAL.
+// Any player, any time: rebuild attributes and skills inside the rules (logic/respec.js checks everything). Three steps
+// (Jake: attributes first, they matter most): 1 attributes (42-point buy, then attribute points: one per level),
+// 2 skills (the 8 starting slots, then XP raises; level follows XP spent, so the raises must still fit), 3 before -> after, SAVE. The bridge keeps the sheet as it was: UNDO LAST RESPEC / BACK TO ORIGINAL.
 const rsState = new Map(); // sheet id -> { last, orig } (a saved copy exists)
 let rsOn = false, rsStep = 1, rsD = null, rsArmAt = 0, rsArmK = "";
 const RS_SLOTS = [["", "XP"], [1, "+1"], [0, "0"], [-2, "−2"], [-3, "−3"]];
@@ -2021,9 +2021,9 @@ const rsAt = (sk) => checkAttrs(rsD.attrs, { step: stepCost, points: sk.level })
 function drawRespec() {
   if (!rsD || rsD.id !== sheetId()) { rsOn = false; rsD = null; return drawManager(); }
   const sk = rsSk(), at = rsAt(sk), errs = (list) => list.length ? `<div class="err" style="margin:6px 0">${list.map(esc2).join("<br>")}</div>` : `<div class="help" style="margin:6px 0">✓ All inside the rules.</div>`;
-  const steps = ["Skills", "Attributes", "Check & save"].map((t, i) => `<b style="opacity:${rsStep === i + 1 ? 1 : .45}">${i + 1} ${t}</b>`).join(" › ");
+  const steps = ["Attributes", "Skills", "Check & save"].map((t, i) => `<b style="opacity:${rsStep === i + 1 ? 1 : .45}">${i + 1} ${t}</b>`).join(" › ");
   let body = "";
-  if (rsStep === 1) {
+  if (rsStep === 2) {
     const used = {}; rsD.rows.forEach(r => { if (String(r.name).trim() && r.slot !== "") used[r.slot] = (used[r.slot] || 0) + 1; });
     const slotLine = Object.entries(START_SLOTS).map(([k, n]) => { const g = used[k] || 0; return `<span style="color:${g === n ? "var(--good, #7fd18b)" : "var(--bad, #ff7a7a)"}">${+k > 0 ? "+" : ""}${k}: ${g}/${n}</span>`; }).join(" · ");
     body = `<div class="mnote" style="color:var(--dim)">Pick your 8 starting skills (one +1, three 0, two −2, two −3), then raise any skill with XP. "XP" in Start = a skill bought with XP (it starts Untrained at −4).</div>
@@ -2034,16 +2034,16 @@ function drawRespec() {
         <td><select data-rs="${i}" data-k="slot">${RS_SLOTS.map(([v, t]) => `<option value="${v}" ${String(v) === String(r.slot) ? "selected" : ""}>${t}</option>`).join("")}</select></td>
         <td style="white-space:nowrap"><span class="mctl"><button data-rl="${i}" data-d="-1">−</button></span> <b>${sgn(r.level)}</b> <span class="mctl"><button data-rl="${i}" data-d="1">+</button></span></td>
         <td><button class="mx" data-rx="${i}" title="Remove">✕</button></td></tr>`).join("")}</table><datalist id="skList"></datalist>
-      <button id="rsAdd" class="sbtn" style="width:100%">+ ADD A SKILL</button>${errs(sk.errors)}
-      <div class="mrow"><button id="rsCancel" class="sbtn">CANCEL</button><button id="rsNext" class="sbtn" style="flex:1" ${sk.errors.length ? "disabled" : ""}>NEXT: ATTRIBUTES ›</button></div>`;
-  } else if (rsStep === 2) {
-    body = `<div class="mnote" style="color:var(--dim)">Starting buy: 42 points (−3 to +3). Then raise them with attribute points: you get one per level, and your re-spent XP makes you level <b>${sk.level}</b>.</div>
+      <button id="rsAdd" class="sbtn" style="width:100%">+ ADD A SKILL</button>${errs([...sk.errors, ...at.errors.map(e => /attribute points/.test(e) ? e + " Spend more XP on skills to reach the level, or go back and lower an attribute." : e)])}
+      <div class="mrow"><button id="rsBack" class="sbtn">‹ ATTRIBUTES</button><button id="rsNext" class="sbtn" style="flex:1" ${sk.errors.length || at.errors.length ? "disabled" : ""}>NEXT: CHECK ›</button></div>`;
+  } else if (rsStep === 1) {
+    body = `<div class="mnote" style="color:var(--dim)">Starting buy: 42 points (−3 to +3). Then raise them with attribute points: you get one per level (level <b>${sk.level}</b> now, from the XP spent on skills). Skills are next.</div>
       <div class="mnote">Starting buy: <b>${at.startCost}</b> of 42 · Attribute points: <b>${at.used}</b> of ${sk.level} used</div>
       <table class="mtab"><tr><td></td><td><small>Start</small></td><td><small>Now</small></td></tr>
       ${rsD.attrs.map((r, i) => `<tr><td>${r.a}</td><td><select data-ra="${i}">${[-3, -2, -1, 0, 1, 2, 3].map(n => `<option value="${n}" ${n === r.start ? "selected" : ""}>${sgn(n)}</option>`).join("")}</select></td>
         <td style="white-space:nowrap"><span class="mctl"><button data-rf="${i}" data-d="-1">−</button></span> <b>${sgn(r.final)}</b> <span class="mctl"><button data-rf="${i}" data-d="1">+</button></span></td></tr>`).join("")}</table>
       ${errs(at.errors)}
-      <div class="mrow"><button id="rsBack" class="sbtn">‹ BACK</button><button id="rsNext" class="sbtn" style="flex:1" ${at.errors.length ? "disabled" : ""}>NEXT: CHECK ›</button></div>`;
+      <div class="mrow"><button id="rsCancel" class="sbtn">CANCEL</button><button id="rsNext" class="sbtn" style="flex:1" ${at.errors.filter(e => !/attribute points/.test(e)).length ? "disabled" : ""}>NEXT: SKILLS ›</button></div>`;
   } else {
     const after = { attrs: Object.fromEntries(rsD.attrs.map(r => [r.a, r.final])), skills: rsD.rows, level: sk.level, xpLeft: sk.xpLeft };
     const lines = respecSummary(rsD.before, after);
@@ -2088,7 +2088,7 @@ function drawRespec() {
     try { OBR.broadcast.sendMessage("com.newscolos.respec", { name, lines: lines.slice(0, 12) }, { destination: "REMOTE" }).catch(() => {}); } catch {}
     try { OBR.notification.show(`↺ ${name} respecced. UNDO LAST RESPEC is in Manage Character.`, "SUCCESS"); } catch {}
   };
-  if (rsStep === 1) fillRsSkills();
+  if (rsStep === 2) fillRsSkills();
 }
 const rsSkillAttr = {};
 function fillRsSkills() {
@@ -3694,22 +3694,25 @@ function campaignPicker() {
 const isDangerRoom = () => /danger room/i.test(campaign || "");
 function cloneBox() {
   const others = campList.filter(n => !/danger room/i.test(n));
-  return `<div class="encpick" id="cloneBox"><small>IMPORT A CLONE</small><select id="cloneCamp"><option value="">Campaign…</option>${
-    others.map(n => `<option value="${esc2(n)}">${esc2(n)}</option>`).join("")}</select>
-    <select id="cloneChar" disabled><option value="">Character…</option></select>
-    <button id="cloneGo" disabled title="Copies the character as they are right now into The Danger Room as '<Name> Clone' (then Clone 2, Clone 3...). The real sheet is not changed">⤓ CLONE INTO THE DANGER ROOM</button>
-    <div class="help" id="cloneMsg" hidden></div></div>`;
+  // its own stacked block (Dec 6: squeezed into the CAMPAIGN row, the two pickers shrank to slivers)
+  return `<div id="cloneBox" style="border:1px solid #444a66;border-radius:10px;padding:8px;margin:0 0 8px">
+    <small style="color:var(--dim);font-weight:800;font-size:11px">IMPORT A CLONE</small>
+    <div class="encpick" style="margin:6px 0"><select id="cloneCamp"><option value="">1. Pick a campaign…</option>${
+    others.map(n => `<option value="${esc2(n)}">${esc2(n)}</option>`).join("")}</select></div>
+    <div class="encpick" style="margin:0 0 6px"><select id="cloneChar" disabled><option value="">2. Pick a character…</option></select></div>
+    <button id="cloneGo" class="sbtn" style="width:100%" disabled title="Copies the character as they are right now into The Danger Room as '<Name> Clone' (then Clone 2, Clone 3...). The real sheet is not changed">⤓ CLONE INTO THE DANGER ROOM</button>
+    <div class="help" id="cloneMsg" hidden style="margin-top:6px"></div></div>`;
 }
 function bindClone() {
   const cs = $("cloneCamp"), ch = $("cloneChar"), go = $("cloneGo"), msg = $("cloneMsg"); if (!cs) return;
   const tell = (t) => { msg.hidden = !t; msg.textContent = t || ""; };
   cs.onchange = async () => {
-    ch.disabled = go.disabled = true; ch.innerHTML = `<option value="">${cs.value ? "Loading…" : "Character…"}</option>`; tell("");
+    ch.disabled = go.disabled = true; ch.innerHTML = `<option value="">${cs.value ? "Loading…" : "2. Pick a character…"}</option>`; tell("");
     if (!cs.value) return;
     const r = await bridgeGet({ list: 1, campaign: cs.value }).catch(e => ({ ok: false, error: String(e?.message || e) }));
     if (!r?.ok) { ch.innerHTML = `<option value="">Couldn't load</option>`; tell(r?.error || "Couldn't read that campaign."); return; }
     const list = r.sheets.filter(f => !/master/i.test(f.name)).sort((a, b) => a.name.localeCompare(b.name));
-    ch.innerHTML = `<option value="">${list.length ? "Character…" : "No characters there"}</option>` + list.map(f => `<option value="${esc2(f.id)}">${esc2(f.name)}</option>`).join("");
+    ch.innerHTML = `<option value="">${list.length ? "2. Pick a character…" : "No characters there"}</option>` + list.map(f => `<option value="${esc2(f.id)}">${esc2(f.name)}</option>`).join("");
     ch.disabled = !list.length;
   };
   ch.onchange = () => { go.disabled = !ch.value; tell(""); };
@@ -3719,7 +3722,9 @@ function bindClone() {
     const r = await bridgePost({ cloneTo: campaign, id: ch.value }).catch(e => ({ ok: false, error: String(e?.message || e) }));
     go.textContent = label; go.disabled = false;
     if (!r?.ok) { tell(r?.error || "The clone didn't go through."); return; }
-    tell(`${r.name} is in The Danger Room.`);
+    // back to the start, ready for the next one
+    cs.value = ""; ch.innerHTML = `<option value="">2. Pick a character…</option>`; ch.disabled = true; go.disabled = true;
+    tell(`✓ ${r.name} is in The Danger Room. Pick another to add more.`);
     refreshCharList(); refreshStList();
   };
 }
