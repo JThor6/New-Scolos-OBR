@@ -286,19 +286,40 @@ async function exportPdf(id) {
   const set = function (f, val) { try { form.getTextField(f).setText(val || ''); } catch (e) {} };
   const check = function (f, on) { try { const c = form.getCheckBox(f); on ? c.check() : c.uncheck(); } catch (e) {} };
 
-  // Top. Priests and Mages: invocations / spell points and their god or schools go on the Extraordinary Power line.
+  // Top. Dec 6 sheet (2 pages): page 2 has Spell Points / Invocations (current, max), god, schools and the spell list.
   const type = v('C4'), notes = []; for (let r = inv + 1; r <= end; r++) if (v('G' + r)) notes.push(v('G' + r));
   const note = function (re) { for (let i = 0; i < notes.length; i++) { const m = re.exec(notes[i]); if (m) return m[1].trim(); } return ''; };
   const ptsName = /priest/i.test(type) ? 'Invocations' : /mage/i.test(type) ? 'Spell Points' : (v('E13') && !/\//.test(v('E13')) ? v('E13') : '');
   const ptsMax = /^\d+$/.test(v('H13')) ? v('H13') : /^\d+$/.test(v('G13')) ? v('G13') : '';
-  const extra = [];
-  if (ptsName && (v('F13') !== '' || ptsMax)) extra.push(ptsName + ' ' + (v('F13') || '0') + (ptsMax ? ' / ' + ptsMax : ''));
+  if (ptsName) {
+    set('PointsName', ptsName); set('PointsCurrent', v('F13') || '0'); set('PointsMax', ptsMax);
+    set('PointsCurrent1', v('F13') || '0'); set('PointsMax1', ptsMax);
+  }
   const god = note(/^god:\s*(.+)$/i), major = note(/^major school:\s*(.+)$/i), minor = note(/^minor school:\s*(.+)$/i);
-  if (god) extra.push('God: ' + god);
-  if (major || minor) extra.push('Major: ' + (major || '-') + ' \u00B7 Minor: ' + (minor || '-'));
-  set('Name', v('C3')); set('Type', type); set('Level', v('F5')); set('Credits', v('F7'));
-  set('ExtPower', [v('C5')].concat(extra).filter(String).join('  \u00B7  '));
+  set('God', god); set('MajorSchool', major); set('MinorSchool', minor);
+  set('Name', v('C3')); set('Name2', v('C3')); set('Type', type); set('Type2', type); set('Level', v('F5')); set('Credits', v('F7'));
+  set('ExtPower', v('C5'));
   check('ExtPowerUsed', v('F6').toUpperCase() === 'TRUE');
+  check('UtilityPowerUsed', v('F8').toUpperCase() === 'TRUE');
+  set('Notes', notes.join('\n'));
+  // Mages: every spell they can cast, from the rules file's Spell Book (major school: every size; minor: Tricks to Medium)
+  if (/mage/i.test(type) && major) {
+    try {
+      const SZ = { trick: 0, small: 2, medium: 4, large: 6, huge: 8 }, ORDER = ['trick', 'small', 'medium', 'large', 'huge'];
+      const book = SpreadsheetApp.openById(MASTER_ID).getSheetByName('Spell Book').getDataRange().getDisplayValues().slice(1);
+      const list = [];
+      [[major, 5], [minor, 3]].forEach(function (sc) {
+        if (!sc[0]) return;
+        book.filter(function (r) { const z = String(r[1]).trim().toLowerCase();
+          return String(r[0]).trim().toLowerCase() === sc[0].toLowerCase() && String(r[2]).trim() && ORDER.indexOf(z) >= 0 && ORDER.indexOf(z) < sc[1]; })
+          .sort(function (x, y) { return ORDER.indexOf(String(x[1]).trim().toLowerCase()) - ORDER.indexOf(String(y[1]).trim().toLowerCase()); })
+          .forEach(function (r) { list.push(r); });
+      });
+      list.slice(0, 40).forEach(function (r, i) { const z = String(r[1]).trim();
+        set('Spell' + (i + 1) + '_Name', String(r[2]).trim()); set('Spell' + (i + 1) + '_School', String(r[0]).trim());
+        set('Spell' + (i + 1) + '_Size', z); set('Spell' + (i + 1) + '_SP', String(SZ[z.toLowerCase()])); });
+    } catch (e) {}
+  }
   set('CurrentXP', v('F3')); set('SpentXP', v('F4')); set('AttrSpent', v('F10')); set('AttrRemaining', v('F12'));
   set('Adroitness', v('C7')); set('RawStrength', v('C8')); set('Intellect', v('C9')); set('Charm', v('C10')); set('DamagePenalty', v('C12'));
   ['B', 'C', 'D', 'E', 'F', 'G', 'H'].forEach(function (c, i) { const m = v(c + '16'); check('Wound' + (i + 1), m !== '' && m.toUpperCase() !== 'FALSE' && m !== '0'); });
