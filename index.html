@@ -3485,7 +3485,7 @@ function encounterPicker() {
     encList.map(e => `<option value="${esc2(e.id)}" ${e.id === cur ? "selected" : ""}>${esc2(e.name)}</option>`).join("")}</select></div>`;
 }
 function bindPicker() {
-  bindGmTools(); bindStasis(); bindNuke(); bindAd(); bindFlip();
+  bindGmTools(); bindStasis(); bindNuke(); bindAd(); bindFlip(); bindClone();
   if ($("campSel")) $("campSel").onchange = () => OBR.room.setMetadata({ [CAMP]: $("campSel").value }); // everyone in the room follows
   if (!$("encSel")) return;
   $("encSel").onchange = () => { store.set(ck("ns.encounter"), $("encSel").value); monVals = null; showMonsters(); };
@@ -3496,7 +3496,42 @@ let campList = cache.get("campList") || [];
 function campaignPicker() {
   const names = campList.includes(campaign) || !campaign ? campList : [campaign, ...campList];
   return `<div class="encpick" id="campBox"><small>CAMPAIGN</small><select id="campSel">${campaign ? "" : `<option value="" selected disabled>Pick a campaign…</option>`}${
-    names.map(n => `<option value="${esc2(n)}" ${n === campaign ? "selected" : ""}>${esc2(n)}</option>`).join("")}</select></div>`;
+    names.map(n => `<option value="${esc2(n)}" ${n === campaign ? "selected" : ""}>${esc2(n)}</option>`).join("")}</select></div>${isDangerRoom() ? cloneBox() : ""}`;
+}
+// Dec 6 (Jake): The Danger Room is the test room. IMPORT copies any character from another campaign, as they are right now,
+// into Characters > The Danger Room as "<Name> Clone" (same portrait and pog). The clone lives there only; importing the
+// same character again replaces the clone with a fresh copy. The real sheet is never touched.
+const isDangerRoom = () => /danger room/i.test(campaign || "");
+function cloneBox() {
+  const others = campList.filter(n => !/danger room/i.test(n));
+  return `<div class="encpick" id="cloneBox"><small>IMPORT A CLONE</small><select id="cloneCamp"><option value="">Campaign…</option>${
+    others.map(n => `<option value="${esc2(n)}">${esc2(n)}</option>`).join("")}</select>
+    <select id="cloneChar" disabled><option value="">Character…</option></select>
+    <button id="cloneGo" disabled title="Copies the character as they are right now into The Danger Room as '<Name> Clone'. The real sheet is not changed">⤓ CLONE INTO THE DANGER ROOM</button>
+    <div class="help" id="cloneMsg" hidden></div></div>`;
+}
+function bindClone() {
+  const cs = $("cloneCamp"), ch = $("cloneChar"), go = $("cloneGo"), msg = $("cloneMsg"); if (!cs) return;
+  const tell = (t) => { msg.hidden = !t; msg.textContent = t || ""; };
+  cs.onchange = async () => {
+    ch.disabled = go.disabled = true; ch.innerHTML = `<option value="">${cs.value ? "Loading…" : "Character…"}</option>`; tell("");
+    if (!cs.value) return;
+    const r = await bridgeGet({ list: 1, campaign: cs.value }).catch(e => ({ ok: false, error: String(e?.message || e) }));
+    if (!r?.ok) { ch.innerHTML = `<option value="">Couldn't load</option>`; tell(r?.error || "Couldn't read that campaign."); return; }
+    const list = r.sheets.filter(f => !/master/i.test(f.name)).sort((a, b) => a.name.localeCompare(b.name));
+    ch.innerHTML = `<option value="">${list.length ? "Character…" : "No characters there"}</option>` + list.map(f => `<option value="${esc2(f.id)}">${esc2(f.name)}</option>`).join("");
+    ch.disabled = !list.length;
+  };
+  ch.onchange = () => { go.disabled = !ch.value; tell(""); };
+  go.onclick = async () => {
+    if (!ch.value) return;
+    go.disabled = true; const label = go.textContent; go.textContent = "Cloning…"; tell("");
+    const r = await bridgePost({ cloneTo: campaign, id: ch.value }).catch(e => ({ ok: false, error: String(e?.message || e) }));
+    go.textContent = label; go.disabled = false;
+    if (!r?.ok) { tell(r?.error || "The clone didn't go through."); return; }
+    tell(`${r.name} is in The Danger Room${r.replaced ? " (replaced the old clone)" : ""}.`);
+    refreshCharList(); refreshStList();
+  };
 }
 const pickers = () => gmTools() + encounterPicker();
 // Bottom of the GM tab: move a character into the Stasis folder (nothing is deleted; GM empties Stasis in Drive)

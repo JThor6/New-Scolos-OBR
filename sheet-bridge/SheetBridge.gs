@@ -517,7 +517,7 @@ function savePog(id, data) {
     const folder = it.hasNext() ? it.next() : root.createFolder(POG_FOLDER);
     const f = folder.createFile(Utilities.newBlob(bytes, 'image/png', name + ' - Pog.png'));
     sharePog(f);
-    if (info.pog) retirePog(info.pog);
+    if (info.pog && !info.borrowed) retirePog(info.pog); // a clone's pog belongs to its original
     info.pog = f.getId();
     portraitSaveInfo(id, info);
     return { ok: true, name: f.getName(), pogId: f.getId() };
@@ -660,6 +660,33 @@ function removeMonArt(k) {
   return { ok: true };
 }
 
+// ---------------- THE DANGER ROOM (Dec 6) ----------------
+// Import any character, as they are right now, into Characters > The Danger Room as "<Name> Clone": a copy of the sheet
+// that shares the original's portrait and pog (marked borrowed, so changing pictures on the clone never trashes the
+// original's files). Importing the same character again trashes the old clone and makes a fresh one. The original is
+// never changed.
+function cloneCharacter(id, campaign) {
+  const sh = openMain(id); // folder check
+  if (!/danger room/i.test(String(campaign || ''))) throw new Error('Clones only go into The Danger Room.');
+  const dest = campaignFolder(CHARACTER_FOLDER_ID, campaign);
+  if (!dest) throw new Error('No "' + campaign + '" folder in Characters.');
+  const src = DriveApp.getFileById(id), up = src.getParents();
+  while (up.hasNext()) if (up.next().getId() === dest.getId()) throw new Error('That character already lives in The Danger Room.');
+  const base = (String(sh.getRange('C3').getDisplayValue()).trim() || src.getName()).replace(/\s+clone$/i, '').replace(/[\\/:*?"<>|]/g, '');
+  const name = (base.slice(0, 50) + ' Clone');
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    let replaced = false;
+    const old = dest.getFilesByName(name);
+    while (old.hasNext()) { const f = old.next(); PropertiesService.getScriptProperties().deleteProperty('pt:' + f.getId()); f.setTrashed(true); replaced = true; }
+    const copy = src.makeCopy(name, dest);
+    mainTab(SpreadsheetApp.openById(copy.getId())).getRange('C3').setValue(name);
+    const info = portraitInfo(id);
+    if (info && info.pics.length) { info.borrowed = true; portraitSaveInfo(copy.getId(), info); }
+    return { ok: true, id: copy.getId(), name: name, replaced: replaced };
+  } finally { lock.releaseLock(); }
+}
+
 // remove one picture (Drive trash, restorable for 30 days). If it was the portrait, the newest one left takes over.
 function removePortrait(id, fid) {
   openMain(id); // folder check
@@ -669,7 +696,7 @@ function removePortrait(id, fid) {
     if (!info) return { ok: true, t: 0 };
     const pic = typeof fid === 'string' ? info.pics.filter(function (p) { return p.full === fid; })[0] : curPic(info);
     if (!pic) return { ok: true, t: portraitStamp(id) };
-    trashPortraitFiles(pic);
+    if (!info.borrowed) trashPortraitFiles(pic); // a Danger Room clone shares its original's picture files: leave them
     info.pics = info.pics.filter(function (p) { return p !== pic; });
     if (info.cur === pic.full) { info.cur = info.pics.length ? info.pics[info.pics.length - 1].full : ''; info.t = Date.now(); }
     portraitSaveInfo(id, info);
@@ -773,6 +800,7 @@ function doPost(e) {
     if (b.code !== TABLE_CODE) return json({ ok: false, error: 'Wrong table code.' });
     if (b.create) return json(createCharacter(b.create, b.campaign));
     if (b.stasis) return json(moveToStasis(b.id));
+    if (b.cloneTo) return json(cloneCharacter(b.id, b.cloneTo));
     if (b.portrait) return json(savePortrait(b.id, b.portrait));
     if (b.pog) return json(savePog(b.id, b.pog));
     if (b.monArt) return json(saveMonArt(b.monArt));
