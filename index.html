@@ -942,6 +942,7 @@ import { SPELL_SIZES, castOdds, schoolsFromNotes, spellMath, spellFx } from "./l
 import { coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, defAttr, canDefend, monRowOf, partyMatch, pickToggle, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monLineFor, SAY, deathBurstWound, fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, encounterWith, turnSkipTags, attackKind, pickerExtras } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct, fxStack } from "./logic/effects.js";
 import { attrStartCost, attrFixCells, skillFixCells, xpFixCells } from "./logic/fix.js";
+import { checkSkills, checkAttrs, guessStarts, respecSummary, START_SLOTS } from "./logic/respec.js";
 import { cellQueue, withTimeout, limiter } from "./logic/queue.js";
 import { liveOf, liveApply, liveDiff, liveFresh, isLiveBody, liveWins } from "./logic/live.js";
 import { NPC, npcList, npcToggle, forPlayer, mustRepick } from "./logic/npc.js";
@@ -1601,8 +1602,9 @@ async function loadSheet(quiet) {
   }
   gRaw.set(id, r.values); gRawT.set(id, Date.now()); r.values = withLive(id, r.values); // the room's live state wins over Google's copy until it's saved
   cache.set("sheet." + id, r.values);
+  const rsWas = JSON.stringify(rsState.get(id) || null); rsState.set(id, r.respec || null);
   const ptWas = ptT(id), ptKnown = ptBridge; notePt(id, r);
-  if (JSON.stringify(r.values) === JSON.stringify(sheetVals) && $("shbody")?.querySelector(".fld") && ptWas === ptT(id) && ptKnown === ptBridge) return; // nothing changed
+  if (JSON.stringify(r.values) === JSON.stringify(sheetVals) && $("shbody")?.querySelector(".fld") && ptWas === ptT(id) && ptKnown === ptBridge && rsWas === JSON.stringify(rsState.get(id) || null)) return; // nothing changed
   sheetVals = r.values; drawSheet(); defReq(); initReq(); fadeCheck();
 }
 
@@ -1997,6 +1999,117 @@ function keepTyping() {
     const f = fid && $(fid); if (f) { f.focus({ preventScroll: true }); if (pos) try { f.setSelectionRange(pos[0], pos[1]); } catch {} }
   };
 }
+// ---------------- RESPEC (Jake, Dec 6) ----------------
+// Any player, any time: rebuild attributes and skills inside the rules (logic/respec.js checks everything). Three steps:
+// 1 skills (the 8 starting slots, then XP raises), 2 attributes (42-point buy, then the attribute points the re-spent
+// XP gives), 3 before -> after, then SAVE. The bridge keeps the sheet as it was: UNDO LAST RESPEC / BACK TO ORIGINAL.
+const rsState = new Map(); // sheet id -> { last, orig } (a saved copy exists)
+let rsOn = false, rsStep = 1, rsD = null, rsArmAt = 0, rsArmK = "";
+const RS_SLOTS = [["", "XP"], [1, "+1"], [0, "0"], [-2, "−2"], [-3, "−3"]];
+function rsStart() {
+  const L = layout(), rows = [];
+  for (const [a, b] of [L.trained, L.untrained]) for (let i = a; i <= b; i++) if (V("B" + i)) {
+    const f = freeAt(i); rows.push({ name: V("B" + i), attr: V("C" + i).trim(), slot: f != null && f > -4 ? f : "", level: skillLvl(i) }); }
+  const finals = attrNow(), starts = guessStarts(finals, num(V("F10")) || 0, stepCost) || Object.fromEntries(Object.entries(finals).map(([a, v]) => [a, Math.max(-3, Math.min(3, v))]));
+  rsD = { id: sheetId(), type: V("C4").trim(), xpTotal: xpNow() + xpSpent(), had: rows.map(r => r.name), rows: rows.map(r => ({ ...r })),
+    attrs: FIX_ATTRS.map(([a]) => ({ a, start: starts[a], final: finals[a] })),
+    before: { attrs: finals, skills: rows.map(r => ({ ...r })), level: levelOf(xpSpent()), xpLeft: xpNow() } };
+  rsOn = true; rsStep = 1;
+}
+const rsSk = () => { const L = layout(); return checkSkills(rsD.rows, { step: stepCost, type: rsD.type, xpTotal: rsD.xpTotal, had: rsD.had, trainedRoom: L.trained[1] - L.trained[0] + 1, untrainedRoom: L.untrained[1] - L.untrained[0] + 1 }); };
+const rsAt = (sk) => checkAttrs(rsD.attrs, { step: stepCost, points: sk.level });
+function drawRespec() {
+  if (!rsD || rsD.id !== sheetId()) { rsOn = false; rsD = null; return drawManager(); }
+  const sk = rsSk(), at = rsAt(sk), errs = (list) => list.length ? `<div class="err" style="margin:6px 0">${list.map(esc2).join("<br>")}</div>` : `<div class="help" style="margin:6px 0">✓ All inside the rules.</div>`;
+  const steps = ["Skills", "Attributes", "Check & save"].map((t, i) => `<b style="opacity:${rsStep === i + 1 ? 1 : .45}">${i + 1} ${t}</b>`).join(" › ");
+  let body = "";
+  if (rsStep === 1) {
+    const used = {}; rsD.rows.forEach(r => { if (String(r.name).trim() && r.slot !== "") used[r.slot] = (used[r.slot] || 0) + 1; });
+    const slotLine = Object.entries(START_SLOTS).map(([k, n]) => { const g = used[k] || 0; return `<span style="color:${g === n ? "var(--good, #7fd18b)" : "var(--bad, #ff7a7a)"}">${+k > 0 ? "+" : ""}${k}: ${g}/${n}</span>`; }).join(" · ");
+    body = `<div class="mnote" style="color:var(--dim)">Pick your 8 starting skills (one +1, three 0, two −2, two −3), then raise any skill with XP. "XP" in Start = a skill bought with XP (it starts Untrained at −4).</div>
+      <div class="mnote">Starting slots: ${slotLine}<br>XP: <b>${sk.xpCost}</b> of ${rsD.xpTotal} spent · <b>${sk.xpLeft}</b> left · Level <b>${sk.level}</b></div>
+      <table class="mtab fixsk"><tr><td><small>Skill</small></td><td><small>Attribute</small></td><td><small>Start</small></td><td><small>Level</small></td><td></td></tr>
+      ${rsD.rows.map((r, i) => `<tr><td><input data-rs="${i}" data-k="name" list="skList" value="${esc2(r.name)}" style="width:100%"></td>
+        <td><select data-rs="${i}" data-k="attr"><option value="">…</option>${FIX_ATTRS.map(([a]) => `<option ${a === r.attr ? "selected" : ""}>${a}</option>`).join("")}</select></td>
+        <td><select data-rs="${i}" data-k="slot">${RS_SLOTS.map(([v, t]) => `<option value="${v}" ${String(v) === String(r.slot) ? "selected" : ""}>${t}</option>`).join("")}</select></td>
+        <td style="white-space:nowrap"><span class="mctl"><button data-rl="${i}" data-d="-1">−</button></span> <b>${sgn(r.level)}</b> <span class="mctl"><button data-rl="${i}" data-d="1">+</button></span></td>
+        <td><button class="mx" data-rx="${i}" title="Remove">✕</button></td></tr>`).join("")}</table><datalist id="skList"></datalist>
+      <button id="rsAdd" class="sbtn" style="width:100%">+ ADD A SKILL</button>${errs(sk.errors)}
+      <div class="mrow"><button id="rsCancel" class="sbtn">CANCEL</button><button id="rsNext" class="sbtn" style="flex:1" ${sk.errors.length ? "disabled" : ""}>NEXT: ATTRIBUTES ›</button></div>`;
+  } else if (rsStep === 2) {
+    body = `<div class="mnote" style="color:var(--dim)">Starting buy: 42 points (−3 to +3). Then raise them with attribute points: you get one per level, and your re-spent XP makes you level <b>${sk.level}</b>.</div>
+      <div class="mnote">Starting buy: <b>${at.startCost}</b> of 42 · Attribute points: <b>${at.used}</b> of ${sk.level} used</div>
+      <table class="mtab"><tr><td></td><td><small>Start</small></td><td><small>Now</small></td></tr>
+      ${rsD.attrs.map((r, i) => `<tr><td>${r.a}</td><td><select data-ra="${i}">${[-3, -2, -1, 0, 1, 2, 3].map(n => `<option value="${n}" ${n === r.start ? "selected" : ""}>${sgn(n)}</option>`).join("")}</select></td>
+        <td style="white-space:nowrap"><span class="mctl"><button data-rf="${i}" data-d="-1">−</button></span> <b>${sgn(r.final)}</b> <span class="mctl"><button data-rf="${i}" data-d="1">+</button></span></td></tr>`).join("")}</table>
+      ${errs(at.errors)}
+      <div class="mrow"><button id="rsBack" class="sbtn">‹ BACK</button><button id="rsNext" class="sbtn" style="flex:1" ${at.errors.length ? "disabled" : ""}>NEXT: CHECK ›</button></div>`;
+  } else {
+    const after = { attrs: Object.fromEntries(rsD.attrs.map(r => [r.a, r.final])), skills: rsD.rows, level: sk.level, xpLeft: sk.xpLeft };
+    const lines = respecSummary(rsD.before, after);
+    body = `<div class="mnote">${lines.length ? "These change:" : "Nothing changes."}</div>${lines.length ? `<ul style="margin:4px 0 8px 18px;padding:0">${lines.map(l => `<li>${esc2(l)}</li>`).join("")}</ul>` : ""}
+      <div class="mnote" style="color:var(--dim)">After saving you can still press UNDO LAST RESPEC or BACK TO ORIGINAL in Manage Character.</div>
+      ${sk.errors.length || at.errors.length ? errs([...sk.errors, ...at.errors]) : ""}
+      <div class="mrow"><button id="rsBack" class="sbtn">‹ BACK</button><button id="rsSave" class="sbtn" style="flex:1" ${!lines.length || sk.errors.length || at.errors.length ? "disabled" : ""}>✓ SAVE RESPEC</button></div><div id="rsErr" class="err" hidden></div>`;
+  }
+  $("shbody").innerHTML = `<div class="mtitle">↺ Respec · ${esc2(V("C3"))}</div><div class="mnote">${steps}</div>${body}`;
+  const re = () => drawRespec();
+  $("shbody").querySelectorAll("[data-rs]").forEach(el => el[el.tagName === "SELECT" ? "onchange" : "onchange"] = () => {
+    const r = rsD.rows[+el.dataset.rs], k = el.dataset.k;
+    if (k === "slot") { r.slot = el.value === "" ? "" : +el.value; const from = r.slot === "" ? -4 : r.slot; if (r.level < from) r.level = from; }
+    else r[k] = el.value;
+    if (k === "name") { const at2 = rsSkillAttr[String(el.value).trim().toLowerCase()]; if (at2 && !r.attr) r.attr = at2; }
+    re(); });
+  $("shbody").querySelectorAll("[data-rl]").forEach(b => b.onclick = () => { const r = rsD.rows[+b.dataset.rl], from = r.slot === "" ? -4 : r.slot;
+    r.level = Math.max(from, Math.min(10, r.level + +b.dataset.d)); re(); });
+  $("shbody").querySelectorAll("[data-rx]").forEach(b => b.onclick = () => { rsD.rows.splice(+b.dataset.rx, 1); re(); });
+  $("shbody").querySelectorAll("[data-ra]").forEach(el => el.onchange = () => { const r = rsD.attrs[+el.dataset.ra]; r.start = +el.value; if (r.final < r.start) r.final = r.start; re(); });
+  $("shbody").querySelectorAll("[data-rf]").forEach(b => b.onclick = () => { const r = rsD.attrs[+b.dataset.rf]; r.final = Math.max(r.start, Math.min(9, r.final + +b.dataset.d)); re(); });
+  if ($("rsAdd")) $("rsAdd").onclick = () => { rsD.rows.push({ name: "", attr: "", slot: "", level: -4 }); re(); };
+  if ($("rsCancel")) $("rsCancel").onclick = () => { rsOn = false; rsD = null; drawSheet(); };
+  if ($("rsBack")) $("rsBack").onclick = () => { rsStep--; re(); };
+  if ($("rsNext")) $("rsNext").onclick = () => { rsStep++; re(); };
+  if ($("rsSave")) $("rsSave").onclick = async () => {
+    const L = layout(), sk2 = rsSk(), at2 = rsAt(sk2);
+    if (sk2.errors.length || at2.errors.length) return;
+    let cells;
+    try {
+      cells = { ...skillFixCells(rsD.rows.map(r => ({ ...r, slot: r.slot === "" ? -4 : r.slot })), L.trained, L.untrained),
+        C7: rsD.attrs[0].final, C8: rsD.attrs[1].final, C9: rsD.attrs[2].final, C10: rsD.attrs[3].final, F10: at2.used, F3: sk2.xpLeft, F4: sk2.xpCost };
+    } catch (e) { $("rsErr").hidden = false; $("rsErr").textContent = e.message; return; }
+    const lines = respecSummary(rsD.before, { attrs: Object.fromEntries(rsD.attrs.map(r => [r.a, r.final])), skills: rsD.rows, level: sk2.level, xpLeft: sk2.xpLeft });
+    $("rsSave").disabled = true; $("rsSave").textContent = "Saving…";
+    const r = await bridgePost({ respec: cells }).catch(e => ({ ok: false, error: e.message }));
+    if (!r?.ok) { $("rsSave").disabled = false; $("rsSave").textContent = "✓ SAVE RESPEC"; $("rsErr").hidden = false;
+      $("rsErr").textContent = /nothing to change/i.test(r?.error || "") ? "The Sheet Bridge needs updating first (ask your GM)." : (r?.error || "Couldn't save."); return; }
+    const id = rsD.id, name = V("C3"); rsState.set(id, r.respec || { last: true, orig: true });
+    for (const [k, v] of Object.entries(cells)) setCell(k, String(v));
+    rsOn = false; rsD = null; drawSheet(); loadSheet(true);
+    try { OBR.broadcast.sendMessage("com.newscolos.respec", { name, lines: lines.slice(0, 12) }, { destination: "REMOTE" }).catch(() => {}); } catch {}
+    try { OBR.notification.show(`↺ ${name} respecced. UNDO LAST RESPEC is in Manage Character.`, "SUCCESS"); } catch {}
+  };
+  if (rsStep === 1) fillRsSkills();
+}
+const rsSkillAttr = {};
+function fillRsSkills() {
+  getTab("Skill List").then(v => { const dl = $("skList"); if (!dl) return;
+    dl.innerHTML = (v || []).filter(r => /^\d+$/.test(String(r[1] || "").trim()) && String(r[2] || "").trim()).map(r => {
+      const n = String(r[2]).replace(/\s*\(Type Restricted[^)]*\)\s*/i, "").trim(), at = (String(r[3] || "").match(/^(Adroitness|Raw Strength|Intellect|Charm)/i) || [])[1];
+      if (at) rsSkillAttr[n.toLowerCase()] = at; return `<option value="${esc2(n)}">`; }).join(""); }).catch(() => {});
+}
+function bindRespecBtns(err) {
+  if ($("rsGo")) $("rsGo").onclick = () => { rsStart(); drawSheet(); };
+  const arm = (k, run) => { const t = tapTwice(rsArmK === k ? rsArmAt : 0, Date.now()); rsArmAt = t.armedAt; rsArmK = t.run ? "" : k; if (t.run) run(); else drawSheet(); };
+  const undo = (which) => async () => {
+    const r = await bridgePost({ respecUndo: which }).catch(e => ({ ok: false, error: e.message }));
+    if (!r?.ok) return err(r?.error || "Couldn't undo.");
+    rsState.set(sheetId(), r.respec || null); loadSheet(true); drawSheet();
+    try { OBR.notification.show(which === "clear" ? "Saved original forgotten." : which === "original" ? `${V("C3")} is back to the original.` : "Respec undone.", "SUCCESS"); } catch {}
+  };
+  if ($("rsUndo")) $("rsUndo").onclick = () => arm("last", undo("last"));
+  if ($("rsOrig")) $("rsOrig").onclick = () => arm("original", undo("original"));
+  if ($("rsClear")) $("rsClear").onclick = () => arm("clear", undo("clear"));
+}
 // GM "Fix mistakes" (Jake, Dec 6): redo attributes / skills / XP of a character made with a mistake. Works on a draft
 // (fixDraft) that survives the panel's redraws; SAVE writes it to the sheet in one go, CANCEL drops it.
 let fixOpen = "", fixDraft = null, fixFor = "";
@@ -2063,6 +2176,7 @@ function bindFix() {
   bindFixBox();
 }
 function drawManager() {
+  if (rsOn) return drawRespec();
   const restoreTyping = keepTyping();
   const L = layout();
   const ATTR = [["Adroitness", "C7"], ["Raw Strength", "C8"], ["Intellect", "C9"], ["Charm", "C10"]];
@@ -2087,6 +2201,10 @@ function drawManager() {
     <div class="stab">XP & ATTRIBUTE POINTS</div>
     <div class="g4">${`<div class="fld"><small>XP to spend</small><div>${xpNow()}</div></div><div class="fld"><small>XP spent</small><div>${xpSpent()}</div></div><div class="fld"><small>Attr. pts left</small><div>${attrLeft()}</div></div><div class="fld"><small>Attr. pts spent</small><div>${num(V("F10")) || 0}</div></div>`}</div>
     <div class="mrow"><span class="mtot" title="Current XP + Spent XP">Total earned<b>${xpNow() + xpSpent()}</b></span><input id="xpAdd" inputmode="numeric" placeholder="XP"><button id="xpGo" class="sbtn">+ ADD XP</button><button id="xpSub" class="sbtn">− SUBTRACT XP</button></div>
+    <div class="stab">RESPEC</div>
+    <div class="mnote" style="color:var(--dim)">Rebuild your attributes and skills in one go, inside the rules. Every XP point you've earned comes back to re-spend. You can always undo it.</div>
+    <button id="rsGo" class="sbtn" style="width:100%">↺ RESPEC ATTRIBUTES &amp; SKILLS</button>
+    ${(() => { const st = rsState.get(sheetId()) || {}; return (st.last || st.orig) ? `<div class="mrow">${st.last ? `<button id="rsUndo" class="sbtn" style="flex:1">${rsArmK === "last" ? "TAP AGAIN TO UNDO" : "↶ UNDO LAST RESPEC"}</button>` : ""}${st.orig ? `<button id="rsOrig" class="sbtn" style="flex:1">${rsArmK === "original" ? "TAP AGAIN: BACK TO ORIGINAL" : "⟲ BACK TO ORIGINAL"}</button>` : ""}</div>${isGM ? `<button id="rsClear" class="sbtn" style="width:100%;opacity:.8">${rsArmK === "clear" ? "TAP AGAIN TO FORGET IT" : "GM: forget the saved original (keep the sheet as it is now)"}</button>` : ""}` : ""; })()}
     <div class="stab">ATTRIBUTES</div><table class="mtab">${attrRows}</table>
     <div class="stab">TRAINED SKILLS</div><button class="sref" data-k="tab:Skill List" title="Open the Skill List beside the map">${REF_SVG}Skill List</button><table class="mtab">${skillRows(...L.trained) || `<tr><td class="empty">None yet.</td></tr>`}</table>${(() => { const o = openFree(); return o ? `<div class="mnote">Open free slot: <b>${sgn(o.free)}</b>. Your next new skill goes in at ${sgn(o.free)}, no XP needed.</div>` : ""; })()}
     <div class="stab">UNTRAINED SKILLS</div><button class="sref" data-k="tab:Skill List" title="Open the Skill List beside the map">${REF_SVG}Skill List</button><table class="mtab">${skillRows(...L.untrained) || `<tr><td class="empty">None yet.</td></tr>`}</table>
@@ -2163,6 +2281,7 @@ function drawManager() {
     mgrSave({ ["B" + i]: "", ["C" + i]: "", ["E" + i]: free > -4 ? free : "", ["I" + i]: free > -4 ? free : "", F3: xpNow() + back, F4: Math.max(0, xpSpent() - back) }); });
   restoreTyping();
   bindFix();
+  bindRespecBtns(err);
   // the Skill List as a pick-list for the new skill's name; picking one sets its attribute too
   getTab("Skill List").then(v => { const dl = $("skList"); if (!dl) return; const att = {};
     dl.innerHTML = (v || []).filter(r => /^\d+$/.test(String(r[1] || "").trim()) && String(r[2] || "").trim()).map(r => {
@@ -6761,6 +6880,8 @@ if (standalone) {
     const readSelf = (md) => { const v = md?.[ACT_MD] || null; if (JSON.stringify(v) !== JSON.stringify(selfAct)) { selfAct = v; fadeSync(); } };
     readSelf(await OBR.player.getMetadata()); OBR.player.onChange((p) => readSelf(p.metadata));
     if (!UPLINK) { let fT = 0; OBR.scene.items.onChange(() => { pogQuickSoon(); if (isGM) ptyDropSoon(); partyPogSoon(); clearTimeout(fT); fT = setTimeout(fadeSync, 800); markHealSoon(); }); /* a Wraith's token put on the map gets its label */ OBR.scene.onReadyChange(() => { pogQuickSoon(); partyPogSoon(); }); }
+    if (isGM) OBR.broadcast.onMessage("com.newscolos.respec", ({ data }) => { try { const n = String(data?.name || "A character").slice(0, 60), l = (Array.isArray(data?.lines) ? data.lines : []).map(String).slice(0, 12);
+      OBR.notification.show(`↺ ${n} respecced${l.length ? ": " + l.join(" · ") : ""}`, "INFO"); } catch {} });
     if (isGM) OBR.broadcast.onMessage("com.newscolos.sheetv", ({ data }) => {
       const id = data?.id, v = data?.v; if (!id || !Array.isArray(v) || !Array.isArray(lastParty)) return;
       const c = lastParty.find(x => x.id === id); if (!c) return;

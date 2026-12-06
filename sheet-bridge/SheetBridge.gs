@@ -251,6 +251,67 @@ function manageAllowed(list, a1) {
   return list.some(function (x) { return c >= x[0] && c <= x[1] && n >= x[2] && n <= x[3]; });
 }
 
+// Write manager cells (already checked against manageCells). Numbers stay numbers; text that starts with = or @ stays text.
+function writeCells(sh, cells) {
+  Object.keys(cells).forEach(function (k) {
+    let v = cells[k];
+    if (typeof v === 'number') { if (!isFinite(v)) throw new Error('Bad number for ' + k); }
+    else { v = String(v == null ? '' : v).slice(0, 300); if (/^[=@]/.test(v)) v = "'" + v; }
+    const cell = sh.getRange(k);
+    if (cell.getFormula()) cell.setFormula('');
+    cell.setValue(v);
+  });
+}
+
+// ---------------- RESPEC (Dec 6) ----------------
+// A player rebuilds attributes and skills (the add-on keeps it inside the rules). Before each respec the bridge keeps
+// the cells it may change: "last" (undo the latest respec) and "original" (the sheet before the FIRST respec, so a
+// player can always get their original character back; it stays until the GM clears it). Script properties, per sheet.
+function respecArea(sh) {
+  const b = sh.getRange('B1:B300').getDisplayValues().map(function (r) { return String(r[0]).trim().toLowerCase(); });
+  const tr = b.indexOf('trained skills') + 1, ut = b.indexOf('untrained skills') + 1, inv = b.indexOf('inventory') + 1;
+  if (!tr || !ut || !inv || ut < tr || inv < ut) throw new Error('Could not find the skill sections on this sheet.');
+  const keys = ['C7', 'C8', 'C9', 'C10', 'F3', 'F4', 'F10'];
+  for (let r = tr + 1; r < inv; r++) if (r !== ut) ['B', 'C', 'E', 'I'].forEach(function (c) { keys.push(c + r); });
+  return keys;
+}
+function respecSnap(sh) {
+  const out = {};
+  respecArea(sh).forEach(function (k) { const v = sh.getRange(k).getValue(); out[k] = v instanceof Date ? String(v) : v; });
+  return out;
+}
+function respecState(id) {
+  try { const raw = PropertiesService.getScriptProperties().getProperty('rs:' + id); const s = raw ? JSON.parse(raw) : null;
+    return { last: !!(s && s.last), orig: !!(s && s.orig) }; } catch (e) { return { last: false, orig: false }; }
+}
+function doRespec(id, sh, cells) {
+  const keys = Object.keys(cells || {}), area = respecArea(sh);
+  if (!keys.length) throw new Error('Nothing to change.');
+  keys.forEach(function (k) { if (area.indexOf(k) < 0) throw new Error('A respec cannot change ' + k + '.'); });
+  const lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try {
+    const P = PropertiesService.getScriptProperties(), raw = P.getProperty('rs:' + id), old = raw ? JSON.parse(raw) : {};
+    const snap = respecSnap(sh);
+    P.setProperty('rs:' + id, JSON.stringify({ last: snap, orig: old.orig || snap, t: Date.now() }));
+    writeCells(sh, cells);
+  } finally { lock.releaseLock(); }
+  return { ok: true, respec: respecState(id) };
+}
+function undoRespec(id, sh, which) {
+  const P = PropertiesService.getScriptProperties(), raw = P.getProperty('rs:' + id), s = raw ? JSON.parse(raw) : null;
+  if (which === 'clear') { P.deleteProperty('rs:' + id); return { ok: true, respec: respecState(id) }; }
+  const snap = s && (which === 'original' ? s.orig : s.last);
+  if (!snap) throw new Error(which === 'original' ? 'There is no saved original for this character.' : 'There is no respec to undo.');
+  const area = respecArea(sh), cells = {};
+  Object.keys(snap).forEach(function (k) { if (area.indexOf(k) < 0) return; let v = snap[k];
+    if (typeof v === 'string' && /^[+\-]/.test(v) && isNaN(Number(v))) v = "'" + v; cells[k] = v; });
+  const lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try { writeCells(sh, cells);
+    if (which === 'original') P.deleteProperty('rs:' + id); else P.setProperty('rs:' + id, JSON.stringify({ last: null, orig: s.orig, t: Date.now() }));
+  } finally { lock.releaseLock(); }
+  return { ok: true, respec: respecState(id) };
+}
+
 // Run this once from the Apps Script editor (pick it in the function dropdown, press Run, then Allow)
 // so the bridge may copy the Master and share new character sheets.
 function setupPermissions() {
@@ -816,7 +877,7 @@ function doGet(e) {
       return json({ ok: true, values: last ? t.getRange(1, 1, last, cols).getDisplayValues() : [] });
     }
     const sh = openMain(p.id);
-    return json({ ok: true, values: sh.getRange('A1:L300').getDisplayValues(), portrait: portraitStamp(p.id) });
+    return json({ ok: true, values: sh.getRange('A1:L300').getDisplayValues(), portrait: portraitStamp(p.id), respec: respecState(p.id) });
   } catch (err) {
     return json({ ok: false, error: String(err.message || err) });
   }
@@ -873,6 +934,8 @@ function doPost(e) {
       t.getRange(row, col).setValue(b.on ? (col === 20 ? true : 'X') : '');
       return json({ ok: true });
     }
+    if (b.respec) return json(doRespec(b.id, sh, b.respec));
+    if (b.respecUndo) return json(undoRespec(b.id, sh, String(b.respecUndo)));
     if (b.cells) { // Sheet Manager: several input cells at once
       const keys = Object.keys(b.cells);
       if (!keys.length || keys.length > 250) throw new Error('Nothing to change.');
@@ -880,14 +943,7 @@ function doPost(e) {
       keys.forEach(function (k) { if (!manageAllowed(allowed, k)) throw new Error('The manager cannot change ' + k + '.'); });
       const lock = LockService.getScriptLock(); lock.waitLock(10000);
       try {
-        keys.forEach(function (k) {
-          let v = b.cells[k];
-          if (typeof v === 'number') { if (!isFinite(v)) throw new Error('Bad number for ' + k); }
-          else { v = String(v == null ? '' : v).slice(0, 300); if (/^[=@]/.test(v)) v = "'" + v; } // text stays text
-          const cell = sh.getRange(k);
-          if (cell.getFormula()) cell.setFormula(''); // a typed constant like =2 becomes a plain value
-          cell.setValue(v);
-        });
+        writeCells(sh, b.cells);
       } finally { lock.releaseLock(); }
       return json({ ok: true });
     }
