@@ -43,3 +43,16 @@ export const SPELL_FX = {
   "storm sense": { who: "party", end: "manual", x: "Can't be caught off guard by an ambush today", tag: "no ambush" },
 };
 export const spellFx = (n) => SPELL_FX[String(n || "").trim().toLowerCase()] || null;
+// Spells that pin someone in place (Jake, Dec 6: Void Grasp hit two enemies and nothing showed). "They can't move until
+// they make Raw Strength at +4" (Void Grasp, Bury), "stuck until they break out (Raw Strength at +6)" (Ice / Stone
+// Prison). Returns { attr, diff, word } or null. A door that "takes Raw Strength at +4 to open" is not a hold.
+export function holdOf(x) {
+  const t = String(x || "");
+  const m = t.match(/\b(can'?t move|stuck)\b[^.]*?\buntil they (?:make|break out)\s*\(?\s*(Adroitness|Raw Strength|Intellect|Charm) at \+?(\d+)/i);
+  if (!m) return null;
+  const attr = m[2].replace(/\b\w/g, c => c.toUpperCase()).replace("Raw strength", "Raw Strength");
+  return { attr, diff: Number(m[3]), word: /stuck/i.test(m[1]) ? "Trapped" : "Pinned" };
+}
+// the label over a held token
+export const HOLD_MARK = "🕸 ";
+export const holdLabel = (spell, h) => `${HOLD_MARK}${h.word} · ${spell} · ${h.attr} +${h.diff} to break free`;

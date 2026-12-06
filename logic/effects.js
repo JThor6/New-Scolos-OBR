@@ -91,3 +91,8 @@ export function fxStack(list, e, max = 2) {
   const arm = Math.max(-max, (old.arm || 0) + (e.arm || 0));
   return list.map(a => a === old ? { ...old, arm, x: `Armor Bonus ${arm} for the rest of the combat (counted in Success Delta)`, ts: e.ts || old.ts } : a);
 }
+// Someone broke free of a hold (Void Grasp, Ice Prison...): take just them off it; nobody left means the effect is gone
+export function holdFree(list, id, who) {
+  return (list || []).map(e => e.id === id ? { ...e, to: (e.to || []).filter(n => !sameName(n, who)) } : e)
+    .filter(e => e.id !== id || e.to.length);
+}
