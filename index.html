@@ -5381,7 +5381,7 @@ function drawParty(body, chars) {
     partyPogVis();
     fillPts(body);
     body.querySelectorAll(".pti").forEach(b => b.onclick = () => ptView(b.dataset.ptv, b.dataset.n, false));
-    body.querySelectorAll(".pogb:not(.pogt)").forEach(b => b.onclick = async () => {
+    body.querySelectorAll(".pogb:not(.pogt):not(.pogp)").forEach(b => b.onclick = async () => { // Dec 6: not the PUT PARTY button (it took this handler: "undefined has no pog yet")
       const note = (t, k = "INFO") => { OBR.notification.show(t, k).then(id => setTimeout(() => OBR.notification.close(id).catch(() => {}), noteMs(k, 5000))).catch(() => {}); };
       b.disabled = true; b.textContent = "…";
       try {
