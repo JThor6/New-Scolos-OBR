@@ -1,4 +1,5 @@
-"""(Needs Bangers-Regular.ttf next to it: github.com/google/fonts ofl/bangers.) New Scolos fillable character sheet (2 pages, Letter). Printer friendly: white page, purple lines, light lavender tints.
+"""Build: python3 make_sheet.py New_Scolos_Character_Sheet.pdf && node add_portrait.js New_Scolos_Character_Sheet.pdf portrait_rect.json
+(needs Bangers-Regular.ttf from github.com/google/fonts ofl/bangers, qpdf, and npm pdf-lib@1.17.1). New Scolos fillable character sheet (2 pages, Letter). Printer friendly: white page, purple lines, light lavender tints.
 Field names match sheet-bridge exportPdf. Run: python3 make_sheet.py out.pdf"""
 import sys
 from reportlab.pdfgen import canvas
@@ -113,10 +114,48 @@ field_box(M + 312, row, 124, 32, "Current XP", "CurrentXP", size=11, center=True
 field_box(M + 442, row, 122, 32, "Spent XP", "SpentXP", size=11, center=True)
 
 bodytop = row - 8  # 670
-
-# ---- LEFT column: attributes, damage penalty, attribute points, point-buy chart
 lx, lw = M, 92
-y = bodytop
+mx, mw = M + lw + 8, 262
+rx = mx + mw + 8
+rw = W - M - rx
+
+# ---- PORTRAIT (top left): a circle like the extension's (thin accent ring). Export puts the character's portrait in it;
+# on a blank sheet the "Portrait" button over it takes a picture in Acrobat (added by add_portrait.js).
+PB = 92                      # height of the portrait / vitality band
+PR = 44                      # circle radius
+PCX, PCY = lx + lw / 2, bodytop - PB / 2
+c.setStrokeColor(FAINT); c.setLineWidth(0.8); c.circle(PCX, PCY, PR - 4, stroke=1, fill=0)
+c.setStrokeColor(LINE); c.setLineWidth(2); c.circle(PCX, PCY, PR, stroke=1, fill=0)
+label(PCX, PCY - 2, "Portrait", size=6, center=True, col=FAINT)
+import json as _json
+open("portrait_rect.json", "w").write(_json.dumps({"page": 0, "cx": PCX, "cy": PCY, "r": PR}))
+
+# ---- VITALITY TRACK: left to right (Jake, Dec 6), so healing slides back toward the left
+vx, vw = mx, W - M - mx
+heading(vx, bodytop - 15, vw, "Vitality Track")
+label(vx + vw - 6, bodytop - 10.5, "wounds fill left → right  ·  healing slides back ←", size=5.6, right=True, font="Helvetica")
+vt = bodytop - 19
+vh = PB - 19
+box(vx, bodytop - PB, vw, vh)
+wounds = [("1-2", "Light Wound", ""), ("1-2", "Light Wound", ""), ("1-2", "Light Wound", ""), ("3-4", "Medium Wound", ""),
+          ("5-6", "Critical Wound", "-1"), ("7-8", "Down & KO'ed", "-1"), ("9+", "Dead", "")]
+cwid = vw / 7
+for i, (rng, nm, pen) in enumerate(wounds):
+    x0 = vx + i * cwid
+    if i in (4, 5):
+        c.setFillColor(TINT); c.rect(x0 + (1 if i == 0 else 0), bodytop - PB + 1, cwid, vh - 2, stroke=0, fill=1)
+    if i:
+        c.setStrokeColor(FAINT if i != 6 else LINE); c.setLineWidth(0.6 if i != 6 else 1)
+        c.line(x0, vt, x0, bodytop - PB)
+    cxm = x0 + cwid / 2
+    c.setFillColor(INK); c.setFont("Helvetica-Bold", 10); c.drawCentredString(cxm, vt - 13, rng)
+    c.setFont("Helvetica", 6.8); c.drawCentredString(cxm, vt - 22, nm)
+    if pen:
+        c.setFont("Helvetica-Bold", 6.8); c.drawCentredString(cxm, vt - 30, "(" + pen + ")")
+    cb(f"Wound{i + 1}", cxm - 8, bodytop - PB + 7, 16)
+
+y = bodytop - PB - 8
+# ---- LEFT column: attributes, damage penalty, attribute points, point-buy chart
 heading(lx, y - 15, lw, "Attributes"); y -= 21
 for lab, name in [("Adroitness", "Adroitness"), ("Raw Strength", "RawStrength"), ("Intellect", "Intellect"), ("Charm", "Charm")]:
     h = 56
@@ -151,25 +190,11 @@ for i, (a, b) in enumerate(chart):
     c.setFillColor(INK); c.setFont("Helvetica", 7); c.drawString(lx + 6, yy + 2.3, a)
     c.setFont("Helvetica-Bold", 7); c.drawRightString(lx + lw - 6, yy + 2.3, b)
 left_bottom = y - rh * len(chart) - 2
-# Spell Points / Invocations (Priest, Mage): current over max, fills the rest of the left column
-y = left_bottom - 7
-heading(lx, y - 15, lw, "Spell Pts / Inv"); y -= 19
-box(lx, M, lw, y - M, r=6)
-cy = M + (y - M) / 2 - 6
-label(lx + 24, cy + 31, "Current", size=5.8, center=True)
-label(lx + lw - 24, cy + 31, "Max", size=5.8, center=True)
-c.setStrokeColor(FAINT); c.setLineWidth(1)
-c.roundRect(lx + 8, cy, 32, 26, 8, stroke=1, fill=0); c.roundRect(lx + lw - 40, cy, 32, 26, 8, stroke=1, fill=0)
-c.setFillColor(LINE); c.setFont("Bangers", 15); c.drawCentredString(lx + lw / 2, cy + 8, "/")
-label(lx + lw / 2, M + 7, "refill: new day", size=5.5, center=True, font="Helvetica")
-tf("PointsCurrent1", lx + 9, cy + 1, 30, 24, size=14, align="c")
-tf("PointsMax1", lx + lw - 39, cy + 1, 30, 24, size=14, align="c")
 
 # ---- MIDDLE column: extraordinary power, skills
-mx, mw = M + lw + 8, 262
-y = bodytop
+y = bodytop - PB - 8
 heading(mx, y - 15, mw, "Extraordinary Power"); y -= 19
-h = 62
+h = 56
 box(mx, y - h, mw, h)
 tf("ExtPower", mx + 4, y - h + 17, mw - 8, h - 20, size=9, multi=True)
 c.setStrokeColor(FAINT); c.setLineWidth(0.6); c.line(mx + 4, y - h + 15, mx + mw - 4, y - h + 15)
@@ -183,7 +208,7 @@ cols = [("Skill", 0, 112), ("Attribute", 112, 58), ("Rank", 170, 30), ("Level", 
 SKF = ["Skill", "Attribute", "Rank", "Level", "Total"]
 
 
-def skill_table(title, prefix, n, y, rh=14.2):
+def skill_table(title, prefix, n, y, rh=13.4):
     heading(mx, y - 15, mw, title); y -= 18
     for lab, off, w in cols:
         if lab == "Skill": label(mx + off + 4, y - 7, lab, size=5.8)
@@ -221,28 +246,8 @@ heading(mx, y - 15, mw, "Equipped"); y -= 18
 box(mx, M, mw, y - M)
 ruled("Equipped", mx + 4, y, mw - 8, M)
 
-# ---- RIGHT column: vitality, combat, COP, combat options, points
-rx = mx + mw + 8
-rw = W - M - rx
-y = bodytop
-heading(rx, y - 15, rw, "Vitality Track"); y -= 19
-wounds = [("1-2", "Light Wound", ""), ("1-2", "Light Wound", ""), ("1-2", "Light Wound", ""), ("3-4", "Medium Wound", ""),
-          ("5-6", "Critical Wound", "-1"), ("7-8", "Down & KO'ed", "-1"), ("9+", "Dead", "")]
-rh = 17
-box(rx, y - rh * 7 - 4, rw, rh * 7 + 4)
-for i, (rng, nm, pen) in enumerate(wounds):
-    yy = y - 2 - (i + 1) * rh
-    if i in (4, 5):
-        c.setFillColor(TINT); c.rect(rx + 1, yy, rw - 2, rh, stroke=0, fill=1)
-    cb(f"Wound{i + 1}", rx + 7, yy + 3.5, 10)
-    c.setFillColor(INK); c.setFont("Helvetica-Bold", 8.5); c.drawString(rx + 24, yy + 5, rng)
-    c.setFont("Helvetica", 8.5); c.drawString(rx + 48, yy + 5, nm)
-    if pen:
-        c.setFont("Helvetica-Bold", 8); c.drawRightString(rx + rw - 8, yy + 5, pen)
-    if nm == "Dead":
-        c.setStrokeColor(LINE); c.setLineWidth(0.6); c.line(rx + 4, yy + rh, rx + rw - 4, yy + rh)
-y -= rh * 7 + 4 + 8
-
+# ---- RIGHT column: combat, COP, combat options, inventory, notes
+y = bodytop - PB - 8
 heading(rx, y - 15, rw, "Combat"); y -= 19
 bw = (rw - 8) / 3
 for i, (lab, name) in enumerate([("Melee Dmg", "MeleeDmg"), ("Ranged Dmg", "RangedDmg"), ("Armor", "ArmorBonus")]):
@@ -264,12 +269,12 @@ co_bottom = y - 18 - (5 * STEP + 9)
 ruled_section("Combat Options", "CombatOptions", rx, y, rw, co_bottom)
 y = co_bottom - 8
 # Inventory and Notes share the rest of the right column
-inv_bottom = M + (y - M) * 0.33
+inv_bottom = M + (y - M) * 0.36
 ruled_section("Inventory", "Inventory", rx, y, rw, inv_bottom)
 ruled_section("Notes", "Notes", rx, inv_bottom - 8, rw, M)
 
 c.setFillColor(SOFT); c.setFont("Helvetica", 5.5)
-c.drawCentredString(W / 2, 12, "New Scolos  ·  Priests and Mages: spells and invocations on page 2")
+c.drawCentredString(W / 2, 12, "New Scolos")
 c.showPage()
 
 # ---------------------------------------------------------------- PAGE 2

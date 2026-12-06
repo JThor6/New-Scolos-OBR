@@ -293,7 +293,6 @@ async function exportPdf(id) {
   const ptsMax = /^\d+$/.test(v('H13')) ? v('H13') : /^\d+$/.test(v('G13')) ? v('G13') : '';
   if (ptsName) {
     set('PointsName', ptsName); set('PointsCurrent', v('F13') || '0'); set('PointsMax', ptsMax);
-    set('PointsCurrent1', v('F13') || '0'); set('PointsMax1', ptsMax);
   }
   const god = note(/^god:\s*(.+)$/i), major = note(/^major school:\s*(.+)$/i), minor = note(/^minor school:\s*(.+)$/i);
   set('God', god); set('MajorSchool', major); set('MinorSchool', minor);
@@ -337,10 +336,35 @@ async function exportPdf(id) {
   for (let r = inv + 1; r <= end; r++) { const t = ['B', 'C', 'D'].map(function (c) { return v(c + r); }).filter(String).join(' - '); if (t) invList.push(t); if (v('E' + r)) eq.push(v('E' + r)); }
   set('Inventory', invList.join('\n')); set('Equipped', eq.join('\n'));
 
+  // Portrait (Dec 6): the character's current portrait in the circle at the top left, framed the way the extension
+  // frames it (zoom and position), with the same thin accent ring. No portrait: the circle stays empty for a pen.
+  try {
+    const btn = form.getButton('Portrait'), rect = btn.acroField.getWidgets()[0].getRectangle();
+    const info = portraitInfo(id), pic = info && info.pics.length ? curPic(info) : null;
+    let bytes = null;
+    if (pic) [pic.small, pic.full].some(function (fid) { const f = fid && liveFile(fid); if (!f) return false;
+      const b = f.getBlob().getBytes(); const png = (b[0] & 255) === 0x89, jpg = (b[0] & 255) === 0xFF && (b[1] & 255) === 0xD8;
+      if (png || jpg) { bytes = { b: new Uint8Array(b.map(function (x) { return x & 255; })), png: png }; return true; } return false; });
+    if (bytes) {
+      const P = PDFLib, img = bytes.png ? await pdf.embedPng(bytes.b) : await pdf.embedJpg(bytes.b), page = pdf.getPage(0);
+      const r = rect.width / Math.SQRT2 + 3, cx = rect.x + rect.width / 2, cy = rect.y + rect.height / 2, d = 2 * r, k = 0.5523 * r;
+      const fr = pic.f || {}, z = Number(fr.z) || 1, fx = fr.x == null ? 50 : Number(fr.x), fy = fr.y == null ? 50 : Number(fr.y);
+      const a = img.width / img.height || 1, iw = (a >= 1 ? a : 1) * d * z, ih = (a >= 1 ? 1 : 1 / a) * d * z; // ptPlace in index.html
+      page.pushOperators(P.pushGraphicsState(), P.moveTo(cx + r, cy),
+        P.appendBezierCurve(cx + r, cy + k, cx + k, cy + r, cx, cy + r), P.appendBezierCurve(cx - k, cy + r, cx - r, cy + k, cx - r, cy),
+        P.appendBezierCurve(cx - r, cy - k, cx - k, cy - r, cx, cy - r), P.appendBezierCurve(cx + k, cy - r, cx + r, cy - k, cx + r, cy),
+        P.closePath(), P.clip(), P.endPath());
+      page.drawImage(img, { x: cx - r + (d - iw) * fx / 100, y: cy + r - (d - ih) * fy / 100 - ih, width: iw, height: ih });
+      page.pushOperators(P.popGraphicsState());
+      page.drawCircle({ x: cx, y: cy, size: r, borderColor: P.rgb(0.55, 0.47, 0.77), borderWidth: 2 });
+      form.removeField(btn);
+    }
+  } catch (e) {}
+
   // Page 2 (spells and invocations) is for Priests and Mages only: everyone else gets a one-page sheet
   if (!/priest|mage/i.test(type) && pdf.getPageCount() > 1) {
     form.getFields().forEach(function (f) { const n = f.getName();
-      if (/^(Name2|Type2|PointsName|PointsCurrent|PointsMax|God|MajorSchool|MinorSchool|Pip\d+|Spell\d+_)/.test(n) && !/^Points(Current|Max)1$/.test(n)) form.removeField(f); });
+      if (/^(Name2|Type2|PointsName|PointsCurrent|PointsMax|God|MajorSchool|MinorSchool|Pip\d+|Spell\d+_)/.test(n) ) form.removeField(f); });
     pdf.removePage(1);
   }
 
