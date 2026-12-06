@@ -226,7 +226,12 @@ function deleteCharacter(id) {
     const props = PropertiesService.getScriptProperties(), info = portraitInfo(id);
     if (info && !info.borrowed) {
       info.pics.forEach(function (pic) { trashPortraitFiles(pic); pics++; });
-      [info.pog].concat(info.oldPogs || []).forEach(function (fid) { if (!fid) return; try { DriveApp.getFileById(fid).setTrashed(true); pogs++; } catch (e) {} });
+      [info.pog].concat(info.oldPogs || []).forEach(function (fid) { if (!fid) return; try { const f = DriveApp.getFileById(fid); if (!f.isTrashed()) { f.setTrashed(true); pogs++; } } catch (e) {} });
+      // pogs retired before Dec 6 weren't remembered: clear "<Name> - Pog.png" from the Old pogs folder too
+      const pn = (name || '').replace(/[\\/:*?"<>|]/g, '').slice(0, 60);
+      if (pn) { try { const pf = DriveApp.getFolderById(PORTRAIT_FOLDER_ID).getFoldersByName(POG_FOLDER);
+        if (pf.hasNext()) { const of = pf.next().getFoldersByName('Old pogs');
+          if (of.hasNext()) { const it2 = of.next().getFilesByName(pn + ' - Pog.png'); while (it2.hasNext()) { try { it2.next().setTrashed(true); pogs++; } catch (e) {} } } } } catch (e) {} }
     }
     props.deleteProperty('pt:' + id); props.deleteProperty('rs:' + id);
     if (name) { const it = stasis.getFilesByName(name + ' - New Scolos Sheet.pdf'); while (it.hasNext()) { try { it.next().setTrashed(true); pdfs++; } catch (e) {} } }
@@ -633,7 +638,7 @@ function savePog(id, data) {
     const folder = it.hasNext() ? it.next() : root.createFolder(POG_FOLDER);
     const f = folder.createFile(Utilities.newBlob(bytes, 'image/png', name + ' - Pog.png'));
     sharePog(f);
-    if (info.pog && !info.borrowed) retirePog(info.pog); // a clone's pog belongs to its original
+    if (info.pog && !info.borrowed) { retirePog(info.pog); info.oldPogs = (info.oldPogs || []).concat([info.pog]).slice(-20); } // a clone's pog belongs to its original; old ones are remembered so DELETE can clear them
     info.pog = f.getId();
     portraitSaveInfo(id, info);
     return { ok: true, name: f.getName(), pogId: f.getId() };
