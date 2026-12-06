@@ -503,6 +503,9 @@
   .gstep.on { background:var(--accent); color:#000; border-color:var(--accent); } .gstep.done { color:var(--ink); border-color:#6b5aa0; }
   .gstep:disabled { opacity:.4; cursor:default; } .gstep:not(:disabled):not(.on):hover { border-color:var(--accent); }
   .gsets .on small { color:#000; opacity:.75; }
+  body.fullsh nav, body.fullsh #pick, body.fullsh .discw, body.fullsh #sh > .g2:first-child, body.fullsh #size, body.fullsh #defban, body.fullsh #initban, body.fullsh #turnban { display:none !important; }
+  body.fullsh { zoom:1.25; } body.fullsh #sheet { max-width:1280px; margin:0 auto; }
+  .fullx { position:fixed; top:8px; right:12px; z-index:50; background:var(--accent); color:#000; border:0; border-radius:8px; padding:6px 12px; font:800 13px system-ui; cursor:pointer; }
   .gsets .xset { border-color:#d8a64a; } .gsets .xset small { color:#e7bd6b; } .gsets .xset.on small { color:#000; }
   .rsslot { display:inline-block; min-width:28px; text-align:center; border:1px solid var(--accent); border-radius:6px; padding:1px 4px; font-size:12px; } .rsslot.xp { border-color:#444a66; color:var(--dim); }
   .xnote { border-left:3px solid #d8a64a; padding:4px 8px; margin:6px 0; font-size:12px; color:#e7bd6b; }
@@ -4979,6 +4982,7 @@ function ptView(id, name) {
   const ov = document.createElement("div"); ov.className = "ptov";
   ov.innerHTML = `<div class="ptbox"><button class="ptx" title="Close">✕</button><img alt=""><b>${esc2(name || "")}</b>
     <div class="ptbtns"><button class="sbtn" data-a="save" disabled>⬇ SAVE A COPY</button>${mine ? `<button class="sbtn" data-a="make" disabled>◎ MAKE POG</button><button class="sbtn on" data-a="place" hidden>⬇ PLACE POG ON THE TABLE</button>` : ""}</div>
+    ${FULLSHEET ? "" : `<button class="sbtn" data-a="full" style="width:100%;margin-top:6px">⛶ DISPLAY FULL CHARACTER SHEET</button>`}
     ${mine ? `<div class="ptmsg ptvmsg" hidden></div>` : ""}
     <div class="mnote ptnote" style="color:var(--dim);text-align:center">Loading full size…</div></div>`;
   document.body.append(ov);
@@ -5006,6 +5010,7 @@ function ptView(id, name) {
       note.querySelector(".ptmgr").onclick = (e) => { e.preventDefault(); close(); mgrOn = true; drawSheet(); setTimeout(() => $("ptsec")?.scrollIntoView({ block: "start", behavior: "smooth" }), 50); }; }
     else note.textContent = "You can also right-click the picture and pick Save image as.";
   }).catch(() => { if (ov.isConnected) note.textContent = "Couldn't load the full picture."; });
+  const fullB = ov.querySelector('[data-a="full"]'); if (fullB) fullB.onclick = () => { close(); openFullSheet(id); };
   save.onclick = () => { const a = document.createElement("a"); a.href = blobUrl; a.download = fileName; document.body.append(a); a.click(); a.remove(); };
   if (!mine) return;
   place.onclick = async () => { place.disabled = true;
@@ -6873,6 +6878,25 @@ if (PARTYPOP) {
   window.addEventListener("pagehide", () => { store.set("ns.partyPop", ""); refFull(); });
   $("ptyx").onclick = () => { store.set("ns.partyPop", ""); refFull(); standalone ? window.close() : OBR.popover.close(PARTY_POP).catch(() => {}); };
 }
+// FULL SHEET (Jake, Dec 6): portrait circle → ⛶ DISPLAY FULL CHARACTER SHEET opens this page full screen (an Owlbear
+// modal) showing just that character's sheet, big. Everything on it works as usual; ✕ or Esc closes it.
+const FULL_ID = "com.newscolos.fullsheet";
+const FULLSHEET = new URLSearchParams(location.search).get("full") || "";
+function openFullSheet(id) {
+  if (!id) return;
+  if (standalone) return window.open("index.html?full=" + encodeURIComponent(id));
+  const u = new URL("go.html", location.href); u.searchParams.set("p", "index"); u.searchParams.set("full", id);
+  const ref = new URLSearchParams(location.search).get("obrref"); if (ref) u.searchParams.set("obrref", ref);
+  OBR.modal.open({ id: FULL_ID, url: u.href, fullScreen: true }).catch(() => {});
+}
+if (FULLSHEET) {
+  sheetOverride = FULLSHEET;
+  document.body.classList.add("fullsh");
+  document.body.insertAdjacentHTML("beforeend", `<button id="fullx" class="fullx" title="Close (Esc)">✕ CLOSE</button>`);
+  const shut = () => standalone ? window.close() : OBR.modal.close(FULL_ID).catch(() => {});
+  $("fullx").onclick = shut;
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") shut(); });
+}
 // Uplink mode: this page opened as the pop-out beside the map, showing only the Analog Dice Uplink.
 // The character sheet still loads (hidden) so modifiers, wounds and powers stay right.
 const UPLINK = new URLSearchParams(location.search).get("uplink") === "1";
@@ -6905,23 +6929,23 @@ if (standalone) {
     $("monTab").hidden = !isGM;
     if (isGM) $("monTab").parentElement.prepend($("monTab")); // the GM's own tab comes first for the GM (Jake, Nov 25)
     if (PARTYPOP) { $("sh").innerHTML = ""; if (isGM) showParty(); else $("sh").innerHTML = `<div class="empty">The Party pop-out is for the GM.</div>`; }
-    else document.querySelector(isGM && !UPLINK ? '.tab[data-t="mon"]' : '.tab[data-t="sheet"]').click(); // open the first tab once the role is known: GM for the GM, Character Sheet for players
-    if (isGM && !PARTYPOP && !UPLINK) { const h = hidList(), now = (await OBR.room.getMetadata())[HIDDEN];
+    else document.querySelector(isGM && !UPLINK && !FULLSHEET ? '.tab[data-t="mon"]' : '.tab[data-t="sheet"]').click(); // open the first tab once the role is known: GM for the GM, Character Sheet for players
+    if (isGM && !PARTYPOP && !UPLINK && !FULLSHEET) { const h = hidList(), now = (await OBR.room.getMetadata())[HIDDEN];
       if (JSON.stringify(now || []) !== JSON.stringify(h.slice(0, 60))) OBR.room.setMetadata({ [HIDDEN]: h.slice(0, 60) }).catch(() => {}); } // share the hidden list (#41)
-    if (isGM) { initMd = await OBR.room.getMetadata(); OBR.room.onMetadataChange((m) => { initMd = m; drawInitList(); markTurn(); skipDeadTurn(); autoFirst(); });
+    if (isGM && !FULLSHEET) { initMd = await OBR.room.getMetadata(); OBR.room.onMetadataChange((m) => { initMd = m; drawInitList(); markTurn(); skipDeadTurn(); autoFirst(); });
       fixMarkScale(); OBR.scene.onReadyChange((r) => { if (r) fixMarkScale(); }); }
-    if (!UPLINK && !PARTYPOP) applySize();
+    if (!UPLINK && !PARTYPOP && !FULLSHEET) applySize();
     render(rollLog(OBR.room.id, allRolls(await OBR.room.getMetadata())));
     OBR.room.onMetadataChange((md) => { try { adMeta(md); } catch {} render(rollLog(OBR.room.id, allRolls(md))); updateInitBanner(md); actSync(md); try { cwSync(md); } catch {} try { fxSync(md); } catch {} try { tipsMeta(md); } catch {} try { partyStrips(); } catch {} });
     updateInitBanner(); actSync(await OBR.room.getMetadata()); try { cwSync(await OBR.room.getMetadata()); } catch {} try { fxSync(await OBR.room.getMetadata()); tipsRoom = (await OBR.room.getMetadata())[TIPS_MD] || []; } catch {} adMeta(await OBR.room.getMetadata(), true);
-    window.addEventListener("storage", (e) => { if (e.key === "ns.sd:" + OBR.room.id) autoDamage(); });
-    if (isGM && !UPLINK) { const beat = () => store.set("ns.adAlive:" + OBR.room.id, String(Date.now())); beat(); setInterval(beat, 2000); }
+    if (!FULLSHEET) window.addEventListener("storage", (e) => { if (e.key === "ns.sd:" + OBR.room.id) autoDamage(); }); // the panel does it, not the full-screen copy
+    if (isGM && !UPLINK && !FULLSHEET) { const beat = () => store.set("ns.adAlive:" + OBR.room.id, String(Date.now())); beat(); setInterval(beat, 2000); }
     const readAct = (ps) => { partyAct = ps.map(p => p.metadata?.[ACT_MD]).filter(Boolean); fadeSync(); if (partyOn && lastParty && $("shbody")) drawParty($("shbody"), lastParty); };
     readAct(await OBR.party.getPlayers()); OBR.party.onChange(readAct);
     const readSelf = (md) => { const v = md?.[ACT_MD] || null; if (JSON.stringify(v) !== JSON.stringify(selfAct)) { selfAct = v; fadeSync(); } };
     readSelf(await OBR.player.getMetadata()); OBR.player.onChange((p) => readSelf(p.metadata));
     if (!UPLINK) { let fT = 0; OBR.scene.items.onChange(() => { pogQuickSoon(); if (isGM) ptyDropSoon(); partyPogSoon(); clearTimeout(fT); fT = setTimeout(fadeSync, 800); markHealSoon(); }); /* a Wraith's token put on the map gets its label */ OBR.scene.onReadyChange(() => { pogQuickSoon(); partyPogSoon(); }); }
-    if (isGM) OBR.broadcast.onMessage("com.newscolos.respec", ({ data }) => { try { const n = String(data?.name || "A character").slice(0, 60), l = (Array.isArray(data?.lines) ? data.lines : []).map(String).slice(0, 12);
+    if (isGM && !FULLSHEET) OBR.broadcast.onMessage("com.newscolos.respec", ({ data }) => { try { const n = String(data?.name || "A character").slice(0, 60), l = (Array.isArray(data?.lines) ? data.lines : []).map(String).slice(0, 12);
       OBR.notification.show(`↺ ${n} respecced${l.length ? ": " + l.join(" · ") : ""}`, "INFO"); } catch {} });
     if (isGM) OBR.broadcast.onMessage("com.newscolos.sheetv", ({ data }) => {
       const id = data?.id, v = data?.v; if (!id || !Array.isArray(v) || !Array.isArray(lastParty)) return;
