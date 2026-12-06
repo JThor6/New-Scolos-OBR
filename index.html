@@ -40,40 +40,8 @@
   body.pty > header, body.pty nav, body.pty #initban, body.pty #defban, body.pty section:not(#sheet) { display:none !important; }
   body.pty #sheet { display:block !important; padding-top:0; }
   body.pty #ptyPop { display:none; }
-  /* GM SCREEN: full window, solid, four columns */
-  html.gmsh, html.gmsh body { background:#191c2a !important; }
-  body.gms { zoom:0.9; height:calc(100vh / 0.9); overflow:hidden; display:grid; grid-template-columns:minmax(300px,1.15fr) minmax(280px,1fr) minmax(260px,.95fr) minmax(280px,1fr); gap:10px; padding:10px; }
-  body.gms > *:not(#sheet):not(.gmsc):not(.spov):not(.ptov):not(.pgov):not(.tpick) { display:none !important; } /* pop-up windows (spell window, pictures) still open */
-  body.gms #sheet, body.gms .gmsc { display:flex !important; flex-direction:column; min-height:0; overflow:hidden auto; background:#222639; border:1px solid #333a55; border-radius:10px; padding:0 10px 10px; }
-  body.gms #sheet { padding-top:0; }
-  /* GM screen initiative strip (Nov 29 #26) */
-  body.gms { grid-template-rows:auto minmax(0,1fr); }
-  body.gms .gmsdef { grid-row:1; } body.gms #sheet, body.gms > .gmsc:not(.gmsdef) { grid-row:2; } /* the columns always fill the height, the defend bar above them only when it shows */
-  body.gms .gmsdef { grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:6px 10px !important; border:1px solid #6b5aa0 !important; background:#241e3a !important; }
-  body.gms .gmsdef[hidden] { display:none !important; } .gmsdef .gdk { font:800 13px system-ui; color:#e4defa; margin-right:4px; } .gmsdef .gdn { font:13px system-ui; color:#a9a2c8; }
-  .gmsdef button { font:700 13px system-ui; padding:6px 12px; border-radius:8px; border:1px solid #6b5aa0; background:#2e2450; color:#f1e9ff; cursor:pointer; } .gmsdef button:disabled { opacity:.5; }
-  body.gms .gmsbar { grid-column:1 / -1; flex-direction:row !important; align-items:center; gap:8px; padding:6px 10px !important; overflow:hidden !important; }
-  .gmsbar .gbr { font:800 12px system-ui; letter-spacing:1px; color:#a99be0; flex:none; }
-  .gmsbar .gbe { color:#6f7590; font-size:12px; }
-  .gmsbar .gbl { display:flex; gap:5px; overflow-x:auto; flex:1; min-width:0; scrollbar-width:thin; }
-  .gmsbar .gbc { flex:none; padding:3px 9px; border-radius:6px; border:1px solid #3a3d55; color:#b8bdd6; font:700 12px system-ui; white-space:nowrap; }
-  .gmsbar .gbc.mon { color:#9aa1bd; } .gmsbar .gbc i { font-style:normal; color:#6f7590; margin-left:3px; }
-  .gmsbar .gbc.cur { background:#3a2d66; border-color:#9a83e0; color:#f0eaff; }
-  .gmsbar .gbb { flex:none; white-space:nowrap; width:auto !important; min-width:max-content; padding:4px 10px; border-radius:6px; border:1px solid #4a4466; background:#1e1830; color:#c9bff0; font:800 12px system-ui; cursor:pointer; }
-  .gmsbar .gbn { background:#2e2450; }
-  .gmsc h2 { position:sticky; top:0; z-index:2; margin:0 -10px 6px; padding:7px 10px; background:#15172280; backdrop-filter:blur(4px); font-family:'Bangers', Impact, sans-serif; font-weight:400; font-size:20px; letter-spacing:1px; color:#bb99ff; display:flex; align-items:center; gap:6px; }
-  .gmsc h2 span { flex:1; } .gmsc h2 select { font:600 12px system-ui; background:#15172b; color:var(--ink); border:1px solid #444a66; border-radius:6px; padding:3px; max-width:60%; }
-  .gmsc .sub { font-size:11px; font-weight:800; letter-spacing:.6px; color:var(--dim); margin:8px 0 4px; text-transform:uppercase; }
   .armq { color:#c9b8f5 !important; } .armred { background:#7a1f2a !important; border-color:#c0394a !important; color:#fff !important; font-weight:800 !important; }
   .pogq { margin-left:8px; padding:3px 9px !important; font-size:11px !important; vertical-align:2px; } .pogq[hidden] { display:none; }
-  .gmscond { display:flex; flex-wrap:wrap; align-items:center; gap:5px; padding:5px 0; border-bottom:1px solid rgba(255,255,255,.06); font-size:13px; }
-  .gmscond b { color:#e2d8ff; margin-right:3px; } .gmscond small { color:#a99cd0; font-size:12px; }
-  .ondot { width:8px; height:8px; padding:0 !important; border-radius:50%; background:#7ad39a !important; border:none !important; box-shadow:0 0 6px rgba(122,211,154,.6); } .gmscond span { padding:2px 8px; border-radius:8px; background:#2c2250; border:1px solid #4a3a78; color:#ddd5f3; font-weight:700; font-size:12px; }
-  .gmsturn { font-size:13px; line-height:1.5; } .gmsturn b { color:#e2d8ff; }
-  .sdbig { border:1px solid #444a66; border-radius:8px; padding:6px 8px; background:rgba(15,17,28,.55); }
-  .sdnav { display:flex; align-items:center; gap:6px; margin:6px 0; } .sdnav span { flex:1; text-align:center; color:var(--dim); font-weight:700; font-size:12px; }
-  .sdnav button { background:rgba(91,63,158,.45); border:1px solid #6b4fb8; color:#e6defa; border-radius:6px; padding:3px 10px; font-weight:800; cursor:pointer; } .sdnav button:disabled { opacity:.35; cursor:default; }
-  .sdlist .hl { cursor:pointer; } .sdlist .hl.cur { outline:1px solid #6b4fb8; border-radius:6px; background:rgba(91,63,158,.25); }
   body.pty .uplhead, body.upl .uplhead { display:flex; align-items:center; gap:6px; position:sticky; top:0; z-index:2; padding:7px 10px; margin:0 -10px; background:rgba(0,0,0,.55); border-radius:12px 12px 0 0; }
   body.pty .uplhead b, body.upl .uplhead b { flex:1; font-family:'Bangers', Impact, sans-serif; font-weight:400; font-size:20px; letter-spacing:1px; color:#bb99ff; }
   body.pty .uplhead button, body.upl .uplhead button { background:transparent; border:2px solid #444a66; color:#f1f3f9; border-radius:6px; width:26px; height:26px; cursor:pointer; font-weight:800; padding:0; }
@@ -342,44 +310,6 @@
   .tmturn .tmth { font-family:'Bangers', Impact, sans-serif; font-size:24px; letter-spacing:1px; color:#e2d8ff; margin-bottom:6px; }
   .tmturn .tmon { border:0; padding:0; } .tmturn .tmr button, .tmturn .tmb button { font-size:13px; padding:6px 10px; }
   .tmnext { width:100%; margin-top:12px; padding:9px; font:800 14px system-ui; border-radius:8px; cursor:pointer; background:rgba(91,63,158,.6); border:1px solid #9d86ff; color:#fff; }
-  .tright { min-width:0; } .tdef { position:sticky; top:0; z-index:4; margin-bottom:8px; padding:8px; border-radius:10px; border:2px solid #b9a6ff; background:rgba(60,40,120,.92); box-shadow:0 0 16px rgba(157,134,255,.55); animation:tdpulse 1.6s ease-in-out infinite; }
-  .tdef[hidden] { display:none; } .tdef.inban { position:static; margin:0; animation:none; }
-  @keyframes tdpulse { 50% { box-shadow:0 0 26px rgba(185,166,255,.85); } }
-  .tdh { font:800 15px system-ui; letter-spacing:.6px; color:#fff; margin-bottom:6px; } .tdh small { font-weight:600; font-size:11px; color:#d6ccf5; margin-left:6px; }
-  .tdbs { display:flex; flex-wrap:wrap; gap:6px; }
-  .tdb { flex:1 1 180px; padding:10px 12px; border-radius:8px; cursor:pointer; font:800 15px system-ui; color:#fff; background:rgba(110,80,190,.9); border:1px solid #d4c8ff; display:flex; gap:8px; align-items:baseline; justify-content:center; }
-  .tdb.mon { background:rgba(70,60,110,.95); } .tdb small { font-weight:600; font-size:11px; color:#e0d8ff; } .tdb b { color:#fff; font-size:17px; } .tdb:disabled { opacity:.5; } .tbrow { display:flex; gap:4px; } .tbrow button { flex:1; }
-  .pcard.turn { outline:2px solid #b9a6ff; box-shadow:0 0 12px rgba(157,134,255,.45); }
-  /* test mode (Jake, Nov 26): only Party (list + the open sheet) and RIGHT NOW on the right; Success Delta and Reference hide */
-  /* test mode (Jake, Nov 26): the Party column takes the whole screen (list + the open sheet); the latest rolls show in the list */
-  /* GM screen (Jake, Dec 1): REFERENCE | PARTY (or INITIATIVE) | SUCCESS DELTA | RIGHT NOW. A tapped character's sheet
-     takes the right half (the last two columns); ⤢ HALF gives REFERENCE half the screen. */
-  body.gms .gmsbar, body.gms .gmsdef { order:0; } body.gms #gmsRefCol { order:1; } body.gms #sheet { order:2; } body.gms #gmsSdCol { order:3; } body.gms #gmsNowCol { order:4; }
-  body.gms { grid-template-columns:minmax(260px,1fr) minmax(280px,1fr) minmax(260px,1fr) minmax(240px,.9fr) !important; }
-  body.gms.gmsopen #sheet { grid-column:span 3; } body.gms.gmsopen #gmsSdCol, body.gms.gmsopen #gmsNowCol { display:none !important; }
-  body.gms.gmsrefbig { grid-template-columns:repeat(4, minmax(0,1fr)) !important; } body.gms.gmsrefbig #gmsRefCol { grid-column:span 2; } body.gms.gmsrefbig #gmsNowCol { display:none !important; }
-  body.gms.gmsrefbig.gmsopen #sheet { grid-column:span 2; } body.gms.gmsrefbig.gmsopen #gmsSdCol { display:none !important; }
-  body.gms .tsplit { grid-template-columns:1fr; } body.gms .tright { display:none; }
-  body.gms.gmsopen .tsplit { grid-template-columns:minmax(240px,1fr) minmax(0,2fr); } body.gms.gmsopen .tright { display:block; }
-  body.gms #gmsInit { display:none; } body.gms.gmsinit #gmsInit { display:block; }
-  #gmsMon .glay:not(.gmons), #gmsMon #stBox, #gmsMon #campWrap, #gmsMon #nukeSet { display:none !important; } #gmsMon[hidden] { display:none !important; } #gmsRef[hidden], #gmsPick[hidden] { display:none !important; }
-  .gmsc h2 .gmsrv { flex:none; } #gmsRefCol h2 { flex-wrap:wrap; row-gap:5px; } #gmsRefCol h2 select { flex-basis:100%; max-width:100%; } .gmsc h2 .gmsrv button { font-family:system-ui; }
-  body.gms #ptyhead { flex-wrap:wrap; background:#161827 !important; } body.pty .uplhead .gmsihd button { width:auto; height:auto; padding:5px 12px; border:1px solid #4a4466; background:#2e2450; color:#f1e9ff; font:800 12px system-ui; } .gmsihd { display:none; flex-basis:100%; } body.gms.gmsinit .gmsihd { display:block; } .gmsihd .gmsir { margin:6px 0 0; } body.gms.gmsinit #tlist { display:none; }
-  .tleft { min-width:0; } .tsclose { position:sticky; top:0; z-index:3; display:flex; justify-content:flex-end; padding:4px 0; background:#222639; }
-  .tsclose button, .gmshb { font:800 12px system-ui; letter-spacing:.5px; padding:4px 10px; border-radius:6px; border:1px solid #4a4466; background:#1e1830; color:#c9bff0; cursor:pointer; flex:none; }
-  .gmsvt { display:inline-flex; gap:4px; } body.pty .uplhead .gmsvt button { width:auto; height:auto; padding:4px 12px; border:1px solid #3a3d58; } .gmsvt button { font:800 12px system-ui; letter-spacing:.6px; padding:4px 10px; border-radius:6px; border:1px solid #3a3d58; background:transparent; color:#8f95b2; cursor:pointer; }
-  body.pty .uplhead .gmsvt button.on, .gmsvt button.on { background:#3a2d66; border-color:#9a83e0; color:#f0eaff; }
-  .gmsir { display:flex; align-items:center; gap:6px; font:800 12px system-ui; letter-spacing:1px; color:#a99be0; margin:6px 0; } .gmsib { margin-left:auto; display:flex; gap:4px; }
-  .gmsib button { font:800 12px system-ui; padding:4px 10px; border-radius:6px; border:1px solid #4a4466; background:#2e2450; color:#f1e9ff; cursor:pointer; }
-  .gmsi { display:flex; align-items:center; gap:8px; padding:7px 8px; border-radius:8px; border:1px solid #333a55; margin-bottom:5px; font-size:14px; }
-  .gmsi .n { color:#6f7590; font-weight:800; width:18px; } .gmsi .nm { flex:1; min-width:0; } .gmsi .nm small { display:block; color:#8f95b2; font-size:11px; } .gmsi .nm small b { color:#f0eaff; }
-  .gmsi .t { font-weight:800; color:#b8bdd6; } .gmsi.cur { background:#3a2d66; border-color:#9a83e0; }
-  .gmsi[data-gi] { cursor:pointer; } .gmsi[data-gi]:hover { border-color:#6b7394; }
-  .gmsi.view { box-shadow:inset 4px 0 0 #4fd1c5; border-color:#4fd1c5; } .gmsi.view .nm { color:#bff3ec; } /* the sheet on the right (teal), separate from whose turn it is (purple) */
-  body.gms .pcard.open { outline:2px solid #4fd1c5 !important; } .gmsi.mon .nm { color:#c5c9de; }
-  .tsplit { display:grid; grid-template-columns:minmax(260px,.85fr) minmax(340px,1.35fr); gap:10px; align-items:start; }
-  .tsplit > div { min-width:0; } #tside { position:sticky; top:0; max-height:calc(100vh / 0.9 - 70px); overflow:auto; }
-  .tsidehelp { padding:30px 10px; text-align:center; }
   .ppw { font-size:9px; font-weight:800; padding:2px 5px; border-radius:4px; background:var(--plus); color:#000; }
   .ppw.u { background:#555b75; color:var(--ink); }
   .ppw + .ppw { margin-left:3px; }
@@ -714,9 +644,6 @@
   #mo .ugb { font:800 9px system-ui; letter-spacing:.4px; padding:1px 5px; border-radius:5px; border:1px solid #4a4466; background:transparent; color:#a9a2c8; cursor:pointer; font-style:normal; } #mo .ugb.arm { border-color:#a58cf0; color:#e4defa; background:#2e2450; }
   #mo .ghide { display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin:4px 0 8px; } #mo .ghide small { font:800 10px system-ui; letter-spacing:.8px; color:var(--dim); }
   #mo .ghb { font:700 11px system-ui; padding:3px 8px; border-radius:6px; border:1px solid #3a3d58; background:transparent; color:#a9a2c8; cursor:pointer; } #mo .ghb.on { background:#24223a; border-color:#5b4f9a; color:#d9d2f5; }
-  /* ON / OFF TABLE (Nov 29) */
-  .gmsot { cursor:pointer; } .gmsot.isoff { opacity:.45; } .gmsot.isoff .ondot { background:#4a4f66 !important; box-shadow:none !important; } .gmsot.isoff b { text-decoration:line-through; }
-  .gmsoff { display:flex; gap:6px; margin:2px 0 6px; } .gmsoff button { flex:1; font:700 11px system-ui; letter-spacing:.5px; padding:4px 6px; border-radius:6px; border:1px solid #3a3d58; background:transparent; color:#8b84a8; cursor:pointer; } .gmsoff button:hover { color:#c9c0f0; border-color:#5b4f9a; background:#24223a; }
   .offchips { display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin:2px 0 6px; } .offchips small, .istill small { font:800 10px system-ui; letter-spacing:.8px; color:var(--dim); margin-right:2px; }
   .offchips .ofc { font:600 11px system-ui; padding:2px 8px; border-radius:10px; border:1px solid #4a4466; background:#1e1830; color:#c9c0f0; cursor:pointer; }
   .offchips .ofc.isoff { background:transparent; border-style:dashed; border-color:#3a3d55; color:#5d6280; text-decoration:line-through; }
@@ -742,10 +669,6 @@
   /* limited-use monster attacks (Nov 29 #43) */
   .matk .ul { font-style:normal; color:#9a90c8; font-size:.9em; letter-spacing:.3px; }
   .matk.used { opacity:.45; } .matk.used .rd { pointer-events:none; }
-  /* GM screen: rules take over the column (Nov 29 #27) */
-  .refover { position:absolute; inset:0; z-index:50; background:var(--paper, #222639); overflow:auto; padding:8px 10px; border-radius:8px; }
-  .refover .rohd { position:sticky; top:0; display:flex; align-items:center; gap:10px; padding:4px 0 8px; background:inherit; z-index:1; }
-  .refover .roback { padding:4px 10px; border-radius:6px; border:1px solid #4a4466; background:#1e1830; color:#c9bff0; font:800 11px system-ui; letter-spacing:.6px; cursor:pointer; }
   /* Success Delta History (Nov 29 #40) */
   .sdh { padding:5px 2px; border-bottom:1px solid #2c3046; font-size:12.5px; }
   .sdh .sdt { float:right; color:#6f7590; font-size:11px; }
@@ -1099,8 +1022,7 @@ function render(rolls) {
     (rolls.length ? rolls.slice(0, LOG_MAX).map(line).join("") : `<div class="empty">No rolls yet.</div>`);
   // same list on the DICE tab and in REFERENCE → ROLL HISTORY
   for (const el of [$("history"), $("refRolls")]) if (el) el.innerHTML = html;
-  if (GMS) try { gmsSd(); gmsRolls(); } catch {}
-  if (!standalone) bindClear(document, OBR, () => { gmsSdId = ""; render(rollLog(OBR.room.id, [])); });
+  if (!standalone) bindClear(document, OBR, () => { render(rollLog(OBR.room.id, [])); });
   document.querySelectorAll(".histdet").forEach(btn => btn.onclick = (e) => { e.preventDefault(); histDetail = !histDetail; try { localStorage.setItem("ns.histDetail", histDetail ? "on" : "off"); } catch {} render(lastRolls); });
 }
 // Δ: bring back the Success Delta card (background.html opens it; ‹ › on it pages through the results)
@@ -1445,7 +1367,7 @@ let isGM = false, sheetVals = null, busy = false;
 const CAMP = "com.newscolos.campaign";
 let campaign = "";
 const ck = (k) => campaign ? `${k}@${campaign}` : k;
-let sheetOverride = ""; // Party pop-out / GM screen: the sheet the GM opened there (the main panel keeps its own choice)
+let sheetOverride = ""; // Party pop-out: the sheet the GM opened there (the main panel keeps its own choice)
 const sheetId = () => sheetOverride || store.get(ck("ns.sheetId"));
 const setSheetId = (v) => store.set(ck("ns.sheetId"), v);
 // NPC tag (Jake, Dec 1): characters the GM runs. Players can't pick, open or see them; the GM untags to hand one over.
@@ -1456,10 +1378,8 @@ function npcSync(md) {
   if (PARTYPOP && !isGM) return;
   if (mustRepick(sheetId(), npcs, isGM)) { setSheetId(""); sheetVals = null; partyOn = false;
     if (!$("sheet").hidden) pickCharacter(NPC_MSG); return; }
-  // the purple NPC tag (Dec 2) comes and goes on the GM's cards, the open sheet and the GM screen's initiative list
-  if (isGM) { try { if (testSplit() && $("tlist") && lastParty) drawParty($("tlist"), lastParty); } catch {}
-    try { if (sheetVals && $("shbody") && !partyOn && !mgrOn) drawSheet(); } catch {}
-    try { if ($("gmsInit")) { $("gmsInit").dataset.h = ""; gmsInitDraw(); } } catch {} }
+  // the purple NPC tag (Dec 2) comes and goes on the GM's cards and the open sheet
+  if (isGM) { try { if (sheetVals && $("shbody") && !partyOn && !mgrOn) drawSheet(); } catch {} }
   if (!$("sheet").hidden && $("shbody") && partyOn && lastParty) drawParty($("shbody"), lastParty);
   else if (!isGM && !$("sheet").hidden && !sheetId() && store.get("ns.code") && document.querySelector(".pickc, #chcode")) pickCharacter();
 }
@@ -1627,7 +1547,7 @@ function liveSync(md) {
   try { if (proxy?.vals && changed.includes(proxy.id)) proxy.vals = withLive(proxy.id, proxy.vals); } catch {}
   try { const ch = cache.get(ck("chars")); if (Array.isArray(ch)) { cache.set(ck("chars"), ch.map(c => changed.includes(c.id) ? { ...c, values: withLive(c.id, c.values) } : c)); }
     if (Array.isArray(lastParty)) lastParty.forEach(c => { if (changed.includes(c.id)) c.values = withLive(c.id, c.values); });
-    if (testSplit() && $("tlist") && lastParty) drawParty($("tlist"), lastParty); else if (partyOn && $("shbody") && lastParty) drawParty($("shbody"), lastParty); } catch {}
+    if (partyOn && $("shbody") && lastParty) drawParty($("shbody"), lastParty); } catch {}
 }
 // Initiative bar backup (Jake, Nov 30: the fight was on, but no bar showed on the map). The background page opens the bar;
 // if a fight with names is on and the bar hasn't checked in for 8 s, this panel opens it too (one try per 15 s per browser).
@@ -2995,8 +2915,6 @@ function fxDraw() {
   const bar = $("cofxbar");
   if (bar) { const xs = list.filter(e => sameName(e.by, me2) || fxMine(e, me2) || e.vs);
     bar.hidden = !xs.length; bar.innerHTML = xs.map(e => fxLine(e, sameName(e.by, me2))).join(""); }
-  const gs = $("gmsFx"); if (gs) gs.innerHTML = list.length ? list.map(e => fxLine(e, false)).join("") : `<div class="empty">Nothing in play.</div>`;
-  if (GMS) try { gmsTurn(); } catch {}
   const g = $("gmFx");
   if (g) { g.hidden = !list.length; g.innerHTML = list.length ? `<div class="sec">COMBAT OPTIONS IN PLAY</div>` + list.map(e => fxLine(e, false)).join("") : ""; }
   document.querySelectorAll(".fxx").forEach(b => b.onclick = (e) => { e.stopPropagation(); b.disabled = true; fxEnd(b.dataset.id); });
@@ -3362,23 +3280,7 @@ document.addEventListener("click", (e) => { const b = e.target.closest(".tref, .
   // only buttons that name a section open the REFERENCE pop-out. Before (Nov 25), a quick second tap on Clear monster
   // wounds landed on its "Clear all monster wounds?" / "Clearing…" text, which opened REFERENCE with nothing picked.
   if (!b.dataset.k) return;
-  // GM screen (full window): the REFERENCE pop-out would open behind it, so the rules take over this column instead,
-  // with a BACK button (Jake, Nov 27 #27)
-  if (GMS && !b.dataset.k.startsWith("__")) return refTakeover(b, b.dataset.k); // Roll History etc. keep the pop-out
   popOut(b.dataset.k); }, true);
-async function refTakeover(b, k) {
-  const col = b.closest(".gmsc") || b.closest("#sheet") || document.body;
-  col.querySelector(":scope > .refover")?.remove();
-  if (getComputedStyle(col).position === "static") col.style.position = "relative";
-  // the column scrolls: jump it to the top and hold it there while the rules cover it (else they could open off-screen)
-  const keepTop = col.scrollTop, keepOv = col.style.overflow; col.scrollTop = 0; col.style.overflow = "hidden";
-  const ov = document.createElement("div"); ov.className = "refover";
-  const title = (SECTIONS.find(x => x[1] === k) || [k.replace(/^tab:/, "")])[0];
-  ov.innerHTML = `<div class="rohd"><button class="roback">◀ BACK</button><b>${esc2(String(title).toUpperCase())}</b></div><div class="robody"><div class="rr">Loading…</div></div>`;
-  col.appendChild(ov); ov.querySelector(".roback").onclick = (e) => { e.stopPropagation(); ov.remove(); col.style.overflow = keepOv; col.scrollTop = keepTop; };
-  try { ov.querySelector(".robody").innerHTML = await sectionHtml(k) || "<div class='rr'>Nothing here yet.</div>"; }
-  catch (x) { ov.querySelector(".robody").innerHTML = `<div class="rr err">Couldn't load: ${esc2(x?.message || x)}</div>`; }
-}
 function ptCtl() { return `<div class="ctl"><button id="ptm">−</button><b>${esc2(V("F13") || "0")}</b><button id="ptp">+</button></div>`; }
 // the same max from a whole sheet's values (GM tools): H13, or G13 on the older layout
 function ptMaxV() { return /^\d+$/.test(V("H13")) ? V("H13") : /^\d+$/.test(V("G13")) ? V("G13") : ""; }
@@ -3722,7 +3624,6 @@ function gmTools() {
     <button id="gmTgt" hidden class="sbtn" style="width:100%;margin-bottom:4px" title="Off: whoever rolls Adroitness next defends (fast). On: select the target token(s) on the map before you roll a monster's attack, and only they defend. Just for you.">TARGET LOCK: …</button>
     <button id="gmSkipKo" class="sbtn" style="width:100%;margin-bottom:4px" title="On: initiative skips the turn of anyone KO'd (monsters and characters), like it skips the dead. Off: only the dead are skipped.">SKIP KO'D TURNS: …</button>
     <button id="gmCam" class="sbtn" style="width:100%;margin-bottom:4px" title="On: during a fight, your map moves to whoever's turn it is (monster or character). Just for you; each player has their own switch on their sheet.">CAMERA FOLLOW: …</button>
-    <button id="gmScr" class="sbtn" style="width:100%;margin-bottom:4px;font-weight:500" title="Opens a big window over the whole screen: Party, Success Delta results, what's happening right now (turn, Combat Options, conditions) and REFERENCE. ✕ at its top closes it.">GM SCREEN (full window)</button>
     <div id="gmMsg" class="help" hidden></div><div id="gmFx" class="cofxbar" hidden></div>`;
 }
 // 🎯 Targets (room setting, off by default): when on, an attack roll takes the tokens its roller has selected as its targets,
@@ -3757,7 +3658,6 @@ function drawCam() {
 }
 const flipCam = () => { store.set("ns.camFollow", camOn() ? "0" : "1"); drawCam(); };
 function bindGmTools() {
-  if ($("gmScr")) $("gmScr").onclick = () => openGms();
   try { fxDraw(); } catch {}
   if ($("gmTgt")) { drawTgt(); $("gmTgt").onclick = flipTgt; }
   if ($("gmCam")) { drawCam(); $("gmCam").onclick = flipCam; }
@@ -4311,7 +4211,6 @@ function gmLayout() {
     const ut = document.createElement("button"); ut.id = "undoTurnBtn"; ut.className = "gscrbtn"; ut.textContent = "↶ Undo turn";
     ut.title = "Take back a whole turn: wounds, powers used, invocations, COP and Combat Option effects go back to how they were when the turn started.";
     ut.onclick = () => undoTurnAsk(); fight.querySelector(".gsec").appendChild(ut); }
-  const scr = $("gmScr"); if (scr) { scr.className = "gscrbtn"; scr.removeAttribute("style"); scr.textContent = "⛶ GM screen"; fight.querySelector(".gsec").appendChild(scr); }
   take(r2, $("gmReset")); take(r2, $("gmDay")); take(r2, $("gmCop")); take(r2, $("gmCop0"));
   take(r3, $("gmHealW")); take(r3, $("gmClr")); take(r3, $("pcAll"));
   party.append(r1, r2, r3); take(party, $("gmMsg")); take(party, $("gmFx"));
@@ -5171,7 +5070,6 @@ document.addEventListener("dragover", (e) => { if ([...(e.dataTransfer?.types ||
 document.addEventListener("drop", (e) => { if ([...(e.dataTransfer?.types || [])].includes("Files")) e.preventDefault(); });
 
 async function showParty() {
-  if (testSplit()) return testList();
   partyOn = true;
   const body = $("shbody") || ($("sh").insertAdjacentHTML("beforeend", `<div id="shbody"></div>`), $("shbody"));
   const saved = cache.get(ck("chars"));
@@ -5197,8 +5095,6 @@ let lastParty = null;
 // roll their own defense; monsters always defend by themselves (autoMonDef). The old test mode (test bar, the GM running
 // every character from the Party view) was removed Dec 2.
 const testOn = () => isGM && store.get("ns.testMode2") === "1";
-// GM screen: the party list, and the tapped character's full sheet across the right half (always, Jake Dec 1)
-const testSplit = () => GMS;
 // after a party-wide change: redraw the list and any open sheet with the new values
 // every party member who hasn't rolled initiative in this fight rolls it, saying who as it goes
 // NPCs (GM's tag, Dec 1) have no player to roll: when the GM calls initiative, each NPC at the table rolls it here.
@@ -5215,7 +5111,7 @@ async function partyInitAll(tsay) {
   for (const [i, c] of todo.entries()) { tsay(`Rolling initiative: ${pCell(c.values, "C3")} (${i + 1} of ${todo.length})…`); await rollAs(c, num(pCell(c.values, "C7")) ?? 0, "Adroitness"); }
   tsay(`Initiative rolled for ${todo.map(c => pCell(c.values, "C3")).join(", ")}.`);
 }
-function afterGmAll() { const ch = cache.get(ck("chars")); if (ch && $("tlist")) drawParty($("tlist"), ch); else if (partyOn) showParty();
+function afterGmAll() { if (partyOn) showParty();
   if (sheetOverride || (!partyOn && sheetVals)) loadSheet(true); }
 
 
@@ -5285,34 +5181,6 @@ async function autoDefend(id, tg) {
 function testApply() {
   const b = $("testBtn"); if (b) { b.textContent = "Test mode: " + (testOn() ? "ON" : "OFF"); b.classList.toggle("on", testOn()); }
 }
-// GM screen, test mode: the party list on the left of the column, the opened character's full sheet on the right
-async function testList() {
-  partyOn = false;
-  if (!$("tlist")) $("sh").innerHTML = `<div class="tsplit"><div class="tleft"><div id="tlist"></div><div id="gmsInit" class="gmsinitl"></div></div><div class="tright"><div id="tdef" class="tdef" hidden></div><div id="tside">${sheetOverride ? `<div id="shbody"></div>` : `<div class="empty tsidehelp">Tap a character to run them here: every roll, their Extraordinary Powers, Combat Options, spells and wounds.</div>`}</div></div></div>`;
-  try { gmsInitDraw(); } catch {}
-  const body = $("tlist"), saved = lastParty || cache.get(ck("chars"));
-  if (saved?.length) drawParty(body, saved); else partyMsg(body, `<div class="empty">Loading party…</div>`);
-  try { const chars = await characterSheets(); if (testSplit() && $("tlist")) drawParty($("tlist"), chars); } catch (e) { if (!saved?.length) partyMsg(body, `<div class="err">Couldn't load the party: ${esc2(e.message || e)}</div>`); }
-}
-function testOpen(id) {
-  ptyOpen = id; sheetOverride = id; mgrOn = false; partyOn = false;
-  document.querySelectorAll("#tlist .pcard[data-cid]").forEach(k => k.classList.toggle("open", k.dataset.cid === id));
-  if (GMS) { document.body.classList.add("gmsopen"); // the sheet takes the right half of the GM screen
-    if (document.body.classList.contains("gmsrefbig")) { document.body.classList.remove("gmsrefbig"); store.set("ns.gmsBig", ""); if ($("gmsBig")) $("gmsBig").textContent = "⤢ HALF"; } } // and the left column goes back to normal size
-  $("tside").dataset.h = ""; $("tside").innerHTML = `${GMS ? `<div class="tsclose"><button id="tsX" title="Close the sheet (or tap their name again)">✕ CLOSE SHEET</button></div>` : ""}<div id="shbody"></div>`; sheetVals = null; loadSheet();
-  if ($("tsX")) $("tsX").onclick = () => testClose();
-  if (GMS && $("gmsInit")) { $("gmsInit").dataset.h = ""; try { gmsInitDraw(); } catch {} }
-}
-// GM screen: close the open sheet; Success Delta and RIGHT NOW come back
-function testClose() {
-  ptyOpen = ""; sheetOverride = ""; sheetVals = null; mgrOn = false;
-  document.body.classList.remove("gmsopen");
-  document.querySelectorAll("#tlist .pcard[data-cid]").forEach(k => k.classList.remove("open"));
-  if ($("tside")) { $("tside").dataset.h = ""; $("tside").innerHTML = `<div class="empty tsidehelp">Tap a character to open their full sheet.</div>`; }
-  if (GMS && $("gmsInit")) { $("gmsInit").dataset.h = ""; try { gmsInitDraw(); } catch {} }
-}
-// keep the list fresh while a sheet is open beside it (wounds, powers used, COP)
-setInterval(() => { if (testSplit() && $("tlist") && !rollBusy && !busy && !document.hidden) characterSheets().then(ch => { if (testSplit() && $("tlist")) drawParty($("tlist"), ch); }).catch(() => {}); }, 60e3); // was 20 s: one Google read per character each time (Nov 30 lag)
 // ---------------- GM: ROLL FOR A CHARACTER (Jake, Nov 26) ----------------
 // Tap a Party card (GM only) to open every roll that character has: attributes and skills (attacks first). The roll goes
 // out exactly as if their player rolled it from their own sheet: wound penalty, armor, damage bonus, Encourage and the
@@ -5372,9 +5240,9 @@ function partyStrips() {
 function bindRollBtns(root, c) {
   root.querySelectorAll("button[data-rm]").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (b.disabled) return;
     b.disabled = true; try { await rollAs(c, b.dataset.rm, b.dataset.rl, b.dataset.rb || ""); } finally { if (b.isConnected) b.disabled = false; } });
-  root.querySelectorAll("button[data-open]").forEach(b => b.onclick = (e) => { e.stopPropagation(); if (testSplit()) testOpen(c.id); else gmOpenSheet(c.id); });
+  root.querySelectorAll("button[data-open]").forEach(b => b.onclick = (e) => { e.stopPropagation(); gmOpenSheet(c.id); });
   root.querySelectorAll("button[data-spell]").forEach(b => b.onclick = async (e) => { e.stopPropagation();
-    if (testSplit()) testOpen(c.id); else gmOpenSheet(c.id);
+    gmOpenSheet(c.id);
     for (let i = 0; i < 80 && !(sheetVals && sheetId() === c.id && $("shbody")?.querySelector(".att")); i++) await new Promise(r => setTimeout(r, 100));
     if (sheetId() === c.id) openSpell(); });
 }
@@ -5394,7 +5262,6 @@ function bindPartyRolls(body) {
   body.querySelectorAll(".pcard[data-cid]").forEach(card => {
     const c = partyNow().find(x => x.id === card.dataset.cid); if (!c) return;
     card.onclick = (e) => { if (e.target.closest("button, a, input, .prl, .pti")) return;
-      if (testSplit()) return sheetOverride === c.id ? testClose() : testOpen(c.id); // tap the open one again: close it
       ptyOpen = ptyOpen === c.id ? "" : c.id;
       body.querySelectorAll(".pcard[data-cid]").forEach(k => { const on = k.dataset.cid === ptyOpen, pr = k.querySelector(".prl");
         k.classList.toggle("open", on); if (!pr) return; pr.hidden = !on;
@@ -5728,33 +5595,8 @@ async function monDefRoll(n) {
   await quickRoll(c({ Adroitness: 4, "Raw Strength": 3, Intellect: 5, Charm: 6 }[at] ?? 4) || "0", at, c(0), "", pen, { db: c(8), ab: c(10) });
   return true;
 }
-// GM screen (Jake, Nov 29): the "who defends?" bar opens over the map, and the GM screen covers the map, so the GM
-// screen shows the same choice itself, right under its initiative strip.
-async function gmsDefDraw() {
-  const el = $("gmsDef"); if (!el || !GMS) return;
-  const w = sdWait(); if (!w || Date.now() - (w.at0 || 0) > 3 * 60e3) { el.hidden = true; el.innerHTML = ""; return; }
-  if (!monVals && monId() && !gmsDefDraw.l) { gmsDefDraw.l = 1; bridgeGet(encSplit(monId())).then(r => { if (r?.ok) monVals = r.values; gmsDefDraw(); }).catch(() => {}); }
-  const v = monVals || [], hdr = Math.max(0, v.findIndex(r => String(r?.[0] || "").trim().toLowerCase() === "name"));
-  const mons = v.slice(hdr + 1).map(r => String(r?.[0] ?? "").trim()).filter(n => n && !monDeadCell(v[monRowOf(v, n)] || []));
-  const pcs = partyNow().map(c => pCell(c.values || [], "C3")).filter(Boolean);
-  const atkIsMon = monRowOf(v, w.att) > 0, pool = atkIsMon ? (testOn() ? pcs : []) : mons;
-  const can = [...new Set([...(w.tg?.length ? w.tg : pool)])].filter(n => canDefend(w, n) && (mons.some(m => sameName(m, n)) || (testOn() && pcs.some(p => sameName(p, n)))));
-  if (!can.length) { el.hidden = false; el.innerHTML = `<span class="gdk">⚔ ${esc2(w.att)} attacks ${w.at >= 0 ? "+" : ""}${esc2(String(w.at))}</span><span class="gdn">${atkIsMon && !testOn() ? "The players roll their own defense." : "Nobody left to defend."}</span>`; return; }
-  const key = w.id + "|" + can.join("|"); if (el.dataset.k === key && !el.hidden) return; el.dataset.k = key;
-  el.hidden = false;
-  el.innerHTML = `<span class="gdk">⚔ ${esc2(w.att)} attacks ${w.at >= 0 ? "+" : ""}${esc2(String(w.at))}: who defends?</span>` +
-    can.map(n => `<button data-gd="${esc2(n)}" title="Roll ${esc2(n)}'s ${esc2(defAttr(w))} to defend">🛡 ${esc2(n)}</button>`).join("");
-  el.querySelectorAll("[data-gd]").forEach(b => b.onclick = async () => { b.disabled = true; const n = b.dataset.gd;
-    try { if (mons.some(m => sameName(m, n))) await monDefRoll(n);
-      else { const c = partyNow().find(x => sameName(pCell(x.values, "C3"), n)); const a = defAttr(sdWait());
-        if (c) await rollAs(c, num(pCell(c.values, ATTR_CELL[a] || "C7")) ?? 0, a + " · Defense"); } }
-    catch (x) { obrNote("Defense didn't roll: " + (x?.message || x), "ERROR"); }
-    setTimeout(gmsDefDraw, 600); });
-}
-setTimeout(() => { if (!GMS) return; // GMS is set further down the page: wait for it
-  window.addEventListener("storage", (e) => { if (!standalone && e.key === "ns.sd:" + OBR.room.id) gmsDefDraw(); }); setInterval(gmsDefDraw, 2000); }, 0);
 async function autoMonDef() {
-  if (standalone || !isGM || GMS || UPLINK || !amdOn() || amdBusy) return;
+  if (standalone || !isGM || UPLINK || !amdOn() || amdBusy) return;
   const w = sdWait(); if (!w?.tg?.length || Date.now() - (w.at0 || 0) > 3 * 60e3) return;
   if (!monVals && monId()) { const r = await bridgeGet(encSplit(monId())).catch(() => null); if (r?.ok) monVals = r.values; }
   const v = monVals || []; if (monRowOf(v, w.att) > 0) return; // a monster attacking: not this switch's job
@@ -5937,8 +5779,8 @@ function adMeta(md, first) {
   if (first) pingSeen = p?.ts || 0;
   else if (p?.ts && p.ts !== pingSeen) { pingSeen = p.ts;
     if (p.id === "*" && !mgrOn) { partyOn ? showParty() : sheetVals && loadSheet(true); }
-    else if (p.id && p.id !== sheetId() && (partyOn || testSplit())) hurtRefresh("pc", p.id); // the Party list / test list
-    else if (p.id && p.id === sheetId() && !mgrOn) { if (testSplit()) hurtRefresh("pc", "");
+    else if (p.id && p.id !== sheetId() && partyOn) hurtRefresh("pc", p.id); // the Party list
+    else if (p.id && p.id === sheetId() && !mgrOn) {
       const ad = actDef(); if (p.hurt && ad?.hurt) { setActive(""); endActive(ad.c === "rv" ? "Your body was hit. Your spirit snaps back." : "You took damage and reappear."); }
       if (Number.isInteger(p.box)) markNow(p.box); loadSheet(true); } }
   if (!isGM || UPLINK) return;
@@ -6190,7 +6032,7 @@ function markHealSoon() { clearTimeout(markHealT); markHealT = setTimeout(markHe
 // and every 5 s anyway (Dec 1: "the Dead label has to show every time"): a missed label comes back within seconds
 setInterval(() => { if (!standalone && isGM) markHeal(); }, 5000); // Dec 3: also while the panel is out of sight (one window at a time, see the lock)
 async function markHeal() {
-  try { if (standalone || !isGM || (PARTYPOP && !GMS) || UPLINK || !adOn()) return;
+  try { if (standalone || !isGM || PARTYPOP || UPLINK || !adOn()) return;
     // one GM window at a time (the panel and the GM screen both check; Dec 1: the panel isn't always open)
     const lk = "ns.markHealAt:" + OBR.room.id, last = parseInt(store.get(lk)) || 0; if (Date.now() - last < 2000) return; store.set(lk, String(Date.now()));
     const v = (monId() && (cache.get("mon." + monId()) || monVals)) || []; if (!(await OBR.scene.isReady())) return;
@@ -6321,7 +6163,7 @@ const tsList = () => { try { return JSON.parse(localStorage.getItem(tsKey()) || 
 const tsTurnKey = (st) => st?.open && st.cur ? `${st.sid}|${st.round || 1}|${st.cur}|${st.sub || 0}` : "";
 let tsBusy = false;
 async function turnSnapTake(md) {
-  if (standalone || !isGM || UPLINK || (PARTYPOP && !GMS) || tsBusy) return;
+  if (standalone || !isGM || UPLINK || PARTYPOP || tsBusy) return;
   const st = md?.[INIT], key = tsTurnKey(st); if (!key || tsList()[0]?.key === key) return;
   tsBusy = true;
   try {
@@ -6367,7 +6209,7 @@ async function undoTurn(snap, moveBack) {
   if (moveBack && snap.init) { await OBR.room.setMetadata({ [INIT]: { ...snap.init, ts: Date.now() } }); done.push(`turn back to ${snap.name}`); }
   // this turn's start is now the newest note again
   const l = tsList(), i = l.findIndex(x => x.key === snap.key); if (i > 0) { try { localStorage.setItem(tsKey(), JSON.stringify(l.slice(i))); } catch {} }
-  hurtPing("mon", ""); try { if (partyOn || testSplit()) showParty(); } catch {}
+  hurtPing("mon", ""); try { if (partyOn) showParty(); } catch {}
   return done.length ? `↶ Turn undone: ${done.join(", ")} put back.` : "↶ Nothing had changed since that turn started.";
 }
 // a player's window: the GM undid a turn, so a power switched on since then goes off (the GM put its use back)
@@ -6628,7 +6470,6 @@ async function priestHeal(name) {
 // Party list / test list. Monsters: this page redraws now, the extension's other pages on the ns.hurt signal.
 function hurtRefresh(kind, id) {
   if (kind === "mon") { try { drawMonsters(); } catch {} return; }
-  if (testSplit() && $("tlist")) characterSheets().then(ch => { if (testSplit() && $("tlist")) drawParty($("tlist"), ch); }).catch(() => {});
   else if (partyOn) showParty();
   if (id && sheetId() === id && !mgrOn) loadSheet(true);
 }
@@ -6681,180 +6522,11 @@ function tipsMeta(md) {
   if (!store.get("ns.tip.cop") && allRolls(md).some(r => r.cop && r.con && r.pid !== me && r.ts > tipT0))
     tip("cop", "Combat Options cost 1 COP. Yours are under COMBAT on your sheet: tap one's name to use it.");
 }
-// ---------------- GM SCREEN ----------------
-async function openGms() {
-  if (standalone) return window.open("index.html?gm=1");
-  const u = new URL("go.html", location.href); u.searchParams.set("p", "index"); u.searchParams.set("gm", "1");
-  const ref = new URLSearchParams(location.search).get("obrref"); if (ref) u.searchParams.set("obrref", ref);
-  OBR.modal.open({ id: GMS_ID, url: u.href, fullScreen: true }).catch(() => {});
-}
-let gmsSdId = ""; // the Success Delta result being looked at ("" = always the newest)
-function gmsSetup() {
-  document.documentElement.classList.add("gmsh"); document.body.classList.add("gms");
-  const hb = document.querySelector("#ptyhead b"); if (hb) { hb.textContent = "";
-    hb.insertAdjacentHTML("afterbegin", `<span class="gmsvt"><button data-gv="party">PARTY</button><button data-gv="init">INITIATIVE</button></span>`);
-    $("ptyhead").insertAdjacentHTML("beforeend", `<div id="gmsIhd" class="gmsihd"></div>`); } // round + turn buttons, pinned under the header (Jake, Dec 1)
-  // Jake, Dec 1: the Party column flips between the party list and the initiative order
-  const view = (k) => { store.set("ns.gmsView", k); document.body.classList.toggle("gmsinit", k === "init");
-    document.querySelectorAll("[data-gv]").forEach(b => b.classList.toggle("on", b.dataset.gv === k)); gmsInitDraw(); };
-  document.querySelectorAll("[data-gv]").forEach(b => b.onclick = (e) => { e.stopPropagation(); view(b.dataset.gv); });
-  setTimeout(() => view(store.get("ns.gmsView") === "init" ? "init" : "party"), 0);
-  $("ptyx").title = "Close the GM screen";
-  $("ptyx").onclick = () => standalone ? window.close() : OBR.modal.close(GMS_ID).catch(() => {});
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !standalone) OBR.modal.close(GMS_ID).catch(() => {}); });
-  // initiative strip across the top (Jake, Nov 29 #26): the GM screen covers the initiative bar
-  document.body.insertAdjacentHTML("afterbegin", `<div class="gmsc gmsdef" id="gmsDef" hidden></div>`); // no initiative strip (Jake, Dec 1): turns are in the Party column's INITIATIVE view
-  document.body.insertAdjacentHTML("beforeend", `
-    <div class="gmsc" id="gmsSdCol"><h2><span>SUCCESS DELTA</span><span>${clearBtn("s", "CLEAR", standalone ? "" : OBR.room.id)}</span></h2><div id="gmsSd"><div class="empty">No results yet. Attacks and their defense rolls land here and stay.</div></div></div>
-    <div class="gmsc" id="gmsNowCol"><h2><span>RIGHT NOW</span></h2><div id="gmsTurn" class="gmsturn"></div><div class="sub">Combat Options in play</div><div id="gmsFx" class="cofxbar"><div class="empty">Nothing in play.</div></div><div class="sub">Conditions</div><div id="gmsCond"><div class="empty">No conditions on the map.</div></div><div class="sub">At the Table</div><div id="gmsOn"><div class="empty">Checking…</div></div><div class="sub" style="display:flex;align-items:center">Dice Rolls<span style="margin-left:auto">${clearBtn("r", "CLEAR", standalone ? "" : OBR.room.id)}</span></div><div id="gmsRolls"><div class="empty">No rolls yet.</div></div></div>
-    <div class="gmsc" id="gmsRefCol"><h2><span class="gmsvt gmsrv"><button data-rv="ref">REFERENCE</button><button data-rv="mon">MONSTERS</button></span><button id="gmsBig" class="gmshb" title="This column takes half the screen">⤢ HALF</button><select id="gmsPick"></select></h2><div id="gmsRef"><div class="rr">Loading…</div></div><div id="gmsMon" hidden></div></div>`);
-  // REFERENCE flips to MONSTERS (Jake, Dec 1): the GM tab's encounter picker and monster cards, right here
-  $("gmsMon").appendChild($("mo"));
-  { const fit = () => { const w = $("gmsMon").clientWidth; if (w) $("mo").style.zoom = String(Math.min(1, w / 430)); }; // Dec 1: squashed cards in a narrow column
-    new ResizeObserver(fit).observe($("gmsMon")); }
-  const rview = (k) => { store.set("ns.gmsRV", k); const mon = k === "mon";
-    $("gmsRef").hidden = mon; $("gmsPick").hidden = mon; $("gmsMon").hidden = !mon;
-    document.querySelectorAll("[data-rv]").forEach(b => b.classList.toggle("on", b.dataset.rv === k));
-    if (mon && !$("mo").querySelector(".mcard")) showMonsters(); };
-  document.querySelectorAll("[data-rv]").forEach(b => b.onclick = (e) => { e.stopPropagation(); rview(b.dataset.rv); });
-  setTimeout(() => rview(store.get("ns.gmsRV") === "mon" ? "mon" : "ref"), 0);
-  if (!standalone) bindClear(document, OBR, () => { gmsSdId = ""; render(rollLog(OBR.room.id, [])); });
-  const pick = $("gmsPick");
-  pick.innerHTML = REF_GROUPS.map(([g, keys]) => `<optgroup label="${esc2(g)}">${keys.map(k => SECTIONS.find(x => x[1] === k)).filter(Boolean).map(([t, k]) => `<option value="${esc2(k)}">${esc2(t)}</option>`).join("")}</optgroup>`).join("");
-  const show = async (k) => { pick.value = k; store.set("ns.gmsRef", k); const m = $("gmsRef"); m.innerHTML = `<div class="rr">Loading…</div>`;
-    try { const h = await sectionHtml(k); if (pick.value === k) m.innerHTML = h || `<div class="rr">Nothing here yet.</div>`; } catch (e) { m.innerHTML = `<div class="err">Couldn't load: ${esc2(e.message || e)}</div>`; } };
-  pick.onchange = () => show(pick.value);
-  // Reference at half the screen (Jake, Dec 1), remembered
-  const big = (on) => { store.set("ns.gmsBig", on ? "1" : ""); if (on && sheetOverride) testClose(); /* half the screen: the open sheet closes (Jake, Dec 1) */ document.body.classList.toggle("gmsrefbig", on); $("gmsBig").textContent = on ? "⤡ SMALL" : "⤢ HALF"; };
-  $("gmsBig").onclick = () => big(!document.body.classList.contains("gmsrefbig")); big(store.get("ns.gmsBig") === "1");
-  const first = SECTIONS.find(x => x[1] === store.get("ns.gmsRef"))?.[1] || pick.querySelector("option")?.value;
-  if (first) show(first);
-  gmsTurn();
-  // Conditions (Jake, Nov 26): every condition label on the map, by token. Dead is left out (easy to see on the GM tab).
-  if (!standalone) OBR.onReady(async () => { gmsCond(); OBR.scene.items.onChange(() => gmsCondSoon()); OBR.scene.onReadyChange(() => gmsCond());
-    gmsOnline(); OBR.party.onChange(() => gmsOnline());
-    let offK = ""; OBR.room.onMetadataChange((md) => { const k = JSON.stringify(md[OFFT] || []); if (k !== offK) { offK = k; if (actMd) actMd = { ...actMd, [OFFT]: md[OFFT] }; if (lastMd) lastMd = { ...lastMd, [OFFT]: md[OFFT] }; gmsOnline(); } }); });
-}
-// At the Table (Jake, Nov 29): the campaign's characters, ON or OFF the table today (same list as the GM tab chips and
-// the Party view tag), not who's logged into Owlbear. Tap a name to switch. ALL HERE puts everyone on; LOGGED IN keeps
-// only the characters whose player is in the room right now (known from the character they last rolled as).
-async function offSet(list) {
-  await OBR.room.setMetadata({ [OFFT]: list.slice(0, 40) }); if (actMd) actMd = { ...actMd, [OFFT]: list }; if (lastMd) lastMd = { ...lastMd, [OFFT]: list };
-  try { drawInitList(); } catch {} gmsOnline();
-}
-let gmsOnLoad = false, gmsOnPart = null;
-async function gmsOnline() {
-  const box = $("gmsOn"); if (!box) return;
-  try {
-    const chars = (cache.get(ck("chars")) || []).length ? cache.get(ck("chars")) : gmsOnPart || [];
-    if (!chars.length || gmsOnPart) { if (!box.innerHTML.includes("gmsot")) box.innerHTML = `<div class="empty">Loading characters…</div>`;
-      if (!gmsOnLoad) { gmsOnLoad = true; gmsOnPart = null;
-        characterSheets((l) => { gmsOnPart = l; gmsOnline(); }).then((l) => { gmsOnPart = null; if (!l.length) box.innerHTML = `<div class="empty">No character sheets in this campaign's folder.</div>`; else gmsOnline(); })
-          .catch((e) => { gmsOnLoad = false; box.innerHTML = `<div class="err">Couldn't load the characters: ${esc2(e?.message || e)} <button class="sref" id="gmsOnRetry">Try again</button></div>`; $("gmsOnRetry").onclick = () => gmsOnline(); }); }
-      if (!gmsOnPart?.length) return; }
-    const md0 = await OBR.room.getMetadata().catch(() => ({})), off = Array.isArray(md0[OFFT]) ? md0[OFFT] : offList(), others = await OBR.party.getPlayers().catch(() => []);
-    const online = new Set(others.map(p => p.id)), byChar = new Map();
-    for (const r of lastRolls || []) if (r.char && r.pid && !byChar.has(nm(r.char))) byChar.set(nm(r.char), r.pid);
-    const nameOf = (c) => pCell(c.values || [], "C3") || c.name;
-    const here = (c) => { const pid = byChar.get(nm(nameOf(c))); return pid && online.has(pid); };
-    box.innerHTML = `<div class="gmsoff"><button data-oa="all" title="Everyone on the table">ALL HERE</button><button data-oa="live" title="Only characters whose player is logged into Owlbear right now (from the character they last rolled as)">LOGGED IN ONLY</button></div>` +
-      chars.map(c => { const o = off.includes(c.id);
-        return `<div class="gmscond gmsot ${o ? "isoff" : ""}" data-oc="${esc2(c.id)}" title="${o ? "Off the table today: tap to bring back" : "On the table: tap if they're not here today"}"><span class="ondot"></span><b>${esc2(nameOf(c))}</b><small>${o ? "OFF TABLE" : here(c) ? "logged in" : ""}</small></div>`; }).join("");
-    box.querySelectorAll("[data-oc]").forEach(el => el.onclick = async () => { el.style.opacity = ".5"; await offToggle(el.dataset.oc).catch(() => {}); try { drawInitList(); } catch {} gmsOnline(); });
-    box.querySelector('[data-oa="all"]').onclick = () => offSet([]);
-    box.querySelector('[data-oa="live"]').onclick = () => offSet(chars.filter(c => !here(c)).map(c => c.id));
-  } catch (e) { box.innerHTML = `<div class="err">Couldn't read the party: ${esc2(e?.message || e)}</div>`; }
-}
-function gmsRolls() {
-  const box = $("gmsRolls"); if (!box) return;
-  const rolls = (lastRolls || []).filter(r => !r.sd).slice(0, 40); // test mode hides the Success Delta column, so the results show here
-  box.innerHTML = rolls.length ? rolls.map(r => rollLine(r, false)).join("") : `<div class="empty">No rolls yet.</div>`;
-  gmsOnline(); // the character names come from the rolls
-}
-let gmsCondT = 0; const gmsCondSoon = () => { clearTimeout(gmsCondT); gmsCondT = setTimeout(gmsCond, 250); };
-async function gmsCond() {
-  const box = $("gmsCond"); if (!box) return;
-  try {
-    if (!(await OBR.scene.isReady())) { box.innerHTML = `<div class="empty">No map open.</div>`; return; }
-    const marks = await OBR.scene.items.getItems(i => !!i.metadata?.[MARK_ITEM]?.on);
-    const live = marks.filter(m => m.metadata[MARK_ITEM].text !== DEFAULT_MARKS[0]);
-    const toks = live.length ? await OBR.scene.items.getItems([...new Set(live.map(m => m.metadata[MARK_ITEM].on))]) : [];
-    const by = new Map();
-    for (const m of live) { const t = toks.find(x => x.id === m.metadata[MARK_ITEM].on); if (!t) continue;
-      const n = String(t.name || "Token").trim(); if (!by.has(n)) by.set(n, new Set()); by.get(n).add(m.metadata[MARK_ITEM].text); }
-    box.innerHTML = by.size ? [...by].sort((a, b) => a[0].localeCompare(b[0])).map(([n, set]) =>
-      `<div class="gmscond"><b>${esc2(n)}</b>${[...set].map(t => `<span>${esc2(t)}</span>`).join("")}</div>`).join("")
-      : `<div class="empty">No conditions on the map.</div>`;
-  } catch (e) { box.innerHTML = `<div class="err">Couldn't read the map: ${esc2(e?.message || e)}</div>`; }
-}
-// GM screen, Party column flipped to INITIATIVE (Jake, Dec 1): the turn order, current turn highlighted
-function gmsInitDraw(md0) {
-  const box = $("gmsInit"); if (!box || !GMS) return;
-  const md = md0 || fxMd || lastMd || {}, st = md[INIT], list = st?.open ? initEntries(md) : [], t = st?.open ? turnNames(md) : {};
-  const h = !st?.open ? `<div class="empty">No fight going.</div>` : !list.length ? `<div class="empty">Waiting for initiative rolls.</div>` :
-    list.map((e, i) => { const cur = e.id === st.cur;
-      const mem = memOf(e).length > 1 ? `<small>${memOf(e).map(m => esc2(m) === esc2(t.cur) && cur ? `<b>${esc2(m)}</b>` : esc2(m)).join(" · ")}</small>` : "";
-      const pc = e.pc ? partyMatch(partyNow(), e.name) : null, view = pc && pc.id === sheetOverride;
-      return `<div class="gmsi ${cur ? "cur" : ""} ${view ? "view" : ""} ${e.pc ? "" : "mon"}" ${pc ? `data-gi="${esc2(pc.id)}" title="Open ${esc2(e.name)}'s sheet"` : ""}><span class="n">${i + 1}</span><span class="nm">${esc2(e.name)}${pc && npcs.includes(pc.id) ? ` <span class="npct">NPC</span>` : ""}${mem}</span><span class="t">${(e.total > 0 ? "+" : "") + e.total}</span></div>`; }).join("");
-  const hd = $("gmsIhd"), hh = st?.open && list.length ? `<div class="gmsir">ROUND ${esc2(String(st.round || 1))}<span class="gmsib"><button data-gs="-1" title="Previous turn">◀</button><button data-gs="1" title="Next turn">NEXT TURN ▶</button></span></div>` : "";
-  if (hd && hd.dataset.h !== hh) { hd.dataset.h = hh; hd.innerHTML = hh; hd.querySelectorAll("[data-gs]").forEach(b => b.onclick = () => initStep(+b.dataset.gs).catch(() => {})); }
-  if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h;
-    // tap someone in the order: their sheet opens on the right; the turn doesn't move (Jake, Dec 1)
-    box.querySelectorAll("[data-gi]").forEach(el => el.onclick = () => { if (sheetOverride === el.dataset.gi) testClose(); else testOpen(el.dataset.gi); gmsInitDraw(); }); }
-  gmsFollow(md);
-}
-// GM screen (Jake, Dec 1): when the turn moves to a party member, their sheet opens on the right by itself. Once per
-// turn, so tapping someone else to look at them sticks until the next turn.
-let gmsFollowKey = "";
-function gmsFollow(md) {
-  const st = md?.[INIT]; if (!GMS || !st?.open || !st.cur) { gmsFollowKey = ""; return; }
-  const cur = turnNames(md).cur || "", key = `${st.sid}|${st.round || 1}|${st.cur}|${st.sub || 0}`;
-  if (key === gmsFollowKey) return; gmsFollowKey = key;
-  const c = cur ? partyMatch(partyNow(), cur) : null;
-  if (c && sheetOverride !== c.id && $("tside")) { testOpen(c.id); const b = $("gmsInit"); if (b) { b.dataset.h = ""; gmsInitDraw(md); } }
-}
-function gmsBarDraw(md) {
-  try { gmsInitDraw(md); } catch {}
-  const el = $("gmsBar"); if (!el) return; const st = md[INIT];
-  if (!st?.open) { el.innerHTML = `<span class="gbr">INITIATIVE</span><span class="gbe">No fight going.</span>`; return; }
-  const list = initEntries(md), t = turnNames(md);
-  if (!list.length) { el.innerHTML = `<span class="gbr">ROUND ${esc2(String(st.round || 1))}</span><span class="gbe">⚔ Fight started: waiting for initiative rolls.</span>`; return; }
-  el.innerHTML = `<button class="gbb" id="gbRb" title="Back a round (same turn)">⏮</button><span class="gbr">ROUND ${esc2(String(st.round || 1))}</span>
-    <div class="gbl">${list.map(e => `<span class="gbc ${e.id === st.cur ? "cur" : ""} ${e.pc ? "" : "mon"}">${esc2(e.id === st.cur && !e.pc && t.cur ? t.cur : e.name)} <i>${(e.total > 0 ? "+" : "") + e.total}</i></span>`).join("")}</div>
-    <button class="gbb" id="gbPrev" title="Previous turn">◀</button><button class="gbb gbn" id="gbNext" title="Next turn">NEXT TURN ▶</button>`;
-  $("gbPrev").onclick = () => initStep(-1); $("gbNext").onclick = () => initStep(1);
-  $("gbRb").onclick = async () => { const m = await OBR.room.getMetadata(), nx = roundBack(m); if (nx) await OBR.room.setMetadata({ [INIT]: nx }); };
-  { const l = el.querySelector(".gbl"), c = el.querySelector(".gbc.cur"); // same fix as the initiative bar: never cut off the first names
-    const fit = () => { if (!l) return; if (!c) { l.scrollLeft = 0; return; } const want = (c.offsetLeft - l.offsetLeft) - (l.clientWidth - c.offsetWidth) / 2;
-      l.scrollLeft = Math.max(0, Math.min(want, l.scrollWidth - l.clientWidth)); }; fit(); requestAnimationFrame(fit); }
-}
-function gmsTurn() {
-  try { gmsBarDraw(fxMd || lastMd || {}); } catch {}
-  const el = $("gmsTurn"); if (!el) return;
-  const md = fxMd || lastMd || {}, st = md[INIT];
-  if (!st?.open) { el.innerHTML = `<div class="empty" style="padding:4px 0">No fight going.</div>`; return; }
-  const t = turnNames(md);
-  el.innerHTML = `<div>Round <b>${esc2(String(st.round || 1))}</b></div><div>Turn: <b>${esc2(t.cur || "…")}</b></div>${t.deck ? `<div>On deck: <b>${esc2(t.deck)}</b></div>` : ""}`;
-}
-function gmsSd() {
-  const box = $("gmsSd"); if (!box) return;
-  const sds = (lastRolls || []).filter(r => r.sd); // newest first
-  if (!sds.length) { box.innerHTML = `<div class="empty">No results yet. Attacks and their defense rolls land here and stay.</div>`; return; }
-  let i = gmsSdId ? sds.findIndex(r => r.id === gmsSdId) : 0; if (i < 0) { i = 0; gmsSdId = ""; }
-  const cur = sds[i];
-  box.innerHTML = `<div class="sdnav"><button id="sdOld" ${i >= sds.length - 1 ? "disabled" : ""} title="Older">‹ older</button><span>${i + 1} of ${sds.length}${i ? "" : " · newest"}</span><button id="sdNew" ${i <= 0 ? "disabled" : ""} title="Newer">newer ›</button></div>
-    <div class="sdbig">${rollLine(cur, true, { rr: true, gone: replacedIds(sds) })}</div>${i ? `<div class="sdnav"><button id="sdTop">Back to the newest</button></div>` : ""}
-    <div class="sub">All results</div><div class="sdlist">${sds.slice(0, 60).map((r, k) => rollLine(r, false).replace('class="hl', `data-k="${k}" class="hl${k === i ? " cur" : ""}`)).join("")}</div>`;
-  const go = (k) => { gmsSdId = k <= 0 ? "" : sds[k].id; gmsSd(); };
-  $("sdOld").onclick = () => go(i + 1); $("sdNew").onclick = () => go(i - 1);
-  if ($("sdTop")) $("sdTop").onclick = () => go(0);
-  box.querySelectorAll(".sdlist [data-k]").forEach(el => el.onclick = () => go(+el.dataset.k));
-}
 // The Party pop-out sizes itself to the party (Jake, Nov 26): a few characters = a short panel; a big party or open roll
 // lists grow it up to half the screen, then it scrolls
 let ptyMaxH = 600, ptyLastH = 0;
 function ptyFit() {
-  if (standalone || !PARTYPOP || GMS) return;
+  if (standalone || !PARTYPOP) return;
   // test mode pop-out: as tall as the screen allows (Jake, Nov 29 #33); otherwise it grows to fit, never truncated
   const want = Math.ceil(document.body.getBoundingClientRect().height) + 2, h = Math.max(120, Math.min(want, ptyMaxH));
   if (Math.abs(h - ptyLastH) < 3) return; ptyLastH = h;
@@ -6873,19 +6545,15 @@ async function popParty() {
     anchorOrigin: { horizontal: "RIGHT", vertical: "TOP" }, transformOrigin: { horizontal: "RIGHT", vertical: "TOP" },
     disableClickAway: true, hidePaper: true }).catch(() => {});
 }
-// GM SCREEN (Jake, Nov 26): the GM's big window, opened full screen over Owlbear. Party, Success Delta results (back and
-// forward, they stay), Roll History, what's in play right now, and REFERENCE, side by side. Same page in a different mode.
-const GMS = new URLSearchParams(location.search).get("gm") === "1", GMS_ID = "com.newscolos.gmscreen";
-const PARTYPOP = GMS || new URLSearchParams(location.search).get("party") === "1";
+const PARTYPOP = new URLSearchParams(location.search).get("party") === "1";
 // Nov 29 #33: pop-outs grow to show everything (up to nearly the full screen), never cut off at half
-if (!standalone && PARTYPOP && !GMS) OBR.onReady(async () => { try { ptyMaxH = Math.max(300, Math.round(await OBR.viewport.getHeight()) - 40); } catch {}
+if (!standalone && PARTYPOP) OBR.onReady(async () => { try { ptyMaxH = Math.max(300, Math.round(await OBR.viewport.getHeight()) - 40); } catch {}
   let t = 0; new ResizeObserver(() => { clearTimeout(t); t = setTimeout(ptyFit, 80); }).observe(document.body); ptyFit(); });
 if (PARTYPOP) {
   document.body.classList.add("pty");
   window.addEventListener("pagehide", () => { store.set("ns.partyPop", ""); refFull(); });
   $("ptyx").onclick = () => { store.set("ns.partyPop", ""); refFull(); standalone ? window.close() : OBR.popover.close(PARTY_POP).catch(() => {}); };
 }
-if (GMS) gmsSetup();
 // Uplink mode: this page opened as the pop-out beside the map, showing only the Analog Dice Uplink.
 // The character sheet still loads (hidden) so modifiers, wounds and powers stay right.
 const UPLINK = new URLSearchParams(location.search).get("uplink") === "1";
