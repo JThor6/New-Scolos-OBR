@@ -3465,7 +3465,7 @@ async function showMonsters() {
   refreshEncList();
   refreshCampList();
   refreshStList();
-  if (!monId()) { box.innerHTML = pickers() + `<div class="empty">No encounters in the "${esc2(campaign)}" campaign yet. Put encounter sheets in New Scolos → Campaigns → ${esc2(campaign)} → Encounters, or in Game Assets → Misc Encounters for every campaign.</div>` + stasisBox(); gmLayout(); bindPicker(); bindStasis(); bindNuke(); return; }
+  if (!monId()) { box.innerHTML = pickers() + `<div class="empty">No encounters in the "${esc2(campaign)}" campaign yet. Add "Encounter: …" tabs to a session sheet in Game Master → ${esc2(campaign)} (Archive folders are skipped), or put a sheet in Game Assets → Misc Encounters for every campaign.</div>` + stasisBox(); gmLayout(); bindPicker(); bindStasis(); bindNuke(); return; }
   if (saved) { monVals = saved; drawMonsters(); } else { box.innerHTML = pickers() + `<div class="empty">Loading monsters…</div>` + stasisBox(); gmLayout(); bindPicker(); bindStasis(); bindNuke(); }
   sync(1);
   const r = await bridgeGet(encSplit(monId())).catch(e => ({ ok: false, error: e.message }));
