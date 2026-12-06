@@ -3,7 +3,7 @@
 // the starting picks are redone (42-point attribute buy, the 8 starting skill slots), and level / attribute points
 // follow the XP re-spent, exactly as they do on the sheet (level = XP spent / 10, attribute points = level).
 // step(rank): the sheet's chart, cost to go from rank to rank + 1 (null off the chart).
-import { ATTRS, ATTR_COST, ATTR_SETS, requiredSkill } from "./chargen.js";
+import { ATTRS, ATTR_COST, ATTR_SETS, requiredSkill, needsSpec, baseShort, chooseOpts } from "./chargen.js";
 
 export const START_SLOTS = { "1": 1, "0": 3, "-2": 2, "-3": 2 }; // one +1, three 0, two -2, two -3
 const ONLY = { prayer: "Priest", spellcasting: "Mage", hacking: "Hacker", telekinesis: "Subject Zero", "spirit tether": "Revenant" };
@@ -122,5 +122,27 @@ export function swapInSet(rows, idx, v) {
   const gain = (r) => r.final - r.start;
   if (j >= 0) { const o = out[j], g = gain(o); o.start = me.start; o.final = o.start + g; }
   const g = gain(me); me.start = v; me.final = v + g;
+  return out;
+}
+
+// Skills that need a specialty (Jake, Dec 6: Academic Specialty in RESPEC had no way to say which subject).
+// bases: the Skill List names ("Academic Specialty (Choose One)", "Pilot (Choose One: Spacecraft, ...)").
+// The sheet keeps them as "Academic Specialty (Botany)". specSplit: { base, spec, opts } for such a skill, else null.
+export function specSplit(name, bases) {
+  const nm = String(name ?? "").trim(), lo = nm.toLowerCase();
+  if (!nm) return null;
+  for (const b of bases || []) {
+    if (!needsSpec(b)) continue;
+    const head = baseShort(b).toLowerCase(), opts = chooseOpts(b);
+    if (lo === String(b).toLowerCase() || lo === head) return { base: b, spec: "", opts };
+    const m = nm.match(/^(.*?)\s*\((.*)\)\s*$/);
+    if (m && m[1].trim().toLowerCase() === head && !/^choose one/i.test(m[2])) return { base: b, spec: m[2].trim(), opts };
+  }
+  return null;
+}
+export const specName = (base, spec) => String(spec || "").trim() ? `${baseShort(base)} (${String(spec).trim().slice(0, 40)})` : baseShort(base);
+export function specErrors(rows, bases) {
+  const out = [];
+  for (const r of rows) { const sp = specSplit(r.name, bases); if (sp && !sp.spec) out.push(`${baseShort(sp.base)}: pick which kind${sp.opts ? ` (${sp.opts.join(", ")})` : ", e.g. Botany"}.`); }
   return out;
 }

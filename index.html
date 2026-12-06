@@ -948,7 +948,7 @@ import { SPELL_SIZES, castOdds, schoolsFromNotes, spellMath, spellFx } from "./l
 import { coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, defAttr, canDefend, monRowOf, partyMatch, pickToggle, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monLineFor, SAY, deathBurstWound, fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, heroTargets, encounterWith, turnSkipTags, attackKind, pickerExtras } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct, fxStack } from "./logic/effects.js";
 import { attrStartCost, attrFixCells, skillFixCells, xpFixCells } from "./logic/fix.js";
-import { checkSkills, checkAttrs, guessStarts, respecSummary, START_SLOTS, setOf, applySet, swapInSet } from "./logic/respec.js";
+import { checkSkills, checkAttrs, guessStarts, respecSummary, START_SLOTS, setOf, applySet, swapInSet, specSplit, specName, specErrors } from "./logic/respec.js";
 import { cellQueue, withTimeout, limiter } from "./logic/queue.js";
 import { liveOf, liveApply, liveDiff, liveFresh, isLiveBody, liveWins } from "./logic/live.js";
 import { NPC, npcList, npcToggle, forPlayer, mustRepick } from "./logic/npc.js";
@@ -2055,12 +2055,19 @@ function drawRespec() {
   if (rsStep === 2) {
     const empty = rsD.rows.filter(r => r.fixed && !String(r.name).trim()).length;
     const shown = sk.errors.filter(e => !/^Starting slots:/.test(e)); // the fixed rows say it better
+    shown.push(...specErrors(rsD.rows, rsBases)); const specBad = specErrors(rsD.rows, rsBases).length;
     if (empty) shown.unshift(`Pick a skill for every starting slot (${empty} still empty).`);
     const row = (r, i) => `<tr><td>${r.fixed ? `<b class="rsslot">${sgn(r.slot)}</b>` : `<b class="rsslot xp">XP</b>`}</td>
         <td><input data-rs="${i}" data-k="name" list="skList" value="${esc2(r.name)}" placeholder="${r.fixed ? "Pick a skill…" : "Skill name"}" style="width:100%"></td>
         <td><select data-rs="${i}" data-k="attr"><option value="">…</option>${FIX_ATTRS.map(([a]) => `<option ${a === r.attr ? "selected" : ""}>${a}</option>`).join("")}</select></td>
         <td style="white-space:nowrap"><span class="mctl"><button data-rl="${i}" data-d="-1">−</button></span> <b>${sgn(r.level)}</b> <span class="mctl"><button data-rl="${i}" data-d="1">+</button></span></td>
-        <td>${r.fixed && !String(r.name).trim() ? "" : `<button class="mx" data-rx="${i}" title="${r.fixed ? "Clear this slot" : "Remove"}">✕</button>`}</td></tr>`;
+        <td>${r.fixed && !String(r.name).trim() ? "" : `<button class="mx" data-rx="${i}" title="${r.fixed ? "Clear this slot" : "Remove"}">✕</button>`}</td></tr>${specRow(r, i)}`;
+    // "which kind?" under skills that need a specialty (Academic Specialty, Knowledge, Pilot...): option buttons and/or a box
+    function specRow(r, i) { const sp = specSplit(r.name, rsBases); if (!sp) return "";
+      const own = sp.spec && !(sp.opts || []).includes(sp.spec) ? sp.spec : "";
+      return `<tr><td></td><td colspan="4" style="padding:2px 0 6px;text-align:left">${sp.spec ? "" : `<div class="gneed" style="margin:0 0 4px">▲ ${esc2(specName(sp.base, ""))}: <b>which kind?</b></div>`}
+        ${sp.opts ? `<div class="gopt" style="margin:0 0 4px">${sp.opts.map(o => `<button class="sbtn ${o === sp.spec ? "on" : ""}" data-rsp="${i}" data-v="${esc2(o)}">${esc2(o)}</button>`).join("")}</div>` : ""}
+        <input data-rspf="${i}" value="${esc2(own)}" placeholder="${sp.opts ? "Or write your own" : "Which subject? e.g. Botany"}" style="width:100%;box-sizing:border-box"></td></tr>`; }
     const head = `<tr><td><small>Slot</small></td><td><small>Skill</small></td><td><small>Attribute</small></td><td><small>Level</small></td><td></td></tr>`;
     const xpRows = rsD.rows.map((r, i) => [r, i]).filter(([r]) => !r.fixed);
     body = `<div class="mnote" style="color:var(--dim)">Your 8 free starting skills, one per slot. ✕ empties a slot so you can pick another skill. Raise any skill with XP using +.</div>
@@ -2071,7 +2078,7 @@ function drawRespec() {
       ${xpRows.length ? `<table class="mtab fixsk">${xpRows.map(([r, i]) => row(r, i)).join("")}</table>` : `<div class="mnote" style="color:var(--dim)">None. A skill bought with XP starts Untrained at −4.</div>`}
       <datalist id="skList"></datalist>
       <button id="rsAdd" class="sbtn" style="width:100%">+ ADD A SKILL BOUGHT WITH XP</button>${errs([...shown, ...at.errors.map(e => /attribute points/.test(e) ? e + " Spend more XP on skills to reach the level, or go back and lower an attribute." : e)])}
-      <div class="mrow"><button id="rsBack" class="sbtn">‹ ATTRIBUTES</button><button id="rsNext" class="sbtn" style="flex:1" ${sk.errors.length || at.errors.length ? "disabled" : ""}>NEXT: CHECK ›</button></div>`;
+      <div class="mrow"><button id="rsBack" class="sbtn">‹ ATTRIBUTES</button><button id="rsNext" class="sbtn" style="flex:1" ${sk.errors.length || at.errors.length || specBad ? "disabled" : ""}>NEXT: CHECK ›</button></div>`;
   } else if (rsStep === 1) {
     body = `<div class="mnote" style="color:var(--dim)">Starting buy: 42 points (−3 to +3). Then raise them with attribute points: you get one per level (level <b>${sk.level}</b> now, from the XP spent on skills). Skills are next.</div>
       <div class="mnote">Starting buy: <b>${at.startCost}</b> of 42 · Attribute points: <b>${at.used}</b> of ${sk.level} used</div>
@@ -2097,7 +2104,8 @@ function drawRespec() {
     const r = rsD.rows[+el.dataset.rs], k = el.dataset.k;
     if (k === "slot") { r.slot = el.value === "" ? "" : +el.value; const from = r.slot === "" ? -4 : r.slot; if (r.level < from) r.level = from; }
     else r[k] = el.value;
-    if (k === "name") { const at2 = rsSkillAttr[String(el.value).trim().toLowerCase()]; if (at2 && !r.attr) r.attr = at2; }
+    if (k === "name") { const at2 = rsSkillAttr[String(el.value).trim().toLowerCase()]; if (at2 && !r.attr) r.attr = at2;
+      const sp = specSplit(r.name, rsBases); if (sp && /\(choose one/i.test(r.name)) r.name = specName(sp.base, ""); }
     re(); });
   $("shbody").querySelectorAll("[data-rl]").forEach(b => b.onclick = () => { const r = rsD.rows[+b.dataset.rl], from = r.slot === "" ? -4 : r.slot;
     r.level = Math.max(from, Math.min(10, r.level + +b.dataset.d)); re(); });
@@ -2112,6 +2120,10 @@ function drawRespec() {
   if ($("rsCustom")) $("rsCustom").onclick = (e) => { e.preventDefault(); rsD.preset = null; re(); };
   if ($("rsMine")) $("rsMine").onclick = () => { rsD.attrs = rsD.mine.map(r => ({ ...r })); rsD.preset = rsD.minePreset; re(); };
   $("shbody").querySelectorAll("[data-rf]").forEach(b => b.onclick = () => { const r = rsD.attrs[+b.dataset.rf]; r.final = Math.max(r.start, Math.min(9, r.final + +b.dataset.d)); re(); });
+  $("shbody").querySelectorAll("[data-rsp]").forEach(b => b.onclick = () => { const r = rsD.rows[+b.dataset.rsp], sp = specSplit(r.name, rsBases);
+    if (sp) r.name = specName(sp.base, b.dataset.v); re(); });
+  $("shbody").querySelectorAll("[data-rspf]").forEach(el => el.onchange = () => { const r = rsD.rows[+el.dataset.rspf], sp = specSplit(r.name, rsBases);
+    if (sp) r.name = specName(sp.base, el.value); re(); });
   if ($("rsAdd")) $("rsAdd").onclick = () => { rsD.rows.push({ name: "", attr: "", slot: "", level: -4, fixed: false }); re(); };
   if ($("rsCancel")) $("rsCancel").onclick = () => { rsOn = false; rsD = null; drawSheet(); };
   if ($("rsBack")) $("rsBack").onclick = () => { rsStep--; re(); };
@@ -2137,9 +2149,12 @@ function drawRespec() {
   };
   if (rsStep === 2) fillRsSkills();
 }
-const rsSkillAttr = {};
+const rsSkillAttr = {}; let rsBases = [];
 function fillRsSkills() {
   getTab("Skill List").then(v => { const dl = $("skList"); if (!dl) return;
+    const had = rsBases.length;
+    rsBases = (v || []).filter(r => /^\d+$/.test(String(r[1] || "").trim()) && String(r[2] || "").trim()).map(r => String(r[2]).replace(/\s*\(Type Restricted[^)]*\)\s*/i, "").trim());
+    if (!had && rsBases.length && rsOn && rsStep === 2) { drawRespec(); return; } // now the specialty rows can show
     dl.innerHTML = (v || []).filter(r => /^\d+$/.test(String(r[1] || "").trim()) && String(r[2] || "").trim()).map(r => {
       const n = String(r[2]).replace(/\s*\(Type Restricted[^)]*\)\s*/i, "").trim(), at = (String(r[3] || "").match(/^(Adroitness|Raw Strength|Intellect|Charm)/i) || [])[1];
       if (at) rsSkillAttr[n.toLowerCase()] = at; return `<option value="${esc2(n)}">`; }).join(""); }).catch(() => {});
@@ -4952,6 +4967,18 @@ async function ptEncode(bmp, max, mime, q) { // shrink to fit max×max and encod
   if (!blob) throw new Error("couldn't shrink the picture");
   return { mime: PT_TYPES.includes(blob.type) ? blob.type : "image/png", data: await blobB64(blob), size: blob.size };
 }
+// Jake, Dec 6: everyone wants a pog, so a new main portrait makes (or remakes) the pog by itself. img: the full
+// picture { mime, data }; frame: the circle framing (or null). Quiet: on failure MAKE POG is still there.
+async function autoPog(id, img, frame) {
+  try {
+    if (sheetId() !== id) return false;
+    const url = drawPog(await loadImg(`data:${img.mime};base64,${img.data}`), frame || null, POG_STYLE, 512).toDataURL("image/png");
+    const r = await bridgePost({ pog: url.split(",")[1] }).catch(() => null);
+    if (!(r?.ok && r.pogId)) return false;
+    cache.set("pogid." + id, r.pogId); if (ptP.id === id) { ptP.pogId = r.pogId; ptP.pogUrl = url; }
+    return true;
+  } catch { return false; }
+}
 async function ptUpload(file) {
   const id = sheetId();
   if (!id || id === "__party" || ptBusy) return false;
@@ -4970,7 +4997,8 @@ async function ptUpload(file) {
     if (!r.ok) throw new Error(/wrong table code/i.test(r.error || "") ? ptBridgeMsg(r.error) : /nothing to change/i.test(r.error || "") ? "the Sheet Bridge needs updating first (ask your GM)." : /failed to fetch/i.test(r.error || "") ? "the Sheet Bridge didn't answer. Try again." : r.error);
     const v = { t: r.t, url: `data:${small.mime};base64,${small.data}` };
     ptStamp.set(id, r.t); cache.set("ptt." + id, r.t); ptMem.set(id, v); cache.set("pt." + id, v); ptBridge = true;
-    if (ptP.id === id) { ptP.pics = null; ptP.sel = ""; ptP.edit = false; ptP.msg = ["ok", "Picture added. It's your portrait now. Tap ✎ ADJUST CIRCLE to frame it."]; }
+    const pogd = await autoPog(id, full, null);
+    if (ptP.id === id) { ptP.pics = null; ptP.sel = ""; ptP.edit = false; ptP.msg = ["ok", `Picture added. It's your portrait now${pogd ? " and your pog is made" : ""}. Tap ✎ ADJUST CIRCLE to frame it${pogd ? " (then REMAKE POG to match)" : ""}.`]; }
     ptBusy = false; if (!partyOn && sheetId() === id) drawSheet();
     return true;
   } catch (e) {
@@ -5320,9 +5348,12 @@ function bindPtPicButtons(el, p0) {
     use.disabled = true; use.textContent = "SWITCHING…";
     const r = await bridgePost({ portraitPick: p.id }).catch(x => ({ ok: false, error: x.message }));
     if (!r.ok) { use.disabled = false; use.textContent = "USE AS PORTRAIT"; return ptSay("bad", "Couldn't switch. " + ptBridgeMsg(r.error)); }
-    ptP.cur = p.id; ptP.msg = ["ok", "That's your portrait now."]; ptP.t = r.t;
+    ptP.cur = p.id; ptP.msg = ["ok", "That's your portrait now. Making the pog to match…"]; ptP.t = r.t;
     const v = { t: r.t, url: p.url, f: p.f }; ptStamp.set(ptP.id, r.t); cache.set("ptt." + ptP.id, r.t); ptMem.set(ptP.id, v); cache.set("pt." + ptP.id, v);
     ptPanelDraw();
+    const forId = ptP.id, big = await bridgeGet({ portrait: forId, pic: p.id, full: 1 }).catch(() => null);
+    const made = big?.ok && !big.none && await autoPog(forId, big, p.f);
+    if (ptP.id === forId) { ptP.msg = ["ok", made ? "That's your portrait now, and the pog matches it." : "That's your portrait now. (The pog didn't remake; tap REMAKE POG.)"]; ptPanelDraw(); }
   };
   const dl = el.querySelector('[data-a="save"]');
   dl.onclick = async () => {

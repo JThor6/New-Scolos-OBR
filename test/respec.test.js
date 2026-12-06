@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { raiseCost, checkSkills, checkAttrs, guessStarts, respecSummary, setOf, applySet, swapInSet } from "../logic/respec.js";
+import { raiseCost, checkSkills, checkAttrs, guessStarts, respecSummary, setOf, applySet, swapInSet, specSplit, specName, specErrors } from "../logic/respec.js";
 
 // the sheet's chart: -4->-3 1, -3->-2 1, -2->-1 2, -1->0 4, 0->1 7, 1->2 11, 2->3 16, 3->4 22, 4->5 29
 const CH = { "-4": 1, "-3": 1, "-2": 2, "-1": 4, "0": 7, "1": 11, "2": 16, "3": 22, "4": 29 };
@@ -83,4 +83,16 @@ test("sets: find, apply and swap inside a set (raises ride along)", () => {
   const rows = [{ a: "Adroitness", start: 1, final: 2 }, { a: "Raw Strength", start: 1, final: 1 }, { a: "Intellect", start: 0, final: 0 }, { a: "Charm", start: 0, final: 0 }];
   assert.deepEqual(applySet(rows, [2, -1, 0, 0]).map(r => [r.start, r.final]), [[2, 3], [-1, -1], [0, 0], [0, 0]]);
   assert.deepEqual(swapInSet(rows, 2, 1).map(r => [r.start, r.final]), [[0, 1], [1, 1], [1, 1], [0, 0]]);
+});
+
+test("specialty skills: Academic Specialty needs a subject, Pilot one of its options", () => {
+  const B = ["Academic Specialty (Choose One)", "Pilot (Choose One: Spacecraft, Watercraft, Land craft)", "Insight"];
+  assert.deepEqual(specSplit("Academic Specialty", B), { base: B[0], spec: "", opts: null });
+  assert.deepEqual(specSplit("Academic Specialty (Choose One)", B), { base: B[0], spec: "", opts: null });
+  assert.equal(specSplit("Academic Specialty (Botany)", B).spec, "Botany");
+  assert.deepEqual(specSplit("Pilot (Spacecraft)", B).opts, ["Spacecraft", "Watercraft", "Land craft"]);
+  assert.equal(specSplit("Insight", B), null);
+  assert.equal(specName(B[1], "Watercraft"), "Pilot (Watercraft)");
+  assert.equal(specName(B[0], ""), "Academic Specialty");
+  assert.deepEqual(specErrors([{ name: "Academic Specialty" }, { name: "Pilot (Spacecraft)" }, { name: "Insight" }], B), ["Academic Specialty: pick which kind, e.g. Botany."]);
 });
