@@ -5488,7 +5488,7 @@ function sdHistDraw() {
   const sg = (n) => (n > 0 ? "+" : "") + n;
   box.innerHTML = list.slice(0, 100).map(e => { const R = sdResult(e), t = new Date(e.ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
     return `<div class="sdh ${R.hit && R.w ? "hit" : ""}"><div><b>${esc2(e.att)}</b> → <b>${esc2(e.def)}</b><span class="sdt">${t}</span></div>
-      <div class="sdl">Δ ${sg(e.delta)} (${sg(e.at)} vs ${sg(e.dt)}) · <b>${esc2(R.headline)}</b>${R.dmg != null ? ` · ${R.dmg} damage` : ""}</div></div>`; }).join("");
+      <div class="sdl">Δ ${sg(R.delta)} (${sg(e.at)} vs ${sg(e.dt)}) · <b>${esc2(R.headline)}</b>${R.dmg != null ? ` · ${R.dmg} damage` : ""}</div></div>`; }).join("");
 }
 // Player banner while their initiative roll is still owed (shows even if they missed the pop-up or joined late)
 let lastMd = null;

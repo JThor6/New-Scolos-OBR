@@ -130,7 +130,7 @@ import { rollParts, attackName } from "./logic/combat.js";
     const chip = (v, k, cls = "") => `<div class="chip ${cls}"><b>${esc(v)}</b><small>${esc(k)}</small></div>`, op = (o) => `<span class="op">${o}</span>`;
     const bk = (BONUS_NAME[e.dbk] || "") + " Damage Bonus";
     let h = `<div class="vs"><div class="p"><b>${esc(e.att)}</b><span>ATTACK TOTAL <i>${sg(e.at)}</i></span></div>` +
-      `<div class="badge" title="Delta = Attack Total − Defense Total"><b>${esc(e.delta)}</b><small>DELTA</small></div>` + // Dec 1 bug hunt: not a button
+      `<div class="badge" title="Delta = Attack Total − Defense Total"><b>${esc(R.delta)}</b><small>DELTA</small></div>` + // Dec 1 bug hunt: not a button
       `<div class="p r"><b>${esc(e.def)}</b><span>DEFENSE TOTAL <i>${sg(e.dt)}</i></span></div></div>` +
       (rrOpen === e.id ? `<div class="rrrow"><button id="rra">↻ Attack · ${esc(e.att)}</button><button id="rrd">↻ Defense · ${esc(e.def)}</button><button id="rrb" class="rrall">↻ Re-roll everything</button></div>` : "");
     // how both rolls were built: dice + each bonus = total (Nov 29)
@@ -138,10 +138,10 @@ import { rollParts, attackName } from "./logic/combat.js";
       return `<div class="how"><b>${esc(who)}</b> Dice <i>${sg(p.dice)}</i>${p.parts.map(([n, v]) => ` + ${esc(String(n).replace(/\s*\(.*$/, ""))} <i>${sg(v)}</i>`).join("")} = <i>${sg(p.total)}</i>${(x.nt || []).map(t => `<span class="nt">· ${esc(t)}</span>`).join("")}</div>`; };
     // Dec 1 bug hunt: the roll breakdown is a toggle at the bottom (saved per browser), not always on
     brk = (e.ar || e.dr) ? `<button class="brkb" id="brkb">${showBrk ? "▴ Hide breakdown" : "▾ Roll breakdown"}</button>${showBrk ? `<div class="hows">${how(e.ar, "Attack")}${how(e.dr, "Defense")}</div>` : ""}` : "";
-    if (!R.hit) return h + `<div class="eqn">${chip(sg(e.at), "Attack")}${op("−")}${chip(sg(e.dt), "Defense")}${op("=")}${chip(e.delta, "Delta", "res")}</div>` +
+    if (!R.hit) return h + `<div class="eqn">${chip(sg(e.at), "Attack")}${op("−")}${chip(sg(e.dt), "Defense")}${op("=")}${chip(R.delta, "Delta", "res")}</div>` +
       `<div class="head"><span class="h1">MISS</span><span class="h2">${esc(R.sub)}</span></div>` + anLine(e) + brk;
-    return h + `<div class="eqn">${chip(e.delta, "Delta", "d0")}${op("+")}${chip(e.db != null ? Math.max(0, e.db) : "?", bk, "wide")}${op("−")}${chip(e.ab != null ? e.ab : "?", "Armor Bonus")}${op("=")}${chip(R.dmg != null ? R.dmg : "?", "Damage", "res")}</div>` +
-      `<div class="head"><span class="h1 ${R.w >= 4 ? "glow" : ""}">${esc(R.headline.toUpperCase())}</span><span class="h2">${esc(R.tie ? "Tie: attacker wins" : R.dmg == null ? "Add the Damage Bonus" : w ? w.r + " damage" : "No wound")}</span></div>` +
+    return h + `<div class="eqn">${chip(R.delta, "Delta", "d0")}${op("+")}${chip(e.db != null ? Math.max(0, e.db) : "?", bk, "wide")}${op("−")}${chip(e.ab != null ? e.ab : "?", "Armor Bonus")}${op("=")}${chip(R.dmg != null ? R.dmg : "?", "Damage", "res")}</div>` +
+      `<div class="head"><span class="h1 ${R.w >= 4 ? "glow" : ""}">${esc(R.headline.toUpperCase())}</span><span class="h2">${esc(R.nat ? R.sub : R.tie ? "Tie: attacker wins" : R.dmg == null ? "Add the Damage Bonus" : w ? w.r + " damage" : "No wound")}</span></div>` +
       anLine(e) + brk;
   }
   // the attack or power, at the bottom (Nov 30 night #2); the five wound boxes are gone (#10: the headline already says it)
@@ -165,7 +165,7 @@ import { rollParts, attackName } from "./logic/combat.js";
     let body = "";
     if (e) { const R = sdResult(e), wd = R.w ? WOUND_STEPS[R.w - 1] : null, col = !R.hit ? "#a9b0c3" : wd ? wd.c : "#c9cede";
       body = `<div class="mv" id="grow" title="Tap for the full card"><b>${esc(e.att)}</b> → <b>${esc(e.def)}</b></div>` +
-        `<div class="mh" id="grow2"><span class="h1" style="--wc:${col};font-size:17px">${esc(!R.hit ? "MISS" : R.headline.toUpperCase())}</span><span class="md">Δ ${esc(e.delta)}${R.dmg != null ? ` · ${R.dmg} dmg` : ""}</span></div>` +
+        `<div class="mh" id="grow2"><span class="h1" style="--wc:${col};font-size:17px">${esc(!R.hit ? "MISS" : R.headline.toUpperCase())}</span><span class="md">Δ ${esc(R.delta)}${R.dmg != null ? ` · ${R.dmg} dmg` : ""}</span></div>` +
         (e.ap ? `<div class="ap">✓ ${esc(e.ap)}</div>` : ""); }
     if (w && !e) body += `<div class="mv"><b>${esc(w.att)}</b> ${w.sp ? "casts" : "attacks"} <b>${sg(Number(w.at) || 0)}</b>${w.tg ? ` → ${esc(w.tg.join(", "))}` : ""}</div>`;
     if (w) body += `<div class="mw ${e ? "strip" : ""}"><span class="t1">🛡 ${w.multi ? (w.dfa || "Adroitness") : "Roll " + (w.dfa || "Adroitness")}</span>` +

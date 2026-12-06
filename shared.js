@@ -104,15 +104,32 @@ export const woundFor = (dmg) => dmg >= 9 ? 5 : dmg >= 7 ? 4 : dmg >= 5 ? 3 : dm
 export const BONUS_NAME = { melee: "Melee", ranged: "Ranged", offense: "Offense", spell: "Spell", power: "Power", smite: "Smite" }; // short: they label a number
 // One Success Delta in plain words, used by the table card and Roll History.
 // e: { att, def, at, dt, delta, db?, dbk?, sp?, ab? }
+// Natural rolls (Jake's Dec 1 rule, built Dec 6: "like a natural 20"). From the two rolls' dice (e.ar.d / e.dr.d):
+// "hit" = attacker +,+,+,+ (Kill Shot counts) or defender -,-,-,-; "miss" = attacker -,-,-,-; "cancel" = both sides rolled
+// the same kind, worked out as if both dice were 0; "" = nothing special.
+export function natural(e) {
+  const all = (d, v) => Array.isArray(d) && d.length === 4 && d.every(x => Number(x) === v);
+  const aP = all(e?.ar?.d, 1), aM = all(e?.ar?.d, -1), dP = all(e?.dr?.d, 1), dM = all(e?.dr?.d, -1);
+  if ((aP && dP) || (aM && dM)) return "cancel";
+  if (aM) return "miss";
+  if (aP || dM) return "hit";
+  return "";
+}
 export function sdResult(e) {
-  const hit = e.delta >= 0 && !e.dbl && !e.blk, known = e.db != null; // dbl: the attack hit an Optical Illusion Double
+  const nat = natural(e), sum = (d) => (d || []).reduce((a, b) => a + Number(b), 0);
+  const delta = nat === "cancel" ? (e.at - sum(e.ar.d)) - (e.dt - sum(e.dr.d)) : e.delta;
+  const hit = (nat === "hit" || (nat !== "miss" && delta >= 0)) && !e.dbl && !e.blk, known = e.db != null; // dbl: the attack hit an Optical Illusion Double
   // a damage bonus below 0 counts as 0 once the attack has won (Jake, Nov 29: melee offense floor)
-  const dmg = hit && known ? e.delta + Math.max(0, e.db) - (e.ab ?? 0) : null;
+  // an automatic hit always does at least a Light Wound (1)
+  let dmg = hit && known ? delta + Math.max(0, e.db) - (e.ab ?? 0) : null;
+  if (dmg != null && nat === "hit" && dmg < 1) dmg = 1;
   const w = dmg != null ? woundFor(dmg) : 0;
-  const headline = e.blk ? `${e.blk}!` : e.dbl ? "Hit the double!" : !hit ? "Miss" : dmg == null ? "Hit" : w ? WOUND_STEPS[w - 1].n : "Armor holds";
-  const sub = e.blk ? `${e.def}'s ${e.blk} stops the hit. No damage` : e.dbl ? `It was ${e.def}'s illusion double. The attack misses` : !hit ? `${e.def} beats the attack by ${-e.delta}` : dmg == null ? `Add the ${e.dbk === "power" ? "power's" : "spell's"} Damage Bonus, then subtract the Armor Bonus`
+  const headline = e.blk ? `${e.blk}!` : e.dbl ? "Hit the double!" : !hit ? (nat === "miss" ? "Fumble: miss" : "Miss") : dmg == null ? "Hit" : w ? WOUND_STEPS[w - 1].n : "Armor holds";
+  const sub = e.blk ? `${e.def}'s ${e.blk} stops the hit. No damage` : e.dbl ? `It was ${e.def}'s illusion double. The attack misses` : !hit ? (nat === "miss" ? `${e.att} rolled −, −, −, −: an automatic miss` : `${e.def} beats the attack by ${-delta}`) : dmg == null ? `Add the ${e.dbk === "power" ? "power's" : "spell's"} Damage Bonus, then subtract the Armor Bonus`
     : w ? `${dmg} damage on the Vitality Track` : "Hit, but no damage gets through";
-  return { hit, known, dmg, w, headline, sub, tie: e.delta === 0 };
+  const why = nat === "hit" ? (natural({ ar: e.ar }) === "hit" ? "+, +, +, +: automatic hit (at least a Light Wound)" : `${e.def} rolled −, −, −, −: automatic hit (at least a Light Wound)`)
+    : nat === "cancel" ? "Both rolled the same: they cancel, worked out as if both dice were 0" : "";
+  return { hit, known, dmg, w, headline, sub: why && hit ? `${why}. ${sub}` : nat === "cancel" ? `${why}. ${sub}` : sub, tie: delta === 0 && !nat, nat, delta };
 }
 
 // Loose name match for targets and defenders: "Raxx" matches "Raxx Veldt", case and extra spaces don't matter
@@ -267,12 +284,12 @@ function sdLine(e, time, detail, esc, opt = {}) {
   const old = gone ? " sdold" : "";
   const tag = `<span class="sdtag" style="color:${col};border-color:${col}">${esc(R.headline)}</span>`;
   const bk = (BONUS_NAME[e.dbk] || (e.sp ? "Spell" : "")) + " Damage Bonus";
-  const math = !R.hit ? `<span class="sdeq">${fmt(e.at)} vs ${fmt(e.dt)} = <b>${e.delta}</b></span>`
-    : R.dmg == null ? `<span class="sdeq"><b>${e.delta}</b> Δ + ? ${e.ab != null ? `− ${e.ab} armor bonus` : ""}</span>`
-    : `<span class="sdeq"><b>${e.delta}</b> Δ + ${e.db} <small>${esc((BONUS_NAME[e.dbk] ? BONUS_NAME[e.dbk] + " " : "").toLowerCase())}damage bonus</small> − ${e.ab ?? 0} <small>armor bonus</small> = <b style="color:${col}">${R.dmg}</b></span>`;
+  const math = !R.hit ? `<span class="sdeq">${fmt(e.at)} vs ${fmt(e.dt)} = <b>${R.delta}</b></span>`
+    : R.dmg == null ? `<span class="sdeq"><b>${R.delta}</b> Δ + ? ${e.ab != null ? `− ${e.ab} armor bonus` : ""}</span>`
+    : `<span class="sdeq"><b>${R.delta}</b> Δ + ${e.db} <small>${esc((BONUS_NAME[e.dbk] ? BONUS_NAME[e.dbk] + " " : "").toLowerCase())}damage bonus</small> − ${e.ab ?? 0} <small>armor bonus</small> = <b style="color:${col}">${R.dmg}</b></span>`;
   if (!detail) return `<div class="hl sd${old}">${head}<div class="hr"><span class="sdic">Δ</span>${math}${tag}</div></div>`;
   const rows = [[`${esc(e.att)} <small>attack</small>`, fmt(e.at)], [`${esc(e.def)} <small>defense (Adroitness)</small>`, fmt(e.dt)],
-    [`Success Delta <small>${R.tie ? "tie: attacker wins" : "attack − defense"}</small>`, String(e.delta)]];
+    [`Success Delta <small>${R.tie ? "tie: attacker wins" : "attack − defense"}</small>`, String(R.delta)]];
   if (R.hit) { rows.push([`+ ${esc(bk)}`, e.db != null ? `+${e.db}` : "?"]); rows.push([`− ${esc(e.def)}'s Armor Bonus`, e.ab != null ? `−${e.ab}` : "?"]); }
   const table = rows.map(([k, v]) => `<div class="br"><span>${k}</span><b>${v}</b></div>`).join("") +
     `<div class="br res"><span>${R.hit ? (R.dmg != null ? "Damage" : "Damage <small>add the spell's bonus</small>") : "Result"}</span><b style="color:${col}">${R.hit ? (R.dmg ?? "?") : "Miss"}</b></div>` +
