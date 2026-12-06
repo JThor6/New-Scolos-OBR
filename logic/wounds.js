@@ -104,3 +104,15 @@ export function pcMarksToRestore(chars, tokens, marks, skipPrefix = "") {
   }
   return out;
 }
+// Monster taps still saving (Jake, Dec 6: DEAD blinked back to normal): pending = { "row|col": { on, until } } (row and col
+// 1-based, like the Sheet Bridge). A copy read from Google gets those taps laid over it until `until`, so a read that left
+// before the save landed can't undo the tap on screen. Returns a new array; the fetched copy isn't changed.
+export function withPending(vals, pending, now) {
+  const keys = Object.keys(pending || {}).filter(k => pending[k] && pending[k].until > now);
+  if (!keys.length || !Array.isArray(vals)) return vals;
+  const out = vals.map(r => Array.isArray(r) ? [...r] : r);
+  for (const k of keys) { const [row, col] = k.split("|").map(Number); if (!(row > 0 && col > 0)) continue;
+    out[row - 1] = Array.isArray(out[row - 1]) ? out[row - 1] : [];
+    out[row - 1][col - 1] = pending[k].on ? (col === 20 ? "TRUE" : "X") : ""; }
+  return out;
+}
