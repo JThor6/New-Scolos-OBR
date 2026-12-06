@@ -6829,10 +6829,10 @@ async function tgtGlow(names, keepMs = 0) {
     if (!names?.length || !(await OBR.scene.isReady()) || key !== tgGlowKey) return;
     const toks = await OBR.scene.items.getItems(i => isToken(i) && names.some(n => sameName(n, i.name))), items = [];
     for (const t of toks) { const b = await OBR.scene.items.getItemBounds([t.id]), d = Math.max(b.width, b.height);
-      // Dec 6: neon cyan (was red, which blended into the red enemy rings; the turn ring is purple)
-      const mk = (dia, w, op, col = "#00e5ff") => buildShape().shapeType("CIRCLE").width(dia).height(dia).position(b.center).fillOpacity(0).strokeColor(col)
+      // Dec 6: acid green (red blended into the red enemy rings; cyan looked off; the turn ring is purple)
+      const mk = (dia, w, op, col = "#b6ff00") => buildShape().shapeType("CIRCLE").width(dia).height(dia).position(b.center).fillOpacity(0).strokeColor(col)
         .strokeWidth(w).strokeOpacity(op).attachedTo(t.id).disableAttachmentBehavior(["ROTATION"]).layer("ATTACHMENT").locked(true).disableHit(true).metadata({ [TGRING]: 1 }).build();
-      items.push(mk(d * 1.22, d * 0.1, 0.5), mk(d * 1.1, d * 0.035, 1, "#c8fbff")); }
+      items.push(mk(d * 1.22, d * 0.1, 0.5), mk(d * 1.1, d * 0.035, 1, "#eaffb8")); }
     if (items.length && key === tgGlowKey) await OBR.scene.local.addItems(items);
   } catch {}
 }
