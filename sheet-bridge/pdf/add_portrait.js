@@ -13,7 +13,10 @@ const fs = require('fs');
   const w = b.acroField.getWidgets()[0];
   const mk = w.getOrCreateAppearanceCharacteristics();
   mk.dict.delete(PDFName.of('BG')); mk.dict.set(PDFName.of('TP'), pdf.context.obj(1)); // no grey box, icon only
-  w.dict.delete(PDFName.of('AP')); // nothing drawn until a picture is chosen
+  // an empty appearance (nothing drawn until a picture is chosen). Not "no appearance": pdf-lib's removeField
+  // (the bridge removes this button once it has drawn the portrait) breaks on a widget without one.
+  const empty = pdf.context.register(pdf.context.formXObject([], { BBox: [0, 0, s, s] }));
+  w.dict.set(PDFName.of('AP'), pdf.context.obj({ N: empty }));
   w.dict.set(PDFName.of('A'), pdf.context.obj({ S: 'JavaScript', JS: PDFString.of('event.target.buttonImportIcon();') }));
   b.acroField.dict.set(PDFName.of('TU'), PDFString.of('Click to add a portrait'));
   fs.writeFileSync(file, await pdf.save({ updateFieldAppearances: false }));
