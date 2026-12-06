@@ -133,7 +133,7 @@ open("portrait_rect.json", "w").write(_json.dumps({"page": 0, "cx": PCX, "cy": P
 # ---- VITALITY TRACK: left to right (Jake, Dec 6), so healing slides back toward the left
 vx, vw = mx, W - M - mx
 heading(vx, bodytop - 15, vw, "Vitality Track")
-label(vx + vw - 6, bodytop - 10.5, "wounds fill left → right  ·  healing slides back ←", size=5.6, right=True, font="Helvetica")
+label(vx + vw - 6, bodytop - 9.6, "Wounds fill left to right  ·  healing slides to the left", size=5.8, right=True, font="Helvetica")
 vt = bodytop - 19
 vh = PB - 19
 box(vx, bodytop - PB, vw, vh)
