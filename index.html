@@ -2039,7 +2039,7 @@ function drawManager() {
     <div id="ptpanel"></div>
     <label class="ptsw"><input type="checkbox" id="ptHide" ${ptHidden() ? "checked" : ""}> Hide portraits on my screen</label>
     ${TIPS_ON ? `<label class="ptsw"><input type="checkbox" id="tipsOn" ${store.get("ns.tipsOff") === "1" || (me && tipsRoom.includes(me)) ? "" : "checked"}> Show tips (a short hint the first time things happen)</label>` : ""}
-    <div class="mnote">Optional. Your character keeps every picture you upload (up to 12); tap one to pick it. Drop a picture anywhere on this panel to add it. Pictures are saved to the GM's Character Portraits folder in Google Drive. Hiding only changes your own screen; it doesn't delete anything.</div>
+    <div class="mnote">Optional. Your character keeps every picture you upload (up to 12); tap one to pick it. Drop a picture anywhere on this panel to add it. Pictures are saved to the GM's Character Portraits folder in Google Drive. Hiding only changes your own screen; it doesn't delete anything.<br><b>Use JPG or PNG pictures</b> so your portrait shows up when you Export to PDF. (Other kinds are turned into PNG when you upload them.)</div>
     <div class="stab">PRINT</div>
     <button id="pdfGo" class="sbtn" style="width:100%">⬇ EXPORT TO PDF</button>
     <div id="pdfOut" class="mnote" style="color:var(--dim)">Saves this character as a fillable PDF you can download, print, or keep filling in on screen. It opens in a new browser tab.</div>
@@ -2572,7 +2572,7 @@ async function showGen() {
           <p>Leave "Start with XP" off unless your GM tells you to start at a higher level. Check the preview, then tap <b>CREATE CHARACTER</b>. After that, pick your character on the CHARACTER SHEET tab.</p>`) + `<div class="sec">FINISH</div>
       <div class="gbig ${cg.name.trim() ? "ok" : "need"}" id="gStepName"><div class="gbn">1</div><div class="gbb"><b>NAME YOUR CHARACTER</b>
         <input id="gNameBig" class="gnamebig" value="${esc2(cg.name)}" maxlength="60" placeholder="Type your character's name"></div></div>
-      <div class="gbig ${genPic ? "ok" : ""}"><div class="gbn">2</div><div class="gbb"><b>ADD A PICTURE</b> <small>optional, you can skip it</small>
+      <div class="gbig ${genPic ? "ok" : ""}"><div class="gbn">2</div><div class="gbb"><b>ADD A PICTURE</b> <small>optional, you can skip it. Use a JPG or PNG so it shows up on your PDF sheet.</small>
         <div id="gPt" class="gptz"><input type="file" id="gPtF" accept="image/*" hidden>${genPic
         ? `<div class="gcirc"><div class="ptedc" id="gCirc"><img src="${genPic.url}" alt=""></div>
              <div class="gcircr"><div class="gneed" style="margin-top:0"><b>Frame your face in the circle.</b> Drag the picture to move it, zoom with the slider${matchMedia("(pointer:fine)").matches ? " or mouse wheel" : ""}.</div>
@@ -2659,8 +2659,8 @@ async function showGen() {
         try {
           if (sheetId() !== newId) setSheetId(newId);
           let bmp; try { bmp = await createImageBitmap(file); } catch { throw new Error("Chrome can't open that picture. Save it as a JPG or PNG and try again."); }
-          let full = PT_TYPES.includes(file.type) && file.size <= 8e6 ? { mime: file.type, data: await blobB64(file) } : null;
-          if (!full) { full = await ptEncode(bmp, 2400, file.type === "image/png" ? "image/png" : "image/jpeg", 0.92); if (full.size > 9e6) full = await ptEncode(bmp, 1600, "image/jpeg", 0.88); }
+          let full = /^image\/(jpeg|png)$/.test(file.type) && file.size <= 8e6 ? { mime: file.type, data: await blobB64(file) } : null;
+          if (!full) { full = await ptEncode(bmp, 2400, file.type === "image/jpeg" ? "image/jpeg" : "image/png", 0.92); if (full.size > 9e6) full = await ptEncode(bmp, 1600, "image/jpeg", 0.88); }
           const small = await ptEncode(bmp, 400, "image/webp", 0.85);
           const r1 = await bridgePost({ portrait: { full: { mime: full.mime, data: full.data }, small: { mime: small.mime, data: small.data } } }).catch(e => ({ ok: false, error: e.message }));
           if (!r1.ok) throw new Error(ptBridgeMsg(r1.error || "Nothing to change."));
@@ -3902,8 +3902,9 @@ async function monArtUpload(k, name, file) {
   monArtBusy.add(k); drawMonsters(); sync(1);
   try {
     let bmp; try { bmp = await createImageBitmap(file); } catch { throw new Error("Chrome can't open that picture. Save it as a JPG or PNG."); }
-    let full = PT_TYPES.includes(file.type) && file.size <= 8e6 ? { mime: file.type, data: await blobB64(file) } : null;
-    if (!full) { full = await ptEncode(bmp, 2400, file.type === "image/png" ? "image/png" : "image/jpeg", 0.92); if (full.size > 9e6) full = await ptEncode(bmp, 1600, "image/jpeg", 0.88); }
+    // Dec 6: only JPG and PNG originals are kept as they are; anything else becomes a PNG so Export to PDF can show it
+    let full = /^image\/(jpeg|png)$/.test(file.type) && file.size <= 8e6 ? { mime: file.type, data: await blobB64(file) } : null;
+    if (!full) { full = await ptEncode(bmp, 2400, file.type === "image/jpeg" ? "image/jpeg" : "image/png", 0.92); if (full.size > 9e6) full = await ptEncode(bmp, 1600, "image/jpeg", 0.88); }
     const small = await ptEncode(bmp, 400, "image/webp", 0.85);
     const cv = document.createElement("canvas"); cv.width = bmp.width; cv.height = bmp.height; cv.getContext("2d").drawImage(bmp, 0, 0);
     const pogCv = drawPog(await loadImg(cv.toDataURL("image/png")), null, "enemy", 512);
@@ -4719,8 +4720,9 @@ async function ptUpload(file) {
     let bmp;
     try { bmp = await createImageBitmap(file); } catch { throw new Error("Chrome can't open that picture. Save it as a JPG or PNG and try again."); }
     // full picture: the original file when it's a normal type and not huge, otherwise a big resized copy
-    let full = PT_TYPES.includes(file.type) && file.size <= 8e6 ? { mime: file.type, data: await blobB64(file) } : null;
-    if (!full) { full = await ptEncode(bmp, 2400, file.type === "image/png" ? "image/png" : "image/jpeg", 0.92); if (full.size > 9e6) full = await ptEncode(bmp, 1600, "image/jpeg", 0.88); }
+    // Dec 6: only JPG and PNG originals are kept as they are; anything else becomes a PNG so Export to PDF can show it
+    let full = /^image\/(jpeg|png)$/.test(file.type) && file.size <= 8e6 ? { mime: file.type, data: await blobB64(file) } : null;
+    if (!full) { full = await ptEncode(bmp, 2400, file.type === "image/jpeg" ? "image/jpeg" : "image/png", 0.92); if (full.size > 9e6) full = await ptEncode(bmp, 1600, "image/jpeg", 0.88); }
     const small = await ptEncode(bmp, 400, "image/webp", 0.85);
     const r = await bridgePost({ portrait: { full: { mime: full.mime, data: full.data }, small: { mime: small.mime, data: small.data } } }).catch(e => ({ ok: false, error: e.message }));
     if (!r.ok) throw new Error(/wrong table code/i.test(r.error || "") ? ptBridgeMsg(r.error) : /nothing to change/i.test(r.error || "") ? "the Sheet Bridge needs updating first (ask your GM)." : /failed to fetch/i.test(r.error || "") ? "the Sheet Bridge didn't answer. Try again." : r.error);
