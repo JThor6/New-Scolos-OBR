@@ -3690,14 +3690,14 @@ function campaignPicker() {
 }
 // Dec 6 (Jake): The Danger Room is the test room. IMPORT copies any character from another campaign, as they are right now,
 // into Characters > The Danger Room as "<Name> Clone" (same portrait and pog). The clone lives there only; importing the
-// same character again replaces the clone with a fresh copy. The real sheet is never touched.
+// same character again makes another one ("<Name> Clone 2", "Clone 3"...) so several players can run it. The real sheet is never touched.
 const isDangerRoom = () => /danger room/i.test(campaign || "");
 function cloneBox() {
   const others = campList.filter(n => !/danger room/i.test(n));
   return `<div class="encpick" id="cloneBox"><small>IMPORT A CLONE</small><select id="cloneCamp"><option value="">Campaign…</option>${
     others.map(n => `<option value="${esc2(n)}">${esc2(n)}</option>`).join("")}</select>
     <select id="cloneChar" disabled><option value="">Character…</option></select>
-    <button id="cloneGo" disabled title="Copies the character as they are right now into The Danger Room as '<Name> Clone'. The real sheet is not changed">⤓ CLONE INTO THE DANGER ROOM</button>
+    <button id="cloneGo" disabled title="Copies the character as they are right now into The Danger Room as '<Name> Clone' (then Clone 2, Clone 3...). The real sheet is not changed">⤓ CLONE INTO THE DANGER ROOM</button>
     <div class="help" id="cloneMsg" hidden></div></div>`;
 }
 function bindClone() {
@@ -3719,7 +3719,7 @@ function bindClone() {
     const r = await bridgePost({ cloneTo: campaign, id: ch.value }).catch(e => ({ ok: false, error: String(e?.message || e) }));
     go.textContent = label; go.disabled = false;
     if (!r?.ok) { tell(r?.error || "The clone didn't go through."); return; }
-    tell(`${r.name} is in The Danger Room${r.replaced ? " (replaced the old clone)" : ""}.`);
+    tell(`${r.name} is in The Danger Room.`);
     refreshCharList(); refreshStList();
   };
 }

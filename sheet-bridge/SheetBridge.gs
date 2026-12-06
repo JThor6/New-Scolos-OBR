@@ -753,8 +753,8 @@ function removeMonArt(k) {
 // ---------------- THE DANGER ROOM (Dec 6) ----------------
 // Import any character, as they are right now, into Characters > The Danger Room as "<Name> Clone": a copy of the sheet
 // that shares the original's portrait and pog (marked borrowed, so changing pictures on the clone never trashes the
-// original's files). Importing the same character again trashes the old clone and makes a fresh one. The original is
-// never changed.
+// original's files). Importing the same character again makes another clone ("Null Clone 2", "Null Clone 3"...). The
+// original is never changed.
 function cloneCharacter(id, campaign) {
   const sh = openMain(id); // folder check
   if (!/danger room/i.test(String(campaign || ''))) throw new Error('Clones only go into The Danger Room.');
@@ -763,12 +763,14 @@ function cloneCharacter(id, campaign) {
   const src = DriveApp.getFileById(id), up = src.getParents();
   while (up.hasNext()) if (up.next().getId() === dest.getId()) throw new Error('That character already lives in The Danger Room.');
   const base = (String(sh.getRange('C3').getDisplayValue()).trim() || src.getName()).replace(/\s+clone$/i, '').replace(/[\\/:*?"<>|]/g, '');
-  const name = (base.slice(0, 50) + ' Clone');
+  const stem = base.slice(0, 50) + ' Clone';
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
-    let replaced = false;
-    const old = dest.getFilesByName(name);
-    while (old.hasNext()) { const f = old.next(); PropertiesService.getScriptProperties().deleteProperty('pt:' + f.getId()); f.setTrashed(true); replaced = true; }
+    // Dec 6 (Jake): every import is a new clone, so several players can run the same character:
+    // "Null Clone", then "Null Clone 2", "Null Clone 3"... (the first free number)
+    let name = stem, n = 1;
+    while (dest.getFilesByName(name).hasNext()) { n++; name = stem + ' ' + n; }
+    const replaced = false;
     const copy = src.makeCopy(name, dest);
     mainTab(SpreadsheetApp.openById(copy.getId())).getRange('C3').setValue(name);
     const info = portraitInfo(id);
