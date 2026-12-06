@@ -18,10 +18,11 @@ test("attackName: the attack or power, no details", () => {
   assert.equal(attackName("Attack"), "");
   assert.equal(attackName(""), "");
 });
-// #8: "Armor floor" reads as "Armor"
-test("Armor floor shows as Armor", () => {
-  assert.deepEqual(labelParts("Adroitness · Armor floor +1"), [{ t: "Armor", v: 1 }]);
-  assert.deepEqual(rollParts([0, 0, 0, 0], 1, "Adroitness · Armor floor +1").parts, [["Armor", 1]]);
+// #8 changed Dec 6 (Jake: "Armor +3" read as Vida's armor, which is +1): the floor says what it is
+test("Armor floor shows as Armor floor: min +1, never as plain Armor", () => {
+  assert.deepEqual(labelParts("Adroitness · Armor floor +1"), [{ t: "Armor floor: min +1", v: 1 }]);
+  assert.deepEqual(labelParts("Adroitness · Armor +3"), [{ t: "Armor floor: min +1", v: 3 }]); // rolls saved before Dec 6
+  assert.deepEqual(rollParts([0, 0, 0, 0], 1, "Adroitness · Armor floor +1").parts, [["Armor floor: min +1", 1]]);
 });
 // #12: a KO'd character still gets their turn (they press END TURN); KO'd monsters are skipped with the switch on
 test("KO'd characters are never skipped; KO'd monsters are", () => {

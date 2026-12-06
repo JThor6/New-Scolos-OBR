@@ -211,7 +211,7 @@ export function labelParts(label) {
   for (const seg of String(label || "").split("·").slice(1).map(x => x.trim())) {
     if (/damage|risen|unseen/i.test(seg) && !/^(FROM THE SHADOWS)/.test(seg)) { const m = seg.match(/([+-−]\d+)\s*(risen|unseen)$/i); if (m) out.push({ t: pre ? pre[0] : m[2][0].toUpperCase() + m[2].slice(1), v: parseInt(m[1].replace("−", "-"), 10) }); continue; }
     let m = seg.match(/^([+-−]\d+)\s+(bonus|penalty)$/i); if (m) { out.push({ t: "Next roll", v: parseInt(m[1].replace("−", "-"), 10) }); continue; }
-    m = seg.match(/^(.*?)\s+([+-−]\d+)$/); if (m && m[1]) out.push({ t: /^armor floor$/i.test(m[1]) ? "Armor" : m[1], v: parseInt(m[2].replace("−", "-"), 10) }); // "Armor floor" reads as Armor (Jake, Nov 30 night #8)
+    m = seg.match(/^(.*?)\s+([+-−]\d+)$/); if (m && m[1]) out.push({ t: /^armor( floor)?$/i.test(m[1]) ? "Armor floor: min +1" : m[1], v: parseInt(m[2].replace("−", "-"), 10) }); // "Armor floor" reads as Armor (Jake, Nov 30 night #8)
   }
   return out;
 }

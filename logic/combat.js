@@ -134,7 +134,7 @@ export function rollParts(dice, mod, label, pb) {
     const pw = s.match(/^(.*?)\s+([+\-−]\d+)\s+(risen|unseen)$/i);
     if (pw) { const v = Number(pw[2].replace("−", "-")); named.push([caps || pw[3][0].toUpperCase() + pw[3].slice(1), v]); rest -= v; if (pw[1]) words.push(tidy(pw[1])); return; }
     const m = i > 0 && !open(s) ? s.match(/^(.*?)\s+([+\-−]\d+)$/) : null;
-    if (m) { const v = Number(m[2].replace("−", "-")); named.push([/^armor floor$/i.test(m[1]) ? "Armor" : m[1], v]); rest -= v; return; }
+    if (m) { const v = Number(m[2].replace("−", "-")); named.push([/^armor( floor)?$/i.test(m[1]) ? "Armor floor: min +1" : m[1], v]); rest -= v; return; }
     if (i > 0 && /[+\-−]\d+$/.test(s) && !open(s)) return;
     if (!/^(attack|defense|auto|initiative|gm rolled|analog)$/i.test(s) && !(i === 0 && caps && segs.length > 1)) words.push(tidy(s));
   });

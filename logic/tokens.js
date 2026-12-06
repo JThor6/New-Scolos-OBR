@@ -136,3 +136,14 @@ export function unflippedDead(toks, marks, deadText, key) {
 // A party character's pog (Jake, Dec 3: Wounded / Unconscious never showed on "Morty the Ninja Wraith" for the sheet "Mort"):
 // the exact name first, then the one pog whose first word matches (tokFor). Party characters only: monsters stay exact.
 export const pcToken = (toks, name) => tokFor(toks, name);
+// Targeting (Jake, Dec 6): who shows in a target picker, in what order, and how. names: candidate token names (already
+// in a useful order, e.g. nearest first); partyNames: the campaign's characters; stateOf(n): "dead" | "down" | "".
+// Dead never shows (nothing to aim at). Down (KO'd / Unconscious) shows, flagged: any hit kills them.
+// Attacks list enemies first; heals and buffs (alliesFirst) list the party first. Each entry: { n, pal, down }.
+export function targetList(names, partyNames, stateOf, alliesFirst = false) {
+  const P = (partyNames || []).filter(Boolean), seen = new Set(), out = [];
+  for (const raw of names || []) { const n = String(raw || "").trim(); if (!n || seen.has(n)) continue; seen.add(n);
+    const st = (stateOf && stateOf(n)) || ""; if (st === "dead") continue;
+    out.push({ n, pal: P.some(p => sameName(p, n)), down: st === "down" }); }
+  return out.map((x, i) => [x, i]).sort((a, b) => (alliesFirst ? b[0].pal - a[0].pal : a[0].pal - b[0].pal) || a[1] - b[1]).map(x => x[0]);
+}

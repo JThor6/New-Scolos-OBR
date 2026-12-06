@@ -665,6 +665,13 @@
   .tpick .tpgo { width:100%; padding:10px; margin-bottom:6px; border-radius:9px; border:1px solid #7a6fb8; background:#2e2450; color:#f1e9ff; font:800 14px system-ui; cursor:pointer; } .tpick .tpgo:disabled { opacity:.5; cursor:default; }
   .tpick .tpl button { flex:1 1 140px; padding:10px 12px; border-radius:9px; border:1px solid #6a4fa0; background:#3b2563; color:#f1e9ff; font:800 14px system-ui; cursor:pointer; }
   .tpick .tpl button:hover { background:#4a2f7a; }
+  /* Targeting (Jake, Dec 6): enemies muted crimson, allies teal, picked = red glow, downed = any hit kills */
+  .tpick .tpl button.foe { border-color:#8a3442; background:#3a1a26; color:#ffdce1; } .tpick .tpl button.foe:hover { background:#4a2030; }
+  .tpick .tpl button.pal { border-color:#2f7d78; background:#163838; color:#d4fbf6; } .tpick .tpl button.pal:hover { background:#1d4848; }
+  .tpick .tpl button.on, .ptgt .pt.on { box-shadow:0 0 0 2px #ff4d5e, 0 0 12px rgba(255,77,94,.65); }
+  .tpick .tpl .kill { display:block; margin-top:2px; font:800 10px system-ui; letter-spacing:.4px; color:#ffb3bb; }
+  .tpick .tpl .tsec { flex-basis:100%; font:800 10px system-ui; letter-spacing:.8px; color:#8a82a8; margin-top:2px; }
+  .ptgt .pt.foe { border-color:#7a3340; color:#ffd0d6; } .ptgt .pt .kill { color:#ffb3bb; font-size:10px; font-weight:800; }
   .tpick .tpn { width:100%; padding:7px; border-radius:8px; border:1px dashed #4a4466; background:transparent; color:#8a82a8; font:700 12px system-ui; cursor:pointer; }
   /* limited-use monster attacks (Nov 29 #43) */
   .matk .ul { font-style:normal; color:#9a90c8; font-size:.9em; letter-spacing:.3px; }
@@ -916,7 +923,7 @@
   <div id="hand" class="hand" hidden></div>
 </main>
 <script type="module">
-import OBR, { buildImage, buildImageUpload, buildLabel } from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
+import OBR, { buildImage, buildImageUpload, buildLabel, buildShape } from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
 import { NS, KEEP, looseName, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, CWSTATE, CWNO, askReroll, POWER_CARDS, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, memOf, HIDDEN, guardRoom } from "./shared.js";
 guardRoom(OBR, (t) => OBR.player.getRole().then(r => { if (r === "GM") OBR.notification.show(t, "ERROR"); }).catch(() => {}));
 // Dec 6 (Jake: orange messages vanish too fast to read): every orange (WARNING) / red (ERROR) notice is also kept, newest
@@ -943,7 +950,7 @@ import { levelOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTabl
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
 import { tapTwice } from "./logic/confirm.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll } from "./logic/turns.js";
-import { isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken } from "./logic/tokens.js";
+import { isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList } from "./logic/tokens.js";
 
 const $ = (id) => document.getElementById(id);
 let mod = 0, me = null, standalone = !OBR.isAvailable, localRolls = [];
@@ -1091,16 +1098,16 @@ async function quickRoll(modText, label, whoName, br = "", monPen = 0, cs = null
   // A distance alone ("Chain Whip (15 ft…", "Snub Pistol (30 ft…") is one target. Characters' attacks keep the AREA words.
   const monAtk = /^attack\b/i.test(String(label || "")), isArea = monAtk ? attackTargets(label) > 1 : AREA.test(String(label || "")) && ATK_LABEL(String(label || ""));
   if (!standalone && !pickTg?.length && isArea && !(!isGM && pTgt.length > 1)) {
-    try { const names = await areaNames(whoName || myChar()); if (names.length) { const pick = await askTargets(label, names); if (!pick) return; pickTg = pick; } }
+    try { const names = await areaNames(whoName || myChar()); if (names.length) { const pick = await askTargets(label, names, { mon: !!whoName }); if (!pick) return; pickTg = pick; } }
     catch (x) { gmNote("Couldn't list the targets (" + (x?.message || x) + "): rolling without them."); }
     if (rollBusy) return; }
   // GM rolling a monster's attack (Jake, Nov 30: no more aiming by selecting tokens on the map): who is it aimed at?
   else if (isGM && whoName && monAtk && !standalone && !pickTg?.length && !noAskOnce) {
     const names = (await areaNames(whoName)).filter(n => !sameName(n, whoName));
-    if (names.length) { const pick = await askTarget(label, names); if (pick === null) return; if (pick.length) pickTg = pick; }
+    if (names.length) { const pick = await askTarget(label, names, { tgt: 1, mon: 1 }); if (pick === null) return; if (pick.length) pickTg = pick; }
     if (rollBusy) return; }
   else if (!isGM && !whoName && !standalone && pTgtOn() && !pTgt.length && !noAskOnce && ATK_LABEL(String(label || ""))) { // attack, then target
-    const names = await pTgtNames(); if (names.length) { const pick = await askTarget(label, names); if (pick === null) return; if (pick.length) pTgt = pick; }
+    const names = await pTgtNames(); if (names.length) { const pick = await askTarget(label, names, { tgt: 1 }); if (pick === null) return; if (pick.length) pTgt = pick; }
     if (rollBusy) return; }
   // Coup de grâce (Jake, Nov 30): a melee attack at someone KO'd or downed isn't rolled: they die, with a card for the table
   if (!standalone && (monAtk || ATK_LABEL(String(label || ""))) && attackKind(label) === "melee") {
@@ -1212,7 +1219,7 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
     if (dn.length) { const hit = r.total >= 0, by = whoName || myChar() || "";
       r.tg = r.tg.filter(n => !dn.includes(n)); if (!r.tg.length) { delete r.tg; r.atk = 0; delete r.notg; }
       r.label = `${r.label} · at ${dn.join(", ")} (down)${hit ? "" : ": missed"}`.slice(0, 90);
-      setTimeout(() => { for (const n of dn) hit ? finishOff(n, by, "ranged").catch(() => {}) : obrNote(`${n} is down, but the shot missed (needed 0 or more).`, "INFO"); }, 2200); } }
+      setTimeout(() => { for (const n of dn) hit ? finishOff(n, by, "ranged").catch(() => {}) : obrNote(`${n} is down, but the attack missed (needed 0 or more).`, "INFO"); }, 2200); } }
   if (r.tg && testOn() && !standalone) {
     const down = r.tg.filter(n => tgtDown(n)); r.tg = r.tg.filter(n => !tgtDown(n));
     if (r.tg.length) autoDef = true; else { delete r.tg; r.notg = 1; }
@@ -1227,7 +1234,7 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
   // so the Success Delta breakdown still adds up (Adroitness 0, Wounded -1, Armor floor +2 = +1)
   if (!r.atk && (r.ab || 0) > 0) { const w = sdWait();
     if (w && (/defen[cs]e/i.test(label) || String(label).trim().toLowerCase().startsWith(defAttr(w).toLowerCase()))) {
-      const fl = defenseFloor(r.mod, r.ab); if (fl !== r.mod) { r.total += fl - r.mod; r.label = `${r.label} · Armor +${fl - r.mod}`.slice(0, 80); r.mod = fl; } } }
+      const fl = defenseFloor(r.mod, r.ab); if (fl !== r.mod) { r.total += fl - r.mod; r.label = `${r.label} · Armor floor +${fl - r.mod}`.slice(0, 80); r.mod = fl; } } }
   if (br) { const [at, av, sr] = String(br).split("|"); r.at = String(at || "").trim().slice(0, 14); r.av = String(av || "").trim(); if (sr !== undefined) r.sr = String(sr).trim(); }
   // the always-running background page shows it in the bottom-right roll cards
   try { localStorage.setItem("ns.toastReq", JSON.stringify(r)); } catch {}
@@ -1691,7 +1698,7 @@ function drawSheet() {
     const have = parseInt(V("F13")) || 0; if (have < 2) return;
     // pick the target BEFORE the 2 invocations come off, so ◀ Back costs nothing (Nov 29)
     if (!isGM && !standalone && pTgtOn() && !pTgt.length) { const names = await pTgtNames();
-      if (names.length) { const pick = await askTarget("Smite", names); if (pick === null) { if ($("smite")) $("smite").disabled = false; return; }
+      if (names.length) { const pick = await askTarget("Smite", names, { tgt: 1 }); if (pick === null) { if ($("smite")) $("smite").disabled = false; return; }
         if (pick.length) pTgt = pick; else noAskOnce = true; } }
     const pm = powerMod("Prayer"); save({ points: have - 2 }, () => setCell("F13", String(have - 2)));
     quickRoll(pm ? pm.m : 0, "Smite · Prayer", "", pm?.br || ""); };
@@ -2805,7 +2812,7 @@ async function coFoes(one = false) { // the enemy the option is aimed at (one: D
   if (!isGM && pTgtOn() && pTgt.length) return pTgt.filter(n => !sameName(n, myChar())).slice(0, 6); // player target buttons (#31)
   // nothing picked: ask (no more selecting tokens on the map, Nov 30)
   try { const names = (await pTgtNames()).filter(n => !sameName(n, myChar())); if (!names.length) return [];
-    if (one) { const pick = await askTarget("Destroy Armor: who is it on? (one target)", names); return (pick || []).slice(0, 1); } // one tap, one target (Jake, Dec 1)
+    if (one) { const pick = await askTarget("Destroy Armor: who is it on? (one target)", names, { tgt: 1 }); return (pick || []).slice(0, 1); } // one tap, one target (Jake, Dec 1)
     const pick = await askTargets("Who is it on?", names, { go: "✓ ON", none: true }); return (pick || []).slice(0, 6); } catch { return []; }
 }
 // The buttons under a Combat Option's description
@@ -2847,7 +2854,7 @@ function bindCoPanel(p, name) {
     p.querySelectorAll(".cogo").forEach(x => x.disabled = true); // can't be spent twice by a double tap
     // an attack Option: pick the target BEFORE the COP is spent, so ◀ Back costs nothing (Jake, Nov 29)
     if (b.dataset.r && !isGM && !standalone && pTgtOn() && !pTgt.length) { const names = await pTgtNames();
-      if (names.length) { const pick = await askTarget(String(name), names);
+      if (names.length) { const pick = await askTarget(String(name), names, { tgt: 1 });
         if (pick === null) { p.querySelectorAll(".cogo").forEach(x => x.disabled = copLeft() === 0); return; }
         if (pick.length) pTgt = pick; else noAskOnce = true; } }
     if (b.dataset.r && d?.two) coSecond = { id: sheetId(), until: Date.now() + 5 * 60e3 }; // set first: the spend redraws the panel
@@ -3234,7 +3241,7 @@ async function fillPowers() {
         pwUseBusy = true; setTimeout(() => { pwUseBusy = false; }, 1500); try {
         // Mind Touch (Jake, Nov 30): pick the mind first; a Machine has none
         if (b.dataset.k === "mind touch" && !standalone) { const names = await pTgtNames();
-          if (names.length) { const pick = await askTarget("Mind Touch", names); if (pick === null) return;
+          if (names.length) { const pick = await askTarget("Mind Touch", names, { tgt: 1 }); if (pick === null) return;
             if (pick[0] && tagged("machine", pick[0])) { b.insertAdjacentHTML("afterend", `<div class="pwused">${esc2(pick[0])} is a machine. Mind Touch doesn't work on machines or AIs. Nothing was spent.</div>`); return; }
             if (pick.length) pTgt = pick; } }
         // Echo of the Dead: whose spirit? A Machine has none. Someone not on the map is fine too.
@@ -5130,13 +5137,13 @@ const deadAny = (n) => { const c = partyMatch(partyNow(), n); if (c) return trac
   const v = monVals || [], row = monRowOf(v, n); if (row > 0) return monDeadCell(v[row]) || /^(x|true|yes)$/i.test(String(v[row][18] ?? "").trim());
   return (montags?.dead || []).some(x => sameName(x, n)); };
 const downAny = (n) => tgtDown(n) || (montags?.dead || []).concat(montags?.down || []).some(x => sameName(x, n));
-// Coup de grâce / shot while down: a card for the table, and the target is marked Dead (the GM's window does the marking)
+// Coup de grâce / hit while down: a card for the table, and the target is marked Dead (the GM's window does the marking)
 const KILLREQ = "com.newscolos.kill";
 async function finishOff(target, by, kind) {
   if (standalone) return;
   const who = await OBR.player.getName().catch(() => "");
   const r = { id: crypto.randomUUID().slice(0, 8), pid: me || "local", who, ap: "coup de grace", dice: [], mod: 0, total: 0, ts: Date.now(),
-    label: kind === "melee" ? `Instant death: ${target}` : `Shot while down: ${target} is dead`, char: by || undefined };
+    label: kind === "melee" ? `Instant death: ${target}` : `Hit while down: ${target} is dead`, char: by || undefined };
   try { localStorage.setItem("ns.toastReq", JSON.stringify(r)); } catch {}
   saveRoll(r);
   if (isGM) await killTarget(target); else await OBR.room.setMetadata({ [KILLREQ]: { id: r.id, target, by, t: Date.now() } }).catch(() => {});
@@ -5871,7 +5878,7 @@ async function cwBurst(who, corpse, manual = false) { // manual: the 💥 ACTIVA
   try {
     const all = (await areaNames(corpse)).filter(n => !sameName(n, who) && !sameName(n, corpse)), near = await nearNames(corpse, all);
     const names = near.length ? near : all; // Dec 3: only who touches the corpse (the whole map was too many buttons); nobody close: everyone, as before
-    const pick = names.length ? await askTargets(`Death burst: everyone next to ${corpse}, friend or foe`, names, { go: "💥 BURST", none: true }) : [];
+    const pick = names.length ? await askTargets(`Death burst: everyone next to ${corpse}, friend or foe`, names, { go: "💥 BURST", none: true, raw: 1 }) : [];
     if (pick === null) { obrNote(manual ? "Death burst called off: nothing happened. The corpse is still walking." // ◀ Back (Dec 2: it used to say the corpse was destroyed)
       : `${corpse} is destroyed. Tap 💥 on the Corpse Walk bar (or the Dead box again) for the death burst.`, manual ? "INFO" : "WARNING"); return; }
     const e2 = cwFor((await OBR.room.getMetadata())[CWSTATE] || {}, who); if (!e2) return; // another window did it meanwhile
@@ -6330,24 +6337,59 @@ const AREA = /\b\d+\s*(?:ft|feet|foot)\b|\b(?:area|burst|blast|radius|cone|shock
 let pickTg = null; // targets picked in the area picker, used by the very next attack roll
 let lastTg = null; // { names, at }: who that area roll was aimed at, for the spell's effect a moment later
 let noAskOnce = false; // a Combat Option attack already asked for its target (before spending the COP)
-function askTargets(label, names, o = {}) { // o.go: the button word (default ROLL); o.none: allow hitting nobody
+// ---- Targeting (Jake, Dec 6) ----
+// Every target picker: enemies and allies in different colours, enemies first for attacks (allies first for heals and
+// buffs), the dead left out, the downed marked "any hit will kill". Picked targets glow red on the map (on the picker's
+// own screen) until a few seconds after the roll.
+const partyNamesNow = () => [...(partyNow() || []).map(c => pCell(c.values || [], "C3")), ...initEntries(actMd || lastMd || {}).filter(e => e.pc).map(e => e.name)].filter(Boolean);
+function tgtState(n) { try { if (deadAny(n)) return "dead"; if (downAny(n)) return "down"; } catch {} return ""; }
+// o.mon: a monster is attacking, so the party are its enemies (listed first, in the enemy colour)
+const tgtEntries = (names, o = {}) => o.raw ? (names || []).map(n => ({ n, raw: 1 }))
+  : targetList(names, partyNamesNow(), tgtState, o.mon ? !o.allies : !!o.allies).map(x => ({ ...x, foe: o.mon ? x.pal : !x.pal }));
+const KILL_TAG = `<span class="kill">DOWN · ANY HIT WILL KILL</span>`;
+function tgtSections(list, btn) { // ENEMIES / ALLIES headings when a picker has both
+  const both = list.some(x => x.foe) && list.some(x => !x.foe && !x.raw); let last = null;
+  return list.map(x => { const k = x.raw ? "" : x.foe ? "ENEMIES" : "ALLIES", h = both && k !== last ? `<div class="tsec">${k}</div>` : ""; last = k; return h + btn(x); }).join("");
+}
+const TGRING = "com.newscolos.tgring";
+let tgGlowKey = "", tgGlowT = 0;
+async function tgtGlow(names, keepMs = 0) {
+  if (standalone) return;
+  clearTimeout(tgGlowT); if (keepMs) { tgGlowT = setTimeout(() => tgtGlow([]), keepMs); return; }
+  const key = (names || []).join("|"); if (key === tgGlowKey) return; tgGlowKey = key;
+  try {
+    const old = await OBR.scene.local.getItems(i => !!i.metadata?.[TGRING]); if (old.length) await OBR.scene.local.deleteItems(old.map(i => i.id));
+    if (!names?.length || !(await OBR.scene.isReady()) || key !== tgGlowKey) return;
+    const toks = await OBR.scene.items.getItems(i => isToken(i) && names.some(n => sameName(n, i.name))), items = [];
+    for (const t of toks) { const b = await OBR.scene.items.getItemBounds([t.id]), d = Math.max(b.width, b.height);
+      const mk = (dia, w, op) => buildShape().shapeType("CIRCLE").width(dia).height(dia).position(b.center).fillOpacity(0).strokeColor("#ff3b4e")
+        .strokeWidth(w).strokeOpacity(op).attachedTo(t.id).disableAttachmentBehavior(["ROTATION"]).layer("ATTACHMENT").locked(true).disableHit(true).metadata({ [TGRING]: 1 }).build();
+      items.push(mk(d * 1.22, d * 0.1, 0.45), mk(d * 1.1, d * 0.035, 0.95)); }
+    if (items.length && key === tgGlowKey) await OBR.scene.local.addItems(items);
+  } catch {}
+}
+function askTargets(label, names, o = {}) { // o.go: the button word (default ROLL); o.none: allow hitting nobody; o.allies: heal/buff order; o.raw: no sorting
   return new Promise((done) => {
     document.getElementById("tpick")?.remove();
     const d = document.createElement("div"); d.id = "tpick"; d.className = "tpick"; const on = new Set();
+    const list = tgtEntries(names, o), cls = (x) => x.raw ? "" : x.foe ? "foe" : "pal";
+    const inner = (x) => `${on.has(x.n) ? "● " : "○ "}${esc2(x.n)}${x.down ? KILL_TAG : ""}`;
+    const fin = (v, ms) => { tgtGlow(v && v.length ? v : [], v && v.length ? ms : 0); if (!(v && v.length)) tgtGlow([]); done(v); };
     d.innerHTML = `<div class="tpb"><button class="tpback" title="Go back: nothing is rolled">◀ Back</button><button class="tpreset" title="Clear the picks and start over">↺ Start over</button><div class="tph">${o.one ? `<b>${esc2(label)}</b> Tap one.` : `Area: who did <b>${esc2(String(label).replace(/^attack\s*·\s*/i, ""))}</b> hit? Tap everyone in it, then roll.`}</div>
-      <div class="tpl">${names.map(n => `<button class="tpm" data-n="${esc2(n)}">○ ${esc2(n)}</button>`).join("")}</div>
+      <div class="tpl">${tgtSections(list, x => `<button class="tpm ${cls(x)}" data-n="${esc2(x.n)}">${inner(x)}</button>`)}</div>
       <button class="tpgo" ${o.none ? "" : "disabled"}>${o.none ? `${o.go} (nobody next to it)` : "⚔ ROLL (pick targets)"}</button><button class="tpn">Cancel</button></div>`;
     document.body.appendChild(d);
     const go = d.querySelector(".tpgo");
     d.querySelectorAll("[data-n]").forEach(b => b.onclick = (e) => { e.stopPropagation(); const n = b.dataset.n;
       const now = pickToggle([...on], n, !!o.one); on.clear(); now.forEach(x => on.add(x)); // one-target options: one pick only (Dec 1)
-      d.querySelectorAll("[data-n]").forEach(x => { x.classList.toggle("on", on.has(x.dataset.n)); x.textContent = (on.has(x.dataset.n) ? "● " : "○ ") + x.dataset.n; });
+      d.querySelectorAll("[data-n]").forEach(x => { x.classList.toggle("on", on.has(x.dataset.n)); const e2 = list.find(y => y.n === x.dataset.n); if (e2) x.innerHTML = inner(e2); });
+      tgtGlow([...on]);
       go.disabled = !on.size && !o.none; go.textContent = on.size ? `${o.go || "⚔ ROLL AT"} ${on.size} TARGET${on.size > 1 ? "S" : ""}` : o.none ? `${o.go} (nobody next to it)` : "⚔ ROLL (pick targets)"; });
-    go.onclick = (e) => { e.stopPropagation(); d.remove(); done([...on]); };
-    d.querySelector(".tpn").onclick = (e) => { e.stopPropagation(); d.remove(); done(null); };
-    d.querySelector(".tpback").onclick = (e) => { e.stopPropagation(); d.remove(); done(null); };
-    d.querySelector(".tpreset").onclick = (e) => { e.stopPropagation(); on.clear();
-      d.querySelectorAll("[data-n]").forEach(b => { b.classList.remove("on"); b.textContent = "○ " + b.dataset.n; }); go.disabled = true; go.textContent = "⚔ ROLL (pick targets)"; };
+    go.onclick = (e) => { e.stopPropagation(); d.remove(); fin([...on], 6000); };
+    d.querySelector(".tpn").onclick = (e) => { e.stopPropagation(); d.remove(); fin(null); };
+    d.querySelector(".tpback").onclick = (e) => { e.stopPropagation(); d.remove(); fin(null); };
+    d.querySelector(".tpreset").onclick = (e) => { e.stopPropagation(); on.clear(); tgtGlow([]);
+      d.querySelectorAll("[data-n]").forEach(b => { b.classList.remove("on"); const e2 = list.find(y => y.n === b.dataset.n); if (e2) b.innerHTML = inner(e2); }); go.disabled = true; go.textContent = "⚔ ROLL (pick targets)"; };
   });
 }
 // every token on the map but the attacker: for a monster attacking, the party first; for a character, enemies first
@@ -6365,30 +6407,33 @@ async function nearNames(center, list) {
     const box = await OBR.scene.items.getItemBounds([c[0].id]), dpi = await OBR.scene.grid.getDpi(), toks = await OBR.scene.items.getItems(isToken);
     return list.filter(n => toks.some(t => sameName(t.name, n) && nextTo(box, t.position, dpi))); } catch { return []; }
 }
-function askTarget(label, names, o = {}) { // o.bodyOnly: a body picker (Corpse Walk): no Self, no No target; o.head: the question
+function askTarget(label, names, o = {}) { // o.bodyOnly: a body picker (Corpse Walk): no Self, no No target; o.head: the question; o.tgt: an attack (colours, no dead, enemies first)
   return new Promise((done) => {
     document.getElementById("tpick")?.remove();
     const d = document.createElement("div"); d.id = "tpick"; d.className = "tpick"; const x = pickerExtras(o, isGM, myChar());
+    const list = tgtEntries(names, { raw: !o.tgt, allies: o.allies, mon: o.mon });
     d.innerHTML = `<div class="tpb"><button class="tpback" title="Go back: nothing is rolled or spent">◀ Back</button><div class="tph">${o.head ? `<b>${esc2(o.head)}</b>` : `Who are you aiming <b>${esc2(String(label).replace(/\s*·.*$/, ""))}</b> at?`}</div>
-      <div class="tpl">${names.map(n => `<button data-n="${esc2(n)}">◎ ${esc2(n)}</button>`).join("")}${x.self ? `<button class="pal" data-n="${esc2(myChar())}" title="Aim it at yourself">◎ Self</button>` : ""}</div>
+      <div class="tpl">${tgtSections(list, t => `<button class="${t.raw ? "" : t.foe ? "foe" : "pal"}" data-n="${esc2(t.n)}">◎ ${esc2(t.n)}${t.down ? KILL_TAG : ""}</button>`)}${x.self ? `<button class="pal" data-n="${esc2(myChar())}" title="Aim it at yourself">◎ Self</button>` : ""}</div>
       ${x.none ? `<button class="tpn">No target</button>` : ""}</div>`;
     document.body.appendChild(d);
-    d.querySelectorAll("[data-n]").forEach(b => b.onclick = (e) => { e.stopPropagation(); d.remove(); done([b.dataset.n]); });
+    d.querySelectorAll("[data-n]").forEach(b => b.onclick = (e) => { e.stopPropagation(); d.remove(); if (o.tgt) { tgtGlow([b.dataset.n]); tgtGlow([b.dataset.n], 6000); } done([b.dataset.n]); });
+    if (o.tgt) d.querySelectorAll("[data-n]").forEach(b => { b.onmouseenter = () => tgtGlow([b.dataset.n]); }); // hover shows who it is on the map
     d.querySelector(".tpn")?.addEventListener("click", (e) => { e.stopPropagation(); d.remove(); done([]); });
-    d.querySelector(".tpback").onclick = (e) => { e.stopPropagation(); d.remove(); done(null); }; // back out: no roll (Jake, Nov 29)
+    d.querySelector(".tpback").onclick = (e) => { e.stopPropagation(); d.remove(); tgtGlow([]); done(null); }; // back out: no roll (Jake, Nov 29)
   });
 }
 async function pTgtDraw() {
   const box = $("ptgt"); if (!box || standalone || isGM) return;
   if (!pTgtSub) { pTgtSub = true; OBR.scene.items.onChange(() => { clearTimeout(pTgtT); pTgtT = setTimeout(pTgtDraw, 400); }); }
-  if (!pTgtOn()) { box.innerHTML = `<button class="ptshow" title="Show the buttons for picking who you attack">◎ TARGETS</button>`;
+  if (!pTgtOn()) { tgtGlow([]); box.innerHTML = `<button class="ptshow" title="Show the buttons for picking who you attack">◎ TARGETS</button>`;
     box.querySelector(".ptshow").onclick = () => { store.set("ns.ptgt", "1"); pTgtDraw(); }; return; }
   const partyL = [...(partyNow() || []).map(c => pCell(c.values || [], "C3")), ...initEntries(actMd || lastMd || {}).filter(e => e.pc).map(e => e.name)];
-  const names = enemyNames(await pTgtNames(), partyL); // Dec 3: enemies only (on a tiny laptop the whole party crowded them out)
+  const ents = targetList(enemyNames(await pTgtNames(), partyL), partyL, tgtState); // Dec 3: enemies only; Dec 6: no dead, downed flagged
+  const names = ents.map(x => x.n), downN = new Set(ents.filter(x => x.down).map(x => x.n));
   pTgt = pTgt.filter(n => names.includes(n)); // a token that left the map (or got hidden) isn't a target any more
+  tgtGlow(pTgt); // picked targets glow red on the map (Dec 6)
   if (!names.length) { box.innerHTML = ""; return; }
-  const party = new Set();
-  box.innerHTML = `<small>TARGET</small>${names.map(n => `<button class="pt ${pTgt.includes(n) ? "on" : ""} ${party.has(nm(n)) ? "pal" : ""}" data-n="${esc2(n)}" title="${pTgt.includes(n) ? "Picked: tap to un-pick" : "Tap to aim your next attack at " + esc2(n)}">◎ ${esc2(n)}</button>`).join("")}<button class="pthide" title="Hide the target buttons (you'll be asked who after each attack instead)">HIDE</button>`;
+  box.innerHTML = `<small>TARGET</small>${names.map(n => `<button class="pt foe ${pTgt.includes(n) ? "on" : ""}" data-n="${esc2(n)}" title="${pTgt.includes(n) ? "Picked: tap to un-pick" : "Tap to aim your next attack at " + esc2(n)}${downN.has(n) ? " (down: any hit will kill)" : ""}">◎ ${esc2(n)}${downN.has(n) ? ` <span class="kill">· ANY HIT KILLS</span>` : ""}</button>`).join("")}<button class="pthide" title="Hide the target buttons (you'll be asked who after each attack instead)">HIDE</button>`;
   box.querySelectorAll(".pt").forEach(b => b.onclick = (e) => { e.stopPropagation(); const n = b.dataset.n;
     pTgt = pTgt.includes(n) ? pTgt.filter(x => x !== n) : [...pTgt, n].slice(0, 12); pTgtDraw(); });
   box.querySelector(".pthide").onclick = (e) => { e.stopPropagation(); store.set("ns.ptgt", "0"); pTgt = []; pTgtDraw(); };
@@ -6402,7 +6447,7 @@ async function healPicker(major = false) {
   const box = $("healpick"); if (!box) return;
   if (!box.hidden && healMajor === major) { box.hidden = true; return; } healMajor = major;
   let chars = partyNow(); if (!chars.length) chars = await characterSheets().catch(() => []);
-  const self = myChar(), names = [...new Set([self, ...chars.map(c => pCell(c.values || [], "C3") || c.name)].filter(Boolean))];
+  const self = myChar(), names = [...new Set([self, ...chars.map(c => pCell(c.values || [], "C3") || c.name)].filter(Boolean))].filter(n => tgtState(n) !== "dead"); // Dec 6: the dead can't be healed
   box.innerHTML = `<small>${major ? "Major Heal who? (2 invocations, then a Prayer roll)" : "Heal who?"}</small>${names.map(n => `<button data-n="${esc2(n)}">${esc2(n)}${sameName(n, self) ? " (you)" : ""}</button>`).join("")}<button data-x="1" class="hpx">Cancel</button>`;
   box.hidden = false;
   box.querySelectorAll("button").forEach(b => b.onclick = async (e) => { e.stopPropagation();

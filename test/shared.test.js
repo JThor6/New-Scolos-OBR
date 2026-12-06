@@ -52,7 +52,7 @@ test("isCleared: per-player cut, old numeric marks ignored", () => {
 
 import { labelParts as lp, rollLine as rl } from "../shared.js";
 test("labelParts: each bonus in a roll's label", () => {
-  assert.deepEqual(lp("Adroitness · Encourage +1 · -1 penalty · Armor floor +2"), [{ t: "Encourage", v: 1 }, { t: "Next roll", v: -1 }, { t: "Armor", v: 2 }]); // Nov 30 night #8
+  assert.deepEqual(lp("Adroitness · Encourage +1 · -1 penalty · Armor floor +2"), [{ t: "Encourage", v: 1 }, { t: "Next roll", v: -1 }, { t: "Armor floor: min +1", v: 2 }]); // Nov 30 night #8, renamed Dec 6
   assert.deepEqual(lp("Ranged · Called Shot +2 damage"), []);
   assert.deepEqual(lp("Adroitness · Initiative"), []);
 });
