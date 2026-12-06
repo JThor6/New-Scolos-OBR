@@ -503,6 +503,8 @@
   .gstep.on { background:var(--accent); color:#000; border-color:var(--accent); } .gstep.done { color:var(--ink); border-color:#6b5aa0; }
   .gstep:disabled { opacity:.4; cursor:default; } .gstep:not(:disabled):not(.on):hover { border-color:var(--accent); }
   .gsets .on small { color:#000; opacity:.75; }
+  .gsets .xset { border-color:#d8a64a; } .gsets .xset small { color:#e7bd6b; } .gsets .xset.on small { color:#000; }
+  .xnote { border-left:3px solid #d8a64a; padding:4px 8px; margin:6px 0; font-size:12px; color:#e7bd6b; }
   .gname { margin:0 0 6px; padding:6px 8px; font-size:15px; font-weight:800; }
   .gscl { font-size:11px; font-weight:800; color:var(--dim); text-transform:uppercase; margin:6px 0 3px; }
   .gpn small { font-size:9px; color:var(--dim); margin-left:4px; }
@@ -942,7 +944,7 @@ import { SPELL_SIZES, castOdds, schoolsFromNotes, spellMath, spellFx } from "./l
 import { coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, defAttr, canDefend, monRowOf, partyMatch, pickToggle, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monLineFor, SAY, deathBurstWound, fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, encounterWith, turnSkipTags, attackKind, pickerExtras } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct, fxStack } from "./logic/effects.js";
 import { attrStartCost, attrFixCells, skillFixCells, xpFixCells } from "./logic/fix.js";
-import { checkSkills, checkAttrs, guessStarts, respecSummary, START_SLOTS } from "./logic/respec.js";
+import { checkSkills, checkAttrs, guessStarts, respecSummary, START_SLOTS, setOf, applySet, swapInSet } from "./logic/respec.js";
 import { cellQueue, withTimeout, limiter } from "./logic/queue.js";
 import { liveOf, liveApply, liveDiff, liveFresh, isLiveBody, liveWins } from "./logic/live.js";
 import { NPC, npcList, npcToggle, forPlayer, mustRepick } from "./logic/npc.js";
@@ -2003,6 +2005,10 @@ function keepTyping() {
 // Any player, any time: rebuild attributes and skills inside the rules (logic/respec.js checks everything). Three steps
 // (Jake: attributes first, they matter most): 1 attributes (42-point buy, then attribute points: one per level),
 // 2 skills (the 8 starting slots, then XP raises; level follows XP spent, so the raises must still fit), 3 before -> after, SAVE. The bridge keeps the sheet as it was: UNDO LAST RESPEC / BACK TO ORIGINAL.
+// Attribute sets (Creator and Respec). Sets with a -3 are marked (amber, not red) with a note for new players.
+const setBtns = (on, attr) => `<div class="gsets">${ATTR_SETS.map((st, i) => `<button class="sbtn ${i === on ? "on" : ""} ${st.includes(-3) ? "xset" : ""}" ${attr}="${i}" title="${st.includes(-3) ? "Has an extreme score (-3)" : ""}">Set ${i + 1}${st.includes(-3) ? " ⚠" : ""}<small>${st.map(sgn).join(" / ")}</small></button>`).join("")}</div>`;
+const X_SETS = ATTR_SETS.map((st, i) => st.includes(-3) ? i + 1 : 0).filter(Boolean);
+const setWarn = () => X_SETS.length ? `<div class="xnote">⚠ <b>New players:</b> Set${X_SETS.length > 1 ? "s" : ""} ${X_SETS.join(", ").replace(/, (\d+)$/, " and $1")} ${X_SETS.length > 1 ? "have" : "has"} an extreme score (−3). A −3 attribute pulls down every skill that uses it. It can work for a very focused character, but the other sets are safer if you're new.</div>` : "";
 const rsState = new Map(); // sheet id -> { last, orig } (a saved copy exists)
 let rsOn = false, rsStep = 1, rsD = null, rsArmAt = 0, rsArmK = "";
 const RS_SLOTS = [["", "XP"], [1, "+1"], [0, "0"], [-2, "−2"], [-3, "−3"]];
@@ -2013,6 +2019,7 @@ function rsStart() {
   const finals = attrNow(), starts = guessStarts(finals, num(V("F10")) || 0, stepCost) || Object.fromEntries(Object.entries(finals).map(([a, v]) => [a, Math.max(-3, Math.min(3, v))]));
   rsD = { id: sheetId(), type: V("C4").trim(), xpTotal: xpNow() + xpSpent(), had: rows.map(r => r.name), rows: rows.map(r => ({ ...r })),
     attrs: FIX_ATTRS.map(([a]) => ({ a, start: starts[a], final: finals[a] })),
+    preset: setOf(starts),
     before: { attrs: finals, skills: rows.map(r => ({ ...r })), level: levelOf(xpSpent()), xpLeft: xpNow() } };
   rsOn = true; rsStep = 1;
 }
@@ -2039,8 +2046,10 @@ function drawRespec() {
   } else if (rsStep === 1) {
     body = `<div class="mnote" style="color:var(--dim)">Starting buy: 42 points (−3 to +3). Then raise them with attribute points: you get one per level (level <b>${sk.level}</b> now, from the XP spent on skills). Skills are next.</div>
       <div class="mnote">Starting buy: <b>${at.startCost}</b> of 42 · Attribute points: <b>${at.used}</b> of ${sk.level} used</div>
+      <div class="sec" style="margin-top:6px">PICK A SET</div>${setBtns(rsD.preset, "data-rset")}${setWarn()}
+      <div class="mnote" style="color:var(--dim)">${rsD.preset != null ? `Using <b>Set ${rsD.preset + 1}</b>: pick which value goes on each attribute (changing one swaps it with the attribute that had that value). <a href="#" id="rsCustom">or spend the 42 points myself</a>` : `Spending the 42 points yourself (−3 costs 0, −2: 1, −1: 3, 0: 7, +1: 14, +2: 25, +3: 41). Or tap a set above.`}</div>
       <table class="mtab"><tr><td></td><td><small>Start</small></td><td><small>Now</small></td></tr>
-      ${rsD.attrs.map((r, i) => `<tr><td>${r.a}</td><td><select data-ra="${i}">${[-3, -2, -1, 0, 1, 2, 3].map(n => `<option value="${n}" ${n === r.start ? "selected" : ""}>${sgn(n)}</option>`).join("")}</select></td>
+      ${rsD.attrs.map((r, i) => `<tr><td>${r.a}</td><td><select data-ra="${i}">${(rsD.preset != null ? [...new Set(ATTR_SETS[rsD.preset])].sort((x, y) => y - x) : [3, 2, 1, 0, -1, -2, -3]).map(n => `<option value="${n}" ${n === r.start ? "selected" : ""}>${sgn(n)}</option>`).join("")}</select></td>
         <td style="white-space:nowrap"><span class="mctl"><button data-rf="${i}" data-d="-1">−</button></span> <b>${sgn(r.final)}</b> <span class="mctl"><button data-rf="${i}" data-d="1">+</button></span></td></tr>`).join("")}</table>
       ${errs(at.errors)}
       <div class="mrow"><button id="rsCancel" class="sbtn">CANCEL</button><button id="rsNext" class="sbtn" style="flex:1" ${at.errors.filter(e => !/attribute points/.test(e)).length ? "disabled" : ""}>NEXT: SKILLS ›</button></div>`;
@@ -2063,7 +2072,12 @@ function drawRespec() {
   $("shbody").querySelectorAll("[data-rl]").forEach(b => b.onclick = () => { const r = rsD.rows[+b.dataset.rl], from = r.slot === "" ? -4 : r.slot;
     r.level = Math.max(from, Math.min(10, r.level + +b.dataset.d)); re(); });
   $("shbody").querySelectorAll("[data-rx]").forEach(b => b.onclick = () => { rsD.rows.splice(+b.dataset.rx, 1); re(); });
-  $("shbody").querySelectorAll("[data-ra]").forEach(el => el.onchange = () => { const r = rsD.attrs[+el.dataset.ra]; r.start = +el.value; if (r.final < r.start) r.final = r.start; re(); });
+  $("shbody").querySelectorAll("[data-ra]").forEach(el => el.onchange = () => {
+    if (rsD.preset != null) rsD.attrs = swapInSet(rsD.attrs, +el.dataset.ra, +el.value); // keep the set whole
+    else { const r = rsD.attrs[+el.dataset.ra]; r.start = +el.value; if (r.final < r.start) r.final = r.start; }
+    re(); });
+  $("shbody").querySelectorAll("[data-rset]").forEach(b => b.onclick = () => { rsD.preset = +b.dataset.rset; rsD.attrs = applySet(rsD.attrs, ATTR_SETS[rsD.preset]); re(); });
+  if ($("rsCustom")) $("rsCustom").onclick = (e) => { e.preventDefault(); rsD.preset = null; re(); };
   $("shbody").querySelectorAll("[data-rf]").forEach(b => b.onclick = () => { const r = rsD.attrs[+b.dataset.rf]; r.final = Math.max(r.start, Math.min(9, r.final + +b.dataset.d)); re(); });
   if ($("rsAdd")) $("rsAdd").onclick = () => { rsD.rows.push({ name: "", attr: "", slot: "", level: -4 }); re(); };
   if ($("rsCancel")) $("rsCancel").onclick = () => { rsOn = false; rsD = null; drawSheet(); };
@@ -2583,7 +2597,7 @@ async function showGen() {
           <p>You have 42 points to spend. The easy way: tap a <b>Set</b> below, then pick which attribute gets which value. The box underneath shows which attributes a ${esc2(cg.type || "character")} leans on most.</p>`) + `<div class="sec">PICK A SET</div>
         <div class="gnote">Most players pick a set. Each one spends all 42 points for you; then you choose which attribute gets which value.</div>
         ${advice}
-        <div class="gsets">${ATTR_SETS.map((s, i) => `<button class="sbtn ${i === cg.preset ? "on" : ""}" data-set="${i}">Set ${i + 1}<small>${s.map(sgn).join(" / ")}</small></button>`).join("")}</div>
+        ${setBtns(cg.preset, "data-set")}${setWarn()}
         ${table}
         ${cg.custom ? "" : `<button id="gCustom" class="sbtn gcust">or spend points myself</button>`}
         ${nav(stepWhy(1), cg.custom && left > 0 ? `${left} point${left === 1 ? "" : "s"} left unspent. They don't carry over.` : "")}`);

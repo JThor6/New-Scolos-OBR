@@ -3,7 +3,7 @@
 // the starting picks are redone (42-point attribute buy, the 8 starting skill slots), and level / attribute points
 // follow the XP re-spent, exactly as they do on the sheet (level = XP spent / 10, attribute points = level).
 // step(rank): the sheet's chart, cost to go from rank to rank + 1 (null off the chart).
-import { ATTRS, ATTR_COST, requiredSkill } from "./chargen.js";
+import { ATTRS, ATTR_COST, ATTR_SETS, requiredSkill } from "./chargen.js";
 
 export const START_SLOTS = { "1": 1, "0": 3, "-2": 2, "-3": 2 }; // one +1, three 0, two -2, two -3
 const ONLY = { prayer: "Priest", spellcasting: "Mage", hacking: "Hacker", telekinesis: "Subject Zero", "spirit tether": "Revenant" };
@@ -101,5 +101,26 @@ export function respecSummary(before, after) {
   for (const [k, o] of b) if (!n.has(k)) out.push(`Removed: ${o.name}`);
   if (before.level !== after.level) out.push(`Level ${before.level} → ${after.level}`);
   if (before.xpLeft !== after.xpLeft) out.push(`XP to spend ${before.xpLeft} → ${after.xpLeft}`);
+  return out;
+}
+
+// Which attribute set (0-based) these starting values are, in any order; null for a custom buy.
+export function setOf(starts) {
+  const key = (a) => a.slice().sort((x, y) => x - y).join();
+  const k = key(ATTRS.map(a => Number(starts[a])));
+  const i = ATTR_SETS.findIndex(s => key(s) === k);
+  return i < 0 ? null : i;
+}
+
+// Pick a set: its values go on the attributes in order, and any raises bought with attribute points ride along.
+export function applySet(rows, set) {
+  return rows.map((r, i) => ({ ...r, start: set[i], final: set[i] + (r.final - r.start) }));
+}
+// Inside a set, giving an attribute another value swaps it with the attribute that had it (the set stays whole).
+export function swapInSet(rows, idx, v) {
+  const out = rows.map(r => ({ ...r })), me = out[idx], j = out.findIndex((r, i) => i !== idx && r.start === v);
+  const gain = (r) => r.final - r.start;
+  if (j >= 0) { const o = out[j], g = gain(o); o.start = me.start; o.final = o.start + g; }
+  const g = gain(me); me.start = v; me.final = v + g;
   return out;
 }

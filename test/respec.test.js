@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { raiseCost, checkSkills, checkAttrs, guessStarts, respecSummary } from "../logic/respec.js";
+import { raiseCost, checkSkills, checkAttrs, guessStarts, respecSummary, setOf, applySet, swapInSet } from "../logic/respec.js";
 
 // the sheet's chart: -4->-3 1, -3->-2 1, -2->-1 2, -1->0 4, 0->1 7, 1->2 11, 2->3 16, 3->4 22, 4->5 29
 const CH = { "-4": 1, "-3": 1, "-2": 2, "-1": 4, "0": 7, "1": 11, "2": 16, "3": 22, "4": 29 };
@@ -74,4 +74,13 @@ test("respecSummary lists only what changed", () => {
   const sk = start8(); sk[1] = { ...sk[1], name: "Brawl" }; sk[0] = { ...sk[0], level: 2 };
   const after = { attrs: { ...A, Charm: 1 }, skills: sk, level: 2, xpLeft: 0 };
   assert.deepEqual(respecSummary(before, after), ["Charm 0 → +1", "Shoot +1 → +2", "New skill: Brawl 0", "Removed: Melee", "Level 1 → 2", "XP to spend 5 → 0"]);
+});
+
+test("sets: find, apply and swap inside a set (raises ride along)", () => {
+  assert.equal(setOf({ Adroitness: 0, "Raw Strength": 1, Intellect: 1, Charm: 0 }), 0);
+  assert.equal(setOf({ Adroitness: -3, "Raw Strength": 3, Intellect: -3, Charm: -2 }), 2);
+  assert.equal(setOf({ Adroitness: 1, "Raw Strength": 1, Intellect: 1, Charm: 1 }), null);
+  const rows = [{ a: "Adroitness", start: 1, final: 2 }, { a: "Raw Strength", start: 1, final: 1 }, { a: "Intellect", start: 0, final: 0 }, { a: "Charm", start: 0, final: 0 }];
+  assert.deepEqual(applySet(rows, [2, -1, 0, 0]).map(r => [r.start, r.final]), [[2, 3], [-1, -1], [0, 0], [0, 0]]);
+  assert.deepEqual(swapInSet(rows, 2, 1).map(r => [r.start, r.final]), [[0, 1], [1, 1], [1, 1], [0, 0]]);
 });
