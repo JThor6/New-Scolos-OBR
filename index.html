@@ -4832,6 +4832,26 @@ async function autoFirst() {
   autoBusy = true; try { const fresh = await OBR.room.getMetadata(), nx = autoFirstTurn(fresh); if (nx) await OBR.room.setMetadata({ [INIT]: nx }); } catch {} finally { autoBusy = false; }
 }
 let turnScrolled = ""; // the turn whose card was last scrolled to the top
+// TEST MODE follow (Jake, Dec 6: so he can play a fight by himself): when the turn moves, a character's turn opens the
+// Character Sheet tab on that character; a monster's turn opens the GM tab with its card at the top. Test mode only,
+// once per turn (he can click away during it), and never while Manage Character / Respec is open.
+let snapKey = "";
+function testSnap() {
+  if (!isGM || !testOn() || FULLSHEET || PARTYPOP || UPLINK || standalone) return;
+  const st = initMd[INIT]; if (!st?.open || !st.cur) { snapKey = ""; return; }
+  const key = `${st.round}|${st.cur}|${st.sub || 0}`; if (key === snapKey) return; snapKey = key;
+  const e = initEntries(initMd).find(x => x.id === st.cur); if (!e) return;
+  if (e.pc) {
+    let sid = String(e.id).startsWith("pc-") ? String(e.id).slice(3) : "";
+    if (!sid) { const c = (cache.get(ck("chars")) || []).find(c => nm(String(c?.values?.[2]?.[2] ?? c?.name ?? "")) === nm(e.name)); sid = c?.id || ""; }
+    if (!sid || mgrOn || rsOn) return;
+    if (sheetId() !== sid) { setSheetId(sid); if ($("pick")) $("pick").value = sid; partyOn = false; }
+    if ($("sheet").hidden) document.querySelector('.tab[data-t="sheet"]')?.click(); else loadSheet();
+  } else {
+    if ($("mon").hidden) document.querySelector('.tab[data-t="mon"]')?.click();
+    turnScrolled = ""; setTimeout(markTurn, 60); // markTurn scrolls the monster's card to the top
+  }
+}
 function markTurn() {
   const st = initMd[INIT], cur = st?.open ? st.cur : "", who = cur ? turnNames(initMd).cur : "";
   const cards = [...document.querySelectorAll("#mo .mcard")];
@@ -7022,7 +7042,7 @@ if (standalone) {
     else document.querySelector(isGM && !UPLINK && !FULLSHEET ? '.tab[data-t="mon"]' : '.tab[data-t="sheet"]').click(); // open the first tab once the role is known: GM for the GM, Character Sheet for players
     if (isGM && !PARTYPOP && !UPLINK && !FULLSHEET) { const h = hidList(), now = (await OBR.room.getMetadata())[HIDDEN];
       if (JSON.stringify(now || []) !== JSON.stringify(h.slice(0, 60))) OBR.room.setMetadata({ [HIDDEN]: h.slice(0, 60) }).catch(() => {}); } // share the hidden list (#41)
-    if (isGM && !FULLSHEET) { initMd = await OBR.room.getMetadata(); OBR.room.onMetadataChange((m) => { initMd = m; drawInitList(); markTurn(); skipDeadTurn(); autoFirst(); });
+    if (isGM && !FULLSHEET) { initMd = await OBR.room.getMetadata(); OBR.room.onMetadataChange((m) => { initMd = m; drawInitList(); markTurn(); skipDeadTurn(); autoFirst(); try { testSnap(); } catch {} });
       fixMarkScale(); OBR.scene.onReadyChange((r) => { if (r) fixMarkScale(); }); }
     if (!UPLINK && !PARTYPOP && !FULLSHEET) applySize();
     render(rollLog(OBR.room.id, allRolls(await OBR.room.getMetadata())));
