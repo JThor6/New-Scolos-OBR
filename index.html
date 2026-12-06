@@ -2710,7 +2710,7 @@ async function showGen() {
       if (body.create.email) store.set("ns.email", body.create.email);
       cache.set(ck("chars"), null); cg = cgNew(); cgSave(); genQ = ""; genInfo = "";
       setSheetId(r.id);
-      $("cg").innerHTML = `<div class="sec">DONE!</div><div class="grun"><div><b>${esc2(r.name)}</b> is in the New Scolos Characters folder${body.create.email ? ` and ${esc2(body.create.email)} can view it in Google Drive` : ""}.</div>${r.warn ? `<div class="err">${esc2(r.warn)}</div>` : ""}</div>
+      $("cg").innerHTML = `<div class="sec">DONE!</div><div class="grun"><div><b>${esc2(r.name)}</b> is in New Scolos → Characters${body.create.email ? ` and ${esc2(body.create.email)} can view it in Google Drive` : ""}.</div>${r.warn ? `<div class="err">${esc2(r.warn)}</div>` : ""}</div>
         <div id="gPtOut"></div>
         <button id="gOpen" class="sbtn on" style="width:100%;margin-top:8px">OPEN MY NEW CHARACTER</button>`;
       $("gOpen").onclick = () => document.querySelector('.tab[data-t="sheet"]').click();
@@ -3548,7 +3548,7 @@ async function showMonsters() {
   refreshEncList();
   refreshCampList();
   refreshStList();
-  if (!monId()) { box.innerHTML = pickers() + `<div class="empty">No encounters in the "${esc2(campaign)}" campaign yet. Put encounter sheets in the "${esc2(campaign)}" folder inside New Scolos → Game Master.</div>` + stasisBox(); gmLayout(); bindPicker(); bindStasis(); bindNuke(); return; }
+  if (!monId()) { box.innerHTML = pickers() + `<div class="empty">No encounters in the "${esc2(campaign)}" campaign yet. Put encounter sheets in New Scolos → Campaigns → ${esc2(campaign)} → Encounters, or in Game Assets → Misc Encounters for every campaign.</div>` + stasisBox(); gmLayout(); bindPicker(); bindStasis(); bindNuke(); return; }
   if (saved) { monVals = saved; drawMonsters(); } else { box.innerHTML = pickers() + `<div class="empty">Loading monsters…</div>` + stasisBox(); gmLayout(); bindPicker(); bindStasis(); bindNuke(); }
   sync(1);
   const r = await bridgeGet(encSplit(monId())).catch(e => ({ ok: false, error: e.message }));
@@ -3587,7 +3587,7 @@ let stList = cache.get(ck("stList")) || [];
 function stasisBox() {
   // the campaign dropdown sits down here, between the monsters and Clean Up, since it's rarely changed
   return `<div style="margin-top:18px" id="campWrap">${campaignPicker()}</div><div id="stBox"><div class="sec">CLEAN UP CHARACTERS</div>
-    <div class="help">Moves a character sheet (and its PDF) into "New Scolos Stasis", a private folder in your own My Drive. Only you can see it: players lose all access and the extension can't change it. To bring one back, drag it into New Scolos Characters in Google Drive. Empty it by hand when you're ready.</div>
+    <div class="help">Moves a character sheet (and its PDF) into "New Scolos Stasis", a private folder in your own My Drive. Only you can see it: players lose all access and the extension can't change it. To bring one back, drag it into New Scolos → Characters in Google Drive. Empty it by hand when you're ready.</div>
     <div class="encpick"><small>CHARACTER</small><select id="stSel"><option value="">Pick a character…</option>${
       stList.map(c => `<option value="${esc2(c.id)}">${esc2(c.name)}</option>`).join("")}</select></div>
     <button id="stGo" class="sbtn" style="width:100%">MOVE TO STASIS</button>

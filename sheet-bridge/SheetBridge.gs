@@ -10,8 +10,10 @@
 const TABLE_CODE = 'CHANGE-ME';                          // pick a code; players type it once in Owlbear
 const CHARACTER_FOLDER_ID = '1AGoMytVf6xI8DWzMewiEtZF65M9kie88';
 // Folders the bridge may open: characters, plus the GM's encounter sheets
-const ENCOUNTER_FOLDER_ID = '1UQ_Zq4skyRzjUcaly95g98C2figf6tQs';
-const ALLOWED_FOLDER_IDS = [CHARACTER_FOLDER_ID, ENCOUNTER_FOLDER_ID];
+const ENCOUNTER_FOLDER_ID = '1UQ_Zq4skyRzjUcaly95g98C2figf6tQs'; // New Scolos > Campaigns (was "Game Master" before Dec 6)
+const GAME_ASSETS_ID = '1YIQF_sLWOl0NAdRNTLktwXlB-RRgZ2Hv';      // New Scolos > Game Assets (art, maps, Misc Encounters, music)
+const MISC_ENCOUNTERS = 'Misc Encounters';                        // Game Assets > Misc Encounters: listed in every campaign
+const ALLOWED_FOLDER_IDS = [CHARACTER_FOLDER_ID, ENCOUNTER_FOLDER_ID, GAME_ASSETS_ID];
 const TRACKER_TAB = 'Extension Tracker';
 const CO_SLOTS = 10; // Combat Options boxes on the Main Sheet (G column under the heading)
 // Campaigns: each campaign is a subfolder (same name) inside the character folder and the encounter folder.
@@ -53,6 +55,11 @@ function campaignEncounters(campaign) {
     if (depth < 5) { const subs = folder.getFolders(); while (subs.hasNext()) scan(subs.next(), depth + 1); }
   }
   scan(root, 0);
+  // Dec 6: Game Assets > Misc Encounters shows up in every campaign's list, marked "Misc"
+  try {
+    const mi = DriveApp.getFolderById(GAME_ASSETS_ID).getFoldersByName(MISC_ENCOUNTERS);
+    if (mi.hasNext()) { const n0 = out.length; scan(mi.next(), 0); out.slice(n0).forEach(function (e) { e.name = 'Misc \u203a ' + e.name; e.misc = true; }); }
+  } catch (e) {}
   try { cache.put(key, JSON.stringify(out), 120); } catch (e) {}
   return out;
 }
@@ -643,7 +650,7 @@ function openMain(id) {
   if (fc.get(fk)) { const ss0 = SpreadsheetApp.openById(id); return ss0.getSheetByName('Main Sheet') || ss0.getSheets()[0]; }
   const file = DriveApp.getFileById(id);
   const parents = file.getParents();
-  let ok = false;
+  let ok = id === MASTER_ID; // the template lives in Rules & Reference since Dec 6; the REFERENCE tab reads its type tabs
   // in a New Scolos folder, or up to 6 folders below one (session sheets live in
   // Game Master / <campaign> / Sessions / <session folder> / ...)
   const seen = {};
@@ -820,4 +827,130 @@ function doPost(e) {
   } catch (err) {
     return json({ ok: false, error: String(err.message || err) });
   }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// ONE-TIME DRIVE REORGANIZE (Dec 6 2026, approved by Jake). Run it from the editor: function dropdown -> reorganizeDrive
+// -> Run. Safe to run again (it skips what's already done). Nothing is deleted or trashed; folders keep their ids, so the
+// extension, portraits, pogs, the PDF template and the Character Creator keep working. The log (View -> Logs, or the
+// Execution log under the editor) lists every change.
+//
+//   New Scolos
+//   +- Campaigns (was "Game Master")  -> <campaign> -> Characters (shortcut), Sessions, Encounters, Shops & Loot
+//   +- Game Assets                    -> Art (Extension Pictures, Portraits, Creatures, Robots, Unsorted), Maps,
+//   |                                    Misc Encounters, Music, Random Tables & Generators
+//   +- Rules & Reference (was "Reference") -> Master New Scolos Template, PDF template, Rules Writing, Lore, ...
+//   +- Characters (unchanged, so players keep their access)
+//   +- Archive (both archives together)
+//   +- New Scolos Stasis (unchanged)
+// ---------------------------------------------------------------------------------------------------------------------
+const REORG = {
+  root: '1d5KkXIM31hFIHWNt7ca4OnVO8AN3xIwm',
+  archive: '1inan8tfBvnfLibcxalE5OgC9BETJIKjl',
+  gmArchive: '1vgAq9gME2-IuYQS3QgffSib7-TJCcueh',
+  reference: '1oZElTq3lmtTI-oQLq_mk_FbDmis8ApH0',
+  documentation: '1WHv7U3gSkqLbk8GqevLnz54cyUmApr0_',
+  instructions: '1-3MtODoE5vq8b_k1CXKCOaPs3K3NzXHf6vWMweAXJaQ',
+  pdfTemplate: '1nJhcRYr7xSSEk89Oi0ELtabyUgHUMGVF',
+  randomTables: '1SWBPtFiKjVzX6RBedL1K1kmNj26kXO_5',
+  jakePortraits: '1VZTmtSfqYZ4QHGsjj2Jzl86daGXG-AnF',
+  robots: '10yWcYzoUbJnmQPbdzinTQdPsel4LR6vq',
+  creatures: '1swwqm-TvyHNoCfFXst0B0bl9sO8YGblW',
+  maps: '1Hlk67L8oeQo4qlDJfqjQ25goqPGcBgX7',
+  // campaign: [Campaigns folder, Characters folder]
+  campaigns: {
+    'New Scolos Origins': ['1IJZGdhyGCutNDra1IIRe3TJsegZnFKex', '1Xo4W8wxNKuMgYYFbIc0K98WTZHIQTbQa'],
+    '47th Precinct': ['1OOr7NZfJcIBSPDlJJ7CpjTWYevPgpxWe', '1dHPj1gG2_CceaapDo_O-GUy4cXWCmZGg'],
+    'Test': ['1t2LusYfuGXF9q_vL2PSlve2K24pdigvf', '1khP6eICCsAtOqi7_uzivygEIHtFYESIP']
+  },
+  // file id: [campaign, subfolder]
+  files: {
+    '1Mv9ABucfS5wl3p5M1C-R0sCo5yLFk1CkBZevmkbsigk': ['New Scolos Origins', 'Encounters'],   // Fight
+    '1LIRUjHKM_cd8H9YlrcMZGDf1sZrGif_91A60tqgtAQM': ['New Scolos Origins', 'Encounters'],   // Scratch Encounter Tracking Sheet
+    '17lNjcmctXzMgpfSfUTLfovq9XG68MbhFJwUTGXMQUaE': ['47th Precinct', 'Encounters'],        // Chop Shop Raid (level 0)
+    '1ypj9W-TZLVEx2CtGiG3czsejMLkbJ4j5_POkxboGgxE': ['47th Precinct', 'Encounters'],        // Cult of the Static Saint (level 1)
+    '1EaI642LfFxSr5yrpDSLBxrkPOIK4XKnE0Kp6oO1fQTQ': ['47th Precinct', 'Encounters'],        // Rooftop Hacker (level 0-1)
+    '1KTPQbzNUmMyLskIvbd7jX0wTFelOwa1WYbQojflwThw': ['47th Precinct', 'Sessions'],          // 01/06/2027 Session 1
+    '1zvpMOSLvrg6TarDQd2Avz4HmP97pVBq-j4_kZcFwMq0': ['Test', 'Encounters'],                 // Hive Runners (test encounter)
+    '1BWESK6zJB4nTdOLIGhHDBu69Dc5_WQ_xs85e8q7XS-Y': ['Test', 'Encounters'],                 // Sunday Test Fight (level 7)
+    '1cBHHkyzm-3fJ3KrmCjObliBpXjDQvvH0pCDsdm8Wkcg': ['Test', 'Encounters']                  // Test 2 Street Battle
+  },
+  // the second copy of 12/02/2026 On Silori Part 2 that sat in 47th Precinct -> next to the first one in Origins
+  siloriCopy: '1WxBk6vZtkzQhyxKT2s6IebXiUpo4L0wTi0VLvCHXmuw',
+  siloriSession: '1FFaMICVjs0j7ljfEznVgDQ9tw1fsV1mc'
+};
+function reorganizeDrive() {
+  const log = [], say = function (t) { log.push(t); Logger.log(t); };
+  const F = function (id) { return DriveApp.getFolderById(id); };
+  const sub = function (parent, name) {
+    const it = parent.getFoldersByName(name); if (it.hasNext()) return it.next();
+    say('Made folder ' + parent.getName() + ' > ' + name); return parent.createFolder(name);
+  };
+  const rename = function (item, name) { if (item.getName() !== name) { say('Renamed "' + item.getName() + '" to "' + name + '"'); item.setName(name); } };
+  const inFolder = function (item, folder) { const ps = item.getParents(); while (ps.hasNext()) if (ps.next().getId() === folder.getId()) return true; return false; };
+  const move = function (item, folder) {
+    if (inFolder(item, folder)) return;
+    try { item.moveTo(folder); say('Moved "' + item.getName() + '" into ' + folder.getName()); }
+    catch (e) { say('COULD NOT MOVE "' + item.getName() + '": ' + (e.message || e)); }
+  };
+  const shortcut = function (folder, targetId, name) {
+    const it = folder.getFilesByType(MimeType.SHORTCUT);
+    while (it.hasNext()) { const f = it.next(); try { if (f.getTargetId() === targetId) return; } catch (e) {} }
+    folder.createShortcut(targetId).setName(name); say('Made shortcut ' + folder.getName() + ' > ' + name);
+  };
+  const step = function (label, fn) { try { fn(); } catch (e) { say('PROBLEM at ' + label + ': ' + (e.message || e)); } };
+
+  const root = F(REORG.root), camps = F(ENCOUNTER_FOLDER_ID), assets = F(GAME_ASSETS_ID), archive = F(REORG.archive);
+  let ref = null;
+
+  // 1. Rules & Reference: the template (renamed, with a dated backup in Archive), the PDF template, Instructions for Claude
+  step('Rules & Reference', function () {
+    ref = F(REORG.reference); rename(ref, 'Rules & Reference');
+    const master = DriveApp.getFileById(MASTER_ID);
+    const bk = 'Master New Scolos File for Characters (backup Dec 6 2026)';
+    if (!archive.getFilesByName(bk).hasNext()) { master.makeCopy(bk, archive); say('Saved a backup copy of the Master file in Archive'); }
+    rename(master, 'Master New Scolos Template');
+    move(master, ref);
+    move(DriveApp.getFileById(REORG.pdfTemplate), ref);
+    move(DriveApp.getFileById(REORG.instructions), F(REORG.documentation));
+  });
+
+  // 2. Game Assets: Art (with the extension's picture folder), Maps, Misc Encounters, Music, Random Tables
+  step('Game Assets', function () {
+    const art = sub(assets, 'Art');
+    const ext = F(PORTRAIT_FOLDER_ID); rename(ext, 'Extension Pictures (portraits, pogs, monster art)'); move(ext, art);
+    [REORG.jakePortraits, REORG.creatures, REORG.robots].forEach(function (id) { move(F(id), art); });
+    sub(art, 'Unsorted');
+    move(F(REORG.maps), assets);
+    sub(assets, MISC_ENCOUNTERS);
+    sub(assets, 'Music');
+    move(F(REORG.randomTables), assets);
+  });
+
+  // 3. Archive: the Game Master archive goes inside the main Archive
+  step('Archive', function () { const ga = F(REORG.gmArchive); rename(ga, 'From Game Master'); move(ga, archive); });
+
+  // 4. Campaigns: each campaign gets Characters (shortcut), Sessions, Encounters, Shops & Loot; files go where they belong
+  step('Campaigns', function () {
+    rename(camps, 'Campaigns');
+    Object.keys(REORG.campaigns).forEach(function (name) {
+      const c = F(REORG.campaigns[name][0]);
+      shortcut(c, REORG.campaigns[name][1], 'Characters');
+      ['Sessions', 'Encounters', 'Shops & Loot'].forEach(function (n) { sub(c, n); });
+    });
+    Object.keys(REORG.files).forEach(function (id) {
+      const to = REORG.files[id];
+      step('file ' + id, function () { move(DriveApp.getFileById(id), sub(F(REORG.campaigns[to[0]][0]), to[1])); });
+    });
+    step('Silori copy', function () {
+      const f = DriveApp.getFileById(REORG.siloriCopy);
+      if (!/second copy/.test(f.getName())) rename(f, f.getName() + ' (second copy)');
+      move(f, F(REORG.siloriSession));
+    });
+  });
+
+  // 5. New Scolos itself: the main folders in a sensible order can't be forced by Drive (it sorts by name), so nothing here.
+  try { CacheService.getScriptCache().removeAll(['enc2:', 'enc2:New Scolos Origins', 'enc2:47th Precinct', 'enc2:Test']); } catch (e) {}
+  say('DONE. ' + log.filter(function (l) { return /^(COULD NOT|PROBLEM)/.test(l); }).length + ' problem(s).');
+  return log;
 }
