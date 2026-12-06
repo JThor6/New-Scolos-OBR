@@ -68,10 +68,13 @@ function sheetsIn(folder) {
   const out = [];
   if (!folder) return out;
   const it = folder.getFilesByType(MimeType.GOOGLE_SHEETS);
-  while (it.hasNext()) { const f = it.next(); out.push({ id: f.getId(), name: f.getName(), t: f.getLastUpdated().getTime() }); }
+  while (it.hasNext()) { const f = it.next(); if (f.getId() === TEMPLATE_ID || f.getId() === MASTER_ID) continue; out.push({ id: f.getId(), name: f.getName(), t: f.getLastUpdated().getTime() }); }
   return out;
 }
-const MASTER_ID = '1_cnTDLNHIsaVMAOkOKSKK0YawUHt38ZewW1o5-yWbhU'; // Master New Scolos File for Characters
+const MASTER_ID = '1_cnTDLNHIsaVMAOkOKSKK0YawUHt38ZewW1o5-yWbhU'; // the rules file (Dec 6: "Character Types Skills and Combat Options"): type tabs, Skill List, Combat Options, Spell Book, Combat Rules
+const TEMPLATE_ID = '1P3Rmo9LyXRi1ShfibqIIIysLk_VFpz88RzDaKGYoKF0'; // the blank character sheet new characters copy (Dec 6: "New Scolos Character Sheet", one tab)
+// a character's sheet tab: "Main Sheet" on older sheets, "Character Sheet" on ones made from the Dec 6 template
+function mainTab(ss) { return ss.getSheetByName('Main Sheet') || ss.getSheetByName('Character Sheet') || ss.getSheets()[0]; }
 const TYPE_TABS = ['Priest', 'Mage', 'Mentalist', 'Mercenary', 'Wraith', 'Revenant', 'Hacker', 'Subject Zero'];
 const ATTR_COST = { '-3': 0, '-2': 1, '-1': 3, '0': 7, '1': 14, '2': 25, '3': 41 }; // Starting Attribute Calculator, 42 points
 const START_LEVELS = [1, 0, 0, 0, -2, -2, -3, -3];                              // Skill List: starting skill levels
@@ -104,9 +107,9 @@ function createCharacter(c, campaign) {
 
   const folder = campaignFolder(CHARACTER_FOLDER_ID, campaign);
   if (!folder) throw new Error('No campaign folder named ' + campaign + ' in the characters folder.');
-  const file = DriveApp.getFileById(MASTER_ID).makeCopy(name, folder);
+  const file = DriveApp.getFileById(TEMPLATE_ID).makeCopy(name, folder);
   const ss = SpreadsheetApp.openById(file.getId());
-  const sh = ss.getSheetByName('Main Sheet');
+  const sh = mainTab(ss);
   const text = function (v) { v = String(v == null ? '' : v); return /^[=@+\-]/.test(v) && isNaN(Number(v)) ? "'" + v : v; };
   sh.getRange('C3').setValue(text(name)); sh.getRange('C4').setValue(type); sh.getRange('C5').setValue(text(c.power || ''));
   A.forEach(function (a, i) { sh.getRange('C' + (7 + i)).setValue(Math.round(Number(c.attrs[a]))); });
@@ -114,7 +117,7 @@ function createCharacter(c, campaign) {
   // skills, best first, into the Trained Skills rows
   const col = sh.getRange('B1:B60').getDisplayValues().map(function (r) { return String(r[0]).trim().toLowerCase(); });
   const tr = col.indexOf('trained skills') + 1;
-  if (!tr) throw new Error('The Master sheet has no Trained Skills section.');
+  if (!tr) throw new Error('The character sheet template has no Trained Skills section.');
   skills.sort(function (a, b) { return b.level - a.level; }).forEach(function (s, i) {
     sh.getRange('B' + (tr + 1 + i)).setValue(text(s.name)); sh.getRange('C' + (tr + 1 + i)).setValue(s.attr); sh.getRange('E' + (tr + 1 + i)).setValue(s.level); sh.getRange('I' + (tr + 1 + i)).setValue(s.level); // the free slot it started in (Nov 29)
   });
@@ -174,7 +177,7 @@ function bridgeEmail() { try { return DriveApp.getRootFolder().getOwner().getEma
 function moveToStasis(id) {
   id = String(id || '');
   if (!id) throw new Error('Pick a character first.');
-  if (id === MASTER_ID) throw new Error('That is the Master file. It stays where it is.');
+  if (id === MASTER_ID || id === TEMPLATE_ID) throw new Error('That is the template or the rules file. It stays where it is.');
   const file = DriveApp.getFileById(id);
   // only sheets directly in New Scolos Characters or in one of its campaign folders
   let from = null;
@@ -192,7 +195,7 @@ function moveToStasis(id) {
   if (owner && me && owner !== me) throw new Error('That sheet is owned by ' + owner + ', so only they can move it. Ask them to move it, or to make you the owner first.');
   const stasis = stasisFolder();
   let name = '';
-  try { name = String(SpreadsheetApp.openById(id).getSheetByName('Main Sheet').getRange('C3').getDisplayValue()).trim(); } catch (e) {}
+  try { name = String(mainTab(SpreadsheetApp.openById(id)).getRange('C3').getDisplayValue()).trim(); } catch (e) {}
   try { file.moveTo(stasis); } catch (e) { throw new Error('Google Drive would not move it. Drag it into "' + STASIS_PRIVATE + '" (in your My Drive) by hand.'); }
   const keep = function (f) { const gone = unshare(f); if (gone.length) { try { f.setDescription(('In Stasis since ' + new Date().toDateString() + '. Was shared with: ' + gone.join(', ')).slice(0, 4000)); } catch (e) {} } };
   keep(file);
@@ -247,7 +250,7 @@ function manageAllowed(list, a1) {
 // so the bridge may copy the Master and share new character sheets.
 function setupPermissions() {
   // makes a real copy of the Master and trashes it, so Google asks for (and confirms) full Drive access
-  const copy = DriveApp.getFileById(MASTER_ID).makeCopy('Permission test (safe to delete)', DriveApp.getFolderById(CHARACTER_FOLDER_ID));
+  const copy = DriveApp.getFileById(TEMPLATE_ID).makeCopy('Permission test (safe to delete)', DriveApp.getFolderById(CHARACTER_FOLDER_ID));
   copy.setTrashed(true);
   Logger.log('Drive access OK: copied and removed a test sheet. Now deploy a new version.');
 }
@@ -648,7 +651,7 @@ function json(obj) {
 function openMain(id) {
   // Nov 30 (Google slow): the folder check walks Drive (about a second). Remember a sheet that passed for 6 hours.
   const fc = CacheService.getScriptCache(), fk = 'okfolder:' + id;
-  if (fc.get(fk)) { const ss0 = SpreadsheetApp.openById(id); return ss0.getSheetByName('Main Sheet') || ss0.getSheets()[0]; }
+  if (fc.get(fk)) { return mainTab(SpreadsheetApp.openById(id)); }
   const file = DriveApp.getFileById(id);
   const parents = file.getParents();
   let ok = id === MASTER_ID; // the template is always readable, wherever it's kept (the REFERENCE tab reads its type tabs)
@@ -667,7 +670,7 @@ function openMain(id) {
   if (!ok) throw new Error('That sheet is not in a New Scolos folder the bridge can use.');
   fc.put(fk, '1', 21600);
   const ss = SpreadsheetApp.openById(id);
-  return ss.getSheetByName('Main Sheet') || ss.getSheets()[0];
+  return mainTab(ss);
 }
 
 // GET ?code=...&id=SHEET_ID        -> the Main Sheet (display values, A1:L60)
@@ -684,7 +687,7 @@ function doGet(e) {
     if (p.code !== TABLE_CODE) return json({ ok: false, error: 'Wrong table code.' });
     if (p.diag) {
       let copy = 'ok';
-      try { DriveApp.getFileById(MASTER_ID).makeCopy('Permission test (safe to delete)', DriveApp.getFolderById(CHARACTER_FOLDER_ID)).setTrashed(true); }
+      try { DriveApp.getFileById(TEMPLATE_ID).makeCopy('Permission test (safe to delete)', DriveApp.getFolderById(CHARACTER_FOLDER_ID)).setTrashed(true); }
       catch (e) { copy = String(e.message || e); }
       return json({ ok: true, runsAs: bridgeEmail(), copy: copy });
     }

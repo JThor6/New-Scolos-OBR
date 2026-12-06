@@ -934,7 +934,7 @@ try { const show0 = OBR.notification.show.bind(OBR.notification);
   OBR.notification.show = (m, k) => { if (!/^⚔ (Your turn|On deck)/.test(String(m))) { try { const l = msgLog(); l.unshift({ t: Date.now(), k, m: String(m).slice(0, 800) }); localStorage.setItem(MSGLOG, JSON.stringify(l.slice(0, 20))); } catch {} } return show0(m, k); }; } catch {}
 const noteMs = (k, ms) => (k === "WARNING" || k === "ERROR") ? 12000 : ms; // orange / red notices stay up 12 s (others as before)
 document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}</style>`);
-import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml } from "./rules.js";
+import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml, rulesLines } from "./rules.js";
 // Pure game logic, unit tested in test/ (npm test)
 import { num, sgn, nm, tc, pCell , encSplit, encFix, fitFont, errText } from "./logic/util.js";
 import { BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, monWoundBox, isLightMook, undoPick, monSnap, monSnapDiff, pcMarksToRestore, withPending, woundSaid, trackOf, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF, monMarkState, marksToRestore } from "./logic/wounds.js";
@@ -2717,7 +2717,7 @@ async function infoHtml(key) {
   }
   if (key.startsWith("cb:")) {
     const k = key.slice(3).toLowerCase(); let h = "";
-    try { const K = (await getTab("Main Sheet")).map(x => String(x?.[10] ?? "").trim());
+    try { const K = await rulesLines();
       for (const l of K) if (l.toLowerCase().startsWith(k) || (k === "armor bonus" && /^any armor|^ex:/i.test(l))) h += row("", l); } catch {}
     return `<div class="gpn">${esc2(key.slice(3))}</div>${h || row("", "Damage and armor bonuses come from your gear and Raw Strength.")}`;
   }

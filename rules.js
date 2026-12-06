@@ -34,6 +34,12 @@ async function fetchTab(id, tab, key) {
   if (changed) try { window.dispatchEvent(new CustomEvent("ns-tab", { detail: key })); } catch {}
   return r.values;
 }
+// The turn and combat rules text, one line per row (Dec 6). It lives in the rules file's "Combat Rules" tab, column A.
+// Before Dec 6 it was column K of the Master's Main Sheet; that's still used if the tab is missing.
+export async function rulesLines() {
+  try { const v = await getTab("Combat Rules"), A = v.map(r => String(r?.[0] ?? "").trim()); if (A.includes("During Your Turn")) return A; } catch {}
+  try { return (await getTab("Main Sheet")).map(r => String(r?.[10] ?? "").trim()); } catch { return []; }
+}
 export async function getTab(tab) {
   if (tabCache[tab]) return tabCache[tab];
   const id = MASTER, t = tab === "Main Sheet" ? "" : tab, old = saved.get(tab);
@@ -149,12 +155,13 @@ export async function sectionHtml(key) {
     return html;
   }
   if (key === "gods") { const v = await getTab("Priest"); const g = v.findIndex(r => r.join("").trim() === "THE GODS"); return g > 0 ? rowsHtml(v.slice(g + 1)) : "<div class='rr'>No gods list found.</div>"; }
-  const m = await getTab("Main Sheet");
-  // Rules panel on the right of the Main Sheet (column K): During Your Turn, then Combat Rules onward
-  const K = m.map(r => String(r?.[10] ?? "").trim()), turn = K.indexOf("During Your Turn"), combat = K.indexOf("Combat Rules");
+  const K = await rulesLines(), m = [];
+  // Dec 6: the "Combat Rules" tab of the rules file (column A): During Your Turn, then Combat Rules onward
+  const turn = K.indexOf("During Your Turn"), combat = K.indexOf("Combat Rules");
   if (turn >= 0 && combat > turn) {
     return key === "turn" ? outlineHtml(K.slice(turn + 1, combat)) : outlineHtml(K.slice(combat));
   }
+  if (!K.length) return "<div class='rr'>No Combat Rules tab found in the rules file.</div>";
   if (key === "turn") return rowsHtml(col(m, "G", 46, 56)); // older layout
   return rowsHtml([...col(m, "B", 57, 70), ...col(m, "G", 57, 60), ...col(m, "E", 61, 70)]);
 }
