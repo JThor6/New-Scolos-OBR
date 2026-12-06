@@ -4308,7 +4308,11 @@ async function partyDrop(only) {
     const onMap = (await OBR.scene.items.getItems(i => i.type === "IMAGE")).map(i => String(i.name || ""));
     const off = partyOffMap(list, onMap);
     if (!off.length) return note(only ? `${list[0]?.name || "That character"} is already on the map.` : "Every character is already on the map.", "WARNING");
-    const pogs = await pogIdsFor(off.map(c => c.id));
+    // Dec 6 ("worked, just took a very long time"): pog ids this device already knows are used straight away; only
+    // the unknown ones are asked for (one bridge call)
+    const pogs = {}; for (const c of off) { const k = cache.get("pogid." + c.id); if (k) pogs[c.id] = k; }
+    const ask = off.filter(c => !pogs[c.id]).map(c => c.id);
+    if (ask.length) Object.assign(pogs, await pogIdsFor(ask));
     // Nov 26: a character with a portrait but no pog yet gets one made now, from their ★ portrait and its circle
     // (Starfire had a portrait and was skipped as "no pog yet")
     for (const c of off.filter(x => !pogs[x.id])) {
@@ -4324,9 +4328,14 @@ async function partyDrop(only) {
     // Dec 1 (still "undefined"): one pog at a time worked, the whole party didn't. Each pog now goes down on its own,
     // so one bad pog can't stop the rest, and the note names who didn't make it and why.
     const placed = [], failed = [];
-    for (let i = 0; i < want.length; i++) {
-      let pos = { x: c.x + (i - (want.length - 1) / 2) * dpi, y: c.y };
-      try { pos = await OBR.scene.grid.snapPosition(pos); } catch {}
+    // all of them in one go first (fast); if Owlbear refuses the batch, one at a time (so one bad pog can't stop the rest)
+    const poss = await Promise.all(want.map((w, i) => OBR.scene.grid.snapPosition({ x: c.x + (i - (want.length - 1) / 2) * dpi, y: c.y }).catch(() => ({ x: c.x + (i - (want.length - 1) / 2) * dpi, y: c.y }))));
+    const built = want.map((w, i) => buildImage({ url: pogSrc(pogs[w.id]), mime: "image/png", width: 512, height: 512 }, { dpi: 512, offset: { x: 256, y: 256 } }).name(w.name).plainText(w.name).textType("PLAIN").position(poss[i]).layer("CHARACTER").build());
+    let batched = false; try { await OBR.scene.items.addItems(built); batched = true; placed.push(...want.map(w => w.name)); } catch {}
+    const nowOn = batched ? [] : (await OBR.scene.items.getItems(i => i.type === "IMAGE").catch(() => [])).map(i => String(i.name || ""));
+    for (let i = 0; i < want.length && !batched; i++) {
+      let pos = poss[i];
+      if (nowOn.includes(want[i].name)) { placed.push(want[i].name); continue; } // went down before the batch failed
       try {
         const it = buildImage({ url: pogSrc(pogs[want[i].id]), mime: "image/png", width: 512, height: 512 }, { dpi: 512, offset: { x: 256, y: 256 } }).name(want[i].name).plainText(want[i].name).textType("PLAIN").position(pos).layer("CHARACTER").build();
         await OBR.scene.items.addItems([it]); placed.push(want[i].name);
