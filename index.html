@@ -1750,7 +1750,7 @@ function drawSheet() {
     ${trained.h ? `<div class="stabrow"><span><div class="stab">SKILLS</div><button class="sref" data-k="tab:Skill List" title="Open the Skill List beside the map">${REF_SVG}Skill List</button></span>${nbChips("p")}</div>${trained.h}` : ""}
     ${untrained.h ? `<div class="stab">UNTRAINED SKILLS</div><button class="sref" data-k="tab:Skill List" title="Open the Skill List beside the map">${REF_SVG}Skill List</button>${untrained.h}` : ""}
     ${Array.isArray(gearNow()) ? gearHtml() : `${eq.length ? `<div class="stab">EQUIPPED</div><div class="lbox">${lines(eq)}</div>` : ""}
-    ${inv.length ? `<div class="stab">INVENTORY</div><div class="lbox">${lines(inv)}</div>` : ""}${gearNow() === null ? `<button id="gearUp" class="sbtn gearup" title="Sort what you own into Armor, hands, Loadout (8 points) and Stash House">⬆ UPGRADE TO LOADOUT <small>(do this with your GM)</small></button>` : ""}`}
+    ${inv.length ? `<div class="stab">INVENTORY</div><div class="lbox">${lines(inv)}</div>` : ""}${!Array.isArray(gearNow()) ? newShopHtml() + (shopOn ? `<div id="shopbox" class="shopbox"><div class="empty">Loading Flicker Surplus…</div></div>` : "") : ""}${gearNow() === undefined && isGM ? `<div class="gmsg">Loadout and the shop need the new Sheet Bridge version (redeploy it), then reload.</div>` : ""}${gearNow() === null && !(newShopper() && lvl0()) ? `<button id="gearUp" class="sbtn gearup" title="Sort what you own into Armor, hands, Loadout (8 points) and Stash House">⬆ UPGRADE TO LOADOUT <small>(do this with your GM)</small></button>` : ""}`}
     <div class="drs">
     ${drawer("notes", "NOTES", "", notes.length ? `<div class="lbox">${lines(notes)}</div>` : "")}
     </div>
@@ -2031,6 +2031,12 @@ async function cgShopDraw() {
 // Old sheets (no Gear tab yet) get ⬆ UPGRADE TO LOADOUT: a walkthrough that sorts their Equipped and Inventory lists.
 const gearState = new Map(); let gearBusy = "", gearOpen = -1, gearUpD = null, shopOn = false, shopV = null, gearMsg = "";
 const gearNow = () => { const id = sheetId(); if (gearState.has(id)) return gearState.get(id); const c = cache.get("gear." + id); return c === undefined ? undefined : c; };
+const newShopHtml = () => gearEdit() && newShopper() && !shopOn ? `<div class="newshop"><button id="newShopGo" class="newshopb">🛒 NEW CHARACTER: GO SHOPPING<small>${(num(V("F7")) ?? 0).toLocaleString()} credits at Flicker Surplus &amp; Salvage. Your armor and weapons are already free.</small></button><button id="newShopX" class="shopx" title="Done shopping">✕</button></div>` : "";
+// The gear list to change: the Gear tab, or (a sheet that hasn't been upgraded yet) one made from its old lists,
+// armor worn, weapons in hand, the rest in the Stash House (Dec 6: a level 0 character shopping before any upgrade)
+function gearBase() { const g = gearNow(); if (Array.isArray(g)) return g;
+  const L = layout(), eq = [], inv = []; for (let i = L.inv[0]; i <= L.inv[1]; i++) { if (V("E" + i)) eq.push(V("E" + i)); const t = [V("B" + i), V("C" + i), V("D" + i)].filter(Boolean).join(" - "); if (t) inv.push(t); }
+  return upgradeFrom(eq, inv, shopV || []); }
 // Level 0 characters get a GO SHOPPING prompt until they say they're done (Jake, Dec 6); the shop is open for them
 const lvl0 = () => (num(V("F5")) ?? 0) === 0;
 const newShopper = () => lvl0() && !store.get("ns.shopDone:" + sheetId());
@@ -2077,7 +2083,7 @@ function gearHtml() {
   const stash = at(["Stash House"]);
   return `<div class="stabrow"><div class="stab">GEAR</div><span class="stabbtns"><span class="ldp ${pts > LOAD_MAX ? "over" : ""}" title="Loadout: what you carry besides your armor and the weapons in your hands. Small 1, Medium 2, Large 4. Max ${LOAD_MAX} (two Large)">LOADOUT ${pts} / ${LOAD_MAX}</span>${edit ? `<button id="shopb" class="gshopb" title="Flicker Surplus &amp; Salvage">🛒 Shop</button>` : ""}</span></div>
     ${gearMsg ? `<div class="gmsg">${esc2(gearMsg)}</div>` : ""}
-    ${edit && newShopper() && !shopOn ? `<div class="newshop"><button id="newShopGo" class="newshopb">🛒 NEW CHARACTER: GO SHOPPING<small>${(num(V("F7")) ?? 0).toLocaleString()} credits at Flicker Surplus &amp; Salvage. Your armor and weapons are already free.</small></button><button id="newShopX" class="shopx" title="Done shopping">✕</button></div>` : ""}
+    ${newShopHtml()}
     <div class="gearb">${slot("ARMOR", ["Armor"])}${both.length ? slot("BOTH HANDS", ["Both hands"]) : `<div class="g2h">${slot("RIGHT HAND", ["Right hand"])}${slot("LEFT HAND", ["Left hand"])}</div>`}
       <div class="gearslot"><small>LOADOUT <span class="dimn">(${LOAD_MAX} points: S 1, M 2, L 4)</span></small>${at(["Loadout"]).map(([it, i]) => row(it, i)).join("") || `<div class="gemp">nothing yet</div>`}</div>
       <details class="dr gstash" data-k="stash" ${drawOpen.stash ? "open" : ""}><summary>STASH HOUSE <small>${stash.length}</small></summary><div class="drb">${stash.map(([it, i]) => row(it, i)).join("") || `<div class="gemp">empty</div>`}</div></details></div>
@@ -2112,9 +2118,11 @@ async function shopDraw() {
   const box = $("shopbox"); if (!box) return;
   if (!isGM && !shopOpen && !standalone && !lvl0()) { box.innerHTML = `<div class="shophd"><b>FLICKER SURPLUS &amp; SALVAGE</b><button class="shopx">✕</button></div><div class="shopclosed">The shutter's down. A hand-written sign: <i>"Back soon. Maybe."</i><br><small>The GM opens the shop (GM tab › Settings).</small></div>`;
     box.querySelector(".shopx").onclick = () => { shopOn = false; drawSheet(); }; return; }
+  if (gearNow() === undefined && !standalone) { box.innerHTML = `<div class="shophd"><b>FLICKER SURPLUS &amp; SALVAGE</b><button class="shopx">✕</button></div><div class="shopclosed">Not open yet: the GM needs to update the Sheet Bridge (new version), then reload.</div>`;
+    box.querySelector(".shopx").onclick = () => { shopOn = false; drawSheet(); }; return; }
   let shop; try { shop = await shopLoad(); } catch (e) { box.innerHTML = `<div class="err">${esc2(e.message)}</div>`; return; }
   if (!$("shopbox")) return;
-  const cr = num(V("F7")) ?? 0, g = gearNow() || [], secs = [...new Set(shop.map(x => x.sec))];
+  const cr = num(V("F7")) ?? 0, g = gearBase(), secs = [...new Set(shop.map(x => x.sec))];
   box.innerHTML = `<div class="shophd"><b class="flick">FLICKER SURPLUS &amp; SALVAGE</b>${newShopper() ? `<button class="gbtn" id="shopDone" title="Close the shop and the reminder">✔ DONE SHOPPING</button>` : ""}<button class="shopx" title="Close">✕</button></div>
     <div class="shopsub">Credits <b>${cr.toLocaleString()}</b> · Loadout <b>${loadPts(g)} / ${LOAD_MAX}</b> · what you buy goes in your Loadout if it fits, otherwise the Stash House</div>
     ${secs.map(sec => `<div class="shopsec">${esc2(sec.toUpperCase())}</div>` + shop.filter(x => x.sec === sec).map(x => `<div class="shopi"><span class="gsz s${x.size}" title="${SZ_TIP[x.size] || ""}">${x.size === "Worn" ? "W" : x.size === "Free" ? "·" : x.size}</span><span class="shn2"><b>${esc2(x.n)}</b><small>${esc2(x.note)}</small></span>
@@ -2122,7 +2130,7 @@ async function shopDraw() {
   box.querySelector(".shopx").onclick = () => { shopOn = false; drawSheet(); };
   if ($("shopDone")) $("shopDone").onclick = () => { store.set("ns.shopDone:" + sheetId(), "1"); shopOn = false; drawSheet(); };
   box.querySelectorAll(".shbuy").forEach(b => b.onclick = async (e) => { e.stopPropagation(); b.disabled = true;
-    const it = shop.find(x => x.n === b.dataset.sb), r = gearBuy(gearNow() || [], num(V("F7")) ?? 0, it);
+    const it = shop.find(x => x.n === b.dataset.sb), r = gearBuy(gearBase(), num(V("F7")) ?? 0, it);
     if (r.err) { gearMsg = r.err; return drawSheet(); }
     gearMsg = `Bought ${it.n} (${it.price.toLocaleString()} credits): ${r.where === "Stash House" ? "no room in the Loadout, so it's in the Stash House" : r.where === "Armor" ? "you're wearing it" : "it's in your Loadout"}.`;
     if (await saveGear(r.items, r.credits)) announceCop(null, null, `🛒 ${myChar() || "Someone"} bought ${it.n}`, `Flicker Surplus & Salvage · ${it.price.toLocaleString()} credits`, true); });
