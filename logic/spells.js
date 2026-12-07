@@ -56,3 +56,20 @@ export function holdOf(x) {
 // the label over a held token
 export const HOLD_MARK = "🕸 ";
 export const holdLabel = (spell, h) => `${HOLD_MARK}${h.word} · ${spell} · ${h.attr} +${h.diff} to break free`;
+// Spells the target resists right away (Jake, Dec 6): "They lose their next action unless they make Raw Strength at +2"
+// (Stun Touch), "Everyone ... who fails Adroitness at +2 is blind until their next turn" (Flare), "who fails Intellect at
+// +4 falls asleep for the scene" (Dream Gas). ends: "start" = wears off when their next turn starts, "after" = when their
+// next turn ends (they lost that turn), "scene" = until the GM takes it off or the fight ends.
+export function saveOf(x) {
+  const t = String(x || ""), cap = (a) => a.replace(/\b\w/g, c => c.toUpperCase());
+  let m = t.match(/\bunless they make (Adroitness|Raw Strength|Intellect|Charm) at \+?(\d+)/i), what = "";
+  if (m) what = t.slice(0, m.index); else { m = t.match(/\bwho fails (Adroitness|Raw Strength|Intellect|Charm) at \+?(\d+)\s*(.*?)(?:\.|$)/i); if (m) what = m[3]; }
+  if (!m) return null;
+  const w = what.toLowerCase(), base = { attr: cap(m[1].toLowerCase()), diff: Number(m[2]) };
+  if (/lose (their|its) next action/.test(w)) return { ...base, word: "Stunned", fail: "loses their next action", ends: "after" };
+  if (/blind/.test(w)) return { ...base, word: "Blinded", fail: "blind until their next turn", ends: "start" };
+  if (/asleep/.test(w)) return { ...base, word: "Asleep", fail: "asleep for the scene", ends: "scene" };
+  return { ...base, word: "Affected", fail: what.trim().replace(/^(is|are)\s+/i, ""), ends: /for the scene/.test(w) ? "scene" : "start" };
+}
+export const SAVE_MARK = "⚡ ";
+export const saveLabel = (spell, s) => `${SAVE_MARK}${s.word} · ${spell}`;

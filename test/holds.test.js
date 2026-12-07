@@ -44,3 +44,31 @@ test("Large / Huge areas say their size in feet and still hit everyone picked", 
   const vr = "Everyone in a large area (20 ft around a point up to 120 ft away): Spellcasting vs Adroitness, Damage Bonus +4 each.";
   assert.equal(heroTargets("Spellcasting · Void Rupture (Large +6)", vr), 12);
 });
+
+// Instant saves (Jake, Dec 6): Stun Touch, Flare, Dream Gas ask the target to roll right away
+import { saveOf } from "../logic/spells.js";
+import { saveDone, saveTurnClears } from "../logic/effects.js";
+test("instant-save spells: attribute, difficulty, what happens on a fail, how long", () => {
+  assert.deepEqual(saveOf("Touch one target. They lose their next action unless they make Raw Strength at +2."),
+    { attr: "Raw Strength", diff: 2, word: "Stunned", fail: "loses their next action", ends: "after" });
+  assert.deepEqual(saveOf("A blinding flash. Everyone in a room (up to 30 ft across) who fails Adroitness at +2 is blind until their next turn."),
+    { attr: "Adroitness", diff: 2, word: "Blinded", fail: "blind until their next turn", ends: "start" });
+  assert.deepEqual(saveOf("Everyone in a room (up to 30 ft across) who fails Intellect at +4 falls asleep for the scene."),
+    { attr: "Intellect", diff: 4, word: "Asleep", fail: "asleep for the scene", ends: "scene" });
+  assert.equal(saveOf("Shadowy arms pin everyone within 10 ft of a point. They can't move until they make Raw Strength at +4."), null); // a hold, not a save
+  assert.equal(saveOf("Spell attack on one target up to 60 ft. Spellcasting vs Adroitness, Damage Bonus +2."), null);
+});
+test("a save roll: made it = off the list; failed = stays, no longer waiting to roll", () => {
+  const l = [{ id: "s", o: "Flare", to: ["A", "B"], save: { pend: ["A", "B"], failed: [] } }];
+  const a = saveDone(l, "s", "A", true);
+  assert.deepEqual(a[0].to, ["B"]); assert.deepEqual(a[0].save.pend, ["B"]);
+  const b = saveDone(a, "s", "B", false);
+  assert.deepEqual(b[0].to, ["B"]); assert.deepEqual(b[0].save.pend, []); assert.deepEqual(b[0].save.failed, ["B"]);
+  assert.deepEqual(saveDone(saveDone(l, "s", "A", true), "s", "B", true), []); // everyone resisted: gone
+});
+test("when a failed save wears off as the turn moves", () => {
+  const l = [{ id: "f", save: { ends: "start", failed: ["Hive Runner 1"], pend: [] } }, { id: "s", save: { ends: "after", failed: ["Null"], pend: [] } },
+    { id: "d", save: { ends: "scene", failed: ["Vida Suvi"], pend: [] } }];
+  assert.deepEqual(saveTurnClears(l, "Null", "Hive Runner 1"), [{ id: "f", who: "Hive Runner 1" }, { id: "s", who: "Null" }]);
+  assert.deepEqual(saveTurnClears(l, "Vida Suvi", "Null"), []); // asleep stays; Null's stun only ends when his turn ends
+});

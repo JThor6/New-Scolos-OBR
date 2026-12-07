@@ -948,9 +948,9 @@ import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml, rulesLines } from "./
 // Pure game logic, unit tested in test/ (npm test)
 import { num, sgn, nm, tc, pCell , encSplit, encFix, fitFont, errText } from "./logic/util.js";
 import { BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, monWoundBox, isLightMook, undoPick, monSnap, monSnapDiff, pcMarksToRestore, withPending, woundSaid, trackOf, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF, monMarkState, marksToRestore } from "./logic/wounds.js";
-import { SPELL_SIZES, castOdds, schoolsFromNotes, spellMath, spellFx, holdOf, holdLabel, HOLD_MARK } from "./logic/spells.js";
+import { SPELL_SIZES, castOdds, schoolsFromNotes, spellMath, spellFx, holdOf, holdLabel, HOLD_MARK, saveOf, saveLabel, SAVE_MARK } from "./logic/spells.js";
 import { coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, defAttr, canDefend, monRowOf, partyMatch, pickToggle, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monLineFor, SAY, deathBurstWound, fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, heroTargets, encounterWith, turnSkipTags, attackKind, pickerExtras } from "./logic/combat.js";
-import { fxAlive, fxMine, fxPlan, fxAct, fxStack, holdFree } from "./logic/effects.js";
+import { fxAlive, fxMine, fxPlan, fxAct, fxStack, holdFree, saveDone, saveTurnClears } from "./logic/effects.js";
 import { attrStartCost, attrFixCells, skillFixCells, xpFixCells } from "./logic/fix.js";
 import { checkSkills, checkAttrs, guessStarts, respecSummary, START_SLOTS, setOf, applySet, swapInSet, specSplit, specName, specErrors } from "./logic/respec.js";
 import { cellQueue, withTimeout, limiter } from "./logic/queue.js";
@@ -1939,6 +1939,7 @@ async function spellCast(sp) {
   const fx = spellFx(sp.name);
   announceCop(null, null, "✦ " + sp.name, (sp.x || "").slice(0, 90), true);
   const hold = holdOf(sp.x); if (hold) { await holdCast(sp, hold); return; } // Void Grasp, Bury, Ice / Stone Prison
+  const sv = holdOf(sp.x) ? null : saveOf(sp.x); if (sv) { await saveCast(sp, sv); return; } // Stun Touch, Flare, Dream Gas
   if (!fx || fx.who === "none" && !fx.x) return;
   const me2 = myChar();
   let to = [];
@@ -1978,10 +1979,48 @@ async function holdMarkOff(name, text) {
     const marks = await OBR.scene.items.getItems(i => ids.includes(i.metadata?.[MARK_ITEM]?.on) && (text ? i.metadata[MARK_ITEM].text === text : String(i.metadata[MARK_ITEM].text).startsWith(HOLD_MARK)));
     if (marks.length) await OBR.scene.items.deleteItems(marks.map(m => m.id)); } catch {}
 }
+// INSTANT SAVES (Jake, Dec 6): Stun Touch, Flare, Dream Gas. Each target rolls the attribute right away (total at least
+// the number resists). The ones who fail get a label (⚡ Stunned / Blinded / Asleep) until it wears off: Flare at the start
+// of their next turn, Stun Touch when their next turn ends, Dream Gas for the scene (✕ on the effect, or the fight ends).
+// Test mode on: the GM's panel rolls every target's save by itself. Otherwise each target gets a RESIST button (the GM
+// for monsters on the effects list, a player on their own sheet's strip).
+async function saveCast(sp, sv) {
+  const to = [...new Set(await coFoes())].slice(0, 12);
+  if (!to.length) { obrNote(`${sp.name}: no targets picked. The GM can ask for the ${sv.attr} rolls by hand.`, "WARNING"); return; }
+  const text = saveLabel(sp.name, sv);
+  const id = await fxAdd(sp.name, { t: sp.name.toUpperCase(), x: `${sv.attr} at +${sv.diff} to resist. Fail: ${sv.fail}.`, end: "combat", save: { ...sv, text, pend: to, failed: [] } }, to);
+  if (testOn() && id) for (const n of to) { await whenFree(); await saveRollFor(id, n, true).catch(() => {}); await nap(2200); }
+}
+async function saveRollFor(id, who, quiet = false) {
+  const e = fxList().find(x => x.id === id); if (!e?.save || !(e.save.pend || []).some(n => sameName(n, who))) return;
+  const sv = e.save, r = await condRoll(who, sv.attr, `Resist · ${sv.attr} vs +${sv.diff} (${e.o})`); if (!r) return;
+  const made = r.total >= sv.diff;
+  await nap(1800); // after the dice land
+  await fxWrite(l => saveDone(l, id, who, made)).catch(() => {});
+  if (!made) await applyCond(who, false, false, false, sv.text).catch(() => {});
+  announceCop(null, null, made ? `⚡ ${who} resists ${e.o}` : `⚡ ${who}: ${sv.word}`, `${sv.attr} needed +${sv.diff}, rolled ${r.total >= 0 ? "+" : ""}${r.total}${made ? "" : ". " + sv.fail}`, true);
+}
+// a roll of one attribute for a monster (from its encounter row, on the GM's panel) or for the character on this sheet
+async function condRoll(who, attr, label) {
+  if (!monVals && monId() && isGM) { const r = await bridgeGet(encSplit(monId())).catch(() => null); if (r?.ok) monVals = monRead(r.values); }
+  const v = monVals || [], row = isGM ? monRowOf(v, who) : -1;
+  if (row > 0) { const c = (i) => String(v[row]?.[i] ?? "").trim(); return quickRoll(c({ Adroitness: 4, "Raw Strength": 3, Intellect: 5, Charm: 6 }[attr] ?? 3) || "0", label, c(0)); }
+  if (isGM && !sameName(myChar(), who)) { // test mode: a party character's own number, from the Party list
+    const pc = partyMatch(partyNow(), who); if (pc) return quickRoll(String(pCell(pc.values || [], { Adroitness: "C7", "Raw Strength": "C8", Intellect: "C9", Charm: "C10" }[attr]) || 0), label, pCell(pc.values || [], "C3") || who); }
+  const at = attrNow(); return quickRoll(String(at[attr] ?? 0), label, "");
+}
+// The turn moved (GM's panel): failed saves that wear off now come off, label and all
+let saveCurWas = "";
+async function saveTurnTick(md) {
+  const cur = turnNames(md || {}).cur || "", prev = saveCurWas; if (cur === prev) return; saveCurWas = cur;
+  const list = fxList(md); for (const { id, who } of saveTurnClears(list, prev, cur)) {
+    const e = list.find(x => x.id === id); await fxWrite(l => holdFree(l, id, who).map(x => x.id === id && x.save ? { ...x, save: { ...x.save, failed: x.save.failed.filter(n => !sameName(n, who)) } } : x)).catch(() => {});
+    await holdMarkOff(who, e?.save?.text); }
+}
 // the GM's panel takes hold labels off once their hold is over (fight ended, ✕ on another screen, broke free elsewhere)
 async function holdTidy() {
-  const held = fxList().filter(e => e.hold).flatMap(e => (e.to || []).map(n => ({ n, text: e.hold.text })));
-  const marks = (await OBR.scene.items.getItems(i => String(i.metadata?.[MARK_ITEM]?.text || "").startsWith(HOLD_MARK)))
+  const held = fxList().filter(e => e.hold || e.save).flatMap(e => e.hold ? (e.to || []).map(n => ({ n, text: e.hold.text })) : (e.save.failed || []).map(n => ({ n, text: e.save.text })));
+  const marks = (await OBR.scene.items.getItems(i => { const t = String(i.metadata?.[MARK_ITEM]?.text || ""); return t.startsWith(HOLD_MARK) || t.startsWith(SAVE_MARK); }))
     .filter(m => Date.now() - (m.metadata[MARK_ITEM].n || 0) > 15e3); if (!marks.length) return;
   const toks = await OBR.scene.items.getItems(isToken);
   const gone = marks.filter(m => { const t = toks.find(x => x.id === m.metadata[MARK_ITEM].on);
@@ -1991,12 +2030,7 @@ async function holdTidy() {
 // the break-free roll: a monster rolls from its card's attribute, a character from their sheet
 async function holdBreak(id, who) {
   const e = fxList().find(x => x.id === id); if (!e?.hold) return;
-  const h = e.hold, label = `Break free · ${h.attr} vs +${h.diff} (${e.o})`;
-  if (!monVals && monId() && isGM) { const r = await bridgeGet(encSplit(monId())).catch(() => null); if (r?.ok) monVals = monRead(r.values); }
-  const v = monVals || [], row = isGM ? monRowOf(v, who) : -1;
-  let r;
-  if (row > 0) { const c = (i) => String(v[row]?.[i] ?? "").trim(); r = await quickRoll(c({ Adroitness: 4, "Raw Strength": 3, Intellect: 5, Charm: 6 }[h.attr] ?? 3) || "0", label, c(0)); }
-  else { const at = attrNow(); r = await quickRoll(String(at[h.attr] ?? 0), label, ""); }
+  const h = e.hold, r = await condRoll(who, h.attr, `Break free · ${h.attr} vs +${h.diff} (${e.o})`);
   if (!r || typeof r.total !== "number") return;
   const free = r.total >= h.diff;
   setTimeout(async () => {
@@ -3204,9 +3238,9 @@ async function fxAdd(nm, fx, to, extra) {
   if (standalone) return;
   const md = actMd || await OBR.room.getMetadata(), st = md?.[INIT], open = !!st?.open;
   const n = fx.grab ? 1 + Math.max(0, num(V("C8")) ?? 0) : fx.n || 0;
-  const e = { id: crypto.randomUUID().slice(0, 6), by: myChar(), o: nm, t: fx.t, x: fx.x, end: fx.end, to: to.slice(0, 6), ts: Date.now(),
+  const e = { id: crypto.randomUUID().slice(0, 6), by: myChar(), o: nm, t: fx.t, x: fx.x, end: fx.end, to: to.slice(0, fx.hold || fx.save ? 12 : 6), ts: Date.now(),
     sid: open ? st.sid : "", r0: open ? st.round || 1 : 0, c0: open ? st.cur || "" : "" };
-  if (n) e.n = n; if (fx.on) { e.on = fx.on; e.v = fx.v; } if (fx.vs) { e.vs = 1; e.v = fx.v; } if (fx.dmg) e.dmg = fx.dmg; if (fx.coin) e.coin = 1; if (fx.arm) e.arm = fx.arm; if (fx.hold) e.hold = fx.hold;
+  if (n) e.n = n; if (fx.on) { e.on = fx.on; e.v = fx.v; } if (fx.vs) { e.vs = 1; e.v = fx.v; } if (fx.dmg) e.dmg = fx.dmg; if (fx.coin) e.coin = 1; if (fx.arm) e.arm = fx.arm; if (fx.hold) e.hold = fx.hold; if (fx.save) e.save = fx.save;
   if (extra) { if (extra.once) e.once = 1; if (extra.nohit) e.nohit = 1; if (extra.ranged) e.ranged = 1; if (extra.uses) e.uses = extra.uses; }
   const same = (a) => a.o === e.o && sameName(a.by, e.by) && [...a.to].sort().join("|").toLowerCase() === [...e.to].sort().join("|").toLowerCase();
   if (fx.stack) { await fxWrite(l => fxStack(l, e, fx.stack)); return e.id; } // Destroy Armor: a second use on the same opponent stacks to -2
@@ -3229,7 +3263,8 @@ function fxLine(e, mine) {
   const on = (e.to || []).length ? ` <span class="fxto">on ${esc2(e.to.join(", "))}</span>` : "";
   // holds: a BREAK FREE button for each held one this screen rolls for (the GM: all; a player: their own character)
   const cur = turnNames(fxMd || {}).cur, me3 = myChar();
-  const bf = e.hold ? (e.to || []).filter(n => isGM || sameName(n, me3)).map(n => `<button class="hbf${cur && sameName(cur, n) ? " now" : ""}" data-id="${e.id}" data-n="${esc2(n)}" title="Roll ${esc2(e.hold.attr)}: at least +${e.hold.diff} breaks free">🕸 BREAK FREE${isGM ? " · " + esc2(n) : ""}: ${esc2(e.hold.attr)} at +${e.hold.diff}</button>`).join("") : "";
+  const rs = e.save ? (e.save.pend || []).filter(n => isGM || sameName(n, me3)).map(n => `<button class="hbf now" data-sv="${e.id}" data-n="${esc2(n)}" title="Roll ${esc2(e.save.attr)}: at least +${e.save.diff} resists">⚡ RESIST${isGM ? " · " + esc2(n) : ""}: ${esc2(e.save.attr)} at +${e.save.diff}</button>`).join("") : "";
+  const bf = rs + (e.hold ? (e.to || []).filter(n => isGM || sameName(n, me3)).map(n => `<button class="hbf${cur && sameName(cur, n) ? " now" : ""}" data-id="${e.id}" data-n="${esc2(n)}" title="Roll ${esc2(e.hold.attr)}: at least +${e.hold.diff} breaks free">🕸 BREAK FREE${isGM ? " · " + esc2(n) : ""}: ${esc2(e.hold.attr)} at +${e.hold.diff}</button>`).join("") : "");
   return `<div class="fxl"><span><b>${esc2(e.t)}</b>${on}<br>${esc2(e.x)}<small>${esc2(e.o)} by ${esc2(e.by)}${rnd}${until}</small>${bf}</span>${mine || isGM ? `<button class="fxx" data-id="${e.id}" title="End it">✕</button>` : ""}</div>`;
 }
 function fxDraw() {
@@ -3240,10 +3275,10 @@ function fxDraw() {
   const g = $("gmFx");
   if (g) { g.hidden = !list.length; g.innerHTML = list.length ? `<div class="sec">COMBAT OPTIONS IN PLAY</div>` + list.map(e => fxLine(e, false)).join("") : ""; }
   document.querySelectorAll(".fxx").forEach(b => b.onclick = (e) => { e.stopPropagation(); b.disabled = true;
-    const h = fxList().find(x => x.id === b.dataset.id); if (h?.hold) for (const n of h.to || []) holdMarkOff(n, h.hold.text); // ✕ on a hold: its labels come off too
+    const h = fxList().find(x => x.id === b.dataset.id); if (h?.hold) for (const n of h.to || []) holdMarkOff(n, h.hold.text); if (h?.save) for (const n of h.save.failed || []) holdMarkOff(n, h.save.text); // ✕ on a hold: its labels come off too
     fxEnd(b.dataset.id); });
   document.querySelectorAll(".hbf").forEach(b => b.onclick = (e) => { e.stopPropagation(); if (rollBusy) return; b.disabled = true;
-    holdBreak(b.dataset.id, b.dataset.n).catch(() => {}).finally(() => setTimeout(() => { b.disabled = false; }, 2500)); });
+    (b.dataset.sv ? saveRollFor(b.dataset.sv, b.dataset.n) : holdBreak(b.dataset.id, b.dataset.n)).catch(() => {}).finally(() => setTimeout(() => { b.disabled = false; }, 2500)); });
 }
 // Acid Touch (Jake, Nov 26): with Auto Damage on, the GM's panel marks 1 more wound (lightest open box) on the target at the
 // start of each of the next 3 rounds, with a card for the table. Never twice for the same round (remembered in this browser).
@@ -7127,7 +7162,7 @@ if (standalone) {
     else document.querySelector(isGM && !UPLINK && !FULLSHEET ? '.tab[data-t="mon"]' : '.tab[data-t="sheet"]').click(); // open the first tab once the role is known: GM for the GM, Character Sheet for players
     if (isGM && !PARTYPOP && !UPLINK && !FULLSHEET) { const h = hidList(), now = (await OBR.room.getMetadata())[HIDDEN];
       if (JSON.stringify(now || []) !== JSON.stringify(h.slice(0, 60))) OBR.room.setMetadata({ [HIDDEN]: h.slice(0, 60) }).catch(() => {}); } // share the hidden list (#41)
-    if (isGM && !FULLSHEET) { initMd = await OBR.room.getMetadata(); OBR.room.onMetadataChange((m) => { initMd = m; drawInitList(); markTurn(); gmTurnBan(); skipDeadTurn(); autoFirst(); try { testSnap(); } catch {} });
+    if (isGM && !FULLSHEET) { initMd = await OBR.room.getMetadata(); OBR.room.onMetadataChange((m) => { initMd = m; drawInitList(); markTurn(); gmTurnBan(); saveTurnTick(m).catch(() => {}); skipDeadTurn(); autoFirst(); try { testSnap(); } catch {} });
       fixMarkScale(); OBR.scene.onReadyChange((r) => { if (r) fixMarkScale(); }); }
     if (!UPLINK && !PARTYPOP && !FULLSHEET) applySize();
     render(rollLog(OBR.room.id, allRolls(await OBR.room.getMetadata())));

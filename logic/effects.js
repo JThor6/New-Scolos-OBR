@@ -96,3 +96,19 @@ export function holdFree(list, id, who) {
   return (list || []).map(e => e.id === id ? { ...e, to: (e.to || []).filter(n => !sameName(n, who)) } : e)
     .filter(e => e.id !== id || e.to.length);
 }
+// An instant-save spell (Flare, Stun Touch, Dream Gas): who resisted comes off; who failed stays, marked failed
+export function saveDone(list, id, who, made) {
+  return (list || []).map(e => { if (e.id !== id || !e.save) return e;
+    const pend = (e.save.pend || []).filter(n => !sameName(n, who)), failed = (e.save.failed || []).filter(n => !sameName(n, who));
+    if (!made) failed.push(who);
+    return { ...e, to: made ? (e.to || []).filter(n => !sameName(n, who)) : e.to, save: { ...e.save, pend, failed } }; })
+    .filter(e => e.id !== id || (e.to || []).length);
+}
+// The turn moved from prev to cur: which failed saves wear off ("start": cur's turn starts; "after": prev's turn ended)
+export function saveTurnClears(list, prev, cur) {
+  const out = [];
+  for (const e of list || []) { if (!e.save) continue;
+    for (const n of e.save.failed || []) {
+      if ((e.save.ends === "start" && cur && sameName(n, cur)) || (e.save.ends === "after" && prev && sameName(n, prev) && !sameName(n, cur))) out.push({ id: e.id, who: n }); } }
+  return out;
+}
