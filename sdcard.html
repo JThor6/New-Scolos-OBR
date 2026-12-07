@@ -142,7 +142,7 @@ import { rollParts, attackName } from "./logic/combat.js";
     if (!R.hit) return h + `<div class="eqn">${chip(sg(e.at), "Attack")}${op("−")}${chip(sg(e.dt), "Defense")}${op("=")}${chip(R.delta, "Delta", "res")}</div>` +
       `<div class="head"><span class="h1">MISS</span><span class="h2 wrap" ${String(R.sub || "").length > 110 ? 'style="font-size:9px"' : ""}>${esc(R.sub)}</span></div>` + anLine(e) + brk;
     return h + `<div class="eqn">${chip(R.delta, "Delta", "d0")}${op("+")}${chip(e.db != null ? Math.max(0, e.db) : "?", bk, "wide")}${op("−")}${chip(e.ab != null ? e.ab : "?", "Armor Bonus")}${op("=")}${chip(R.dmg != null ? R.dmg : "?", "Damage", "res")}</div>` +
-      `<div class="head"><span class="h1 ${R.w >= 4 ? "glow" : ""}">${esc(R.headline.toUpperCase())}</span><span class="h2">${esc(R.nat ? R.sub : R.tie ? "Tie: attacker wins" : R.dmg == null ? "Add the Damage Bonus" : w ? w.r + " damage" : "No wound")}</span></div>` +
+      `<div class="head"><span class="h1 ${R.w >= 4 ? "glow" : ""}">${esc(R.headline.toUpperCase())}</span><span class="h2 wrap" ${R.nat && String(R.sub || "").length > 110 ? 'style="font-size:9px"' : ""}>${esc(R.nat ? R.sub : R.tie ? "Tie: attacker wins" : R.dmg == null ? "Add the Damage Bonus" : w ? w.r + " damage" : "No wound")}</span></div>` +
       anLine(e) + brk;
   }
   // the attack or power, at the bottom (Nov 30 night #2); the five wound boxes are gone (#10: the headline already says it)
