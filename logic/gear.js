@@ -39,7 +39,7 @@ export const fitsLoadout = (items, it, skip = -1) => loadPts((items || []).filte
 export function moveItem(items, i, where) {
   const list = (items || []).map(x => ({ ...x })), it = list[i]; if (!it) return { err: "That item is gone." };
   where = whereOf(where);
-  if (where === "Loadout" && !fitsLoadout(list, it, i)) return { err: `No room: carried gear would be ${loadPts(list.filter((_, k) => k !== i)) + itemPts(it)} / ${LOAD_MAX}. Stash something first.` };
+  if (where === "Loadout" && !fitsLoadout(list, it, i)) return { err: `No room: your Loadout would be ${loadPts(list.filter((_, k) => k !== i)) + itemPts(it)} / ${LOAD_MAX}. Stash something first.` };
   if (HANDS.includes(where) || where === "Armor") {
     const want = where === "Armor" ? ["Armor"] : twoHanded(it) || where === "Both hands" ? ["Right hand", "Left hand", "Both hands"] : [where, "Both hands"];
     const busy = list.filter((x, k) => k !== i && want.includes(x.where));
@@ -113,7 +113,7 @@ export function starterGear(equip, bought, shop) {
 // What's wrong with a whole gear list (the Upgrade walkthrough checks before saving). [] = fine.
 export function gearProblems(items) {
   const out = [], list = items || [], at = (w) => list.filter(x => x.where === w);
-  if (loadPts(list) > LOAD_MAX) out.push(`Carried gear is ${loadPts(list)} / ${LOAD_MAX}: move something to the Stash House.`);
+  if (loadPts(list) > LOAD_MAX) out.push(`Loadout is ${loadPts(list)} / ${LOAD_MAX}: move something to the Stash House.`);
   if (at("Armor").length > 1) out.push(`Only one thing can be worn as Armor (${at("Armor").map(x => x.n).join(", ")}).`);
   for (const h of ["Right hand", "Left hand"]) if (at(h).length + at("Both hands").length > 1) out.push(`The ${h.toLowerCase()} can hold one thing.`);
   if (at("Both hands").length > 1) out.push("Only one two-handed item can be held.");

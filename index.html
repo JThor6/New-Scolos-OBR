@@ -792,6 +792,9 @@
   .gsizes { display:inline-flex; gap:2px; margin-left:auto; } #shbody .gsz2 { padding:2px 5px; border-radius:4px; border:1px solid #4a4466; background:#1e1830; color:#a99fd0; font:800 10px system-ui; cursor:pointer; } #shbody .gsz2.on { background:#3d2a6e; color:#fff; }
   .gmsg { margin:4px 0; padding:5px 8px; border-radius:7px; background:#1e1830; border:1px solid #4a4466; color:#d9ccff; font-size:12px; }
   .gearup { width:100%; margin:6px 0; }
+  .newshop { display:flex; gap:6px; align-items:flex-start; margin:4px 0 6px; }
+  .newshopb { flex:1; text-align:left; padding:10px 12px; border-radius:10px; border:1px solid #6a7a2a; background:linear-gradient(90deg, #1d2410, #141a0c); color:#e4ffa8; font:900 14px system-ui; letter-spacing:.6px; cursor:pointer; box-shadow:0 0 10px rgba(182,255,0,.18); }
+  .newshopb small { display:block; margin-top:3px; color:#b8c79a; font:600 11px system-ui; letter-spacing:0; }
   .gshopb { padding:2px 9px; border-radius:6px; border:1px solid #6a7a2a; background:#1d2410; color:#e4ffa8; font:800 11px system-ui; cursor:pointer; }
   .shopbox, .gupbox { margin:6px 0 10px; padding:8px; border-radius:10px; border:1px solid #4d6a2a; background:linear-gradient(180deg, #121a0c, #10121c); box-shadow:0 0 14px rgba(182,255,0,.12) inset; }
   .shophd { display:flex; align-items:center; justify-content:space-between; } .shophd b { font:900 15px system-ui; letter-spacing:1.5px; color:#d8ff7a; }
@@ -1747,7 +1750,7 @@ function drawSheet() {
     ${trained.h ? `<div class="stabrow"><span><div class="stab">SKILLS</div><button class="sref" data-k="tab:Skill List" title="Open the Skill List beside the map">${REF_SVG}Skill List</button></span>${nbChips("p")}</div>${trained.h}` : ""}
     ${untrained.h ? `<div class="stab">UNTRAINED SKILLS</div><button class="sref" data-k="tab:Skill List" title="Open the Skill List beside the map">${REF_SVG}Skill List</button>${untrained.h}` : ""}
     ${Array.isArray(gearNow()) ? gearHtml() : `${eq.length ? `<div class="stab">EQUIPPED</div><div class="lbox">${lines(eq)}</div>` : ""}
-    ${inv.length ? `<div class="stab">INVENTORY</div><div class="lbox">${lines(inv)}</div>` : ""}${gearNow() === null ? `<button id="gearUp" class="sbtn gearup" title="Sort what you own into Armor, hands, Loadout (8 points on you) and Stash House">⬆ UPGRADE TO LOADOUT</button>` : ""}`}
+    ${inv.length ? `<div class="stab">INVENTORY</div><div class="lbox">${lines(inv)}</div>` : ""}${gearNow() === null ? `<button id="gearUp" class="sbtn gearup" title="Sort what you own into Armor, hands, Loadout (8 points) and Stash House">⬆ UPGRADE TO LOADOUT <small>(do this with your GM)</small></button>` : ""}`}
     <div class="drs">
     ${drawer("notes", "NOTES", "", notes.length ? `<div class="lbox">${lines(notes)}</div>` : "")}
     </div>
@@ -2015,7 +2018,7 @@ async function cgShopDraw() {
   const sim = starterGear(cg.equip, cg.cart, shop), spent = cartTotal(cg.cart, shop), left = 1000 - spent, items = sim.items || [];
   const secs = [...new Set(shop.map(x => x.sec))], inCart = (n) => cg.cart.find(c => c.n === n)?.qty || 0;
   box.innerHTML = `<div class="shophd"><b class="flick">FLICKER SURPLUS &amp; SALVAGE</b></div>
-    <div class="shopsub">Credits left <b>${left.toLocaleString()}</b> of 1,000 · Carried <b>${loadPts(items)} / ${LOAD_MAX}</b>${items.some(x => x.where === "Stash House" && cg.cart.some(c => c.n === x.n)) ? " · some of it is too much to carry and goes to the Stash House" : ""}</div>
+    <div class="shopsub">Credits left <b>${left.toLocaleString()}</b> of 1,000 · Loadout <b>${loadPts(items)} / ${LOAD_MAX}</b>${items.some(x => x.where === "Stash House" && cg.cart.some(c => c.n === x.n)) ? " · some of it won't fit in your Loadout and goes to the Stash House" : ""}</div>
     ${cg.cart.length ? `<div class="shopsec">YOUR BAG</div>` + cg.cart.map(c => `<div class="shopi"><span class="shn2"><b>${esc2(c.n)}${c.qty > 1 ? ` ×${c.qty}` : ""}</b></span><button class="gbtn" data-cm="${esc2(c.n)}" title="Take one out">−</button></div>`).join("") : ""}
     ${secs.map(sec => `<div class="shopsec">${esc2(sec.toUpperCase())}</div>` + shop.filter(x => x.sec === sec).map(x => `<div class="shopi"><span class="gsz s${x.size}" title="${SZ_TIP[x.size] || ""}">${x.size === "Worn" ? "W" : x.size === "Free" ? "·" : x.size}</span><span class="shn2"><b>${esc2(x.n)}${inCart(x.n) ? ` <span class="gq">×${inCart(x.n)}</span>` : ""}</b><small>${esc2(x.note)}</small></span>
       ${x.price == null ? `<span class="shprice">ask GM</span>` : `<button class="shbuy" data-cp="${esc2(x.n)}" ${x.price > left ? "disabled" : ""}>${x.price.toLocaleString()}</button>`}</div>`).join("")).join("")}`;
@@ -2028,6 +2031,9 @@ async function cgShopDraw() {
 // Old sheets (no Gear tab yet) get ⬆ UPGRADE TO LOADOUT: a walkthrough that sorts their Equipped and Inventory lists.
 const gearState = new Map(); let gearBusy = "", gearOpen = -1, gearUpD = null, shopOn = false, shopV = null, gearMsg = "";
 const gearNow = () => { const id = sheetId(); if (gearState.has(id)) return gearState.get(id); const c = cache.get("gear." + id); return c === undefined ? undefined : c; };
+// Level 0 characters get a GO SHOPPING prompt until they say they're done (Jake, Dec 6); the shop is open for them
+const lvl0 = () => (num(V("F5")) ?? 0) === 0;
+const newShopper = () => lvl0() && !store.get("ns.shopDone:" + sheetId());
 const gearEdit = () => !standalone || !!store.get("ns.code"); // whoever has this sheet open (their own, or the GM)
 const SZ_TIP = { S: "Small: 1 Loadout point", M: "Medium: 2 points", L: "Large: 4 points", Worn: "Worn: takes the Armor slot", Free: "Free: too small to count" };
 async function shopLoad() {
@@ -2060,7 +2066,7 @@ function gearHtml() {
     const acts = !open ? "" : `<div class="gacts">${[
       w !== "Armor" && it.size === "Worn" ? ["Armor", "👕 Wear"] : null,
       !HANDS.includes(w) && it.size !== "Worn" ? ["Right hand", "✋ Right hand"] : null, !HANDS.includes(w) && it.size !== "Worn" ? ["Left hand", "✋ Left hand"] : null,
-      w !== "Loadout" ? ["Loadout", "🎒 Carry it"] : null, w !== "Stash House" ? ["Stash House", "🏠 To Stash House"] : null].filter(Boolean)
+      w !== "Loadout" ? ["Loadout", "🎒 To Loadout"] : null, w !== "Stash House" ? ["Stash House", "🏠 To Stash House"] : null].filter(Boolean)
       .map(([to, l]) => `<button class="gbtn" data-gi="${i}" data-to="${to}">${l}</button>`).join("")}${cons && w !== "Stash House" ? `<button class="gbtn guse" data-gu="${i}" title="Cross one off">USE ONE</button>` : ""}
       <span class="gsizes">${GSIZES.map(z => `<button class="gsz2 ${it.size === z ? "on" : ""}" data-gs="${i}" data-z="${z}" title="${SZ_TIP[z]}">${z}</button>`).join("")}</span></div>`;
     return `<div class="gitem ${open ? "open" : ""}" data-gt="${i}" title="${edit ? "Tap for moves" : ""}"><span class="gsz s${it.size}" title="${SZ_TIP[it.size] || ""}">${it.size === "Worn" ? "W" : it.size === "Free" ? "·" : it.size}</span><b>${esc2(it.n)}</b>${(it.qty || 1) > 1 ? ` <span class="gq">×${it.qty}</span>` : ""}${it.note ? `<small>${esc2(it.note)}</small>` : ""}${w === "Loadout" && itemPts(it) ? `<span class="gpt">${itemPts(it)}</span>` : ""}</div>${acts}`;
@@ -2069,10 +2075,11 @@ function gearHtml() {
   const slot = (label, where) => { const l = at(where); return `<div class="gearslot"><small>${label}</small>${l.length ? l.map(([it, i]) => row(it, i)).join("") : `<div class="gemp">empty</div>`}</div>`; };
   const both = at(["Both hands"]);
   const stash = at(["Stash House"]);
-  return `<div class="stabrow"><div class="stab">LOADOUT</div><span class="stabbtns"><span class="ldp ${pts > LOAD_MAX ? "over" : ""}" title="What you carry besides armor and hands: Small 1, Medium 2, Large 4. Max ${LOAD_MAX} (2 Large)">CARRIED ${pts} / ${LOAD_MAX}</span>${edit ? `<button id="shopb" class="gshopb" title="Flicker Surplus &amp; Salvage">🛒 Shop</button>` : ""}</span></div>
+  return `<div class="stabrow"><div class="stab">GEAR</div><span class="stabbtns"><span class="ldp ${pts > LOAD_MAX ? "over" : ""}" title="Loadout: what you carry besides your armor and the weapons in your hands. Small 1, Medium 2, Large 4. Max ${LOAD_MAX} (two Large)">LOADOUT ${pts} / ${LOAD_MAX}</span>${edit ? `<button id="shopb" class="gshopb" title="Flicker Surplus &amp; Salvage">🛒 Shop</button>` : ""}</span></div>
     ${gearMsg ? `<div class="gmsg">${esc2(gearMsg)}</div>` : ""}
+    ${edit && newShopper() && !shopOn ? `<div class="newshop"><button id="newShopGo" class="newshopb">🛒 NEW CHARACTER: GO SHOPPING<small>${(num(V("F7")) ?? 0).toLocaleString()} credits at Flicker Surplus &amp; Salvage. Your armor and weapons are already free.</small></button><button id="newShopX" class="shopx" title="Done shopping">✕</button></div>` : ""}
     <div class="gearb">${slot("ARMOR", ["Armor"])}${both.length ? slot("BOTH HANDS", ["Both hands"]) : `<div class="g2h">${slot("RIGHT HAND", ["Right hand"])}${slot("LEFT HAND", ["Left hand"])}</div>`}
-      <div class="gearslot"><small>CARRIED <span class="dimn">(${LOAD_MAX} points: S 1, M 2, L 4)</span></small>${at(["Loadout"]).map(([it, i]) => row(it, i)).join("") || `<div class="gemp">nothing yet</div>`}</div>
+      <div class="gearslot"><small>LOADOUT <span class="dimn">(${LOAD_MAX} points: S 1, M 2, L 4)</span></small>${at(["Loadout"]).map(([it, i]) => row(it, i)).join("") || `<div class="gemp">nothing yet</div>`}</div>
       <details class="dr gstash" data-k="stash" ${drawOpen.stash ? "open" : ""}><summary>STASH HOUSE <small>${stash.length}</small></summary><div class="drb">${stash.map(([it, i]) => row(it, i)).join("") || `<div class="gemp">empty</div>`}</div></details></div>
     ${shopOn ? `<div id="shopbox" class="shopbox"><div class="empty">Loading Flicker Surplus…</div></div>` : ""}`;
 }
@@ -2097,24 +2104,27 @@ function bindGear() {
     await saveGear(g); });
   document.querySelectorAll("#shbody details.gstash").forEach(d => d.ontoggle = () => { drawOpen.stash = d.open; });
   if ($("shopb")) $("shopb").onclick = (e) => { e.stopPropagation(); shopOn = !shopOn; drawSheet(); };
+  if ($("newShopGo")) $("newShopGo").onclick = (e) => { e.stopPropagation(); shopOn = true; drawSheet(); setTimeout(() => $("shopbox")?.scrollIntoView({ block: "start", behavior: "smooth" }), 50); };
+  if ($("newShopX")) $("newShopX").onclick = (e) => { e.stopPropagation(); store.set("ns.shopDone:" + sheetId(), "1"); drawSheet(); };
   if ($("shopbox")) shopDraw();
 }
 async function shopDraw() {
   const box = $("shopbox"); if (!box) return;
-  if (!isGM && !shopOpen && !standalone) { box.innerHTML = `<div class="shophd"><b>FLICKER SURPLUS &amp; SALVAGE</b><button class="shopx">✕</button></div><div class="shopclosed">The shutter's down. A hand-written sign: <i>"Back soon. Maybe."</i><br><small>The GM opens the shop (GM tab › Settings).</small></div>`;
+  if (!isGM && !shopOpen && !standalone && !lvl0()) { box.innerHTML = `<div class="shophd"><b>FLICKER SURPLUS &amp; SALVAGE</b><button class="shopx">✕</button></div><div class="shopclosed">The shutter's down. A hand-written sign: <i>"Back soon. Maybe."</i><br><small>The GM opens the shop (GM tab › Settings).</small></div>`;
     box.querySelector(".shopx").onclick = () => { shopOn = false; drawSheet(); }; return; }
   let shop; try { shop = await shopLoad(); } catch (e) { box.innerHTML = `<div class="err">${esc2(e.message)}</div>`; return; }
   if (!$("shopbox")) return;
   const cr = num(V("F7")) ?? 0, g = gearNow() || [], secs = [...new Set(shop.map(x => x.sec))];
-  box.innerHTML = `<div class="shophd"><b class="flick">FLICKER SURPLUS &amp; SALVAGE</b><button class="shopx" title="Close">✕</button></div>
-    <div class="shopsub">Credits <b>${cr.toLocaleString()}</b> · Carried <b>${loadPts(g)} / ${LOAD_MAX}</b> · what you buy is carried if it fits, otherwise it goes to the Stash House</div>
+  box.innerHTML = `<div class="shophd"><b class="flick">FLICKER SURPLUS &amp; SALVAGE</b>${newShopper() ? `<button class="gbtn" id="shopDone" title="Close the shop and the reminder">✔ DONE SHOPPING</button>` : ""}<button class="shopx" title="Close">✕</button></div>
+    <div class="shopsub">Credits <b>${cr.toLocaleString()}</b> · Loadout <b>${loadPts(g)} / ${LOAD_MAX}</b> · what you buy goes in your Loadout if it fits, otherwise the Stash House</div>
     ${secs.map(sec => `<div class="shopsec">${esc2(sec.toUpperCase())}</div>` + shop.filter(x => x.sec === sec).map(x => `<div class="shopi"><span class="gsz s${x.size}" title="${SZ_TIP[x.size] || ""}">${x.size === "Worn" ? "W" : x.size === "Free" ? "·" : x.size}</span><span class="shn2"><b>${esc2(x.n)}</b><small>${esc2(x.note)}</small></span>
       ${x.price == null ? `<span class="shprice">ask GM</span>` : `<button class="shbuy" data-sb="${esc2(x.n)}" ${x.price > cr ? "disabled" : ""} title="${x.price > cr ? "Not enough credits" : "Buy one"}">${x.price.toLocaleString()}</button>`}</div>`).join("")).join("")}`;
   box.querySelector(".shopx").onclick = () => { shopOn = false; drawSheet(); };
+  if ($("shopDone")) $("shopDone").onclick = () => { store.set("ns.shopDone:" + sheetId(), "1"); shopOn = false; drawSheet(); };
   box.querySelectorAll(".shbuy").forEach(b => b.onclick = async (e) => { e.stopPropagation(); b.disabled = true;
     const it = shop.find(x => x.n === b.dataset.sb), r = gearBuy(gearNow() || [], num(V("F7")) ?? 0, it);
     if (r.err) { gearMsg = r.err; return drawSheet(); }
-    gearMsg = `Bought ${it.n} (${it.price.toLocaleString()} credits): ${r.where === "Stash House" ? "no room in the Loadout, so it's in the Stash House" : r.where === "Armor" ? "you're wearing it" : "you're carrying it"}.`;
+    gearMsg = `Bought ${it.n} (${it.price.toLocaleString()} credits): ${r.where === "Stash House" ? "no room in the Loadout, so it's in the Stash House" : r.where === "Armor" ? "you're wearing it" : "it's in your Loadout"}.`;
     if (await saveGear(r.items, r.credits)) announceCop(null, null, `🛒 ${myChar() || "Someone"} bought ${it.n}`, `Flicker Surplus & Salvage · ${it.price.toLocaleString()} credits`, true); });
 }
 // ⬆ UPGRADE TO LOADOUT (old characters): every Equipped / Inventory line, its size (from the shop when the name matches,
@@ -2123,8 +2133,8 @@ function gearUpDraw() {
   const box = $("gearUp")?.parentElement; if (!box || !gearUpD) return;
   const d = gearUpD, pr = gearProblems(d);
   const html = `<div class="gupbox" id="gupbox"><div class="shophd"><b>UPGRADE TO LOADOUT</b><button class="shopx" title="Cancel">✕</button></div>
-    <div class="shopsub">Your <b>Loadout</b> is what you take into the field: Armor, Right hand, Left hand, plus up to ${LOAD_MAX} points carried (S 1, M 2, L 4: two Large). Everything else goes to the <b>Stash House</b> (the ship, a locker, a safehouse).</div>
-    <div class="ldp ${loadPts(d) > LOAD_MAX ? "over" : ""}" style="margin:6px 0">CARRIED ${loadPts(d)} / ${LOAD_MAX}</div>
+    <div class="gmsg"><b>Do this with your GM.</b> They check the sizes and what you really have on you.</div><div class="shopsub">Armor is worn, a weapon in each hand. Everything else you take into the field is your <b>Loadout</b>: ${LOAD_MAX} points (S 1, M 2, L 4: two Large). The rest goes to the <b>Stash House</b> (the ship, a locker, a safehouse).</div>
+    <div class="ldp ${loadPts(d) > LOAD_MAX ? "over" : ""}" style="margin:6px 0">LOADOUT ${loadPts(d)} / ${LOAD_MAX}</div>
     ${d.map((it, i) => `<div class="gupr"><input data-un="${i}" value="${esc2(it.n)}"><select data-uw="${i}">${WHERE.map(w => `<option ${it.where === w ? "selected" : ""}>${w}</option>`).join("")}</select><select data-uz="${i}" title="Size">${GSIZES.map(z => `<option value="${z}" ${it.size === z ? "selected" : ""}>${SIZE_NAME[z]}</option>`).join("")}</select><input data-uq="${i}" value="${it.qty || 1}" inputmode="numeric" title="How many" style="width:3em"><button class="gbtn" data-ux="${i}" title="Drop this line">✕</button></div>`).join("")}
     <button class="gbtn" id="gupAdd">+ Add a line</button>
     ${pr.length ? `<div class="gmsg">${pr.map(esc2).join("<br>")}</div>` : ""}
