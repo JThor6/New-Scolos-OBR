@@ -960,7 +960,7 @@
   #mo .mtop { row-gap:3px; margin-bottom:2px; }
   /* Dec 6 round 2: the bonus buttons and Hide stay together on one short row under the name (the name gets the whole
      first row and doesn't wrap); smaller Offense / Armor chips; a tighter wound track */
-  #mo .mtop .mtopr { order:2; flex-basis:100%; display:flex; align-items:center; justify-content:flex-end; gap:4px; margin:0; }
+  #mo .mtop .mtopr { order:2; margin-left:auto; display:flex; flex-wrap:nowrap; align-items:center; gap:4px; } /* same line as the name when it fits (wide panel), its own short row when not */
   #mo .mtop .mtopr .nbw { margin:0; } #mo .mtop .mtopr .nb { padding:1px 7px; font-size:11px; } #mo .mtop .mtopr .mhide { margin:0; padding:2px 0; font-size:10px; width:58px; }
   #mo .mrow2 > .fld { padding:1px 7px; min-height:0; } #mo .mrow2 > .fld > div { font-size:14px; line-height:1.2; }
   #mo .mart { min-height:0; } #mo .mart.has .mpog { width:30px; height:30px; }
@@ -975,7 +975,7 @@
   /* Dec 1: the next-roll chips and Hide go on their own row under the name, so DEAD? never gets pushed off the card */
   #mo .mtop { flex-wrap:wrap; row-gap:3px; } #mo .mtop .nbw, #mo .mtop .mhide { order:2; } /* Dec 6: no forced line break; the bonus buttons and Hide wrap under the name only when it doesn't fit */
   #mo .mtop .nbw { margin-left:auto; } #mo .mtop .mhide { margin-left:0; }
-  #mo .mtop > b { flex:1 1 0; min-width:0; } #mo .mtop > span[style*="flex:1"] { display:none; } #mo .mtop .mtags { flex:none; } /* the name wraps instead of pushing DEAD? to the next row */
+  #mo .mtop > b { flex:0 1 auto; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } #mo .mtop > span[style*="flex:1"] { display:none; } #mo .mtop .mtags { flex:none; } /* the name wraps instead of pushing DEAD? to the next row */
   #mo .mtop { gap:6px; margin:-8px -9px 6px; padding:5px 9px; background:rgba(214,160,30,.30); border-bottom:2px solid #d6a01e; border-radius:6px 6px 0 0; }
   #mo .mtop b { font-size:18px; color:#ffd666; letter-spacing:.2px; }
   .mtags { display:inline-flex; flex-direction:column; align-items:flex-start; gap:3px; flex:none; } /* Jake, Nov 30: tags stacked so they don't push DEAD? over */
