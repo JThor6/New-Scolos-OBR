@@ -1563,6 +1563,14 @@ async function pickCharacter(msg) {
   $("chcode").onclick = () => { store.set("ns.code", ""); connectForm(); };
 }
 
+// Dec 6: when a call gets no proper answer, ask the bridge which version it runs (?ver needs no table code)
+const BRIDGE_NEED = "2026-12-06c";
+async function bridgeWhy() {
+  const v = await withTimeout(fetch(BRIDGE + "?ver=1").then(r => r.json()), 15e3, "The Sheet Bridge").catch(() => null);
+  if (!v) return "the Sheet Bridge didn't answer at all (Google may be down for a moment; try again)";
+  if (!v.ver || v.ver < BRIDGE_NEED) return `the Sheet Bridge is an older version (${v.ver || "before Dec 6"}). The GM deploys a New version of it`;
+  return "the Sheet Bridge sent back a Google error page instead of an answer. Try again in a minute; if it keeps happening, tell Claude";
+}
 async function bridgeGet(params) {
   const u = new URL(BRIDGE); Object.entries({ code: store.get("ns.code"), ...(campaign ? { campaign } : {}), ...params }).forEach(([k, v]) => u.searchParams.set(k, v));
   // Nov 30: a call that never answered hung Reset for Battle on "checking characters…" (and everything waiting on it)
@@ -2099,8 +2107,10 @@ const shopVs = new Map();
 async function shopLoad(w = { sid: "", tab: "" }) {
   const k = `${w.sid}|${w.tab}`; if (shopVs.has(k)) return shopVs.get(k);
   const c = cache.get("shop." + k); if (c && Date.now() - (c.t || 0) < 3 * 60e3) { shopVs.set(k, c.v); if (!w.sid) shopV = c.v; return c.v; }
-  const r = await bridgeGet({ shop: 1, ...(w.sid ? { sid: w.sid, tab: w.tab } : {}) }).catch(e => ({ ok: false, error: String(e?.message || e) }));
-  if (!r?.ok) throw new Error(`Couldn't open the shop: ${/failed to fetch/i.test(r?.error || "") ? "the Sheet Bridge didn't answer (it may need its new version)" : r?.error || "no answer"}.`);
+  const ask = () => bridgeGet({ shop: 1, ...(w.sid ? { sid: w.sid, tab: w.tab } : {}) }).catch(e => ({ ok: false, error: String(e?.message || e) }));
+  let r = await ask();
+  if (!r?.ok && /failed to fetch/i.test(r?.error || "")) { await new Promise(x => setTimeout(x, 1500)); r = await ask(); } // a busy moment: once more
+  if (!r?.ok) throw new Error(`Couldn't open the shop: ${/failed to fetch/i.test(r?.error || "") ? await bridgeWhy() : r?.error || "no answer"}.`);
   const v = readShop(r.values); shopVs.set(k, v); cache.set("shop." + k, { t: Date.now(), v }); if (!w.sid) shopV = v; return v;
 }
 const shopTitle = () => shopOpen0() ? shopState.tab : "Flicker Surplus & Salvage";

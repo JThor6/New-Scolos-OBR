@@ -8,6 +8,7 @@
  */
 
 const TABLE_CODE = 'CHANGE-ME';                          // pick a code; players type it once in Owlbear
+const BRIDGE_VER = '2026-12-06c';                       // bumped with each bridge change; the extension checks it
 const CHARACTER_FOLDER_ID = '1AGoMytVf6xI8DWzMewiEtZF65M9kie88';
 // Folders the bridge may open: characters, plus the GM's encounter sheets
 const ENCOUNTER_FOLDER_ID = '1UQ_Zq4skyRzjUcaly95g98C2figf6tQs'; // Game Master > <campaign> > session sheets (Jake's layout, Dec 6)
@@ -947,6 +948,7 @@ function openMain(id) {
 function doGet(e) {
   try {
     const p = e.parameter;
+    if (p.ver) return json({ ok: true, ver: BRIDGE_VER }); // no code needed: says which version is deployed
     if (p.code !== TABLE_CODE) return json({ ok: false, error: 'Wrong table code.' });
     if (p.diag) {
       let copy = 'ok';
@@ -987,6 +989,9 @@ function doGet(e) {
     if (p.monart) return json(getMonArt(p.monart, p.have));
     if (p.monpog) return json(getMonPog(p.monpog));
     if (p.monfull) return json(getMonFull(p.monfull));
+    // shops first: a shop request carries tab= too, and the Rules-tab branch below would take it
+    if (p.shops) { if (p.fresh) CacheService.getScriptCache().remove('shops2'); return json({ ok: true, shops: shopsList() }); } // Dec 6: every shop the GM can open
+    if (p.shop) return json({ ok: true, values: shopRows(p.sid || '', p.tab || '') }); // one shop (default: Flicker Surplus)
     if (p.tab) { // a whole tab, e.g. Combat Options or Priest (used by the Rules tab)
       openMain(p.id); // folder check
       const t = SpreadsheetApp.openById(p.id).getSheetByName(p.tab);
@@ -995,8 +1000,6 @@ function doGet(e) {
       const last = Math.min(t.getLastRow(), 200), cols = Math.min(t.getLastColumn(), 40);
       return json({ ok: true, values: last ? t.getRange(1, 1, last, cols).getDisplayValues() : [] });
     }
-    if (p.shops) { if (p.fresh) CacheService.getScriptCache().remove('shops2'); return json({ ok: true, shops: shopsList() }); } // Dec 6: every shop the GM can open
-    if (p.shop) return json({ ok: true, values: shopRows(p.sid || '', p.tab || '') }); // one shop (default: Flicker Surplus)
     const sh = openMain(p.id);
     return json({ ok: true, values: sh.getRange('A1:L300').getDisplayValues(), portrait: portraitStamp(p.id), respec: respecState(p.id), gear: readGearTab(p.id) });
   } catch (err) {
