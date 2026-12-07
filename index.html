@@ -3768,10 +3768,12 @@ const monId = () => store.get(ck("ns.encounter")) || (campaign ? (encList[0]?.id
 // Dec 1 (Wisp 1 left out of initiative, Wisp 2 not killed): this panel can be working from an old copy of the encounter
 // (the one saved in this browser from an earlier test). Before initiative and before a monster's wound, read it from
 // Google again. ms: give up after this long and keep the copy we have. Returns true when the copy is fresh.
+let monFreshAt = 0, monFreshId = "";
 async function monFresh(ms = 4000) {
   const id = monId(); if (!id || standalone) return false;
   const r = await Promise.race([bridgeGet(encSplit(id)).catch(() => null), new Promise(res => setTimeout(() => res(null), ms))]);
   if (!r?.ok || id !== monId()) return false;
+  monFreshAt = Date.now(); monFreshId = id;
   const rv = monRead(r.values); cache.set("mon." + id, rv);
   if (JSON.stringify(rv) !== JSON.stringify(monVals)) { monVals = rv; try { keepScroll(drawMonsters); } catch {} }
   return true;
@@ -4742,7 +4744,7 @@ function drawMonsters() {
   const iBtn = (id, label, go) => { $(id).onclick = async () => { const b = $(id); if (b.disabled) return; b.disabled = true; b.textContent = "⚔ CALLING…";
     try { await go(); b.textContent = "✓ CALLED"; } catch (e) { b.textContent = "Didn't go through, tap again"; gmNote("Initiative didn't go through: " + (e?.message || e), "ERROR"); }
     setTimeout(() => { if ($(id)) { $(id).disabled = false; $(id).innerHTML = label; } }, 2500); }; };
-  iBtn("iCall", "⚔ CALL FOR INITIATIVE &amp; ROLL MONSTERS", async () => { await startFight(); await rollMonsterInit(); await npcInit(); if (testOn()) { // Test mode: the party rolls too (Dec 2: say what happened, never silently nothing)
+  iBtn("iCall", "⚔ CALL FOR INITIATIVE &amp; ROLL MONSTERS", async () => { monFresh(12000).catch(() => {}); /* start reading the encounter right away */ await startFight(); await rollMonsterInit(); await npcInit(); if (testOn()) { // Test mode: the party rolls too (Dec 2: say what happened, never silently nothing)
     let last = ""; await partyInitAll((t) => { last = t; }).catch(x => { last = "Party initiative didn't roll: " + (x?.message || x); });
     gmNote(last ? "Test mode: " + last : "Test mode: party initiative done.", /didn't|No party/i.test(last) ? "WARNING" : "SUCCESS"); } });
   iBtn("iOrd", "CALL FOR INITIATIVE", async () => { await callInitiative(); await npcInit();
@@ -4997,7 +4999,11 @@ async function startFight(force = false) {
 const gmNote = (t, k = "INFO") => OBR.notification.show(t, k).then(id => setTimeout(() => OBR.notification.close(id).catch(() => {}), noteMs(k, 4000))).catch(() => {});
 // Each monster group rolls once into the fight that's on (CALL FOR INITIATIVE & ROLL MONSTERS starts it first)
 async function rollMonsterInit() {
-  if (!(await monFresh())) gmNote("Couldn't re-read the encounter from Google: monsters rolled from this panel's copy. Check every monster made the bar.", "WARNING");
+  // Dec 6 (orange "Couldn't re-read the encounter" at every fight start): 4 seconds was too short. Google is slow to
+  // wake up, and the fight start is also filling everyone's COP at the same moment. Now: a read from the last minute
+  // is used as is, otherwise up to 12 seconds, then one more try. The warning only shows if both tries fail.
+  const fresh = (monFreshId === monId() && Date.now() - monFreshAt < 60e3) || await monFresh(12000) || await monFresh(12000);
+  if (!fresh) gmNote("Couldn't re-read the encounter from Google: monsters rolled from this panel's copy. Check every monster made the bar.", "WARNING");
   const v = monVals || [], c = (row, i) => String(v[row]?.[i] ?? "").trim();
   if (!v.length) { gmNote("Fight started, but no monsters are loaded. Open an encounter on the GM tab, then add them by hand or call again.", "WARNING"); return; }
   const sid = (await OBR.room.getMetadata())[INIT].sid;
