@@ -200,7 +200,7 @@ export const MARK_ITEM = "com.newscolos.mark"; // metadata key on the label item
 export const DEFAULT_MARKS = ["Dead ☠️", "Unconscious 💤", "Wounded 🩸", "Stopped 🕒", "Hidden 🥷"]; // Hidden: anyone sneaking (Jake, Nov 29)
 export const markList = (md) => Array.isArray(md?.[MARKS]) ? [...md[MARKS], ...DEFAULT_MARKS.filter(m => !md[MARKS].includes(m))] : DEFAULT_MARKS;
 
-const head0 = (r, time, esc) => `<div class="hn">${esc(r.char || r.who)}${r.char ? ` <span class="pn">${esc(r.who)}</span>` : ""} <span class="t">${time}</span></div>`;
+const head0 = (r, time, esc) => r.anon ? `<div class="hn"><span class="t">${time}</span></div>` : `<div class="hn">${esc(r.char || r.who)}${r.char ? ` <span class="pn">${esc(r.who)}</span>` : ""} <span class="t">${time}</span></div>`;
 // One roll in the roll history (DICE tab and its pop-out window). histDetail = the DETAILED view.
 // "Adroitness · Encourage +1 · +1 bonus · Armor floor +2" -> [{t:"Encourage",v:1},{t:"Next roll",v:1},{t:"Armor floor",v:2}]
 // Only roll modifiers: "+2 damage", "no damage!" and the like are left out.
@@ -249,7 +249,7 @@ export function rollLine(r, histDetail, opt = {}) {
   if (r.bs) r = { ...r, ap: "bullet stop" }; // the first Bullet Stop cards (Nov 24) used their own flag
   if (r.ap) { const pc = powerCard(r.ap, r.label);
     return `<div class="hl ap ${pc.c}">${head0(r, time, esc)}<div class="hr"><span class="hlbl">⚡ ${esc(pc.t)}${pc.s ? `: ${esc(pc.s)}` : ""}</span></div></div>`; }
-  if (r.cop) return `<div class="hl cop">${head0(r, time, esc)}<div class="hr"><span class="hlbl">⚔ ${r.con ? `${esc(r.con)}${r.cos ? `: ${esc(r.cos)}` : ""}` : "Used a Combat Option Point"}</span><span class="tot">${r.max != null ? `${r.total}/${r.max}` : ""}</span></div></div>`;
+  if (r.cop) return `<div class="hl cop">${head0(r, time, esc)}<div class="hr"><span class="hlbl">${r.anon ? "" : "⚔ "}${r.con ? `${esc(r.con)}${r.cos ? `: ${esc(r.cos)}` : ""}` : "Used a Combat Option Point"}</span><span class="tot">${r.max != null ? `${r.total}/${r.max}` : ""}</span></div></div>`;
   const dice = `<span class="dice hd">${r.dice.map(d => `<div class="${cls(d)}">${face(d)}</div>`).join("")}</span>`;
   const head = `<div class="hn">${esc(r.char || r.who)}${r.char ? ` <span class="pn">${esc(r.who)}</span>` : ""} <span class="t">${time}</span>${wtag}</div>`;
   const xc = r.ks ? " ks" : r.pw || /^⚡/.test(label) ? " pw" : "";

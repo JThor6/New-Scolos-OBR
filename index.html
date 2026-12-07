@@ -1379,13 +1379,13 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
 
 // Spending a Combat Option Point pops a card at the bottom for the whole table, like a roll, and goes in Roll History
 // con: the Combat Option's name, cos: what it does (short). nocp: a follow-up card that didn't spend a point (the coin flip).
-async function announceCop(left, max, con = "", cos = "", nocp = false) {
+async function announceCop(left, max, con = "", cos = "", nocp = false, anon = false) { // anon: no name on the card (GM XP awards, Dec 7)
   if (standalone) return;
-  const who = await OBR.player.getName();
+  const who = anon ? "" : await OBR.player.getName();
   const r = { id: crypto.randomUUID().slice(0, 8), pid: me || "local", who, cop: 1, label: String(con || "Combat Option Point").slice(0, 40), dice: [], mod: 0, total: left ?? 0, ts: Date.now() };
   if (max != null) r.max = max;
   if (con) r.con = String(con).slice(0, 40); if (cos) r.cos = String(cos).slice(0, 90); if (nocp) r.nocp = 1;
-  if (myChar()) r.char = myChar();
+  if (anon) r.anon = 1; else if (myChar()) r.char = myChar();
   try { localStorage.setItem("ns.toastReq", JSON.stringify(r)); } catch {}
   saveRoll(r);
 }
@@ -2171,7 +2171,7 @@ async function xpSend(rows, amt, why, kind = "", ses = "", sid = "") { // each s
       done.push(r); } catch (x) { bad.push(r); gmNote(`XP didn't go through for ${r.name} (${x?.message || x})`, "WARNING"); } }
   if (done.length) { const md = await OBR.room.getMetadata().catch(() => ({}));
     await OBR.room.setMetadata({ [XPLOG]: [{ who: done.map(r => r.name).join(", "), n: amt, why, kind, ses, sid, ts: Date.now() }, ...(md[XPLOG] || [])].slice(0, 30) }).catch(() => {});
-    announceCop(null, null, `⭐ ${amt > 0 ? "+" : ""}${amt} XP: ${done.length > 1 && kind === "group" ? "everyone" : done.map(r => r.name).join(", ")}`, why || "Spend it in Manage Character", true); }
+    announceCop(null, null, `⭐ ${amt > 0 ? "+" : ""}${amt} XP: ${done.length > 1 && kind === "group" ? "everyone" : done.map(r => r.name).join(", ")}`, why || "Spend it in Manage Character", true, true); }
   return { done, bad };
 }
 async function xpDraw(fresh) {
