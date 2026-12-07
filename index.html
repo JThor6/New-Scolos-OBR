@@ -238,6 +238,7 @@
   .mhrow span { flex:1; } .mhrow button { font:800 11px system-ui; letter-spacing:.4px; padding:4px 9px; border-radius:6px; border:1px solid #6b5aa0; background:#2a2445; color:#e4defa; cursor:pointer; } .mhrow[hidden] { display:none; }
   .mhide:hover { background:#342c58; } .mhide.on, #monHideAll.on { background:#4a3d80; border-color:#7a68c0; color:#fff; }
   .nbw.nbc { margin:0 6px 0 0; } .nbw.nbc .nb { padding:3px 8px; font-size:12px; }
+  #flipGo, #flipKoGo, #cwResetGo { background:#1e1830; border:1px solid #4a4466; color:#8a82a8; font-size:11px; font-weight:700; padding:3px 8px; }
   #gmTgt, #gmCam, #gmSkipKo, #gmRespec, #gmShop { background:transparent; border:1px solid #3a3d55; color:#6f7590; font-size:11px; font-weight:700; padding:3px 8px; }
   #gmTgt.on, #gmCam.on, #gmSkipKo.on, #gmRespec.on, #gmShop.on { background:#1e1830; border-color:#4a4466; color:#8a82a8; } /* deep purple, quiet (Jake, Nov 25) */
   .stabrow { display:flex; align-items:flex-end; justify-content:space-between; gap:6px; }
@@ -4345,10 +4346,9 @@ function stasisBox() {
     <div id="nukeSet"><div class="sec" style="margin-top:18px">NUKE SCREEN</div>
     <div class="help">Wipes the board of characters: every character, monster and mount token comes off this map, with its condition labels. Nothing else is touched: the map, props, drawings and notes all stay.</div>
     <button id="nukeGo" class="sbtn" style="width:100%">☢ NUKE SCREEN</button><div id="nukeMsg" class="help" hidden></div>
-    <div class="sec" style="margin-top:18px">SETTINGS</div>
-    <button id="flipGo" class="sbtn" style="width:100%" title="Dead tokens turn upside down (the image only; the Dead label stays put). Unmarking Dead turns them back.">${flipOn() ? "☠ Dead tokens flip upside down: ON" : "☠ Dead tokens flip upside down: OFF"}</button><div id="flipMsg" class="help" hidden></div>
-    <button id="flipKoGo" class="sbtn" style="width:100%;margin-top:6px" title="Monsters only: an Unconscious monster turns upside down. Clearing its KO box turns it back.">${flipKoOn() ? "💤 KO'd monsters flip upside down: ON" : "💤 KO'd monsters flip upside down: OFF"}</button>
-    <button id="cwResetGo" class="sbtn" style="width:100%;margin-top:6px" title="Safety switch: ends every Corpse Walk. Revenants come back on the map, visible, next to their corpse; 👻 and Asleep labels come off; corpses are Dead again. Tap twice.">👻 Reset Corpse Walk</button><div id="cwResetMsg" class="help" hidden></div></div>${msgLogHtml()}`;
+    <button id="flipGo" class="sbtn" style="width:100%;margin-bottom:4px" title="Dead tokens turn upside down (the image only; the Dead label stays put). Unmarking Dead turns them back.">${flipOn() ? "☠ Dead tokens flip upside down: ON" : "☠ Dead tokens flip upside down: OFF"}</button><div id="flipMsg" class="help" hidden></div>
+    <button id="flipKoGo" class="sbtn" style="width:100%;margin-bottom:4px" title="Monsters only: an Unconscious monster turns upside down. Clearing its KO box turns it back.">${flipKoOn() ? "💤 KO'd monsters flip upside down: ON" : "💤 KO'd monsters flip upside down: OFF"}</button>
+    <button id="cwResetGo" class="sbtn" style="width:100%;margin-bottom:4px" title="Safety switch: ends every Corpse Walk. Revenants come back on the map, visible, next to their corpse; 👻 and Asleep labels come off; corpses are Dead again. Tap twice.">👻 Reset Corpse Walk</button><div id="cwResetMsg" class="help" hidden></div></div>${msgLogHtml()}`;
 }
 // SETTINGS: Dead tokens flip upside down (on by default). Turning it off turns every flipped token back; turning it on
 // flips every token that has the Dead label now.
@@ -5091,7 +5091,9 @@ function gmLayout() {
   take(r3, $("gmHealW")); take(r3, $("gmClr")); take(r3, $("pcAll"));
   party.append(r1, r2, r3); take(party, $("xpBox")); take(party, $("gmMsg")); take(party, $("gmFx"));
   // SETTINGS: campaign, Target Lock, Skip KO'd, Camera follow, Auto damage, Player Respec (Dec 6: under Camera follow, not up top)
-  take(set, $("campWrap")); take(set, $("gmTgt")); take(set, $("gmSkipKo")); take(set, $("gmCam")); take(set, $("gmRespec")); take(set, $("adWrap"));
+  take(set, $("campWrap")); take(set, $("gmTgt")); take(set, $("gmSkipKo")); take(set, $("gmCam")); take(set, $("gmRespec"));
+  // Dec 7 (Jake): token flips and Reset Corpse Walk come down here too (they were above RECENT WARNINGS)
+  ["flipGo", "flipKoGo", "flipMsg", "cwResetGo", "cwResetMsg"].forEach(i => take(set, $(i))); take(set, $("adWrap"));
   take(stas, $("stBox"));
   // FIGHT: the initiative box, without its old heading and tool row
   if (initbox) { initbox.querySelector(".initsec")?.remove(); fight.appendChild(initbox); }
