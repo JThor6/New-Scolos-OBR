@@ -79,6 +79,7 @@ function sheetsIn(folder) {
 const MASTER_ID = '1_cnTDLNHIsaVMAOkOKSKK0YawUHt38ZewW1o5-yWbhU'; // the rules file (Dec 6: "Character Types Skills and Combat Options"): type tabs, Skill List, Combat Options, Spell Book, Combat Rules
 const TEMPLATE_ID = '1P3Rmo9LyXRi1ShfibqIIIysLk_VFpz88RzDaKGYoKF0';
 const SHOP_ID = '1206T6V5v0h5dKR2qsRkn8swqCeIowQF0S60nmblY5T4'; // Flicker Surplus & Salvage (Dec 6): Item | Section | Price | Size | What it does
+const SHOPS_FOLDER_ID = '1RdliDE0YCvtJLEnNquvhJh8AaskYQRbe'; // Game Master > Shops & Loot (Dec 6): every tab whose header row starts "Item" is a shop
 const GEAR_TAB = 'Gear'; // Loadout / Stash House (Dec 6): Item | Where | Size | Qty | Notes on each character sheet // the blank character sheet new characters copy (Dec 6: "New Scolos Character Sheet", one tab)
 // a character's sheet tab: "Main Sheet" on older sheets, "Character Sheet" on ones made from the Dec 6 template
 function mainTab(ss) { return ss.getSheetByName('Main Sheet') || ss.getSheetByName('Character Sheet') || ss.getSheets()[0]; }
@@ -160,11 +161,29 @@ function readGearTab(id) {
   try { const t = SpreadsheetApp.openById(id).getSheetByName(GEAR_TAB); if (!t) return null;
     const last = Math.min(t.getLastRow(), 300); return last ? t.getRange(1, 1, last, 5).getDisplayValues() : [['Item', 'Where', 'Size', 'Qty', 'Notes']]; } catch (e) { return null; }
 }
-function shopRows() {
-  const c = CacheService.getScriptCache(), k = 'shop1', hit = c.get(k); if (hit) return JSON.parse(hit);
-  const v = SpreadsheetApp.openById(SHOP_ID).getSheets()[0].getDataRange().getDisplayValues();
+// A shop's rows. No sid: the starting shop (Flicker Surplus, the first tab of SHOP_ID). Only sheets in Shops & Loot.
+function shopRows(sid, tab) {
+  sid = sid || SHOP_ID;
+  const c = CacheService.getScriptCache(), k = 'shop2:' + sid + ':' + (tab || ''), hit = c.get(k); if (hit) return JSON.parse(hit);
+  if (sid !== SHOP_ID && !inShopsFolder(sid)) throw new Error('That shop is not in the Shops & Loot folder.');
+  const ss = SpreadsheetApp.openById(sid), sh = tab ? ss.getSheetByName(tab) : ss.getSheets()[0];
+  if (!sh) throw new Error('No shop tab named ' + tab + '.');
+  const v = sh.getDataRange().getDisplayValues().slice(0, 300).map(function (r) { return r.slice(0, 12); });
   try { c.put(k, JSON.stringify(v), 120); } catch (e) {}
   return v;
+}
+function inShopsFolder(id) { const it = DriveApp.getFileById(id).getParents(); while (it.hasNext()) if (it.next().getId() === SHOPS_FOLDER_ID) return true; return false; }
+// Every shop: each Google Sheet in Shops & Loot, each tab whose header row (in the first 10 rows) starts "Item".
+// A tab whose name starts with "_" is left out (GM-only copies). Cached 5 minutes.
+function shopsList() {
+  const c = CacheService.getScriptCache(), hit = c.get('shops2'); if (hit) return JSON.parse(hit);
+  const out = [], it = DriveApp.getFolderById(SHOPS_FOLDER_ID).getFilesByType(MimeType.GOOGLE_SHEETS);
+  while (it.hasNext()) { const f = it.next();
+    try { SpreadsheetApp.openById(f.getId()).getSheets().forEach(function (sh) { const t = sh.getName(); if (/^_/.test(t)) return;
+      const top = sh.getRange(1, 1, 10, 1).getDisplayValues(); if (top.some(function (r) { return /^item$/i.test(String(r[0]).trim()); })) out.push({ sid: f.getId(), tab: t, file: f.getName() }); }); } catch (e) {} }
+  out.sort(function (a, b) { return (a.file + a.tab).localeCompare(b.file + b.tab); });
+  try { c.put('shops2', JSON.stringify(out), 300); } catch (e) {}
+  return out;
 }
 function gearText(v) { v = String(v == null ? '' : v).slice(0, 300); return /^[=@+\-]/.test(v) && isNaN(Number(v)) ? "'" + v : v; }
 function writeGearTab(ss, rows) {
@@ -972,7 +991,8 @@ function doGet(e) {
       const last = Math.min(t.getLastRow(), 200), cols = Math.min(t.getLastColumn(), 40);
       return json({ ok: true, values: last ? t.getRange(1, 1, last, cols).getDisplayValues() : [] });
     }
-    if (p.shop) return json({ ok: true, values: shopRows() }); // Flicker Surplus & Salvage
+    if (p.shops) return json({ ok: true, shops: shopsList() }); // Dec 6: every shop the GM can open
+    if (p.shop) return json({ ok: true, values: shopRows(p.sid || '', p.tab || '') }); // one shop (default: Flicker Surplus)
     const sh = openMain(p.id);
     return json({ ok: true, values: sh.getRange('A1:L300').getDisplayValues(), portrait: portraitStamp(p.id), respec: respecState(p.id), gear: readGearTab(p.id) });
   } catch (err) {

@@ -55,14 +55,24 @@ export function useOne(items, i) {
   return list;
 }
 
-// Flicker Surplus & Salvage: the shop sheet's rows (header "Item | Section | Price | Size | What it does") -> items
+// A shop tab -> items. Any tab whose header row starts "Item" is a shop (Dec 6: one Google Sheet in Game Master ›
+// Shops & Loot, each tab its own shop). Columns are found by their header: Item, Section, Price, Per, Size, and
+// "What it does" / Notes; missing ones are fine (no Size = Small). A row with only a name in it (no price, size or
+// notes) is a heading: the items under it go in that section (the Tallow Reach list works that way).
 export function readShop(rows) {
   const v = rows || [], h = v.findIndex(r => /^item$/i.test(String(r?.[0] || "").trim())); if (h < 0) return [];
-  return v.slice(h + 1).filter(r => String(r?.[0] ?? "").trim()).map(r => {
-    const p = Number(String(r[2] ?? "").replace(/[^\d.]/g, ""));
-    return { n: String(r[0]).trim(), sec: String(r[1] ?? "").trim() || "Other", price: Number.isFinite(p) && /\d/.test(String(r[2])) ? p : null,
-      size: sizeOf(r[3] || "S"), note: String(r[4] ?? "").trim() };
-  });
+  const hd = v[h].map(x => String(x || "").trim().toLowerCase()), col = (re) => hd.findIndex(x => re.test(x));
+  const cP = col(/^price$/), cS = col(/^size$/), cSec = col(/^section$/), cPer = col(/^per$/), cN = col(/what it does|^notes?$|^description$/);
+  const out = []; let sec = "Other";
+  for (const r of v.slice(h + 1)) {
+    const n = String(r?.[0] ?? "").trim(); if (!n) continue;
+    const cell = (c) => c >= 0 ? String(r[c] ?? "").trim() : "";
+    if (!cell(cP) && !cell(cS) && !cell(cN) && !cell(cSec)) { sec = n.replace(/^\[merged\]\s*/i, "").split("|")[0].trim() || sec; continue; }
+    const p = Number(cell(cP).replace(/[^\d.]/g, "")), per = cell(cPer);
+    out.push({ n, sec: cell(cSec) || sec, price: /\d/.test(cell(cP)) && Number.isFinite(p) ? p : null,
+      size: sizeOf(cell(cS) || "S"), note: [cell(cN), per && !/^each$/i.test(per) ? `Price per ${per}.` : ""].filter(Boolean).join(" ") });
+  }
+  return out;
 }
 export const shopFind = (shop, name) => { const k = nm(String(name || "").replace(/\s*\(.*$/, ""));
   return (shop || []).find(s => nm(s.n) === nm(name)) || (shop || []).find(s => nm(s.n.replace(/\s*\(.*$/, "")) === k) || null; };

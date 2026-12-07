@@ -804,6 +804,8 @@
   .newshopb { flex:1; text-align:left; padding:10px 12px; border-radius:10px; border:1px solid #6a7a2a; background:linear-gradient(90deg, #1d2410, #141a0c); color:#e4ffa8; font:900 14px system-ui; letter-spacing:.6px; cursor:pointer; box-shadow:0 0 10px rgba(182,255,0,.18); }
   .newshopb small { display:block; margin-top:3px; color:#b8c79a; font:600 11px system-ui; letter-spacing:0; }
   .gshopb { padding:2px 9px; border-radius:6px; border:1px solid #4a4466; background:#1e1830; color:#c9b8ff; font:800 11px system-ui; cursor:pointer; }
+  .gshopbar { display:flex; gap:6px; align-items:center; margin:2px 0 8px; } .gshopbar .sbtn { white-space:nowrap; }
+  .gshopbar select { flex:1; min-width:0; padding:4px; border-radius:6px; border:1px solid #4a4466; background:#1e1830; color:#d9ccff; font:700 12px system-ui; }
   .gshopb.neon { border-color:#6a7a2a; background:#1d2410; color:#e4ffa8; }
   .shopbox, .gupbox { margin:6px 0 10px; padding:8px; border-radius:10px; border:1px solid #4d6a2a; background:linear-gradient(180deg, #121a0c, #10121c); box-shadow:0 0 14px rgba(182,255,0,.12) inset; }
   .shophd { display:flex; align-items:center; justify-content:space-between; } .shophd b { font:900 15px system-ui; letter-spacing:1.5px; color:#d8ff7a; }
@@ -1459,12 +1461,15 @@ const respecAllowed = () => isGM || !respecOff || npcs.includes(sheetId());
 function respecSync(md) { const v = !!md?.[RESPEC_OFF]; if (v === respecOff) return; respecOff = v;
   if (!$("sheet").hidden && $("shbody") && mgrOn) drawSheet();
   const b = $("gmRespec"); if (b) { b.textContent = "PLAYER RESPEC: " + (respecOff ? "OFF" : "ON"); b.classList.toggle("on", !respecOff); } }
-// FLICKER SURPLUS & SALVAGE (Jake, Dec 6): a room switch in the GM tab's Settings, CLOSED by default. Open: players can
-// shop from their sheet. The GM can always shop, and the Character Creator always can (starting gear).
-const SHOP_OPEN = "com.newscolos/shopOpen";
-let shopOpen = false;
-function shopSync(md) { const v = !!md?.[SHOP_OPEN]; if (v === shopOpen) return; shopOpen = v;
-  const b = $("gmShop"); if (b) { b.textContent = "🛒 FLICKER SURPLUS: " + (shopOpen ? "OPEN" : "CLOSED"); b.classList.toggle("on", shopOpen); }
+// SHOPS (Jake, Dec 6): every tab in the Google Sheets in Game Master › Shops & Loot whose header row starts "Item" is a
+// shop. The GM turns SHOPS ON at the top of the GM tab and picks which one; every player's 🛒 Shop shows that one.
+// Off: closed for players (the GM can still look). Level 0 characters can always shop for starting gear: the open shop,
+// or Flicker Surplus & Salvage when none is open. The Character Creator always uses Flicker Surplus.
+const SHOPS = "com.newscolos/shops";
+let shopState = { on: false, sid: "", tab: "" }, shopStateK = "";
+const shopOpen0 = () => !!shopState.on && !!shopState.sid;
+function shopSync(md) { const v = md?.[SHOPS] || { on: false, sid: "", tab: "" }, k = JSON.stringify(v); if (k === shopStateK) return; shopStateK = k; shopState = v;
+  gShopBarDraw();
   if (!$("sheet").hidden && $("shbody") && !mgrOn && sheetVals) drawSheet(); }
 function npcSync(md) {
   const l = npcList(md), k = JSON.stringify(l); if (k === npcK) return; npcK = k; npcs = l;
@@ -2019,7 +2024,7 @@ function applySpell(r, sp) {
   if (ok && !sp.atk) setTimeout(() => spellCast(sp).catch(() => {}), 1800); // after the dice land: what it does, and its effect
 }
 // Character Creator: the Flicker Surplus cart (prices and sizes from the shop sheet; the bridge checks them again)
-const cgSpent = () => { const shop = shopV || cache.get("shop")?.v; return shop ? cartTotal(cg?.cart || [], shop) : Math.max(0, +cg?.spent || 0); };
+const cgSpent = () => { const shop = shopV || cache.get("shop.|")?.v; return shop ? cartTotal(cg?.cart || [], shop) : Math.max(0, +cg?.spent || 0); };
 async function cgShopDraw() {
   const box = $("cgShop"); if (!box) return; cg.cart = cg.cart || [];
   let shop; try { shop = await shopLoad(); } catch (e) { box.innerHTML = `<div class="err">${esc2(e.message)}</div>`; return; }
@@ -2041,7 +2046,7 @@ async function cgShopDraw() {
 // Old sheets (no Gear tab yet) get ⬆ UPGRADE TO LOADOUT: a walkthrough that sorts their Equipped and Inventory lists.
 const gearState = new Map(); let gearBusy = "", gearOpen = -1, gearUpD = null, shopOn = false, shopV = null, gearMsg = "";
 const gearNow = () => { const id = sheetId(); if (gearState.has(id)) return gearState.get(id); const c = cache.get("gear." + id); return c === undefined ? undefined : c; };
-const newShopHtml = () => gearEdit() && newShopper() && !shopOn ? `<div class="newshop"><button id="newShopGo" class="newshopb">🛒 NEW CHARACTER: GO SHOPPING<small>${(num(V("F7")) ?? 0).toLocaleString()} credits at Flicker Surplus &amp; Salvage. Your armor and weapons are already free.</small></button><button id="newShopX" class="shopx" title="Done shopping">✕</button></div>` : "";
+const newShopHtml = () => gearEdit() && newShopper() && !shopOn ? `<div class="newshop"><button id="newShopGo" class="newshopb">🛒 NEW CHARACTER: GO SHOPPING<small>${(num(V("F7")) ?? 0).toLocaleString()} credits at ${esc2(shopTitle())}. Your armor and weapons are already free.</small></button><button id="newShopX" class="shopx" title="Done shopping">✕</button></div>` : "";
 // The gear list to change: the Gear tab, or (a sheet that hasn't been upgraded yet) one made from its old lists,
 // armor worn, weapons in hand, the rest in the Stash House (Dec 6: a level 0 character shopping before any upgrade)
 function gearBase() { const g = gearNow(); if (Array.isArray(g)) return g;
@@ -2052,10 +2057,33 @@ const lvl0 = () => (num(V("F5")) ?? 0) === 0;
 const newShopper = () => lvl0() && !store.get("ns.shopDone:" + sheetId());
 const gearEdit = () => !standalone || !!store.get("ns.code"); // whoever has this sheet open (their own, or the GM)
 const SZ_TIP = { S: "Small: 1 Loadout point", M: "Medium: 2 points", L: "Large: 4 points", Worn: "Worn: takes the Armor slot", Free: "Free: too small to count" };
-async function shopLoad() {
-  if (shopV) return shopV; const c = cache.get("shop"); if (c && Date.now() - (c.t || 0) < 10 * 60e3) return (shopV = c.v);
-  const r = await bridgeGet({ shop: 1 }).catch(() => null); if (!r?.ok) throw new Error(r?.error || "couldn't read the shop (does the Sheet Bridge need its new version?)");
-  shopV = readShop(r.values); cache.set("shop", { t: Date.now(), v: shopV }); return shopV;
+// which shop this screen shows: the one the GM opened, else Flicker Surplus (level 0 / the GM / the Creator)
+const shopWhich = () => shopOpen0() ? { sid: shopState.sid, tab: shopState.tab } : { sid: "", tab: "" };
+const shopVs = new Map();
+async function shopLoad(w = { sid: "", tab: "" }) {
+  const k = `${w.sid}|${w.tab}`; if (shopVs.has(k)) return shopVs.get(k);
+  const c = cache.get("shop." + k); if (c && Date.now() - (c.t || 0) < 3 * 60e3) { shopVs.set(k, c.v); if (!w.sid) shopV = c.v; return c.v; }
+  const r = await bridgeGet({ shop: 1, ...(w.sid ? { sid: w.sid, tab: w.tab } : {}) }).catch(() => null); if (!r?.ok) throw new Error(r?.error || "couldn't read the shop (does the Sheet Bridge need its new version?)");
+  const v = readShop(r.values); shopVs.set(k, v); cache.set("shop." + k, { t: Date.now(), v }); if (!w.sid) shopV = v; return v;
+}
+const shopTitle = () => shopOpen0() ? shopState.tab : "Flicker Surplus & Salvage";
+// GM tab, top: 🛒 SHOPS ON/OFF and which shop (Dec 6). The list comes from the bridge (Shops & Loot), refreshed by ↻.
+let shopsList = null;
+async function gShopBarDraw(force) {
+  const b = $("gShopBar"); if (!b || !isGM) return;
+  if (!shopsList || force) { const c = cache.get("shopsList"); if (c && !force) shopsList = c; else { b.innerHTML = `<small>🛒 Loading shops…</small>`;
+    const r = await bridgeGet({ shops: 1 }).catch(() => null); shopsList = r?.ok ? r.shops : []; if (r?.ok) cache.set("shopsList", shopsList);
+    if (!r?.ok) { b.innerHTML = `<small>🛒 Shops need the new Sheet Bridge version.</small>`; return; } } }
+  const cur = `${shopState.sid}|${shopState.tab}`, on = shopOpen0();
+  b.innerHTML = `<button id="gShopOn" class="sbtn ${on ? "on" : ""}" title="${on ? "Players can buy from this shop. Tap to close it" : "Shops are closed. Pick a shop and tap to open it for everyone"}">🛒 SHOPS: ${on ? "ON" : "OFF"}</button>
+    <select id="gShopPick" title="Which shop everyone sees (each tab in Game Master › Shops &amp; Loot)">${shopsList.length ? "" : `<option value="">No shops found</option>`}${shopsList.map(x => `<option value="${esc2(x.sid + "|" + x.tab)}" ${cur === x.sid + "|" + x.tab ? "selected" : ""}>${esc2(x.tab)}${shopsList.filter(y => y.tab === x.tab).length > 1 ? ` (${esc2(x.file)})` : ""}</option>`).join("")}</select>
+    <button id="gShopRe" class="gbtn" title="Look for new shops and tabs">↻</button>`;
+  const pick = () => { const [sid, ...t] = String($("gShopPick").value || "").split("|"); return { sid, tab: t.join("|") }; };
+  $("gShopOn").onclick = async () => { const p = pick(); if (!p.sid) return gmNote("No shop picked. Add a tab with an Item column in Game Master › Shops & Loot.", "WARNING");
+    await OBR.room.setMetadata({ [SHOPS]: on ? { ...shopState, on: false } : { on: true, ...p } }).catch(() => {});
+    if (!on) announceCop(null, null, `🛒 ${p.tab} is open`, "Tap 🛒 Shop on your sheet", true); };
+  $("gShopPick").onchange = async () => { const p = pick(); shopVs.delete(`${p.sid}|${p.tab}`); await OBR.room.setMetadata({ [SHOPS]: { on: shopState.on, ...p } }).catch(() => {}); };
+  $("gShopRe").onclick = () => { shopVs.clear(); gShopBarDraw(true); };
 }
 // One free swap a turn between hand and Loadout in a fight: the 2nd move in the same turn gets a reminder (not blocked)
 function swapNote(from, to) {
@@ -2091,7 +2119,7 @@ function gearHtml() {
   const slot = (label, where) => { const l = at(where); return `<div class="gearslot"><small>${label}</small>${l.length ? l.map(([it, i]) => row(it, i)).join("") : `<div class="gemp">empty</div>`}</div>`; };
   const both = at(["Both hands"]);
   const stash = at(["Stash House"]);
-  return `<div class="stabrow"><div class="stab">GEAR</div><span class="stabbtns"><span class="ldp ${pts > LOAD_MAX ? "over" : ""} ${newShopper() || shopOn ? "neon" : ""}" title="Loadout: what you carry besides your armor and the weapons in your hands. Small 1, Medium 2, Large 4. Max ${LOAD_MAX} (two Large)">LOADOUT ${pts} / ${LOAD_MAX}</span>${edit ? `<button id="shopb" class="gshopb ${newShopper() || shopOn ? "neon" : ""}" title="Flicker Surplus &amp; Salvage">🛒 Shop</button>` : ""}</span></div>
+  return `<div class="stabrow"><div class="stab">GEAR</div><span class="stabbtns"><span class="ldp ${pts > LOAD_MAX ? "over" : ""} ${newShopper() || shopOn ? "neon" : ""}" title="Loadout: what you carry besides your armor and the weapons in your hands. Small 1, Medium 2, Large 4. Max ${LOAD_MAX} (two Large)">LOADOUT ${pts} / ${LOAD_MAX}</span>${edit ? `<button id="shopb" class="gshopb ${newShopper() || shopOn ? "neon" : ""}" title="${esc2(shopOpen0() ? shopState.tab : "Shops")}">🛒 Shop</button>` : ""}</span></div>
     ${gearMsg ? `<div class="gmsg">${esc2(gearMsg)}</div>` : ""}
     ${newShopHtml()}${lootHtml()}
     <div class="gearb">${slot("ARMOR", ["Armor"])}${both.length ? slot("BOTH HANDS", ["Both hands"]) : `<div class="g2h">${slot("RIGHT HAND", ["Right hand"])}${slot("LEFT HAND", ["Left hand"])}</div>`}
@@ -2127,15 +2155,15 @@ function bindGear() {
 }
 async function shopDraw() {
   const box = $("shopbox"); if (!box) return;
-  if (!isGM && !shopOpen && !standalone && !lvl0()) { box.innerHTML = `<div class="shophd"><b>FLICKER SURPLUS &amp; SALVAGE</b><button class="shopx">✕</button></div><div class="shopclosed">The shutter's down. A hand-written sign: <i>"Back soon. Maybe."</i><br><small>The GM opens the shop (GM tab › Settings).</small></div>`;
+  if (!isGM && !shopOpen0() && !standalone && !lvl0()) { box.innerHTML = `<div class="shophd"><b>SHOPS</b><button class="shopx">✕</button></div><div class="shopclosed">The shutter's down. A hand-written sign: <i>"Back soon. Maybe."</i><br><small>The GM opens a shop when you're somewhere that sells things.</small></div>`;
     box.querySelector(".shopx").onclick = () => { shopOn = false; drawSheet(); }; return; }
-  if (gearNow() === undefined && !standalone) { box.innerHTML = `<div class="shophd"><b>FLICKER SURPLUS &amp; SALVAGE</b><button class="shopx">✕</button></div><div class="shopclosed">Not open yet: the GM needs to update the Sheet Bridge (new version), then reload.</div>`;
+  if (gearNow() === undefined && !standalone) { box.innerHTML = `<div class="shophd"><b>SHOPS</b><button class="shopx">✕</button></div><div class="shopclosed">Not open yet: the GM needs to update the Sheet Bridge (new version), then reload.</div>`;
     box.querySelector(".shopx").onclick = () => { shopOn = false; drawSheet(); }; return; }
-  let shop; try { shop = await shopLoad(); } catch (e) { box.innerHTML = `<div class="err">${esc2(e.message)}</div>`; return; }
+  let shop; try { shop = await shopLoad(shopWhich()); } catch (e) { box.innerHTML = `<div class="err">${esc2(e.message)}</div>`; return; }
   if (!$("shopbox")) return;
   const cr = num(V("F7")) ?? 0, g = gearBase(), secs = [...new Set(shop.map(x => x.sec))];
-  box.innerHTML = `<div class="shophd"><b class="flick">FLICKER SURPLUS &amp; SALVAGE</b>${newShopper() ? `<button class="gbtn" id="shopDone" title="Close the shop and the reminder">✔ DONE SHOPPING</button>` : ""}<button class="shopx" title="Close">✕</button></div>
-    <div class="shoprem">✔ You already have your armor, melee weapon and ranged weapon for free. No need to buy those.</div>
+  box.innerHTML = `<div class="shophd"><b class="flick">${esc2(shopTitle().toUpperCase())}</b>${newShopper() ? `<button class="gbtn" id="shopDone" title="Close the shop and the reminder">✔ DONE SHOPPING</button>` : ""}<button class="shopx" title="Close">✕</button></div>
+    ${lvl0() ? `<div class="shoprem">✔ You already have your armor, melee weapon and ranged weapon for free. No need to buy those.</div>` : ""}
     <div class="shopsub">Credits <b>${cr.toLocaleString()}</b> · Loadout <b>${loadPts(g)} / ${LOAD_MAX}</b> · what you buy goes in your Loadout if it fits, otherwise the Stash House</div>
     ${secs.map(sec => `<div class="shopsec">${esc2(sec.toUpperCase())}</div>` + shop.filter(x => x.sec === sec).map(x => `<div class="shopi"><span class="gsz s${x.size}" title="${SZ_TIP[x.size] || ""}">${x.size === "Worn" ? "W" : x.size === "Free" ? "·" : x.size}</span><span class="shn2"><b>${esc2(x.n)}</b><small>${esc2(x.note)}</small></span>
       ${x.price == null ? `<span class="shprice">ask GM</span>` : `<button class="shbuy" data-sb="${esc2(x.n)}" ${x.price > cr ? "disabled" : ""} title="${x.price > cr ? "Not enough credits" : "Buy one"}">${x.price.toLocaleString()}</button>`}</div>`).join("")).join("")}`;
@@ -2145,7 +2173,7 @@ async function shopDraw() {
     const it = shop.find(x => x.n === b.dataset.sb), r = gearBuy(gearBase(), num(V("F7")) ?? 0, it);
     if (r.err) { gearMsg = r.err; return drawSheet(); }
     gearMsg = `Bought ${it.n} (${it.price.toLocaleString()} credits): ${r.where === "Stash House" ? "no room in the Loadout, so it's in the Stash House" : r.where === "Armor" ? "you're wearing it" : "it's in your Loadout"}.`;
-    if (await saveGear(r.items, r.credits)) announceCop(null, null, `🛒 ${myChar() || "Someone"} bought ${it.n}`, `Flicker Surplus & Salvage · ${it.price.toLocaleString()} credits`, true); });
+    if (await saveGear(r.items, r.credits)) announceCop(null, null, `🛒 ${myChar() || "Someone"} bought ${it.n}`, `${shopTitle()} · ${it.price.toLocaleString()} credits`, true); });
 }
 // ⬆ UPGRADE TO LOADOUT (old characters): every Equipped / Inventory line, its size (from the shop when the name matches,
 // Small otherwise; the GM can change it) and where it goes. SAVE makes the Gear tab; the old lists stay on the Main Sheet.
@@ -4311,7 +4339,6 @@ function gmTools() {
     <button id="gmSkipKo" class="sbtn" style="width:100%;margin-bottom:4px" title="On: initiative skips the turn of anyone KO'd (monsters and characters), like it skips the dead. Off: only the dead are skipped.">SKIP KO'D TURNS: …</button>
     <button id="gmCam" class="sbtn" style="width:100%;margin-bottom:4px" title="On: during a fight, your map moves to whoever's turn it is (monster or character). Just for you; each player has their own switch on their sheet.">CAMERA FOLLOW: …</button>
     <button id="gmRespec" class="sbtn" style="width:100%;margin-bottom:4px" title="On: players can RESPEC their characters (rebuild attributes and skills) in Manage Character. Off: only you can. NPCs can always be respecced. For everyone in this room.">PLAYER RESPEC: …</button>
-    <button id="gmShop" class="sbtn" style="width:100%;margin-bottom:4px" title="Open: players can buy at Flicker Surplus &amp; Salvage from their sheet (GEAR). Closed: only you can. The Character Creator can always shop for starting gear.">🛒 FLICKER SURPLUS: ${shopOpen ? "OPEN" : "CLOSED"}</button>
     <div id="gmMsg" class="help" hidden></div><div id="gmFx" class="cofxbar" hidden></div>`;
 }
 // 🎯 Targets (room setting, off by default): when on, an attack roll takes the tokens its roller has selected as its targets,
@@ -4349,7 +4376,6 @@ function bindGmTools() {
   try { fxDraw(); } catch {}
   if ($("gmTgt")) { drawTgt(); $("gmTgt").onclick = flipTgt; }
   if ($("gmCam")) { drawCam(); $("gmCam").onclick = flipCam; }
-  if ($("gmShop")) { $("gmShop").classList.toggle("on", shopOpen); $("gmShop").onclick = async () => { shopOpen = !shopOpen; $("gmShop").textContent = "🛒 FLICKER SURPLUS: " + (shopOpen ? "OPEN" : "CLOSED"); $("gmShop").classList.toggle("on", shopOpen); try { await OBR.room.setMetadata({ [SHOP_OPEN]: shopOpen }); } catch {} }; }
   if ($("gmRespec")) { const d = () => { $("gmRespec").textContent = "PLAYER RESPEC: " + (respecOff ? "OFF" : "ON"); $("gmRespec").classList.toggle("on", !respecOff); };
     d(); $("gmRespec").onclick = async () => { respecOff = !respecOff; d(); try { await OBR.room.setMetadata({ [RESPEC_OFF]: respecOff }); } catch {} }; }
   if ($("gmSkipKo")) { const d = () => { $("gmSkipKo").textContent = "SKIP KO'D TURNS: " + (skipKoOn() ? "ON" : "OFF"); $("gmSkipKo").classList.toggle("on", skipKoOn()); };
@@ -4916,14 +4942,15 @@ function gmLayout() {
   take(r3, $("gmHealW")); take(r3, $("gmClr")); take(r3, $("pcAll"));
   party.append(r1, r2, r3); take(party, $("gmMsg")); take(party, $("gmFx"));
   // SETTINGS: campaign, Target Lock, Skip KO'd, Camera follow, Auto damage, Player Respec (Dec 6: under Camera follow, not up top)
-  take(set, $("campWrap")); take(set, $("gmTgt")); take(set, $("gmSkipKo")); take(set, $("gmCam")); take(set, $("gmRespec")); take(set, $("gmShop")); take(set, $("adWrap"));
+  take(set, $("campWrap")); take(set, $("gmTgt")); take(set, $("gmSkipKo")); take(set, $("gmCam")); take(set, $("gmRespec")); take(set, $("adWrap"));
   take(stas, $("stBox"));
   // FIGHT: the initiative box, without its old heading and tool row
   if (initbox) { initbox.querySelector(".initsec")?.remove(); fight.appendChild(initbox); }
   // MONSTERS: encounter picker, the table buttons, then the cards and whatever else is left
   take(mons, $("encBox")); take(mons, $("monAll")?.parentElement);
   const rest = [...mo.childNodes]; mons.append(...rest);
-  mo.append(fight, mons, party, set, stas);
+  const sb = document.createElement("div"); sb.id = "gShopBar"; sb.className = "gshopbar"; mo.prepend(sb);
+  mo.append(fight, mons, party, set, stas); gShopBarDraw();
   mo.querySelectorAll(".g3:empty, .grow:empty").forEach(e => e.remove());
 }
 // Monster tags shared with the room (Jake, Nov 30): players' windows don't have the encounter sheet, so the GM's says

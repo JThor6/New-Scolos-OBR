@@ -73,3 +73,9 @@ test("picking loot up: Loadout if it fits, never over 8", () => {
   assert.match(pickUp(full, { n: "Crate", size: "L" }).err, /No room/);
   assert.equal(pickUp([], { n: "Vest", size: "Worn", from: "Hive Runner 1" }).items[0].note, "Looted from Hive Runner 1");
 });
+test("any shop tab: columns by header, heading rows become sections (Tallow Reach style)", () => {
+  const t = readShop([["Tallow Reach Market (Silori)"], ["All prices in credits."], [], ["Item", "Price", "Per", "Notes"], ["RATION HALL | government run"],
+    ["Worst Rations", "300", "day", "Keeps you alive. Barely."], ["SCRAP & SURPLUS STALL | cash only"], ["Rope", "600", "100 ft", "Void-steel rope is sold out."], ["Gas Mask", "300", "each", "Filters chemicals."]]);
+  assert.deepEqual(t.map(x => [x.n, x.sec, x.price, x.size]), [["Worst Rations", "RATION HALL", 300, "S"], ["Rope", "SCRAP & SURPLUS STALL", 600, "S"], ["Gas Mask", "SCRAP & SURPLUS STALL", 300, "S"]]);
+  assert.equal(t[1].note, "Void-steel rope is sold out. Price per 100 ft.");
+});
