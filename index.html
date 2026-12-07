@@ -814,7 +814,7 @@
   .xpbox input:not([type]) , .xpbox #xpWhy { padding:4px 6px; border-radius:6px; border:1px solid #3a3d55; background:#141626; color:#e8eaf5; font-size:12px; }
   .xpbox #xpGo { width:100%; }
   .xpsec { margin-top:8px; padding-top:6px; border-top:1px solid #2e2a48; } .xpst { font:900 12px system-ui; letter-spacing:.8px; color:#c9b8ff; } .xpst span { font-weight:600; letter-spacing:0; color:var(--dim); margin-left:4px; }
-  .xpses { font-size:11px; color:var(--dim); margin:3px 0; } .xpses b { color:#e8eaf5; }
+  .xpses { font-size:11px; color:var(--dim); margin:3px 0; } .xpnote { color:#c9b8ff; font-weight:700; } .xpses b { color:#e8eaf5; }
   .xpchips { display:flex; flex-wrap:wrap; gap:4px; margin:4px 0; } .xpc { padding:2px 8px; border-radius:6px; border:1px solid #3a3d55; background:transparent; color:#b9bdd6; font:700 11px system-ui; cursor:pointer; } .xpc.on { background:#3d2a6e; border-color:#7a5cff; color:#fff; }
   .xpbox #xpGWhy { width:100%; margin:2px 0 6px; padding:4px 6px; border-radius:6px; border:1px solid #3a3d55; background:#141626; color:#e8eaf5; font-size:12px; } .xpbox #xpAttGo, .xpbox #xpGGo { width:100%; }
   .xpoth summary { cursor:pointer; font:800 11px system-ui; letter-spacing:.6px; color:var(--dim); } .xpoth .xpamt input#xpWhy { flex:1; width:auto; margin:0; }
@@ -2193,7 +2193,7 @@ async function xpDraw(fresh) {
   box.innerHTML = `<div class="xphd"><b>⭐ XP</b><button class="gbtn" id="xpRe" title="Read everyone's sheet and the Attendance tab again">↻</button></div>
     ${rows.map(r => `<div class="xpr"><span></span><span class="xpn">${esc2(r.name)}${npcs.includes(r.id) ? ` <span class="npct">NPC</span>` : ""}<small>Lv ${r.level} · ${r.now} to spend</small></span><span class="xpbar"><i style="width:${Math.round(100 * r.total / max)}%"></i></span><b class="xpt">${r.total}</b></div>`).join("") || `<div class="empty">No characters in this campaign.</div>`}
     <div class="xpsec"><div class="xpst">1 · ATTENDANCE <span>+1 XP for coming last session</span></div>
-      <div class="xpses">${xpAtt?.busy ? "Reading the session sheet's Attendance & XP tab…" : ses ? `Last session: <b>${esc2(ses)}</b>` : `<span class="err">${esc2(xpAtt?.err || "Pick this session's sheet above first.")}</span> Tick who came.`}</div>
+      <div class="xpses">${xpAtt?.busy ? "Reading the session sheet's Attendance & XP tab…" : ses ? `Last session: <b>${esc2(ses)}</b>` : `<span class="xpnote">${esc2(xpAtt?.err || "Pick this session's sheet above first.")}</span> Tick who came.`}</div>
       <div class="xpchips">${pcs.map(p => `<button class="xpc ${aPick.has(p.id) ? "on" : ""}" data-att="${esc2(p.id)}">${aPick.has(p.id) ? "✓ " : ""}${esc2(p.name)}</button>`).join("")}</div>
       <button id="xpAttGo" class="sbtn" ${aPick.size && !xpBusy && !attSent ? "" : "disabled"}>${attSent ? `✓ ATTENDANCE SENT FOR ${esc2(ses)}` : `⭐ +1 XP TO ${aPick.size} WHO CAME`}</button></div>
     <div class="xpsec"><div class="xpst">2 · GROUP XP <span>everyone gets it</span></div>
