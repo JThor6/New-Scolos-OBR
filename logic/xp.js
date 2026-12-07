@@ -15,3 +15,29 @@ export function xpAward(nowCell, amount) {
   const now = n0(nowCell), next = now + a; if (next < 0) return { err: `Only ${now} XP to take back.` };
   return { now: next, cells: { F3: String(next) } };
 }
+
+// ---- Session XP (Jake, Dec 7): 1 XP for attending last session, then 1-5 group XP that everyone gets ----
+const low = (s) => String(s ?? "").toLowerCase().replace(/\s+/g, " ").trim();
+// the character a row label means: "Michael / Jeremy Moonsglow (was Harry)" -> "Jeremy Moonsglow" (names = the campaign's characters)
+export function attendChar(label, names) {
+  const l = low(label); if (!l) return null;
+  const side = l.includes("/") ? l.split("/").slice(1).join("/") : l; // the character side of "Player / Character"
+  const hit = (names || []).filter(n => low(n) && (side.includes(low(n)) || l.includes(low(n))));
+  return hit.sort((a, b) => b.length - a.length)[0] || null; // longest match wins ("Jed" vs "Dead Jed")
+}
+// The session sheet's "Attendance & XP" tab: header row starts "Attendance"; player rows under it until "Players present".
+// Last session = the rightmost session column with at least one name typed in it.
+// Returns { session, here: [character names], rows: [{ label, name, here }] } or null when the tab isn't laid out that way.
+export function attendFrom(values, names) {
+  const v = values || [], hr = v.findIndex(r => (r || []).some(c => low(c) === "attendance")); if (hr < 0) return null;
+  const head = v[hr], c0 = head.findIndex(c => low(c) === "attendance");
+  const rows = []; for (let i = hr + 1; i < v.length; i++) { const lab = String(v[i]?.[c0] ?? "").trim(); if (!lab || /^players present|^bonus xp/i.test(lab)) break; rows.push(i); }
+  if (!rows.length) return null;
+  const cols = []; for (let c = c0 + 1; c < head.length; c++) { const h = low(head[c]); if (!h || /sessions attended|next session/.test(h)) continue; cols.push(c); }
+  const col = [...cols].reverse().find(c => rows.some(i => String(v[i]?.[c] ?? "").trim()));
+  if (col == null) return null;
+  const out = rows.map(i => { const label = String(v[i][c0]).trim(); return { label, name: attendChar(label, names), here: !!String(v[i]?.[col] ?? "").trim() }; });
+  return { session: String(head[col]).trim(), here: out.filter(r => r.here && r.name).map(r => r.name), rows: out };
+}
+// group XP is 1 to 5 (how much the group got done)
+export const groupOk = (n) => Number.isInteger(n) && n >= 1 && n <= 5;

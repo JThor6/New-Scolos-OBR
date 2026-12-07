@@ -812,7 +812,12 @@
   .xpt { min-width:34px; text-align:right; color:#ffe08a; }
   .xpamt { display:flex; gap:4px; margin:8px 0 4px; } .xpamt .gbtn.on { background:#3d2a6e; color:#fff; } .xpamt input { width:4.5em; }
   .xpbox input:not([type]) , .xpbox #xpWhy { padding:4px 6px; border-radius:6px; border:1px solid #3a3d55; background:#141626; color:#e8eaf5; font-size:12px; }
-  .xpbox #xpWhy { width:100%; margin-bottom:6px; } .xpbox #xpGo { width:100%; }
+  .xpbox #xpGo { width:100%; }
+  .xpsec { margin-top:8px; padding-top:6px; border-top:1px solid #2e2a48; } .xpst { font:900 12px system-ui; letter-spacing:.8px; color:#c9b8ff; } .xpst span { font-weight:600; letter-spacing:0; color:var(--dim); margin-left:4px; }
+  .xpses { font-size:11px; color:var(--dim); margin:3px 0; } .xpses b { color:#e8eaf5; }
+  .xpchips { display:flex; flex-wrap:wrap; gap:4px; margin:4px 0; } .xpc { padding:2px 8px; border-radius:6px; border:1px solid #3a3d55; background:transparent; color:#b9bdd6; font:700 11px system-ui; cursor:pointer; } .xpc.on { background:#3d2a6e; border-color:#7a5cff; color:#fff; }
+  .xpbox #xpGWhy { width:100%; margin:2px 0 6px; padding:4px 6px; border-radius:6px; border:1px solid #3a3d55; background:#141626; color:#e8eaf5; font-size:12px; } .xpbox #xpAttGo, .xpbox #xpGGo { width:100%; }
+  .xpoth summary { cursor:pointer; font:800 11px system-ui; letter-spacing:.6px; color:var(--dim); } .xpoth .xpamt input#xpWhy { flex:1; width:auto; margin:0; }
   .xplog { margin-top:8px; font-size:11px; color:var(--dim); } .xplog small { display:block; font-weight:800; letter-spacing:.6px; } .xplog i { color:#8a82a8; }
   .gshopbar { display:flex; gap:6px; align-items:center; margin:2px 0 8px; } .gshopbar .sbtn { white-space:nowrap; }
   .gshopbar select { flex:1 1 0; min-width:0; padding:4px; border-radius:6px; border:1px solid #4a4466; background:#1e1830; color:#d9ccff; font:700 12px system-ui; }
@@ -1044,7 +1049,7 @@ import { cwFreshBox, cwFor, cwBySid, cwIsCorpse, cwHit, cwToggle, cwEnded, cwByC
 import { levelOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTable, canLower, slotChoices, openSlot, skillTotal, isEmptySkillRow } from "./logic/sheet.js";
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
 import { tapTwice } from "./logic/confirm.js";
-import { xpRows, xpAward } from "./logic/xp.js";
+import { xpRows, xpAward, attendFrom, groupOk } from "./logic/xp.js";
 import { LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, gearProblems, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS } from "./logic/gear.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow } from "./logic/turns.js";
 import { isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList } from "./logic/tokens.js";
@@ -2150,40 +2155,73 @@ async function gShopBarDraw(force) {
 // SEND: it goes on each sheet's XP to spend, their sheet reloads, the table sees it. Recent awards listed underneath.
 const XPLOG = "com.newscolos/xplog";
 let xpOpen = false, xpPick = new Set(), xpAmt = 25, xpWhy = "", xpBusy = false;
+// Dec 7 (Jake): XP comes two ways. 1) ATTENDANCE: +1 to each character whose player came last session, once per session
+// (ticks start from the session sheet's "Attendance & XP" tab, rightmost session column with names). 2) GROUP XP: 1-5 that
+// everyone gets for what the group got done, with what for. OTHER (any amount, pick who) stays for fixing mistakes.
+let xpAtt = null, xpAttPick = null, xpGrp = 0, xpGrpWhy = "";
+const XP_WHY = ["Battle won", "Major decision", "Goal reached", "Big discovery", "Great roleplay"];
+async function xpSend(rows, amt, why, kind = "", ses = "", sid = "") { // each sheet's XP to spend (F3), sheet reload, log, table notice
+  const done = [], bad = [];
+  for (const r of rows) {
+    try { const g = await bridgeGet({ id: r.id }); if (!g?.ok) throw new Error(g?.error || "no answer");
+      const a = xpAward(pCell(g.values, "F3"), amt); if (a.err) throw new Error(a.err);
+      const w = await bridgePost({ id: r.id, cells: a.cells }); if (!w?.ok) throw new Error(w?.error || "didn't save");
+      const c = (cache.get(ck("chars")) || []).map(x => { if (x.id !== r.id) return x; const v = x.values.map(row => [...row]); v[2][5] = a.cells.F3; return { ...x, values: v }; });
+      cache.set(ck("chars"), c); await OBR.room.setMetadata({ [SHEETPING]: { id: r.id, ts: Date.now() } }).catch(() => {});
+      done.push(r); } catch (x) { bad.push(r); gmNote(`XP didn't go through for ${r.name} (${x?.message || x})`, "WARNING"); } }
+  if (done.length) { const md = await OBR.room.getMetadata().catch(() => ({}));
+    await OBR.room.setMetadata({ [XPLOG]: [{ who: done.map(r => r.name).join(", "), n: amt, why, kind, ses, sid, ts: Date.now() }, ...(md[XPLOG] || [])].slice(0, 30) }).catch(() => {});
+    announceCop(null, null, `⭐ ${amt > 0 ? "+" : ""}${amt} XP: ${done.length > 1 && kind === "group" ? "everyone" : done.map(r => r.name).join(", ")}`, why || "Spend it in Manage Character", true); }
+  return { done, bad };
+}
 async function xpDraw(fresh) {
   const box = $("xpBox"); if (!box) return; box.hidden = !xpOpen; if (!xpOpen) return;
   let chars = cache.get(ck("chars")) || [];
   if (fresh || !chars.length) { box.innerHTML = `<div class="empty">Reading everyone's XP…</div>`; chars = await characterSheets().catch(() => chars) || []; }
   if (!$("xpBox") || !xpOpen) return;
-  const rows = xpRows(chars), max = Math.max(1, ...rows.map(r => r.total)), log = (await OBR.room.getMetadata().catch(() => ({})))[XPLOG] || [];
-  box.innerHTML = `<div class="xphd"><b>⭐ XP</b><button class="gbtn" id="xpAll">${rows.length && rows.every(r => xpPick.has(r.id)) ? "NONE" : "ALL"}</button><button class="gbtn" id="xpRe" title="Read everyone's sheet again">↻</button></div>
-    ${rows.map(r => `<label class="xpr ${xpPick.has(r.id) ? "on" : ""}"><input type="checkbox" data-xp="${esc2(r.id)}" ${xpPick.has(r.id) ? "checked" : ""}><span class="xpn">${esc2(r.name)}${npcs.includes(r.id) ? ` <span class="npct">NPC</span>` : ""}<small>Lv ${r.level} · ${r.now} to spend</small></span><span class="xpbar"><i style="width:${Math.round(100 * r.total / max)}%"></i></span><b class="xpt">${r.total}</b></label>`).join("") || `<div class="empty">No characters in this campaign.</div>`}
-    <div class="xpamt">${[10, 25, 50, 100].map(a => `<button class="gbtn ${xpAmt === a ? "on" : ""}" data-xa="${a}">+${a}</button>`).join("")}<input id="xpN" inputmode="numeric" value="${xpAmt}" title="Any amount (a minus number takes XP back)"></div>
-    <input id="xpWhy" placeholder="Why (optional): Cleared the hive" value="${esc2(xpWhy)}">
-    <button id="xpGo" class="sbtn" ${xpPick.size && !xpBusy ? "" : "disabled"}>⭐ SEND ${esc2(String(xpAmt))} XP${xpPick.size ? ` TO ${xpPick.size === rows.length && rows.length > 1 ? "EVERYONE" : xpPick.size}` : ""}</button>
-    ${log.length ? `<div class="xplog"><small>RECENT</small>${log.slice(0, 8).map(l => `<div>${l.n > 0 ? "+" : ""}${l.n} · ${esc2(l.who)}${l.why ? ` <i>${esc2(l.why)}</i>` : ""}</div>`).join("")}</div>` : ""}`;
-  box.querySelectorAll("[data-xp]").forEach(c => c.onchange = () => { c.checked ? xpPick.add(c.dataset.xp) : xpPick.delete(c.dataset.xp); xpDraw(); });
-  $("xpAll").onclick = () => { const all = rows.every(r => xpPick.has(r.id)); xpPick = all ? new Set() : new Set(rows.map(r => r.id)); xpDraw(); };
+  const rows = xpRows(chars), pcs = rows.filter(r => !npcs.includes(r.id)), max = Math.max(1, ...rows.map(r => r.total));
+  const log = (await OBR.room.getMetadata().catch(() => ({})))[XPLOG] || [], sid = monId();
+  if (sid && (fresh || xpAtt?.sid !== sid)) { // last session's attendance from this session sheet
+    xpAtt = { sid, busy: true };
+    bridgeGet({ id: sid, tab: "Attendance & XP" }).then(r => { const a = r?.ok ? attendFrom(r.values, pcs.map(p => p.name)) : null;
+      xpAtt = { sid, a, err: r?.ok ? (a ? "" : "No session column with names in it yet.") : /no tab/i.test(r?.error || "") ? "This session sheet has no Attendance & XP tab." : (r?.error || "no answer") };
+      xpAttPick = null; xpDraw(); }).catch(e => { xpAtt = { sid, err: String(e?.message || e) }; xpDraw(); });
+  }
+  const att = xpAtt?.a, ses = att?.session || "";
+  if (!xpAttPick && att) xpAttPick = new Set(pcs.filter(p => att.here.includes(p.name)).map(p => p.id));
+  const aPick = xpAttPick || new Set(), attSent = ses && log.some(l => l.kind === "att" && l.ses === ses && l.sid === sid);
+  box.innerHTML = `<div class="xphd"><b>⭐ XP</b><button class="gbtn" id="xpRe" title="Read everyone's sheet and the Attendance tab again">↻</button></div>
+    ${rows.map(r => `<div class="xpr"><span></span><span class="xpn">${esc2(r.name)}${npcs.includes(r.id) ? ` <span class="npct">NPC</span>` : ""}<small>Lv ${r.level} · ${r.now} to spend</small></span><span class="xpbar"><i style="width:${Math.round(100 * r.total / max)}%"></i></span><b class="xpt">${r.total}</b></div>`).join("") || `<div class="empty">No characters in this campaign.</div>`}
+    <div class="xpsec"><div class="xpst">1 · ATTENDANCE <span>+1 XP for coming last session</span></div>
+      <div class="xpses">${xpAtt?.busy ? "Reading the session sheet's Attendance & XP tab…" : ses ? `Last session: <b>${esc2(ses)}</b>` : `<span class="err">${esc2(xpAtt?.err || "Pick this session's sheet above first.")}</span> Tick who came.`}</div>
+      <div class="xpchips">${pcs.map(p => `<button class="xpc ${aPick.has(p.id) ? "on" : ""}" data-att="${esc2(p.id)}">${aPick.has(p.id) ? "✓ " : ""}${esc2(p.name)}</button>`).join("")}</div>
+      <button id="xpAttGo" class="sbtn" ${aPick.size && !xpBusy && !attSent ? "" : "disabled"}>${attSent ? `✓ ATTENDANCE SENT FOR ${esc2(ses)}` : `⭐ +1 XP TO ${aPick.size} WHO CAME`}</button></div>
+    <div class="xpsec"><div class="xpst">2 · GROUP XP <span>everyone gets it</span></div>
+      <div class="xpamt">${[1, 2, 3, 4, 5].map(a => `<button class="gbtn ${xpGrp === a ? "on" : ""}" data-xg="${a}">${a}</button>`).join("")}</div>
+      <div class="xpchips">${XP_WHY.map(w => `<button class="xpc" data-xw="${esc2(w)}">+ ${esc2(w)}</button>`).join("")}</div>
+      <input id="xpGWhy" placeholder="What for: 1 battle won · 1 major decision" value="${esc2(xpGrpWhy)}">
+      <button id="xpGGo" class="sbtn" ${xpGrp && pcs.length && !xpBusy ? "" : "disabled"}>${xpGrp ? `⭐ +${xpGrp} XP TO EVERYONE (${pcs.length})` : "PICK 1 TO 5"}</button></div>
+    <details class="xpsec xpoth" ${xpPick.size ? "open" : ""}><summary>OTHER · any amount, pick who (fix a mistake with a minus)</summary>
+      <div class="xpchips">${rows.map(r => `<button class="xpc ${xpPick.has(r.id) ? "on" : ""}" data-xp="${esc2(r.id)}">${xpPick.has(r.id) ? "✓ " : ""}${esc2(r.name)}</button>`).join("")}</div>
+      <div class="xpamt"><input id="xpN" inputmode="numeric" value="${xpAmt}" title="Any amount (a minus number takes XP back)"><input id="xpWhy" placeholder="Why (optional)" value="${esc2(xpWhy)}"></div>
+      <button id="xpGo" class="sbtn" ${xpPick.size && !xpBusy ? "" : "disabled"}>⭐ SEND ${esc2(String(xpAmt))} XP${xpPick.size ? ` TO ${xpPick.size}` : ""}</button></details>
+    ${log.length ? `<div class="xplog"><small>RECENT</small>${log.slice(0, 8).map(l => `<div>${l.n > 0 ? "+" : ""}${l.n} · ${l.kind === "att" ? "attendance · " : l.kind === "group" ? "group · " : ""}${esc2(l.who)}${l.why ? ` <i>${esc2(l.why)}</i>` : ""}</div>`).join("")}</div>` : ""}`;
   $("xpRe").onclick = () => xpDraw(true);
-  box.querySelectorAll("[data-xa]").forEach(b => b.onclick = () => { xpAmt = +b.dataset.xa; xpDraw(); });
+  box.querySelectorAll("[data-att]").forEach(b => b.onclick = () => { const s = new Set(aPick); s.has(b.dataset.att) ? s.delete(b.dataset.att) : s.add(b.dataset.att); xpAttPick = s; xpDraw(); });
+  box.querySelectorAll("[data-xg]").forEach(b => b.onclick = () => { xpGrp = +b.dataset.xg; xpDraw(); });
+  box.querySelectorAll("[data-xw]").forEach(b => b.onclick = () => { xpGrpWhy = [xpGrpWhy.trim(), "1 " + b.dataset.xw.toLowerCase()].filter(Boolean).join(" · ").slice(0, 120); xpDraw(); });
+  $("xpGWhy").oninput = () => { xpGrpWhy = $("xpGWhy").value.slice(0, 120); };
+  box.querySelectorAll("[data-xp]").forEach(b => b.onclick = () => { xpPick.has(b.dataset.xp) ? xpPick.delete(b.dataset.xp) : xpPick.add(b.dataset.xp); xpDraw(); });
   $("xpN").onchange = () => { xpAmt = Math.round(Number($("xpN").value)) || 0; xpDraw(); };
   $("xpWhy").oninput = () => { xpWhy = $("xpWhy").value.slice(0, 80); };
-  $("xpGo").onclick = async () => {
-    if (xpBusy || !xpPick.size) return; xpBusy = true; $("xpGo").disabled = true; $("xpGo").textContent = "SENDING…";
-    const done = [], bad = [];
-    for (const r of rows.filter(x => xpPick.has(x.id))) {
-      try { const g = await bridgeGet({ id: r.id }); if (!g?.ok) throw new Error(g?.error || "no answer");
-        const a = xpAward(pCell(g.values, "F3"), xpAmt); if (a.err) throw new Error(a.err);
-        const w = await bridgePost({ id: r.id, cells: a.cells }); if (!w?.ok) throw new Error(w?.error || "didn't save");
-        const c = (cache.get(ck("chars")) || []).map(x => { if (x.id !== r.id) return x; const v = x.values.map(row => [...row]); v[2][5] = a.cells.F3; return { ...x, values: v }; });
-        cache.set(ck("chars"), c); await OBR.room.setMetadata({ [SHEETPING]: { id: r.id, ts: Date.now() } }).catch(() => {});
-        done.push(r.name); } catch (x) { bad.push(`${r.name} (${x?.message || x})`); } }
-    if (done.length) { const md = await OBR.room.getMetadata().catch(() => ({}));
-      await OBR.room.setMetadata({ [XPLOG]: [{ who: done.join(", "), n: xpAmt, why: xpWhy, ts: Date.now() }, ...(md[XPLOG] || [])].slice(0, 30) }).catch(() => {});
-      announceCop(null, null, `⭐ ${xpAmt > 0 ? "+" : ""}${xpAmt} XP: ${done.join(", ")}`, xpWhy || "Spend it in Manage Character", true); }
-    if (bad.length) gmNote("XP didn't go through for " + bad.join("; "), "WARNING");
-    xpBusy = false; xpPick = new Set(bad.length ? rows.filter(r => bad.some(b => b.startsWith(r.name + " "))).map(r => r.id) : []); xpWhy = bad.length ? xpWhy : ""; xpDraw();
-  };
+  const go = async (btn, fn) => { if (xpBusy) return; xpBusy = true; btn.disabled = true; btn.textContent = "SENDING…"; try { await fn(); } finally { xpBusy = false; xpDraw(); } };
+  $("xpAttGo").onclick = () => go($("xpAttGo"), async () => { const who = pcs.filter(p => aPick.has(p.id));
+    const r = await xpSend(who, 1, ses ? "Came to " + ses : "Came last session", "att", ses, sid);
+    xpAttPick = new Set(r.bad.map(x => x.id)); });
+  $("xpGGo").onclick = () => go($("xpGGo"), async () => { if (!groupOk(xpGrp)) return;
+    const r = await xpSend(pcs, xpGrp, xpGrpWhy.trim(), "group"); if (!r.bad.length) { xpGrp = 0; xpGrpWhy = ""; } });
+  $("xpGo").onclick = () => go($("xpGo"), async () => { const r = await xpSend(rows.filter(x => xpPick.has(x.id)), xpAmt, xpWhy);
+    xpPick = new Set(r.bad.map(x => x.id)); if (!r.bad.length) xpWhy = ""; });
 }
 // One free swap a turn between hand and Loadout in a fight: the 2nd move in the same turn gets a reminder (not blocked)
 function swapNote(from, to) {
