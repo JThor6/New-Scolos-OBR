@@ -773,7 +773,8 @@
   .fxl .fxx { flex:none; background:none; border:1px solid #5a7d96; border-radius:5px; color:#b9cfe0; cursor:pointer; font-weight:800; width:22px; height:22px; padding:0; }
   .fxl .fxcoin { margin-top:4px; }
   /* GEAR (Dec 6) */
-  .ldp { font:800 11px system-ui; letter-spacing:.5px; color:#cfe9a0; border:1px solid #4d6a2a; border-radius:6px; padding:2px 7px; background:#18210f; }
+  .ldp { font:800 11px system-ui; letter-spacing:.5px; color:#c9b8ff; border:1px solid #4a4466; border-radius:6px; padding:2px 7px; background:#1e1830; }
+  .ldp.neon { color:#cfe9a0; border-color:#4d6a2a; background:#18210f; } /* Dec 6: neon green while shopping, deep purple after */
   .ldp.over { color:#ffb3b3; border-color:#7a3a3a; background:#2a1414; }
   .gearb { display:flex; flex-direction:column; gap:5px; margin-bottom:6px; }
   .g2h { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
@@ -785,7 +786,7 @@
   .gitem small { width:100%; color:var(--dim); font-size:11px; padding-left:24px; }
   .gsz { display:inline-block; min-width:16px; text-align:center; font:900 10px system-ui; border-radius:4px; padding:1px 3px; background:#2c2f45; color:#aab; }
   .gsz.sS { background:#1f3a2a; color:#9fe3b6; } .gsz.sM { background:#3a3320; color:#ffd88a; } .gsz.sL { background:#3d2232; color:#ffaacd; } .gsz.sWorn { background:#262044; color:#c9b8ff; }
-  .gq { color:#cfe9a0; font-weight:800; } .gpt { margin-left:auto; color:#7d829c; font-size:11px; }
+  .gq { color:#c9b8ff; font-weight:800; } .shopbox .gq { color:#cfe9a0; } .gpt { margin-left:auto; color:#7d829c; font-size:11px; }
   .gacts { display:flex; flex-wrap:wrap; gap:4px; padding:4px 2px 6px 24px; }
   .gbtn { padding:3px 8px; border-radius:6px; border:1px solid #4a4466; background:#1e1830; color:#d9ccff; font:700 11px system-ui; cursor:pointer; }
   .gbtn.guse { border-color:#6a7a2a; color:#e4ffa8; background:#1d2410; }
@@ -796,7 +797,8 @@
   .newshop { display:flex; gap:6px; align-items:flex-start; margin:4px 0 6px; }
   .newshopb { flex:1; text-align:left; padding:10px 12px; border-radius:10px; border:1px solid #6a7a2a; background:linear-gradient(90deg, #1d2410, #141a0c); color:#e4ffa8; font:900 14px system-ui; letter-spacing:.6px; cursor:pointer; box-shadow:0 0 10px rgba(182,255,0,.18); }
   .newshopb small { display:block; margin-top:3px; color:#b8c79a; font:600 11px system-ui; letter-spacing:0; }
-  .gshopb { padding:2px 9px; border-radius:6px; border:1px solid #6a7a2a; background:#1d2410; color:#e4ffa8; font:800 11px system-ui; cursor:pointer; }
+  .gshopb { padding:2px 9px; border-radius:6px; border:1px solid #4a4466; background:#1e1830; color:#c9b8ff; font:800 11px system-ui; cursor:pointer; }
+  .gshopb.neon { border-color:#6a7a2a; background:#1d2410; color:#e4ffa8; }
   .shopbox, .gupbox { margin:6px 0 10px; padding:8px; border-radius:10px; border:1px solid #4d6a2a; background:linear-gradient(180deg, #121a0c, #10121c); box-shadow:0 0 14px rgba(182,255,0,.12) inset; }
   .shophd { display:flex; align-items:center; justify-content:space-between; } .shophd b { font:900 15px system-ui; letter-spacing:1.5px; color:#d8ff7a; }
   .flick { text-shadow:0 0 6px rgba(182,255,0,.7), 0 0 14px rgba(182,255,0,.35); animation:flick 6s infinite; }
@@ -2083,7 +2085,7 @@ function gearHtml() {
   const slot = (label, where) => { const l = at(where); return `<div class="gearslot"><small>${label}</small>${l.length ? l.map(([it, i]) => row(it, i)).join("") : `<div class="gemp">empty</div>`}</div>`; };
   const both = at(["Both hands"]);
   const stash = at(["Stash House"]);
-  return `<div class="stabrow"><div class="stab">GEAR</div><span class="stabbtns"><span class="ldp ${pts > LOAD_MAX ? "over" : ""}" title="Loadout: what you carry besides your armor and the weapons in your hands. Small 1, Medium 2, Large 4. Max ${LOAD_MAX} (two Large)">LOADOUT ${pts} / ${LOAD_MAX}</span>${edit ? `<button id="shopb" class="gshopb" title="Flicker Surplus &amp; Salvage">🛒 Shop</button>` : ""}</span></div>
+  return `<div class="stabrow"><div class="stab">GEAR</div><span class="stabbtns"><span class="ldp ${pts > LOAD_MAX ? "over" : ""} ${newShopper() || shopOn ? "neon" : ""}" title="Loadout: what you carry besides your armor and the weapons in your hands. Small 1, Medium 2, Large 4. Max ${LOAD_MAX} (two Large)">LOADOUT ${pts} / ${LOAD_MAX}</span>${edit ? `<button id="shopb" class="gshopb ${newShopper() || shopOn ? "neon" : ""}" title="Flicker Surplus &amp; Salvage">🛒 Shop</button>` : ""}</span></div>
     ${gearMsg ? `<div class="gmsg">${esc2(gearMsg)}</div>` : ""}
     ${newShopHtml()}
     <div class="gearb">${slot("ARMOR", ["Armor"])}${both.length ? slot("BOTH HANDS", ["Both hands"]) : `<div class="g2h">${slot("RIGHT HAND", ["Right hand"])}${slot("LEFT HAND", ["Left hand"])}</div>`}
