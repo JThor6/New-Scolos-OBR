@@ -155,3 +155,15 @@ export function pickUp(items, it) {
   if (!fitsLoadout(list, add)) return { err: `No room: your Loadout is ${loadPts(list)} / ${LOAD_MAX} and this needs ${itemPts(add)}. Stash or drop something first.` };
   list.push(add); return { items: list, where: "Loadout" };
 }
+
+// Charges (tasers, Dec 6): "3 uses" in the notes. Each use takes one off ("2 uses left"); the last one empties it. An
+// item bought several times (2 One-Shot Tasers) loses one of the stack when its single use goes.
+export function usesOf(it) { const m = String(it?.note || "").match(/(\d+)\s+uses?\b/i); return m ? Number(m[1]) : null; }
+export function useCharge(items, i) {
+  const list = (items || []).map(x => ({ ...x })), it = list[i]; if (!it) return list;
+  const u = usesOf(it);
+  if (u == null || u <= 1) return useOne(list, i);
+  it.note = String(it.note).replace(/(\d+)\s+uses?(\s+left)?\b\.?/i, `${u - 1} use${u - 1 > 1 ? "s" : ""} left.`);
+  return list;
+}
+export const isTaser = (it) => /\btaser\b/i.test(it?.n || "");

@@ -124,6 +124,8 @@ export function sdResult(e) {
   let dmg = hit && known ? delta + Math.max(0, e.db) - (e.ab ?? 0) : null;
   if (dmg != null && nat === "hit" && dmg < 1) dmg = 1;
   const w = dmg != null ? woundFor(dmg) : 0;
+  // a taser (Dec 6): a hit stuns instead of wounding
+  if (e.stn && hit && !e.blk && !e.dbl) return { hit, known: false, dmg: null, w: 0, headline: "Tased: Stunned", sub: `${e.def} can't move. Raw Strength +1 at the start of their turn to shake it off`, tie: delta === 0 && !nat, nat, delta };
   const headline = e.blk ? `${e.blk}!` : e.dbl ? "Hit the double!" : !hit ? (nat === "miss" ? "Fumble: miss" : "Miss") : dmg == null ? "Hit" : w ? WOUND_STEPS[w - 1].n : "Armor holds";
   const sub = e.blk ? `${e.def}'s ${e.blk} stops the hit. No damage` : e.dbl ? `It was ${e.def}'s illusion double. The attack misses` : !hit ? (nat === "miss" ? `${e.att} rolled −, −, −, −: an automatic miss` : `${e.def} beats the attack by ${-delta}`) : dmg == null ? `Add the ${e.dbk === "power" ? "power's" : "spell's"} Damage Bonus, then subtract the Armor Bonus`
     : w ? `${dmg} damage on the Vitality Track` : "Hit, but no damage gets through";

@@ -79,3 +79,19 @@ test("any shop tab: columns by header, heading rows become sections (Tallow Reac
   assert.deepEqual(t.map(x => [x.n, x.sec, x.price, x.size]), [["Worst Rations", "RATION HALL", 300, "S"], ["Rope", "SCRAP & SURPLUS STALL", 600, "S"], ["Gas Mask", "SCRAP & SURPLUS STALL", 300, "S"]]);
   assert.equal(t[1].note, "Void-steel rope is sold out. Price per 100 ft.");
 });
+
+// Tasers (Jake, Dec 6): a melee attack that stuns instead of wounding; 3 uses (or a one-shot), Small
+import { usesOf, useCharge } from "../logic/gear.js";
+import { sdResult } from "../shared.js";
+test("a taser hit stuns, it does no wounds", () => {
+  const e = { att: "Null", def: "Hive Runner 1", at: 3, dt: 1, delta: 2, stn: 1, ar: { d: [0, 1, 0, -1] }, dr: { d: [0, 0, 0, 0] } };
+  const R = sdResult(e); assert.equal(R.hit, true); assert.equal(R.w, 0); assert.match(R.headline, /Stunned/); assert.match(R.sub, /Raw Strength \+1/);
+  assert.equal(sdResult({ ...e, at: 0, delta: -1 }).hit, false);
+});
+test("taser charges: 3 uses, then gone; a one-shot is gone after one", () => {
+  const g = [{ n: "Taser", where: "Right hand", size: "S", qty: 1, note: "Melee. Stuns on a hit. 3 uses." }, { n: "One-Shot Taser", where: "Loadout", size: "S", qty: 2, note: "1 use." }];
+  assert.equal(usesOf(g[0]), 3);
+  let l = useCharge(g, 0); assert.equal(usesOf(l[0]), 2); assert.match(l[0].note, /2 uses left/);
+  l = useCharge(useCharge(l, 0), 0); assert.equal(l.length, 1); // the 3rd use empties it
+  const o = useCharge(g, 1); assert.equal(o[1].qty, 1); // one of the two one-shots is spent
+});

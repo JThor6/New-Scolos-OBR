@@ -1022,7 +1022,7 @@ import { levelOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTabl
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
 import { tapTwice } from "./logic/confirm.js";
 import { xpRows, xpAward } from "./logic/xp.js";
-import { LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, gearProblems, cartTotal, starterGear, consumable, itemPts, HANDS } from "./logic/gear.js";
+import { LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, gearProblems, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS } from "./logic/gear.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow } from "./logic/turns.js";
 import { isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList } from "./logic/tokens.js";
 
@@ -1257,7 +1257,8 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
     const cwE = cwFor(cwMd, proxy ? proxy.name : myChar()); if (cwE) r.ab = num(String(cwE.armor)) ?? 0; // inside a corpse: the corpse's armor counts
     // Meltdown's shockwave is rolled against Adroitness too (an Expanded Shockwave hits several people)
     const melt = /^⚡\s*meltdown/i.test(r.label);
-    if (/^smite\b/i.test(r.label) || /^⚡\s*commune\b.*smite/i.test(r.label)) { r.atk = 1; r.db = 4; r.dbk = "smite"; } // Smite (and Commune's free Smite): Damage = Delta + 4
+    if (/\btaser\b/i.test(r.label)) { r.atk = 1; r.stn = 1; } // a taser (Dec 6): a hit stuns, no wounds
+    else if (/^smite\b/i.test(r.label) || /^⚡\s*commune\b.*smite/i.test(r.label)) { r.atk = 1; r.db = 4; r.dbk = "smite"; } // Smite (and Commune's free Smite): Damage = Delta + 4
     else if (/^⚡\s*hijack\b.*burn their gear/i.test(r.label)) { r.atk = 1; r.db = 2; r.dbk = "power"; r.dfa = "Intellect"; } // Hacker: vs their Intellect, Damage Bonus +2
     else if (KS_ATTACK.test(r.label) || /spellcast/i.test(r.label) || melt) { r.atk = 1;
       const spc = /spellcast/i.test(r.label), mel = !spc && W_MEL.test(r.label), rng = !spc && !mel && W_RNG.test(r.label); // a spell named "Blade Storm" is still a spell
@@ -2165,7 +2166,7 @@ function gearHtml() {
       w !== "Armor" && it.size === "Worn" ? ["Armor", "👕 Wear"] : null,
       !HANDS.includes(w) && it.size !== "Worn" ? ["Right hand", "✋ Right hand"] : null, !HANDS.includes(w) && it.size !== "Worn" ? ["Left hand", "✋ Left hand"] : null,
       w !== "Loadout" ? ["Loadout", "🎒 To Loadout"] : null, w !== "Stash House" ? ["Stash House", "🏠 To Stash House"] : null].filter(Boolean)
-      .map(([to, l]) => `<button class="gbtn" data-gi="${i}" data-to="${to}">${l}</button>`).join("")}${cons && w !== "Stash House" ? `<button class="gbtn guse" data-gu="${i}" title="Cross one off">USE ONE</button>` : ""}
+      .map(([to, l]) => `<button class="gbtn" data-gi="${i}" data-to="${to}">${l}</button>`).join("")}${isTaser(it) && w !== "Stash House" ? `<button class="gbtn guse" data-tz="${i}" title="Melee attack: a hit stuns (Raw Strength +1 at the start of their turn to shake it off). Works on cyborgs and machines too">⚡ TASE${usesOf(it) != null ? ` (${usesOf(it)} left)` : ""}</button>` : cons && w !== "Stash House" ? `<button class="gbtn guse" data-gu="${i}" title="Cross one off">USE ONE</button>` : ""}
       <span class="gsizes">${GSIZES.map(z => `<button class="gsz2 ${it.size === z ? "on" : ""}" data-gs="${i}" data-z="${z}" title="${SZ_TIP[z]}">${z}</button>`).join("")}</span></div>`;
     return `<div class="gitem ${open ? "open" : ""}" data-gt="${i}" title="${edit ? "Tap for moves" : ""}"><span class="gsz s${it.size}" title="${SZ_TIP[it.size] || ""}">${it.size === "Worn" ? "W" : it.size === "Free" ? "·" : it.size}</span><b>${esc2(it.n)}</b>${(it.qty || 1) > 1 ? ` <span class="gq">×${it.qty}</span>` : ""}${it.note ? `<small>${esc2(it.note)}</small>` : ""}${w === "Loadout" && itemPts(it) ? `<span class="gpt">${itemPts(it)}</span>` : ""}</div>${acts}`;
   };
@@ -2196,6 +2197,14 @@ function bindGear() {
     const g = gearNow() || [], it = g[+b.dataset.gu]; gearOpen = -1; gearMsg = `Used one ${it?.n || ""}.`;
     if (it) announceCop(null, null, `💥 ${myChar() || "Someone"} uses ${it.n}`, (it.qty || 1) > 1 ? `${it.qty - 1} left` : "that was the last one", true);
     await saveGear(useOne(g, +b.dataset.gu)); });
+  document.querySelectorAll("#shbody [data-tz]").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (rollBusy) return;
+    const g = gearNow() || [], i = +b.dataset.tz, it = g[i]; if (!it) return; gearOpen = -1;
+    const L = layout(); let best = null, sk = "";
+    for (const [a, z] of [L.trained, L.untrained]) for (let r = a; r <= z; r++) { const n = V("B" + r); if (n && /melee|martial|unarmed|brawl|cqc|kung fu/i.test(n)) { const t = num(V("F" + r)); if (t != null && (best == null || t > best)) { best = t; sk = n.replace(/\s*\(.*$/, ""); } } }
+    const mod = best ?? ((num(V("C8")) ?? 0) - 4); // no melee skill: Raw Strength, untrained (-4)
+    const r = await quickRoll(String(mod), `Melee Weapon · Taser${sk ? "" : " (untrained)"}`); if (!r) return;
+    gearMsg = usesOf(it) > 1 ? `${it.n}: ${usesOf(it) - 1} use${usesOf(it) - 1 > 1 ? "s" : ""} left.` : `${it.n} is spent.`;
+    await saveGear(useCharge(gearNow() || [], i)); });
   document.querySelectorAll("#shbody [data-gs]").forEach(b => b.onclick = async (e) => { e.stopPropagation();
     const g = (gearNow() || []).map(x => ({ ...x })), it = g[+b.dataset.gs]; if (!it) return; const was = it.size; it.size = b.dataset.z;
     if (it.where === "Loadout" && loadPts(g) > LOAD_MAX) { it.size = was; gearMsg = "That would put the Loadout over " + LOAD_MAX + "."; return drawSheet(); }
@@ -6642,7 +6651,7 @@ function adMeta(md, first) {
   // GM: someone changed their track by hand: put their token's conditions in step
   for (const [k, v] of Object.entries(md)) if (k.startsWith(CONDREQ) && v?.ts && condSeen[k] !== v.ts) {
     condSeen[k] = v.ts; if (!first && Date.now() - v.ts < 60e3) { if (v.dead) initDrop(v.name); if (adOn()) applyCond(v.name, v.ko, v.dead, v.wd ?? v.ko); } }
-  if (first) autoDamage();
+  if (first) { autoDamage(); taserTick(); }
 }
 // Players (and the GM looking at a sheet): after a hand change on the vitality track, tell the GM's screen the KO / Dead state
 function condReport() {
@@ -6984,6 +6993,23 @@ if (!standalone) OBR.onReady(async () => {
 });
 // The engine: new Success Delta results (this screen's list, written by the background page) -> wounds
 let adBusy = false, adAgain = false;
+// TASER (Dec 6): a taser hit stuns the target: it can't move, and at the start of its turn it rolls Raw Strength +1
+// to shake it off (the BREAK FREE button, like Void Grasp). The GM's panel puts it on, whether or not Auto Damage is on.
+const TASER_HOLD = { attr: "Raw Strength", diff: 1, word: "Stunned" };
+async function taserTick() {
+  if (standalone || !isGM || UPLINK) return;
+  const KEY = "ns.tzDone:" + OBR.room.id; let list = [], done = [];
+  try { list = JSON.parse(localStorage.getItem("ns.sd:" + OBR.room.id) || "{}").list || []; } catch {}
+  try { done = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch {}
+  for (const e of list) {
+    if (!e.stn || done.includes(e.id) || !e.ts || Date.now() - e.ts > 5 * 60e3) continue;
+    done = [...done, e.id].slice(-40); store.set(KEY, JSON.stringify(done));
+    if (!sdResult(e).hit || !e.def) continue;
+    const text = holdLabel("Taser", TASER_HOLD);
+    await fxAdd("Taser", { t: "TASED", x: "Stunned: can't move. Raw Strength at +1 at the start of their turn to shake it off.", end: "combat", hold: { ...TASER_HOLD, text } }, [e.def]).catch(() => {});
+    await applyCond(e.def, false, false, false, text).catch(() => {});
+  }
+}
 async function autoDamage() {
   if (standalone || !isGM || UPLINK) return; // the main panel or the Party pop-out, whichever is open (the done-list stops doubles)
   if (adBusy) { adAgain = true; return; } adBusy = true;
@@ -7507,7 +7533,7 @@ if (standalone) {
     render(rollLog(OBR.room.id, allRolls(await OBR.room.getMetadata())));
     OBR.room.onMetadataChange((md) => { try { adMeta(md); } catch {} render(rollLog(OBR.room.id, allRolls(md))); updateInitBanner(md); actSync(md); try { cwSync(md); } catch {} try { fxSync(md); } catch {} try { tipsMeta(md); } catch {} try { partyStrips(); } catch {} });
     updateInitBanner(); actSync(await OBR.room.getMetadata()); try { cwSync(await OBR.room.getMetadata()); } catch {} try { fxSync(await OBR.room.getMetadata()); tipsRoom = (await OBR.room.getMetadata())[TIPS_MD] || []; } catch {} adMeta(await OBR.room.getMetadata(), true);
-    if (!FULLSHEET) window.addEventListener("storage", (e) => { if (e.key === "ns.sd:" + OBR.room.id) autoDamage(); }); // the panel does it, not the full-screen copy
+    if (!FULLSHEET) window.addEventListener("storage", (e) => { if (e.key === "ns.sd:" + OBR.room.id) { autoDamage(); taserTick(); } }); // the panel does it, not the full-screen copy
     if (isGM && !UPLINK && !FULLSHEET) { const beat = () => store.set("ns.adAlive:" + OBR.room.id, String(Date.now())); beat(); setInterval(beat, 2000); }
     const readAct = (ps) => { partyAct = ps.map(p => p.metadata?.[ACT_MD]).filter(Boolean); fadeSync(); if (partyOn && lastParty && $("shbody")) drawParty($("shbody"), lastParty); };
     readAct(await OBR.party.getPlayers()); OBR.party.onChange(readAct);
