@@ -815,7 +815,7 @@
   .xpbox #xpWhy { width:100%; margin-bottom:6px; } .xpbox #xpGo { width:100%; }
   .xplog { margin-top:8px; font-size:11px; color:var(--dim); } .xplog small { display:block; font-weight:800; letter-spacing:.6px; } .xplog i { color:#8a82a8; }
   .gshopbar { display:flex; gap:6px; align-items:center; margin:2px 0 8px; } .gshopbar .sbtn { white-space:nowrap; }
-  .gshopbar select { flex:1; min-width:0; padding:4px; border-radius:6px; border:1px solid #4a4466; background:#1e1830; color:#d9ccff; font:700 12px system-ui; }
+  .gshopbar select { flex:1 1 0; min-width:0; padding:4px; border-radius:6px; border:1px solid #4a4466; background:#1e1830; color:#d9ccff; font:700 12px system-ui; }
   .gshopb.neon { border-color:#6a7a2a; background:#1d2410; color:#e4ffa8; }
   .shopbox, .gupbox { margin:6px 0 10px; padding:8px; border-radius:10px; border:1px solid #4d6a2a; background:linear-gradient(180deg, #121a0c, #10121c); box-shadow:0 0 14px rgba(182,255,0,.12) inset; }
   .shophd { display:flex; align-items:center; justify-content:space-between; } .shophd b { font:900 15px system-ui; letter-spacing:1.5px; color:#d8ff7a; }
@@ -2105,21 +2105,31 @@ async function shopLoad(w = { sid: "", tab: "" }) {
 }
 const shopTitle = () => shopOpen0() ? shopState.tab : "Flicker Surplus & Salvage";
 const shopWhere = () => shopOpen0() ? (shopsList || cache.get("shopsList") || []).find(x => x.sid === shopState.sid)?.file || "" : "47th District Shops";
-// GM tab, top: 🛒 SHOPS ON/OFF and which shop (Dec 6). The list comes from the bridge (Shops & Loot), refreshed by ↻.
-let shopsList = null;
+// GM tab, top: 🛒 SHOPS ON/OFF, then two pickers (Dec 6, Jake): the LOCATION (a Google Sheet in Game Master › Shops &
+// Loot, by its name) and the SHOP (a tab inside it). Read fresh from the bridge once per session (the old saved list
+// still said "Untitled" after the renames); ↻ reads it again.
+let shopsList = null, shopsFresh = false, shopLoc = "";
 async function gShopBarDraw(force) {
   const b = $("gShopBar"); if (!b || !isGM) return;
-  if (!shopsList || force) { const c = cache.get("shopsList"); if (c && !force) shopsList = c; else { b.innerHTML = `<small>🛒 Loading shops…</small>`;
-    const r = await bridgeGet({ shops: 1, ...(force ? { fresh: 1 } : {}) }).catch(e => ({ ok: false, error: String(e?.message || e) })); shopsList = r?.ok ? r.shops : []; if (r?.ok) cache.set("shopsList", shopsList);
-    if (!r?.ok) { b.innerHTML = `<small>🛒 Couldn't list the shops: ${esc2(r?.error || "no answer")}</small> <button id="gShopRe" class="gbtn">↻</button>`; $("gShopRe").onclick = () => gShopBarDraw(true); return; } } }
-  const cur = `${shopState.sid}|${shopState.tab}`, on = shopOpen0();
-  b.innerHTML = `<button id="gShopOn" class="sbtn ${on ? "on" : ""}" title="${on ? "Players can buy from this shop. Tap to close it" : "Shops are closed. Pick a shop and tap to open it for everyone"}">🛒 SHOPS: ${on ? "ON" : "OFF"}</button>
-    <select id="gShopPick" title="Which shop everyone sees (each tab in Game Master › Shops &amp; Loot)">${shopsList.length ? "" : `<option value="">No shops found</option>`}${[...new Set(shopsList.map(x => x.sid))].map(sid => { const l = shopsList.filter(x => x.sid === sid); return `<optgroup label="${esc2(l[0].file)}">${l.map(x => `<option value="${esc2(x.sid + "|" + x.tab)}" ${cur === x.sid + "|" + x.tab ? "selected" : ""}>${esc2(x.tab)}</option>`).join("")}</optgroup>`; }).join("")}</select>
-    <button id="gShopRe" class="gbtn" title="Look for new shops and tabs">↻</button>`;
-  const pick = () => { const [sid, ...t] = String($("gShopPick").value || "").split("|"); return { sid, tab: t.join("|") }; };
-  $("gShopOn").onclick = async () => { const p = pick(); if (!p.sid) return gmNote("No shop picked. Add a tab with an Item column in Game Master › Shops & Loot.", "WARNING");
+  if (!shopsList) shopsList = cache.get("shopsList") || null;
+  if (force || !shopsFresh) { shopsFresh = true; if (!shopsList) b.innerHTML = `<small>🛒 Loading shops…</small>`;
+    const r = await bridgeGet({ shops: 1, fresh: 1 }).catch(e => ({ ok: false, error: String(e?.message || e) }));
+    if (r?.ok) { shopsList = r.shops; cache.set("shopsList", shopsList); }
+    else if (!shopsList) { b.innerHTML = `<small>🛒 Couldn't list the shops: ${esc2(r?.error || "no answer")}</small> <button id="gShopRe" class="gbtn">↻</button>`; $("gShopRe").onclick = () => gShopBarDraw(true); return; } }
+  if (!$("gShopBar")) return;
+  const list = shopsList || [], on = shopOpen0(), locs = [...new Map(list.map(x => [x.sid, x.file])).entries()];
+  if (!locs.some(([sid]) => sid === shopLoc)) shopLoc = locs.some(([sid]) => sid === shopState.sid) ? shopState.sid : locs[0]?.[0] || "";
+  const tabs = list.filter(x => x.sid === shopLoc), curTab = shopState.sid === shopLoc && tabs.some(x => x.tab === shopState.tab) ? shopState.tab : tabs[0]?.tab || "";
+  b.innerHTML = `<button id="gShopOn" class="sbtn ${on ? "on" : ""}" title="${on ? "Players can buy from this shop. Tap to close it" : "Shops are closed. Pick a location and a shop, then tap to open it for everyone"}">🛒 SHOPS: ${on ? "ON" : "OFF"}</button>
+    <select id="gShopLoc" title="Location: a Google Sheet in Game Master › Shops &amp; Loot">${locs.length ? locs.map(([sid, f]) => `<option value="${esc2(sid)}" ${sid === shopLoc ? "selected" : ""}>${esc2(f)}</option>`).join("") : `<option value="">No shop sheets found</option>`}</select>
+    <select id="gShopPick" title="Shop: a tab in that sheet">${tabs.map(x => `<option value="${esc2(x.tab)}" ${x.tab === curTab ? "selected" : ""}>${esc2(x.tab)}</option>`).join("") || `<option value="">No shop tabs</option>`}</select>
+    <button id="gShopRe" class="gbtn" title="Look for new sheets and tabs">↻</button>`;
+  const pick = () => ({ sid: shopLoc, tab: $("gShopPick").value || "" });
+  $("gShopOn").onclick = async () => { const p = pick(); if (!p.sid || !p.tab) return gmNote("No shop picked. Add a tab with an Item column to a sheet in Game Master › Shops & Loot.", "WARNING");
     await OBR.room.setMetadata({ [SHOPS]: on ? { ...shopState, on: false } : { on: true, ...p } }).catch(() => {});
     if (!on) announceCop(null, null, `🛒 ${p.tab} is open`, "Tap 🛒 Shop on your sheet", true); };
+  $("gShopLoc").onchange = async () => { shopLoc = $("gShopLoc").value; const t = list.find(x => x.sid === shopLoc)?.tab || "";
+    shopVs.delete(`${shopLoc}|${t}`); await OBR.room.setMetadata({ [SHOPS]: { on: shopState.on, sid: shopLoc, tab: t } }).catch(() => {}); gShopBarDraw(); };
   $("gShopPick").onchange = async () => { const p = pick(); shopVs.delete(`${p.sid}|${p.tab}`); await OBR.room.setMetadata({ [SHOPS]: { on: shopState.on, ...p } }).catch(() => {}); };
   $("gShopRe").onclick = () => { shopVs.clear(); gShopBarDraw(true); };
 }
