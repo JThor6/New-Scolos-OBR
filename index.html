@@ -958,6 +958,14 @@
   #mo .pvit.mv { margin-top:4px; } #mo .mw { width:24px; height:24px; } #mo .pvit.mv .wd { font-size:11px; } #mo .pvit.mv small { font-size:9px; }
   #mo .mcard .mtext { margin-top:3px; }
   #mo .mtop { row-gap:3px; margin-bottom:2px; }
+  /* Dec 6 round 2: the bonus buttons and Hide stay together on one short row under the name (the name gets the whole
+     first row and doesn't wrap); smaller Offense / Armor chips; a tighter wound track */
+  #mo .mtop .mtopr { order:2; flex-basis:100%; display:flex; align-items:center; justify-content:flex-end; gap:4px; margin:0; }
+  #mo .mtop .mtopr .nbw { margin:0; } #mo .mtop .mtopr .nb { padding:1px 7px; font-size:11px; } #mo .mtop .mtopr .mhide { margin:0; padding:2px 0; font-size:10px; width:58px; }
+  #mo .mrow2 > .fld { padding:1px 7px; min-height:0; } #mo .mrow2 > .fld > div { font-size:14px; line-height:1.2; }
+  #mo .mart { min-height:0; } #mo .mart.has .mpog { width:30px; height:30px; }
+  #mo .pvit.mv i { flex-direction:column; } #mo .pvit.mv .wd { font-size:10px; } #mo .pvit.mv small { font-size:8px; line-height:1; } #mo .mw { width:22px; height:20px; }
+  #mo .mcard .mtext { margin-top:2px; line-height:1.3; } #mo .mloot { margin:2px 0 0; }
   #mo .pvit.mv { gap:6px; margin-top:8px; flex-wrap:wrap; } #mo .pvit i small { font-size:10px; }
   #mo .mwnd { color:#ff8f8f; font-size:12px; font-weight:900; white-space:nowrap; }
   #mo .mw { width:30px; height:30px; border-radius:5px; }
@@ -965,10 +973,10 @@
   #mo .pvit.mv .wd { font-size:13px; font-weight:900; color:var(--ink); line-height:1; } #mo .pvit.mv small { font-size:10px; }
   /* each monster starts with a full-width yellow banner, so cards are easy to find while scrolling */
   /* Dec 1: the next-roll chips and Hide go on their own row under the name, so DEAD? never gets pushed off the card */
-  #mo .mtop { flex-wrap:wrap; row-gap:5px; } #mo .mtop .nbw, #mo .mtop .mhide { order:2; } /* Dec 6: no forced line break; the bonus buttons and Hide wrap under the name only when it doesn't fit */
+  #mo .mtop { flex-wrap:wrap; row-gap:3px; } #mo .mtop .nbw, #mo .mtop .mhide { order:2; } /* Dec 6: no forced line break; the bonus buttons and Hide wrap under the name only when it doesn't fit */
   #mo .mtop .nbw { margin-left:auto; } #mo .mtop .mhide { margin-left:0; }
-  #mo .mtop > b { flex:1 0 150px; min-width:0; } #mo .mtop > span[style*="flex:1"] { display:none; } #mo .mtop .mtags { flex:none; } /* the name wraps instead of pushing DEAD? to the next row */
-  #mo .mtop { gap:8px; margin:-8px -9px 8px; padding:7px 9px; background:rgba(214,160,30,.30); border-bottom:2px solid #d6a01e; border-radius:6px 6px 0 0; }
+  #mo .mtop > b { flex:1 1 0; min-width:0; } #mo .mtop > span[style*="flex:1"] { display:none; } #mo .mtop .mtags { flex:none; } /* the name wraps instead of pushing DEAD? to the next row */
+  #mo .mtop { gap:6px; margin:-8px -9px 6px; padding:5px 9px; background:rgba(214,160,30,.30); border-bottom:2px solid #d6a01e; border-radius:6px 6px 0 0; }
   #mo .mtop b { font-size:18px; color:#ffd666; letter-spacing:.2px; }
   .mtags { display:inline-flex; flex-direction:column; align-items:flex-start; gap:3px; flex:none; } /* Jake, Nov 30: tags stacked so they don't push DEAD? over */
   .mtags:empty { display:none; }
@@ -5093,7 +5101,7 @@ function drawMonsters() {
       `<div class="att"><small>${n}</small><b>${esc2(c(row, i) || "-")}</b>${roll(full, c(row, i)).replace('class="rd"', 'class="rd ra"')}</div>`).join("");
     const ko = !dead && !mook && !!c(row, 17) && !/^false$/i.test(c(row, 17)); // KO box checked (a mook's is pre-marked: not KO'd)
     cards.push([sheetRow, `<div class="mcard ${dead ? "dead" : ""} ${ko ? "ko" : ""}" data-row="${sheetRow}" data-n="${esc2(name)}" data-g="${esc2("m:" + (c(row, 1) || name))}">
-      <div class="mtop" title="Drag to move this monster up or down"><span class="mgrip">⋮⋮</span>${monThumb(name)}<b>${esc2(name)}${dead ? ` <span class="deadtag">(DEAD)</span>` : ""}</b><span class="mtags">${machine ? `<span class="mkind" title="Machine: no Corpse Walk, Echo of the Dead or Mind Touch">⚙ MACHINE</span>` : ""}${monBlind(v[row], v[hdr]) ? `<span class="mkind" title="Blind / other senses: the Wraith's unseen bonuses don't work on it">◌ BLIND</span>` : ""}${pen && !dead ? `<span class="mwnd">wounded ${pen}</span>` : ""}${c(row, 2) ? `<span class="mkind">${esc2(c(row, 2))}</span>` : ""}</span><span style="flex:1"></span>${dead ? "" : nbChips("mon:" + name, true)}${dead ? "" : hideBtn(name)}
+      <div class="mtop" title="Drag to move this monster up or down"><span class="mgrip">⋮⋮</span>${monThumb(name)}<b>${esc2(name)}${dead ? ` <span class="deadtag">(DEAD)</span>` : ""}</b><span class="mtags">${machine ? `<span class="mkind" title="Machine: no Corpse Walk, Echo of the Dead or Mind Touch">⚙ MACHINE</span>` : ""}${monBlind(v[row], v[hdr]) ? `<span class="mkind" title="Blind / other senses: the Wraith's unseen bonuses don't work on it">◌ BLIND</span>` : ""}${pen && !dead ? `<span class="mwnd">wounded ${pen}</span>` : ""}${c(row, 2) ? `<span class="mkind">${esc2(c(row, 2))}</span>` : ""}</span><span style="flex:1"></span>${dead ? "" : `<span class="mtopr">${nbChips("mon:" + name, true)}${hideBtn(name)}</span>`}
         <button class="sbtn mdead ${dead ? "on" : ""}" data-r="${sheetRow}" data-on="${dead ? "" : "1"}">${dead ? SKULL + "DEAD" : "DEAD?"}</button></div>
       ${dead ? "" : hideRow(name, grpOf(name))}
       <div class="g4 matt">${attrs}</div>
