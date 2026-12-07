@@ -63,6 +63,7 @@
   .h1 { white-space:nowrap; font-family:'Bangers', Impact, sans-serif; font-size:20px; letter-spacing:1px; line-height:1; color:var(--wc, #eef0f7); }
   .h1.glow { text-shadow:0 0 10px var(--wc); }
   .h2 { font-size:10px; font-weight:700; color:#aab1c5; text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .h2.wrap { white-space:normal; overflow:visible; text-overflow:clip; text-align:left; line-height:1.3; min-width:0; } /* Dec 7 (Jake): long miss lines wrap instead of "…" */
   .an { margin-top:7px; padding-top:5px; border-top:1px solid rgba(255,255,255,.1); font-size:11px; font-weight:800; color:#cfd5e4; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .an small { font-size:9px; font-weight:900; letter-spacing:1px; color:#8a91a6; margin-right:5px; }
   .track { display:grid; grid-template-columns:repeat(5, 1fr); gap:3px; margin-top:5px; }
   .seg { height:17px; border-radius:4px; background:rgba(255,255,255,.07); display:flex; align-items:center; justify-content:center; font-size:8.5px; font-weight:900; color:#727a90; letter-spacing:.3px; }
@@ -139,7 +140,7 @@ import { rollParts, attackName } from "./logic/combat.js";
     // Dec 1 bug hunt: the roll breakdown is a toggle at the bottom (saved per browser), not always on
     brk = (e.ar || e.dr) ? `<button class="brkb" id="brkb">${showBrk ? "▴ Hide breakdown" : "▾ Roll breakdown"}</button>${showBrk ? `<div class="hows">${how(e.ar, "Attack")}${how(e.dr, "Defense")}</div>` : ""}` : "";
     if (!R.hit) return h + `<div class="eqn">${chip(sg(e.at), "Attack")}${op("−")}${chip(sg(e.dt), "Defense")}${op("=")}${chip(R.delta, "Delta", "res")}</div>` +
-      `<div class="head"><span class="h1">MISS</span><span class="h2">${esc(R.sub)}</span></div>` + anLine(e) + brk;
+      `<div class="head"><span class="h1">MISS</span><span class="h2 wrap" ${String(R.sub || "").length > 110 ? 'style="font-size:9px"' : ""}>${esc(R.sub)}</span></div>` + anLine(e) + brk;
     return h + `<div class="eqn">${chip(R.delta, "Delta", "d0")}${op("+")}${chip(e.db != null ? Math.max(0, e.db) : "?", bk, "wide")}${op("−")}${chip(e.ab != null ? e.ab : "?", "Armor Bonus")}${op("=")}${chip(R.dmg != null ? R.dmg : "?", "Damage", "res")}</div>` +
       `<div class="head"><span class="h1 ${R.w >= 4 ? "glow" : ""}">${esc(R.headline.toUpperCase())}</span><span class="h2">${esc(R.nat ? R.sub : R.tie ? "Tie: attacker wins" : R.dmg == null ? "Add the Damage Bonus" : w ? w.r + " damage" : "No wound")}</span></div>` +
       anLine(e) + brk;
