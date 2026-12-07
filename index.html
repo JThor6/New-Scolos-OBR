@@ -804,6 +804,16 @@
   .newshopb { flex:1; text-align:left; padding:10px 12px; border-radius:10px; border:1px solid #6a7a2a; background:linear-gradient(90deg, #1d2410, #141a0c); color:#e4ffa8; font:900 14px system-ui; letter-spacing:.6px; cursor:pointer; box-shadow:0 0 10px rgba(182,255,0,.18); }
   .newshopb small { display:block; margin-top:3px; color:#b8c79a; font:600 11px system-ui; letter-spacing:0; }
   .gshopb { padding:2px 9px; border-radius:6px; border:1px solid #4a4466; background:#1e1830; color:#c9b8ff; font:800 11px system-ui; cursor:pointer; }
+  .xpbox { margin:6px 0; padding:8px; border-radius:10px; border:1px solid #4a4466; background:#17142a; }
+  .xphd { display:flex; gap:6px; align-items:center; margin-bottom:4px; } .xphd b { flex:1; color:#ffe08a; letter-spacing:1px; }
+  .xpr { display:grid; grid-template-columns:auto minmax(90px, 1.2fr) 1fr auto; gap:6px; align-items:center; padding:3px 2px; border-radius:6px; cursor:pointer; font-size:13px; }
+  .xpr.on { background:#241e3e; } .xpn { display:flex; flex-direction:column; } .xpn small { color:var(--dim); font-size:10px; }
+  .xpbar { height:8px; border-radius:4px; background:#262338; overflow:hidden; } .xpbar i { display:block; height:100%; background:linear-gradient(90deg, #8a6cff, #ffd76a); }
+  .xpt { min-width:34px; text-align:right; color:#ffe08a; }
+  .xpamt { display:flex; gap:4px; margin:8px 0 4px; } .xpamt .gbtn.on { background:#3d2a6e; color:#fff; } .xpamt input { width:4.5em; }
+  .xpbox input:not([type]) , .xpbox #xpWhy { padding:4px 6px; border-radius:6px; border:1px solid #3a3d55; background:#141626; color:#e8eaf5; font-size:12px; }
+  .xpbox #xpWhy { width:100%; margin-bottom:6px; } .xpbox #xpGo { width:100%; }
+  .xplog { margin-top:8px; font-size:11px; color:var(--dim); } .xplog small { display:block; font-weight:800; letter-spacing:.6px; } .xplog i { color:#8a82a8; }
   .gshopbar { display:flex; gap:6px; align-items:center; margin:2px 0 8px; } .gshopbar .sbtn { white-space:nowrap; }
   .gshopbar select { flex:1; min-width:0; padding:4px; border-radius:6px; border:1px solid #4a4466; background:#1e1830; color:#d9ccff; font:700 12px system-ui; }
   .gshopb.neon { border-color:#6a7a2a; background:#1d2410; color:#e4ffa8; }
@@ -1010,6 +1020,7 @@ import { cwFreshBox, cwFor, cwBySid, cwIsCorpse, cwHit, cwToggle, cwEnded, cwByC
 import { levelOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTable, canLower, slotChoices, openSlot, skillTotal, isEmptySkillRow } from "./logic/sheet.js";
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
 import { tapTwice } from "./logic/confirm.js";
+import { xpRows, xpAward } from "./logic/xp.js";
 import { LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, gearProblems, cartTotal, starterGear, consumable, itemPts, HANDS } from "./logic/gear.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow } from "./logic/turns.js";
 import { isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList } from "./logic/tokens.js";
@@ -2084,6 +2095,46 @@ async function gShopBarDraw(force) {
     if (!on) announceCop(null, null, `🛒 ${p.tab} is open`, "Tap 🛒 Shop on your sheet", true); };
   $("gShopPick").onchange = async () => { const p = pick(); shopVs.delete(`${p.sid}|${p.tab}`); await OBR.room.setMetadata({ [SHOPS]: { on: shopState.on, ...p } }).catch(() => {}); };
   $("gShopRe").onclick = () => { shopVs.clear(); gShopBarDraw(true); };
+}
+// XP TRACKER (Jake, Dec 6): ⭐ AWARD XP on the GM tab. Every character in this room's campaign with their running total
+// (XP to spend + XP spent) as a bar, level beside it. Tick who gets it (or ALL), pick or type the amount, add a reason,
+// SEND: it goes on each sheet's XP to spend, their sheet reloads, the table sees it. Recent awards listed underneath.
+const XPLOG = "com.newscolos/xplog";
+let xpOpen = false, xpPick = new Set(), xpAmt = 25, xpWhy = "", xpBusy = false;
+async function xpDraw(fresh) {
+  const box = $("xpBox"); if (!box) return; box.hidden = !xpOpen; if (!xpOpen) return;
+  let chars = cache.get(ck("chars")) || [];
+  if (fresh || !chars.length) { box.innerHTML = `<div class="empty">Reading everyone's XP…</div>`; chars = await characterSheets().catch(() => chars) || []; }
+  if (!$("xpBox") || !xpOpen) return;
+  const rows = xpRows(chars), max = Math.max(1, ...rows.map(r => r.total)), log = (await OBR.room.getMetadata().catch(() => ({})))[XPLOG] || [];
+  box.innerHTML = `<div class="xphd"><b>⭐ XP</b><button class="gbtn" id="xpAll">${rows.length && rows.every(r => xpPick.has(r.id)) ? "NONE" : "ALL"}</button><button class="gbtn" id="xpRe" title="Read everyone's sheet again">↻</button></div>
+    ${rows.map(r => `<label class="xpr ${xpPick.has(r.id) ? "on" : ""}"><input type="checkbox" data-xp="${esc2(r.id)}" ${xpPick.has(r.id) ? "checked" : ""}><span class="xpn">${esc2(r.name)}${npcs.includes(r.id) ? ` <span class="npct">NPC</span>` : ""}<small>Lv ${r.level} · ${r.now} to spend</small></span><span class="xpbar"><i style="width:${Math.round(100 * r.total / max)}%"></i></span><b class="xpt">${r.total}</b></label>`).join("") || `<div class="empty">No characters in this campaign.</div>`}
+    <div class="xpamt">${[10, 25, 50, 100].map(a => `<button class="gbtn ${xpAmt === a ? "on" : ""}" data-xa="${a}">+${a}</button>`).join("")}<input id="xpN" inputmode="numeric" value="${xpAmt}" title="Any amount (a minus number takes XP back)"></div>
+    <input id="xpWhy" placeholder="Why (optional): Cleared the hive" value="${esc2(xpWhy)}">
+    <button id="xpGo" class="sbtn" ${xpPick.size && !xpBusy ? "" : "disabled"}>⭐ SEND ${esc2(String(xpAmt))} XP${xpPick.size ? ` TO ${xpPick.size === rows.length && rows.length > 1 ? "EVERYONE" : xpPick.size}` : ""}</button>
+    ${log.length ? `<div class="xplog"><small>RECENT</small>${log.slice(0, 8).map(l => `<div>${l.n > 0 ? "+" : ""}${l.n} · ${esc2(l.who)}${l.why ? ` <i>${esc2(l.why)}</i>` : ""}</div>`).join("")}</div>` : ""}`;
+  box.querySelectorAll("[data-xp]").forEach(c => c.onchange = () => { c.checked ? xpPick.add(c.dataset.xp) : xpPick.delete(c.dataset.xp); xpDraw(); });
+  $("xpAll").onclick = () => { const all = rows.every(r => xpPick.has(r.id)); xpPick = all ? new Set() : new Set(rows.map(r => r.id)); xpDraw(); };
+  $("xpRe").onclick = () => xpDraw(true);
+  box.querySelectorAll("[data-xa]").forEach(b => b.onclick = () => { xpAmt = +b.dataset.xa; xpDraw(); });
+  $("xpN").onchange = () => { xpAmt = Math.round(Number($("xpN").value)) || 0; xpDraw(); };
+  $("xpWhy").oninput = () => { xpWhy = $("xpWhy").value.slice(0, 80); };
+  $("xpGo").onclick = async () => {
+    if (xpBusy || !xpPick.size) return; xpBusy = true; $("xpGo").disabled = true; $("xpGo").textContent = "SENDING…";
+    const done = [], bad = [];
+    for (const r of rows.filter(x => xpPick.has(x.id))) {
+      try { const g = await bridgeGet({ id: r.id }); if (!g?.ok) throw new Error(g?.error || "no answer");
+        const a = xpAward(pCell(g.values, "F3"), xpAmt); if (a.err) throw new Error(a.err);
+        const w = await bridgePost({ id: r.id, cells: a.cells }); if (!w?.ok) throw new Error(w?.error || "didn't save");
+        const c = (cache.get(ck("chars")) || []).map(x => { if (x.id !== r.id) return x; const v = x.values.map(row => [...row]); v[2][5] = a.cells.F3; return { ...x, values: v }; });
+        cache.set(ck("chars"), c); await OBR.room.setMetadata({ [SHEETPING]: { id: r.id, ts: Date.now() } }).catch(() => {});
+        done.push(r.name); } catch (x) { bad.push(`${r.name} (${x?.message || x})`); } }
+    if (done.length) { const md = await OBR.room.getMetadata().catch(() => ({}));
+      await OBR.room.setMetadata({ [XPLOG]: [{ who: done.join(", "), n: xpAmt, why: xpWhy, ts: Date.now() }, ...(md[XPLOG] || [])].slice(0, 30) }).catch(() => {});
+      announceCop(null, null, `⭐ ${xpAmt > 0 ? "+" : ""}${xpAmt} XP: ${done.join(", ")}`, xpWhy || "Spend it in Manage Character", true); }
+    if (bad.length) gmNote("XP didn't go through for " + bad.join("; "), "WARNING");
+    xpBusy = false; xpPick = new Set(bad.length ? rows.filter(r => bad.some(b => b.startsWith(r.name + " "))).map(r => r.id) : []); xpWhy = bad.length ? xpWhy : ""; xpDraw();
+  };
 }
 // One free swap a turn between hand and Loadout in a fight: the 2nd move in the same turn gets a reminder (not blocked)
 function swapNote(from, to) {
@@ -4339,7 +4390,8 @@ function gmTools() {
     <button id="gmSkipKo" class="sbtn" style="width:100%;margin-bottom:4px" title="On: initiative skips the turn of anyone KO'd (monsters and characters), like it skips the dead. Off: only the dead are skipped.">SKIP KO'D TURNS: …</button>
     <button id="gmCam" class="sbtn" style="width:100%;margin-bottom:4px" title="On: during a fight, your map moves to whoever's turn it is (monster or character). Just for you; each player has their own switch on their sheet.">CAMERA FOLLOW: …</button>
     <button id="gmRespec" class="sbtn" style="width:100%;margin-bottom:4px" title="On: players can RESPEC their characters (rebuild attributes and skills) in Manage Character. Off: only you can. NPCs can always be respecced. For everyone in this room.">PLAYER RESPEC: …</button>
-    <div id="gmMsg" class="help" hidden></div><div id="gmFx" class="cofxbar" hidden></div>`;
+    <button id="gmXp" class="sbtn" title="Send XP to characters, and see everyone's running total">⭐ AWARD XP</button><div id="xpBox" class="xpbox" hidden></div>
+    <div id="gmMsg" class="help" hidden></div><div id="gmFx" class="cofxbar" hidden></div>`
 }
 // 🎯 Targets (room setting, off by default): when on, an attack roll takes the tokens its roller has selected as its targets,
 // and only those characters' / monsters' Adroitness rolls defend against it. Off keeps the game fast: next Adroitness rolls defend.
@@ -4387,6 +4439,8 @@ function bindGmTools() {
   }; };
   // New Day: combat and utility uses back, Priests / Mages get their invocations / spell points refilled to max,
   // and everyone's COP goes to 0 (H29 spent = H28 max) until the next fight starts (Jake, Nov 25)
+  if ($("gmXp")) $("gmXp").onclick = () => { xpOpen = !xpOpen; $("gmXp").classList.toggle("on", xpOpen); xpDraw(); };
+  if (xpOpen) { $("gmXp")?.classList.add("on"); setTimeout(() => xpDraw(), 0); }
   arm($("gmDay"), "☀ NEW DAY", () => { usesReset(); return newDayAll(); }); // limited monster attacks back too (#43)
   arm($("gmCop"), "⚡ FILL COP", () => fillAllCop());
   arm($("gmCop0"), "○ EMPTY COP", () => gmAll("Empty COP", copEmpty, (v, b) => { v[28] = v[28] || []; v[28][7] = String(b.copSpent); }));
@@ -4918,7 +4972,7 @@ function gmLayout() {
   // PARTY & RESET: Party, Roll History, GM screen / Reset, New Day, COP / clear wounds and conditions, party pogs
   const r1 = document.createElement("div"), r2 = document.createElement("div"), r3 = document.createElement("div");
   r1.className = r2.className = r3.className = "grow";
-  take(r1, $("gmPty")); take(r1, tools?.querySelector('[data-k="__rolls"]'));
+  take(r1, $("gmPty")); take(r1, tools?.querySelector('[data-k="__rolls"]')); take(r1, $("gmXp"));
   // GM screen: a small, quiet toggle on the right of the FIGHT heading (Jake, Nov 29)
 
   { const t = document.createElement("button"); t.id = "testBtn"; t.className = "gscrbtn" + (testOn() ? " on" : "");
@@ -4940,7 +4994,7 @@ function gmLayout() {
     ut.onclick = () => undoTurnAsk(); fight.querySelector(".gsec").appendChild(ut); }
   take(r2, $("gmReset")); take(r2, $("gmDay")); take(r2, $("gmCop")); take(r2, $("gmCop0"));
   take(r3, $("gmHealW")); take(r3, $("gmClr")); take(r3, $("pcAll"));
-  party.append(r1, r2, r3); take(party, $("gmMsg")); take(party, $("gmFx"));
+  party.append(r1, r2, r3); take(party, $("xpBox")); take(party, $("gmMsg")); take(party, $("gmFx"));
   // SETTINGS: campaign, Target Lock, Skip KO'd, Camera follow, Auto damage, Player Respec (Dec 6: under Camera follow, not up top)
   take(set, $("campWrap")); take(set, $("gmTgt")); take(set, $("gmSkipKo")); take(set, $("gmCam")); take(set, $("gmRespec")); take(set, $("adWrap"));
   take(stas, $("stBox"));
