@@ -77,7 +77,9 @@ function sheetsIn(folder) {
   return out;
 }
 const MASTER_ID = '1_cnTDLNHIsaVMAOkOKSKK0YawUHt38ZewW1o5-yWbhU'; // the rules file (Dec 6: "Character Types Skills and Combat Options"): type tabs, Skill List, Combat Options, Spell Book, Combat Rules
-const TEMPLATE_ID = '1P3Rmo9LyXRi1ShfibqIIIysLk_VFpz88RzDaKGYoKF0'; // the blank character sheet new characters copy (Dec 6: "New Scolos Character Sheet", one tab)
+const TEMPLATE_ID = '1P3Rmo9LyXRi1ShfibqIIIysLk_VFpz88RzDaKGYoKF0';
+const SHOP_ID = '1206T6V5v0h5dKR2qsRkn8swqCeIowQF0S60nmblY5T4'; // Flicker Surplus & Salvage (Dec 6): Item | Section | Price | Size | What it does
+const GEAR_TAB = 'Gear'; // Loadout / Stash House (Dec 6): Item | Where | Size | Qty | Notes on each character sheet // the blank character sheet new characters copy (Dec 6: "New Scolos Character Sheet", one tab)
 // a character's sheet tab: "Main Sheet" on older sheets, "Character Sheet" on ones made from the Dec 6 template
 function mainTab(ss) { return ss.getSheetByName('Main Sheet') || ss.getSheetByName('Character Sheet') || ss.getSheets()[0]; }
 const TYPE_TABS = ['Priest', 'Mage', 'Mentalist', 'Mercenary', 'Wraith', 'Revenant', 'Hacker', 'Subject Zero'];
@@ -110,6 +112,7 @@ function createCharacter(c, campaign) {
   const email = String(c.email || '').trim();
   if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('That email does not look right.');
 
+  const sg = starterGearRows(c.equip || {}, c.buy || [], c.gear || []); // Dec 6: Gear tab + Flicker Surplus purchases (checked before the sheet is made)
   const folder = campaignFolder(CHARACTER_FOLDER_ID, campaign);
   if (!folder) throw new Error('No campaign folder named ' + campaign + ' in the characters folder.');
   const file = DriveApp.getFileById(TEMPLATE_ID).makeCopy(name, folder);
@@ -118,7 +121,8 @@ function createCharacter(c, campaign) {
   const text = function (v) { v = String(v == null ? '' : v); return /^[=@+\-]/.test(v) && isNaN(Number(v)) ? "'" + v : v; };
   sh.getRange('C3').setValue(text(name)); sh.getRange('C4').setValue(type); sh.getRange('C5').setValue(text(c.power || ''));
   A.forEach(function (a, i) { sh.getRange('C' + (7 + i)).setValue(Math.round(Number(c.attrs[a]))); });
-  sh.getRange('F3').setValue(xp); sh.getRange('F4').setValue(0); sh.getRange('F6').setValue(false); sh.getRange('F8').setValue(false); sh.getRange('F7').setValue(1000 - Math.max(0, Math.min(1000, Math.round(Number(c.spent) || 0)))); sh.getRange('F10').setValue(0);
+  sh.getRange('F3').setValue(xp); sh.getRange('F4').setValue(0); sh.getRange('F6').setValue(false); sh.getRange('F8').setValue(false);
+  sh.getRange('F7').setValue(1000 - Math.max(0, Math.min(1000, Math.round(Number(sg.spent != null ? sg.spent : c.spent) || 0)))); sh.getRange('F10').setValue(0);
   // skills, best first, into the Trained Skills rows
   const col = sh.getRange('B1:B60').getDisplayValues().map(function (r) { return String(r[0]).trim().toLowerCase(); });
   const tr = col.indexOf('trained skills') + 1;
@@ -142,11 +146,64 @@ function createCharacter(c, campaign) {
   if (type === 'Priest') sh.getRange('E13:H13').setValues([['Invocations', 2, 'Max Invocations', '=2+ROUNDDOWN(F5/2)']]);
   else if (type === 'Mage') sh.getRange('E13:H13').setValues([['Spell Points', 6, 'Max Spell Points', '=6+ROUNDDOWN(F5/2)']]); // Jake, Nov 25: 6 + half level
   else sh.getRange('E13:H13').clearContent();
+  writeGearTab(ss, sg.rows);
   // keep only this character's type tab
   ss.getSheets().forEach(function (s) { const t = s.getName().trim(); if (TYPE_TABS.indexOf(t) >= 0 && t !== type) ss.deleteSheet(s); });
   // view only (Jake, Nov 24 2026): new characters are changed only through the extension, never straight in Drive
   if (email) { try { file.addViewer(email); } catch (e) { return { ok: true, id: file.getId(), name: name, warn: 'Sheet made, but sharing with ' + email + ' failed: ' + e.message }; } }
   return { ok: true, id: file.getId(), name: name };
+}
+// ---------------- GEAR (Dec 6): Loadout, Stash House, Flicker Surplus & Salvage ----------------
+// Each character sheet gets a "Gear" tab: Item | Where (Armor, Right hand, Left hand, Both hands, Loadout, Stash House) |
+// Size (S, M, L, Worn, Free) | Qty | Notes. The extension does the rules (8 Loadout points); the bridge reads and writes.
+function readGearTab(id) {
+  try { const t = SpreadsheetApp.openById(id).getSheetByName(GEAR_TAB); if (!t) return null;
+    const last = Math.min(t.getLastRow(), 300); return last ? t.getRange(1, 1, last, 5).getDisplayValues() : [['Item', 'Where', 'Size', 'Qty', 'Notes']]; } catch (e) { return null; }
+}
+function shopRows() {
+  const c = CacheService.getScriptCache(), k = 'shop1', hit = c.get(k); if (hit) return JSON.parse(hit);
+  const v = SpreadsheetApp.openById(SHOP_ID).getSheets()[0].getDataRange().getDisplayValues();
+  try { c.put(k, JSON.stringify(v), 120); } catch (e) {}
+  return v;
+}
+function gearText(v) { v = String(v == null ? '' : v).slice(0, 300); return /^[=@+\-]/.test(v) && isNaN(Number(v)) ? "'" + v : v; }
+function writeGearTab(ss, rows) {
+  if (!Array.isArray(rows) || rows.length > 301) throw new Error('Bad gear list.');
+  let t = ss.getSheetByName(GEAR_TAB);
+  if (!t) { t = ss.insertSheet(GEAR_TAB); t.setColumnWidth(1, 260); t.setColumnWidth(5, 380); }
+  const out = rows.map(function (r) { const a = (Array.isArray(r) ? r : []).slice(0, 5); while (a.length < 5) a.push(''); return a.map(gearText); });
+  out[0] = ['Item', 'Where', 'Size', 'Qty', 'Notes'];
+  t.clearContents();
+  t.getRange(1, 1, out.length, 5).setValues(out);
+  t.getRange(1, 1, 1, 5).setFontWeight('bold');
+}
+// New characters: free armor worn, ranged weapon in the right hand, melee in the left, then what they bought at Flicker
+// Surplus (prices and sizes from the shop sheet, never from the browser): into the Loadout while it fits (8 points:
+// S 1, M 2, L 4), the rest to the Stash House. Returns { rows, spent }.
+function starterGearRows(eq, bought, other) {
+  const rows = [['Item', 'Where', 'Size', 'Qty', 'Notes']], pts = { S: 1, M: 2, L: 4, Worn: 0, Free: 0 };
+  const big = function (n) { return /rifle|cannon|launcher|shotgun|heavy/i.test(n) ? 'L' : 'S'; };
+  if (eq.armor) rows.push([String(eq.armor), 'Armor', 'Worn', 1, 'Starting armor']);
+  if (eq.ranged) rows.push([String(eq.ranged), 'Right hand', big(eq.ranged), 1, 'Starting ranged weapon']);
+  if (eq.melee) rows.push([String(eq.melee), 'Left hand', big(eq.melee), 1, 'Starting melee weapon']);
+  (other || []).slice(0, 40).forEach(function (g) { g = String(g || '').trim(); if (g) rows.push([g.slice(0, 200), 'Stash House', 'S', 1, 'Brought from home (the GM checks the size)']); });
+  if (!bought || !bought.length) return { rows: rows, spent: null };
+  const shop = shopRows(), h = shop.findIndex(function (r) { return /^item$/i.test(String(r[0]).trim()); });
+  const list = h < 0 ? [] : shop.slice(h + 1), find = function (n) { n = String(n).trim().toLowerCase(); return list.find(function (r) { return String(r[0]).trim().toLowerCase() === n; }); };
+  let spent = 0, load = 0, armor = !!eq.armor;
+  bought.slice(0, 40).forEach(function (b) {
+    const r = find(b.n); if (!r) throw new Error(String(b.n) + ' is not sold at Flicker Surplus.');
+    const price = Number(String(r[2]).replace(/[^\d.]/g, '')); if (!/\d/.test(String(r[2]))) throw new Error(r[0] + ' is priced by the GM.');
+    const qty = Math.max(1, Math.min(20, Math.round(Number(b.qty) || 1))), size = ['S', 'M', 'L', 'Worn', 'Free'].indexOf(String(r[3]).trim()) >= 0 ? String(r[3]).trim() : 'S';
+    spent += price * qty;
+    let where;
+    if (size === 'Worn' && !armor) { where = 'Armor'; armor = true; }
+    else if (size !== 'Worn' && load + pts[size] * qty <= 8) { where = 'Loadout'; load += pts[size] * qty; }
+    else where = 'Stash House';
+    rows.push([r[0], where, size, qty, r[4] || '']);
+  });
+  if (spent > 1000) throw new Error('That costs ' + spent + ' credits: you only have 1,000.');
+  return { rows: rows, spent: spent };
 }
 // GM clean-up: move a character sheet (and its PDF export) into the "Stasis" folder in New Scolos Characters.
 // Nothing is deleted. The GM empties Stasis by hand in Drive, or drags a sheet back out to restore it.
@@ -915,8 +972,9 @@ function doGet(e) {
       const last = Math.min(t.getLastRow(), 200), cols = Math.min(t.getLastColumn(), 40);
       return json({ ok: true, values: last ? t.getRange(1, 1, last, cols).getDisplayValues() : [] });
     }
+    if (p.shop) return json({ ok: true, values: shopRows() }); // Flicker Surplus & Salvage
     const sh = openMain(p.id);
-    return json({ ok: true, values: sh.getRange('A1:L300').getDisplayValues(), portrait: portraitStamp(p.id), respec: respecState(p.id) });
+    return json({ ok: true, values: sh.getRange('A1:L300').getDisplayValues(), portrait: portraitStamp(p.id), respec: respecState(p.id), gear: readGearTab(p.id) });
   } catch (err) {
     return json({ ok: false, error: String(err.message || err) });
   }
@@ -976,6 +1034,14 @@ function doPost(e) {
     }
     if (b.respec) return json(doRespec(b.id, sh, b.respec));
     if (b.respecUndo) return json(undoRespec(b.id, sh, String(b.respecUndo)));
+    if (b.gear) { // Dec 6: the Gear tab (Loadout / Stash House), and credits (F7) when something was bought
+      const lock = LockService.getScriptLock(); lock.waitLock(10000);
+      try {
+        if (b.credits !== undefined) { const cr = Math.round(Number(b.credits)); if (!(cr >= 0 && cr <= 1e9)) throw new Error('Bad credits.'); sh.getRange('F7').setValue(cr); }
+        writeGearTab(SpreadsheetApp.openById(b.id), b.gear);
+      } finally { lock.releaseLock(); }
+      return json({ ok: true });
+    }
     if (b.cells) { // Sheet Manager: several input cells at once
       const keys = Object.keys(b.cells);
       if (!keys.length || keys.length > 250) throw new Error('Nothing to change.');

@@ -1,0 +1,125 @@
+// GEAR: Loadout, Stash House and the Flicker Surplus & Salvage shop (Jake, Dec 6 2026).
+// Rules (Jake's calls): hands (Right, Left) and the Armor slot are their own slots and cost nothing. Everything else you
+// have ON you is your Loadout: 8 points, Small 1, Medium 2, Large 4 (Raw Strength doesn't change it; the backpack is part
+// of it). Over 8 isn't allowed. Tiny things are Free. The rest sits in the Stash House (the ship, a locker, a safehouse).
+// Consumables (grenades) count one Small each and get crossed off as they're used; ammo isn't tracked. In a fight: one
+// free swap per turn between hand and Loadout. New characters start with their armor worn and a weapon in each hand.
+// The sheet keeps it all on a "Gear" tab: Item | Where | Size | Qty | Notes (row 1 is the header).
+import { nm } from "./util.js";
+
+export const LOAD_MAX = 8;
+export const SIZES = ["S", "M", "L", "Worn", "Free"];
+export const SIZE_PTS = { S: 1, M: 2, L: 4, Worn: 0, Free: 0 };
+export const SIZE_NAME = { S: "Small", M: "Medium", L: "Large", Worn: "Worn", Free: "Free" };
+export const HANDS = ["Right hand", "Left hand", "Both hands"];
+export const WHERE = ["Armor", ...HANDS, "Loadout", "Stash House"];
+
+export const sizeOf = (s) => { const t = String(s || "").trim().toLowerCase();
+  return { s: "S", small: "S", m: "M", medium: "M", l: "L", large: "L", worn: "Worn", free: "Free", tiny: "Free" }[t] || "S"; };
+export const whereOf = (w) => { const t = String(w || "").trim().toLowerCase();
+  return WHERE.find(x => x.toLowerCase() === t) || (/stash/.test(t) ? "Stash House" : /load|carr|on you/.test(t) ? "Loadout" : /armou?r/.test(t) ? "Armor"
+    : /both/.test(t) ? "Both hands" : /right/.test(t) ? "Right hand" : /left/.test(t) ? "Left hand" : "Stash House"); };
+export const qtyOf = (q) => { const n = Math.round(Number(String(q ?? "").replace(/[^\d.]/g, ""))); return n > 0 ? Math.min(n, 99) : 1; };
+export const twoHanded = (it) => /\btwo[- ]hand(s|ed)?\b/i.test(`${it?.note || ""} ${it?.n || ""}`);
+export const consumable = (it) => /\b(grenade|charge|flare|stim|ration|one use|single use|consumable)s?\b/i.test(`${it?.n || ""} ${it?.note || ""}`);
+
+// the Gear tab's rows -> items (header row skipped, empty rows dropped)
+export function readGear(rows) {
+  if (!Array.isArray(rows)) return null;
+  return rows.filter((r, i) => !(i === 0 && /^item$/i.test(String(r?.[0] || "").trim())) && String(r?.[0] ?? "").trim())
+    .map(r => ({ n: String(r[0]).trim(), where: whereOf(r[1]), size: sizeOf(r[2]), qty: qtyOf(r[3]), note: String(r[4] ?? "").trim() }));
+}
+export const gearRows = (items) => [["Item", "Where", "Size", "Qty", "Notes"], ...(items || []).map(it => [it.n, it.where, it.size, it.qty || 1, it.note || ""])];
+
+export const itemPts = (it) => (SIZE_PTS[it.size] ?? 1) * (it.qty || 1);
+export const loadPts = (items) => (items || []).filter(it => it.where === "Loadout").reduce((a, it) => a + itemPts(it), 0);
+export const fitsLoadout = (items, it, skip = -1) => loadPts((items || []).filter((_, i) => i !== skip)) + itemPts(it) <= LOAD_MAX;
+
+// Move item i somewhere. Returns { items } or { err }. Hands hold one thing each; a two-handed item takes both.
+export function moveItem(items, i, where) {
+  const list = (items || []).map(x => ({ ...x })), it = list[i]; if (!it) return { err: "That item is gone." };
+  where = whereOf(where);
+  if (where === "Loadout" && !fitsLoadout(list, it, i)) return { err: `No room: carried gear would be ${loadPts(list.filter((_, k) => k !== i)) + itemPts(it)} / ${LOAD_MAX}. Stash something first.` };
+  if (HANDS.includes(where) || where === "Armor") {
+    const want = where === "Armor" ? ["Armor"] : twoHanded(it) || where === "Both hands" ? ["Right hand", "Left hand", "Both hands"] : [where, "Both hands"];
+    const busy = list.filter((x, k) => k !== i && want.includes(x.where));
+    if (busy.length) return { err: `${busy.map(x => x.n).join(" and ")} ${busy.length > 1 ? "are" : "is"} there. Move ${busy.length > 1 ? "them" : "it"} first.` };
+    if (twoHanded(it) && where !== "Armor") where = "Both hands";
+  }
+  it.where = where; return { items: list };
+}
+// Use one of a consumable (a grenade): the count goes down, the last one is gone
+export function useOne(items, i) {
+  const list = (items || []).map(x => ({ ...x })), it = list[i]; if (!it) return list;
+  if ((it.qty || 1) > 1) it.qty -= 1; else list.splice(i, 1);
+  return list;
+}
+
+// Flicker Surplus & Salvage: the shop sheet's rows (header "Item | Section | Price | Size | What it does") -> items
+export function readShop(rows) {
+  const v = rows || [], h = v.findIndex(r => /^item$/i.test(String(r?.[0] || "").trim())); if (h < 0) return [];
+  return v.slice(h + 1).filter(r => String(r?.[0] ?? "").trim()).map(r => {
+    const p = Number(String(r[2] ?? "").replace(/[^\d.]/g, ""));
+    return { n: String(r[0]).trim(), sec: String(r[1] ?? "").trim() || "Other", price: Number.isFinite(p) && /\d/.test(String(r[2])) ? p : null,
+      size: sizeOf(r[3] || "S"), note: String(r[4] ?? "").trim() };
+  });
+}
+export const shopFind = (shop, name) => { const k = nm(String(name || "").replace(/\s*\(.*$/, ""));
+  return (shop || []).find(s => nm(s.n) === nm(name)) || (shop || []).find(s => nm(s.n.replace(/\s*\(.*$/, "")) === k) || null; };
+
+// Buy one: credits come off; it goes into the Loadout if it fits (armor: worn if the slot is free), otherwise the Stash
+// House. qty: how many (grenades). Returns { items, credits, where } or { err }.
+export function buy(items, credits, s, qty = 1) {
+  if (!s || s.price == null) return { err: "That one's priced by the GM. Ask them." };
+  const cost = s.price * qty; if (cost > (Number(credits) || 0)) return { err: `Not enough credits: ${cost.toLocaleString()} needed, ${(Number(credits) || 0).toLocaleString()} left.` };
+  const list = (items || []).map(x => ({ ...x })), have = list.findIndex(x => nm(x.n) === nm(s.n) && x.where === "Loadout" && consumable(x));
+  const it = { n: s.n, where: "Loadout", size: s.size, qty, note: s.note };
+  let where;
+  if (s.size === "Worn" && !list.some(x => x.where === "Armor")) where = "Armor";
+  else if (have >= 0 && fitsLoadout(list, { ...it })) { list[have].qty = (list[have].qty || 1) + qty; return { items: list, credits: credits - cost, where: "Loadout" }; }
+  else where = s.size !== "Worn" && fitsLoadout(list, it) ? "Loadout" : "Stash House";
+  list.push({ ...it, where }); return { items: list, credits: credits - cost, where };
+}
+
+// UPGRADE (old characters): the Main Sheet's Equipped and Inventory columns -> a first Gear list. Sizes come from the
+// shop when the name matches (Small otherwise; Jake fixes any). Equipped: armor-looking things go on as Armor, the
+// first weapon in the right hand, the second in the left; anything else to the Stash House. Inventory starts in the Stash
+// House: the player then moves what they carry into the Loadout.
+export function upgradeFrom(equipped, inventory, shop) {
+  const out = [], armorish = (t) => /armou?r|suit|vest|defen[cs]e|plate|coat|jacket/i.test(t);
+  const clean = (t) => String(t || "").replace(/\s*\([^)]*(rating|bonus)[^)]*\)\s*$/i, "").trim();
+  for (const raw of equipped || []) { const t = String(raw || "").trim(); if (!t) continue;
+    const s = shopFind(shop, clean(t)), it = { n: clean(t) || t, size: s?.size || (armorish(t) ? "Worn" : "S"), qty: 1, note: s?.note || (t !== clean(t) ? t.slice(clean(t).length).trim().replace(/^\(|\)$/g, "") : "") };
+    const where = armorish(t) && !out.some(x => x.where === "Armor") ? "Armor" : !out.some(x => x.where === "Right hand") ? "Right hand" : !out.some(x => x.where === "Left hand") ? "Left hand" : "Stash House";
+    out.push({ ...it, where }); }
+  for (const raw of inventory || []) { const t = String(raw || "").trim(); if (!t) continue;
+    const m = t.match(/^(.*?)\s*[x×]\s*(\d+)$/i), name = m ? m[1].trim() : t, s = shopFind(shop, name);
+    out.push({ n: name, where: "Stash House", size: s?.size || "S", qty: m ? qtyOf(m[2]) : 1, note: s?.note || "" }); }
+  return out;
+}
+
+// New character: free armor worn, ranged in the right hand, melee in the left, then what they bought (Loadout while it fits)
+export function starterGear(equip, bought, shop) {
+  let items = [];
+  if (equip?.armor) items.push({ n: String(equip.armor).trim(), where: "Armor", size: "Worn", qty: 1, note: "Starting armor" });
+  const guess = (n, d) => shopFind(shop, n)?.size || (/rifle|cannon|launcher|shotgun|heavy/i.test(n) ? "L" : d);
+  if (equip?.ranged) items.push({ n: String(equip.ranged).trim(), where: "Right hand", size: guess(equip.ranged, "S"), qty: 1, note: "Starting ranged weapon" });
+  if (equip?.melee) items.push({ n: String(equip.melee).trim(), where: "Left hand", size: guess(equip.melee, "S"), qty: 1, note: "Starting melee weapon" });
+  let credits = 1000;
+  for (const b of bought || []) { const s = shopFind(shop, b.n); if (!s) continue;
+    const r = buy(items, credits, s, qtyOf(b.qty)); if (r.err) return { err: `${s.n}: ${r.err}` }; items = r.items; credits = r.credits; }
+  return { items, credits };
+}
+// What's wrong with a whole gear list (the Upgrade walkthrough checks before saving). [] = fine.
+export function gearProblems(items) {
+  const out = [], list = items || [], at = (w) => list.filter(x => x.where === w);
+  if (loadPts(list) > LOAD_MAX) out.push(`Carried gear is ${loadPts(list)} / ${LOAD_MAX}: move something to the Stash House.`);
+  if (at("Armor").length > 1) out.push(`Only one thing can be worn as Armor (${at("Armor").map(x => x.n).join(", ")}).`);
+  for (const h of ["Right hand", "Left hand"]) if (at(h).length + at("Both hands").length > 1) out.push(`The ${h.toLowerCase()} can hold one thing.`);
+  if (at("Both hands").length > 1) out.push("Only one two-handed item can be held.");
+  return [...new Set(out)];
+}
+// Cart (Character Creator): what the purchases cost and where they'd land, before the character exists
+export function cartTotal(cart, shop) {
+  return (cart || []).reduce((a, c) => { const s = shopFind(shop, c.n); return a + (s?.price || 0) * qtyOf(c.qty); }, 0);
+}
