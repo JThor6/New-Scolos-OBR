@@ -1798,7 +1798,7 @@ function drawSheet() {
       <div class="fld c epp"><small>${esc2(V("E13"))}${ptMaxV() ? ` <span>/ ${esc2(ptMaxV())}</span>` : ""}</small>${ptCtl()}${/^priest$/i.test(V("C4").trim()) ? `<button class="sref epref" data-k="gods" title="Open The Gods beside the map">${REF_SVG}The Gods</button>` : /^mage$/i.test(V("C4").trim()) ? `<button class="sref epref" data-k="schools" title="Open Schools of Magic beside the map">${REF_SVG}Schools</button><button class="sref epref" data-k="spellbook" title="Open the Spell Book beside the map">${REF_SVG}Spell Book</button>` : ""}${ptMaxV() ? `<button id="ptfill" class="ptfill" title="Fill back up to ${esc2(ptMaxV())} (after a long rest). Asks first">↻ refill</button>` : ""}</div>` : ""}</div>
     <div id="pwd" class="gpow pwd" hidden></div>
     ${V("E13") && !ptInEP() ? `<div class="g2">${ptMaxV() ? F(esc2(/\d/.test(V("G13")) || !V("G13") ? "Max " + V("E13") : V("G13")), ptMaxV()) : ""}<div class="fld"><small>${esc2(V("E13"))}</small>${ptCtl()}</div></div>` : ""}
-    <div class="stabrow"><div class="stab">COMBAT</div><span class="stabbtns">${camBtn()}${isGM ? tgtBtn() : ""}</span></div>${!isGM && !standalone ? `<div id="ptgt" class="ptgt"></div>` : ""}
+    <div class="stabrow"><div class="stab">COMBAT</div><span class="stabbtns">${!isGM && !standalone ? ptBtn() : ""}${camBtn()}${isGM ? tgtBtn() : ""}</span></div>${!isGM && !standalone ? `<div id="ptgt" class="ptgt"></div>` : ""}
     <div class="gcb3">${F("Melee Damage Bonus", V("H23"), "c", "cb:Melee Damage Bonus")}${F("Ranged Damage Bonus", V("H24"), "c", "cb:Ranged Damage Bonus")}${actDef()?.armor ? `<div class="fld c actarm ${actDef().c}"><small class="inft" data-inf="cb:Armor Bonus" data-sec="combat">Armor Bonus</small><div>${esc2(V("H25"))}<span class="actp ${actDef().c}" title="${esc2(actDef().t)}">+${actDef().armor}</span><button class="actarmx" title="Turn the +${actDef().armor} off (combat's over)">✕</button></div><em class="actnote">${esc2(POWER_CARDS[actGet().n]?.n || actDef().t)}: add +${actDef().armor}</em></div>` : F("Armor Bonus", V("H25"), "c", "cb:Armor Bonus")}</div>
     <div class="gcop"><div class="fld"><small>Combat Options</small><div class="cowrap"><div class="copl">${opts.length ? opts.map(o => `<button class="cob" data-inf="co:${esc2(o)}" data-sec="combat">${esc2(tc(o))}</button>`).join("<br>") : `<span class="dimn2">None yet</span>`}</div><div class="codesc" hidden></div></div></div>
       <div class="fld c"><small class="inft" data-inf="cop" data-sec="combat">COP${copMaxT !== "" ? ` <span class="dimn">/ ${esc2(copMaxT)}</span>` : ""}</small><div class="ctl"><button id="copm" title="Use a point">−</button><b id="copv" title="Points left this combat">${esc2((m => isNaN(m) ? (V("H29") || "0") : String(Math.max(0, m - (parseInt(V("H29")) || 0))))(parseInt(copMaxT)))}</b><button id="copp" title="Give a point back">+</button></div></div></div>
@@ -1826,6 +1826,8 @@ function drawSheet() {
   if ($("splist")) $("splist").onclick = (e) => { e.stopPropagation(); spellListToggle(); };
   if ($("tgtme")) $("tgtme").onclick = (e) => { e.stopPropagation(); flipTgt(); };
   if ($("camme")) $("camme").onclick = (e) => { e.stopPropagation(); flipCam(); };
+  if ($("ptme")) $("ptme").onclick = (e) => { e.stopPropagation(); store.set("ns.ptgt", pTgtOn() ? "0" : "1"); if (!pTgtOn()) pTgt = [];
+    const b = $("ptme"); b.textContent = "TARGETS: " + (pTgtOn() ? "ON" : "OFF"); b.classList.toggle("on", pTgtOn()); pTgtDraw(); };
   if ($("ptgt")) pTgtDraw();
   // Heal (Priest, Jake Nov 29): pick a target, 1 invocation, heals 1 (one step). Announced on the table for everyone.
   if ($("healb")) $("healb").onclick = (e) => { e.stopPropagation(); healPicker(false); };
@@ -7238,6 +7240,8 @@ async function applyWound(name, w) {
 // the picks and clears them. Spells and Combat Options aimed at someone use them too. On by default; HIDE turns it off.
 let pTgt = [], pTgtSub = false, pTgtT = 0;
 const pTgtOn = () => store.get("ns.ptgt") !== "0";
+// Dec 7 (Jake): players switch the target buttons on/off next to CAMERA FOLLOW (on unless switched off; per browser)
+const ptBtn = () => `<button id="ptme" class="tgtme ${pTgtOn() ? "on" : ""}" title="On: buttons for picking who you attack show under COMBAT. Off: they're hidden (you're asked who after each attack instead).">TARGETS: ${pTgtOn() ? "ON" : "OFF"}</button>`;
 // the tokens a player can aim at: enemies first, then party, nearest first (Jake's handoff, Nov 29)
 async function pTgtNames() {
   try { if (!(await OBR.scene.isReady())) return [];
@@ -7342,18 +7346,16 @@ function askTarget(label, names, o = {}) { // o.bodyOnly: a body picker (Corpse 
 async function pTgtDraw() {
   const box = $("ptgt"); if (!box || standalone || isGM) return;
   if (!pTgtSub) { pTgtSub = true; OBR.scene.items.onChange(() => { clearTimeout(pTgtT); pTgtT = setTimeout(pTgtDraw, 400); }); }
-  if (!pTgtOn()) { tgtGlow([]); box.innerHTML = `<button class="ptshow" title="Show the buttons for picking who you attack">◎ TARGETS</button>`;
-    box.querySelector(".ptshow").onclick = () => { store.set("ns.ptgt", "1"); pTgtDraw(); }; return; }
+  if (!pTgtOn()) { tgtGlow([]); box.innerHTML = ""; return; } // switched off with TARGETS: OFF by CAMERA FOLLOW
   const partyL = [...(partyNow() || []).map(c => pCell(c.values || [], "C3")), ...initEntries(actMd || lastMd || {}).filter(e => e.pc).map(e => e.name)];
   const ents = targetList(enemyNames(await pTgtNames(), partyL), partyL, tgtState); // Dec 3: enemies only; Dec 6: no dead, downed flagged
   const names = ents.map(x => x.n), downN = new Set(ents.filter(x => x.down).map(x => x.n));
   pTgt = pTgt.filter(n => names.includes(n)); // a token that left the map (or got hidden) isn't a target any more
   tgtGlow(pTgt); // picked targets glow red on the map (Dec 6)
   if (!names.length) { box.innerHTML = ""; return; }
-  box.innerHTML = `<small>TARGET</small>${names.map(n => `<button class="pt foe ${pTgt.includes(n) ? "on" : ""}" data-n="${esc2(n)}" title="${pTgt.includes(n) ? "Picked: tap to un-pick" : "Tap to aim your next attack at " + esc2(n)}${downN.has(n) ? " (down: any hit will kill)" : ""}">◎ ${esc2(n)}${downN.has(n) ? ` <span class="kill">· ANY HIT KILLS</span>` : ""}</button>`).join("")}<button class="pthide" title="Hide the target buttons (you'll be asked who after each attack instead)">HIDE</button>`;
+  box.innerHTML = `<small>TARGET</small>${names.map(n => `<button class="pt foe ${pTgt.includes(n) ? "on" : ""}" data-n="${esc2(n)}" title="${pTgt.includes(n) ? "Picked: tap to un-pick" : "Tap to aim your next attack at " + esc2(n)}${downN.has(n) ? " (down: any hit will kill)" : ""}">◎ ${esc2(n)}${downN.has(n) ? ` <span class="kill">· ANY HIT KILLS</span>` : ""}</button>`).join("")}`;
   box.querySelectorAll(".pt").forEach(b => b.onclick = (e) => { e.stopPropagation(); const n = b.dataset.n;
     pTgt = pTgt.includes(n) ? pTgt.filter(x => x !== n) : [...pTgt, n].slice(0, 12); pTgtDraw(); });
-  box.querySelector(".pthide").onclick = (e) => { e.stopPropagation(); store.set("ns.ptgt", "0"); pTgt = []; pTgtDraw(); };
 }
 // ---- Priest Heal (Jake, Nov 29) ----
 // The Heal button opens a short list of who can be healed (the campaign's characters, you first). Tapping a name spends
