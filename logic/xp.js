@@ -41,3 +41,5 @@ export function attendFrom(values, names) {
 }
 // group XP is 1 to 5 (how much the group got done)
 export const groupOk = (n) => Number.isInteger(n) && n >= 1 && n <= 5;
+// the encounter picker holds "<sheet id>#<encounter tab>": the Attendance & XP tab lives on that sheet (Dec 7 bug)
+export const sessionSheet = (encId) => { const s = String(encId || ""), k = s.indexOf("#"); return k < 0 ? s : s.slice(0, k); };

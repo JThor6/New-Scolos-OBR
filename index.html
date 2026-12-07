@@ -1049,7 +1049,7 @@ import { cwFreshBox, cwFor, cwBySid, cwIsCorpse, cwHit, cwToggle, cwEnded, cwByC
 import { levelOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTable, canLower, slotChoices, openSlot, skillTotal, isEmptySkillRow } from "./logic/sheet.js";
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
 import { tapTwice } from "./logic/confirm.js";
-import { xpRows, xpAward, attendFrom, groupOk } from "./logic/xp.js";
+import { xpRows, xpAward, attendFrom, groupOk, sessionSheet } from "./logic/xp.js";
 import { LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, gearProblems, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS } from "./logic/gear.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow } from "./logic/turns.js";
 import { isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList } from "./logic/tokens.js";
@@ -2180,7 +2180,7 @@ async function xpDraw(fresh) {
   if (fresh || !chars.length) { box.innerHTML = `<div class="empty">Reading everyone's XP…</div>`; chars = await characterSheets().catch(() => chars) || []; }
   if (!$("xpBox") || !xpOpen) return;
   const rows = xpRows(chars), pcs = rows.filter(r => !npcs.includes(r.id)), max = Math.max(1, ...rows.map(r => r.total));
-  const log = (await OBR.room.getMetadata().catch(() => ({})))[XPLOG] || [], sid = monId();
+  const log = (await OBR.room.getMetadata().catch(() => ({})))[XPLOG] || [], sid = sessionSheet(monId()); // the session sheet (not its encounter tab)
   if (sid && (fresh || xpAtt?.sid !== sid)) { // last session's attendance from this session sheet
     xpAtt = { sid, busy: true };
     bridgeGet({ id: sid, tab: "Attendance & XP" }).then(r => { const a = r?.ok ? attendFrom(r.values, pcs.map(p => p.name)) : null;

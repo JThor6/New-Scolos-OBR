@@ -27,3 +27,8 @@ test("last session = rightmost column with names; Next session is skipped", () =
 });
 test("no attendance layout: null", () => { assert.equal(attendFrom([["x"]], names), null); assert.equal(attendFrom([], names), null); });
 test("group XP is 1 to 5", () => { assert.ok(groupOk(1) && groupOk(5)); assert.ok(!groupOk(0) && !groupOk(6) && !groupOk(2.5)); });
+import { sessionSheet } from "../logic/xp.js";
+test("the Attendance tab is read from the session sheet, not 'id#Encounter: …'", () => {
+  assert.equal(sessionSheet("1Pb17ipNN#Encounter: Level 0 Shakedown (3 players)"), "1Pb17ipNN");
+  assert.equal(sessionSheet("1Pb17ipNN"), "1Pb17ipNN"); assert.equal(sessionSheet(""), "");
+});
