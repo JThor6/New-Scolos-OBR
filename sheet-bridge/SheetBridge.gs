@@ -166,7 +166,7 @@ function shopRows(sid, tab) {
   sid = sid || SHOP_ID;
   const c = CacheService.getScriptCache(), k = 'shop2:' + sid + ':' + (tab || ''), hit = c.get(k); if (hit) return JSON.parse(hit);
   if (sid !== SHOP_ID && !inShopsFolder(sid)) throw new Error('That shop is not in the Shops & Loot folder.');
-  const ss = SpreadsheetApp.openById(sid), sh = tab ? ss.getSheetByName(tab) : ss.getSheets()[0];
+  const ss = SpreadsheetApp.openById(sid), sh = tab ? ss.getSheetByName(tab) : (ss.getSheetByName('Flicker Surplus & Salvage') || ss.getSheets()[0]); // the starting shop, wherever its tab sits
   if (!sh) throw new Error('No shop tab named ' + tab + '.');
   const v = sh.getDataRange().getDisplayValues().slice(0, 300).map(function (r) { return r.slice(0, 12); });
   try { c.put(k, JSON.stringify(v), 120); } catch (e) {}
