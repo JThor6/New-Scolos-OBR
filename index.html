@@ -189,6 +189,7 @@
   .gfirst { background:#1f2a1f; border:2px solid #000; outline:1px solid #5a9a5a; border-radius:8px; padding:5px 8px; margin:6px 0; font-size:12px; line-height:1.4; }
   .gfirst summary { cursor:pointer; font-weight:800; color:#9fd89f; font-size:12px; }
   .gfirst p { margin:5px 0; } .gfirst ul { margin:4px 0; padding-left:18px; } .gfirst li { margin:2px 0; }
+  .gscale { font-size:12px; color:#c9b8ff; line-height:1.6; }
   .gnote { color:var(--dim); font-size:11px; margin:4px 0; }
   .gerr { color:var(--minus); font-size:12px; min-height:14px; margin-top:6px; }
   .gnav { margin-top:4px; }
@@ -3164,7 +3165,9 @@ async function showGen() {
            <div class="gpts ${left < 0 ? "bad" : ""}">Points left: <b>${left}</b> of 42</div>` : "";
       put(bar + firstTime("How attributes work", `<p>Every character has four attributes:</p>
           <ul>${ATTRS.map(a => `<li><b>${a}</b>: ${ATTR_DOES[a]}</li>`).join("")}</ul>
-          <p>Each one goes from <b>-3</b> (bad) to <b>+3</b> (great). <b>0</b> is average. Your attributes feed into your skills, so a good attribute makes every skill under it better.</p>
+          <p>Each one runs from <b>-3</b> to <b>+3</b>, and every point is a big step. <b>0</b> is an ordinary, capable person. <b>+3</b> is the best of the best, above almost every elite out there. <b>-3</b> is the worst of the worst: -3 Raw Strength means you're about as strong as a frail child.</p>
+          <p class="gscale"><b>+3</b> best of the best · <b>+2</b> elite · <b>+1</b> a cut above · <b>0</b> average · <b>-1</b> a step behind · <b>-2</b> poor · <b>-3</b> worst of the worst</p>
+          <p>Your attributes feed into your skills, so a good attribute makes every skill under it better.</p>
           <p>You have 42 points to spend. The easy way: tap a <b>Set</b> below, then pick which attribute gets which value. The box underneath shows which attributes a ${esc2(cg.type || "character")} leans on most.</p>`) + `<div class="sec">PICK A SET</div>
         <div class="gnote">Most players pick a set. Each one spends all 42 points for you; then you choose which attribute gets which value.</div>
         ${advice}
