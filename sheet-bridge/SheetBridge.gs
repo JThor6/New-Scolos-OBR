@@ -359,13 +359,17 @@ function manageAllowed(list, a1) {
 }
 
 // Write manager cells (already checked against manageCells). Numbers stay numbers; text that starts with = or @ stays text.
+// Dec 6 (respec "didn't answer"): one read of the formulas up front instead of one per cell, so 150 cells save in a
+// couple of seconds (each getFormula() made Google stop and write everything so far).
 function writeCells(sh, cells) {
-  Object.keys(cells).forEach(function (k) {
+  const keys = Object.keys(cells), f = keys.length > 3 ? sh.getRange('A1:L300').getFormulas() : null;
+  keys.forEach(function (k) {
     let v = cells[k];
     if (typeof v === 'number') { if (!isFinite(v)) throw new Error('Bad number for ' + k); }
     else { v = String(v == null ? '' : v).slice(0, 300); if (/^[=@]/.test(v)) v = "'" + v; }
-    const cell = sh.getRange(k);
-    if (cell.getFormula()) cell.setFormula('');
+    const cell = sh.getRange(k), m = /^([A-L])(\d+)$/.exec(k);
+    const hasF = f && m && +m[2] <= 300 ? !!f[+m[2] - 1][m[1].charCodeAt(0) - 65] : !!cell.getFormula();
+    if (hasF) cell.setFormula('');
     cell.setValue(v);
   });
 }
@@ -382,9 +386,9 @@ function respecArea(sh) {
   for (let r = tr + 1; r < inv; r++) if (r !== ut) ['B', 'C', 'E', 'I'].forEach(function (c) { keys.push(c + r); });
   return keys;
 }
-function respecSnap(sh) {
-  const out = {};
-  respecArea(sh).forEach(function (k) { const v = sh.getRange(k).getValue(); out[k] = v instanceof Date ? String(v) : v; });
+function respecSnap(sh) { // one read of the whole area (Dec 6: one read per cell took ~15 s)
+  const out = {}, all = sh.getRange('A1:L300').getValues();
+  respecArea(sh).forEach(function (k) { const m = /^([A-L])(\d+)$/.exec(k), v = all[+m[2] - 1][m[1].charCodeAt(0) - 65]; out[k] = v instanceof Date ? String(v) : v; });
   return out;
 }
 function respecState(id) {
@@ -991,7 +995,7 @@ function doGet(e) {
       const last = Math.min(t.getLastRow(), 200), cols = Math.min(t.getLastColumn(), 40);
       return json({ ok: true, values: last ? t.getRange(1, 1, last, cols).getDisplayValues() : [] });
     }
-    if (p.shops) return json({ ok: true, shops: shopsList() }); // Dec 6: every shop the GM can open
+    if (p.shops) { if (p.fresh) CacheService.getScriptCache().remove('shops2'); return json({ ok: true, shops: shopsList() }); } // Dec 6: every shop the GM can open
     if (p.shop) return json({ ok: true, values: shopRows(p.sid || '', p.tab || '') }); // one shop (default: Flicker Surplus)
     const sh = openMain(p.id);
     return json({ ok: true, values: sh.getRange('A1:L300').getDisplayValues(), portrait: portraitStamp(p.id), respec: respecState(p.id), gear: readGearTab(p.id) });

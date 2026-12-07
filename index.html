@@ -821,6 +821,7 @@
   .shophd { display:flex; align-items:center; justify-content:space-between; } .shophd b { font:900 15px system-ui; letter-spacing:1.5px; color:#d8ff7a; }
   .flick { text-shadow:0 0 6px rgba(182,255,0,.7), 0 0 14px rgba(182,255,0,.35); animation:flick 6s infinite; }
   @keyframes flick { 0%, 7%, 9%, 61%, 63%, 100% { opacity:1; } 8%, 62% { opacity:.35; } }
+  .shopwhere { display:block; font:700 10px system-ui; letter-spacing:.8px; color:#9aa08a; text-shadow:none; }
   .shopx { background:transparent; border:0; color:#8a8fa8; font-size:15px; cursor:pointer; }
   .shopsub { color:#9aa08a; font-size:11px; margin:3px 0 6px; } .shopsub b { color:#e4ffa8; }
   .shopsec { margin:8px 0 3px; color:#b6ff00; font:900 11px system-ui; letter-spacing:1px; opacity:.8; }
@@ -1553,7 +1554,7 @@ async function bridgePost(body) {
 }
 async function bridgePost1(body) {
   return BL.run(() => { const ac = new AbortController();
-  return withTimeout(fetch(BRIDGE, { method: "POST", signal: ac.signal, body: JSON.stringify({ code: store.get("ns.code"), id: sheetId(), ...body }) }).then(res => res.json()), 25e3, "The Sheet Bridge").catch(e => { ac.abort(); throw e; }); }, true);
+  return withTimeout(fetch(BRIDGE, { method: "POST", signal: ac.signal, body: JSON.stringify({ code: store.get("ns.code"), id: sheetId(), ...body }) }).then(res => res.json()), body.respec || body.respecUndo || body.gear || body.buyChar ? 70e3 : 25e3, "The Sheet Bridge").catch(e => { ac.abort(); throw e; }); }, true);
 }
 
 // Saved copies so the last thing you saw shows instantly, while a fresh copy loads in the background
@@ -2074,20 +2075,22 @@ const shopVs = new Map();
 async function shopLoad(w = { sid: "", tab: "" }) {
   const k = `${w.sid}|${w.tab}`; if (shopVs.has(k)) return shopVs.get(k);
   const c = cache.get("shop." + k); if (c && Date.now() - (c.t || 0) < 3 * 60e3) { shopVs.set(k, c.v); if (!w.sid) shopV = c.v; return c.v; }
-  const r = await bridgeGet({ shop: 1, ...(w.sid ? { sid: w.sid, tab: w.tab } : {}) }).catch(() => null); if (!r?.ok) throw new Error(r?.error || "couldn't read the shop (does the Sheet Bridge need its new version?)");
+  const r = await bridgeGet({ shop: 1, ...(w.sid ? { sid: w.sid, tab: w.tab } : {}) }).catch(e => ({ ok: false, error: String(e?.message || e) }));
+  if (!r?.ok) throw new Error(`Couldn't open the shop: ${/failed to fetch/i.test(r?.error || "") ? "the Sheet Bridge didn't answer (it may need its new version)" : r?.error || "no answer"}.`);
   const v = readShop(r.values); shopVs.set(k, v); cache.set("shop." + k, { t: Date.now(), v }); if (!w.sid) shopV = v; return v;
 }
 const shopTitle = () => shopOpen0() ? shopState.tab : "Flicker Surplus & Salvage";
+const shopWhere = () => shopOpen0() ? (shopsList || cache.get("shopsList") || []).find(x => x.sid === shopState.sid)?.file || "" : "47th District Shops";
 // GM tab, top: 🛒 SHOPS ON/OFF and which shop (Dec 6). The list comes from the bridge (Shops & Loot), refreshed by ↻.
 let shopsList = null;
 async function gShopBarDraw(force) {
   const b = $("gShopBar"); if (!b || !isGM) return;
   if (!shopsList || force) { const c = cache.get("shopsList"); if (c && !force) shopsList = c; else { b.innerHTML = `<small>🛒 Loading shops…</small>`;
-    const r = await bridgeGet({ shops: 1 }).catch(() => null); shopsList = r?.ok ? r.shops : []; if (r?.ok) cache.set("shopsList", shopsList);
-    if (!r?.ok) { b.innerHTML = `<small>🛒 Shops need the new Sheet Bridge version.</small>`; return; } } }
+    const r = await bridgeGet({ shops: 1, ...(force ? { fresh: 1 } : {}) }).catch(e => ({ ok: false, error: String(e?.message || e) })); shopsList = r?.ok ? r.shops : []; if (r?.ok) cache.set("shopsList", shopsList);
+    if (!r?.ok) { b.innerHTML = `<small>🛒 Couldn't list the shops: ${esc2(r?.error || "no answer")}</small> <button id="gShopRe" class="gbtn">↻</button>`; $("gShopRe").onclick = () => gShopBarDraw(true); return; } } }
   const cur = `${shopState.sid}|${shopState.tab}`, on = shopOpen0();
   b.innerHTML = `<button id="gShopOn" class="sbtn ${on ? "on" : ""}" title="${on ? "Players can buy from this shop. Tap to close it" : "Shops are closed. Pick a shop and tap to open it for everyone"}">🛒 SHOPS: ${on ? "ON" : "OFF"}</button>
-    <select id="gShopPick" title="Which shop everyone sees (each tab in Game Master › Shops &amp; Loot)">${shopsList.length ? "" : `<option value="">No shops found</option>`}${shopsList.map(x => `<option value="${esc2(x.sid + "|" + x.tab)}" ${cur === x.sid + "|" + x.tab ? "selected" : ""}>${esc2(x.tab)}${shopsList.filter(y => y.tab === x.tab).length > 1 ? ` (${esc2(x.file)})` : ""}</option>`).join("")}</select>
+    <select id="gShopPick" title="Which shop everyone sees (each tab in Game Master › Shops &amp; Loot)">${shopsList.length ? "" : `<option value="">No shops found</option>`}${[...new Set(shopsList.map(x => x.sid))].map(sid => { const l = shopsList.filter(x => x.sid === sid); return `<optgroup label="${esc2(l[0].file)}">${l.map(x => `<option value="${esc2(x.sid + "|" + x.tab)}" ${cur === x.sid + "|" + x.tab ? "selected" : ""}>${esc2(x.tab)}</option>`).join("")}</optgroup>`; }).join("")}</select>
     <button id="gShopRe" class="gbtn" title="Look for new shops and tabs">↻</button>`;
   const pick = () => { const [sid, ...t] = String($("gShopPick").value || "").split("|"); return { sid, tab: t.join("|") }; };
   $("gShopOn").onclick = async () => { const p = pick(); if (!p.sid) return gmNote("No shop picked. Add a tab with an Item column in Game Master › Shops & Loot.", "WARNING");
@@ -2213,7 +2216,7 @@ async function shopDraw() {
   let shop; try { shop = await shopLoad(shopWhich()); } catch (e) { box.innerHTML = `<div class="err">${esc2(e.message)}</div>`; return; }
   if (!$("shopbox")) return;
   const cr = num(V("F7")) ?? 0, g = gearBase(), secs = [...new Set(shop.map(x => x.sec))];
-  box.innerHTML = `<div class="shophd"><b class="flick">${esc2(shopTitle().toUpperCase())}</b>${newShopper() ? `<button class="gbtn" id="shopDone" title="Close the shop and the reminder">✔ DONE SHOPPING</button>` : ""}<button class="shopx" title="Close">✕</button></div>
+  box.innerHTML = `<div class="shophd"><b class="flick">${esc2(shopTitle().toUpperCase())}${shopWhere() ? `<small class="shopwhere">${esc2(shopWhere())}</small>` : ""}</b>${newShopper() ? `<button class="gbtn" id="shopDone" title="Close the shop and the reminder">✔ DONE SHOPPING</button>` : ""}<button class="shopx" title="Close">✕</button></div>
     ${lvl0() ? `<div class="shoprem">✔ You already have your armor, melee weapon and ranged weapon for free. No need to buy those.</div>` : ""}
     <div class="shopsub">Credits <b>${cr.toLocaleString()}</b> · Loadout <b>${loadPts(g)} / ${LOAD_MAX}</b> · what you buy goes in your Loadout if it fits, otherwise the Stash House</div>
     ${secs.map(sec => `<div class="shopsec">${esc2(sec.toUpperCase())}</div>` + shop.filter(x => x.sec === sec).map(x => `<div class="shopi"><span class="gsz s${x.size}" title="${SZ_TIP[x.size] || ""}">${x.size === "Worn" ? "W" : x.size === "Free" ? "·" : x.size}</span><span class="shn2"><b>${esc2(x.n)}</b><small>${esc2(x.note)}</small></span>
