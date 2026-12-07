@@ -792,6 +792,7 @@
   .gsizes { display:inline-flex; gap:2px; margin-left:auto; } #shbody .gsz2 { padding:2px 5px; border-radius:4px; border:1px solid #4a4466; background:#1e1830; color:#a99fd0; font:800 10px system-ui; cursor:pointer; } #shbody .gsz2.on { background:#3d2a6e; color:#fff; }
   .gmsg { margin:4px 0; padding:5px 8px; border-radius:7px; background:#1e1830; border:1px solid #4a4466; color:#d9ccff; font-size:12px; }
   .gearup { width:100%; margin:6px 0; }
+  .shoprem { margin:6px 0 2px; padding:6px 9px; border-radius:7px; background:#1d2410; border:1px solid #4d6a2a; color:#e4ffa8; font:700 12px system-ui; }
   .newshop { display:flex; gap:6px; align-items:flex-start; margin:4px 0 6px; }
   .newshopb { flex:1; text-align:left; padding:10px 12px; border-radius:10px; border:1px solid #6a7a2a; background:linear-gradient(90deg, #1d2410, #141a0c); color:#e4ffa8; font:900 14px system-ui; letter-spacing:.6px; cursor:pointer; box-shadow:0 0 10px rgba(182,255,0,.18); }
   .newshopb small { display:block; margin-top:3px; color:#b8c79a; font:600 11px system-ui; letter-spacing:0; }
@@ -2018,6 +2019,7 @@ async function cgShopDraw() {
   const sim = starterGear(cg.equip, cg.cart, shop), spent = cartTotal(cg.cart, shop), left = 1000 - spent, items = sim.items || [];
   const secs = [...new Set(shop.map(x => x.sec))], inCart = (n) => cg.cart.find(c => c.n === n)?.qty || 0;
   box.innerHTML = `<div class="shophd"><b class="flick">FLICKER SURPLUS &amp; SALVAGE</b></div>
+    <div class="shoprem">✔ You already have your armor, melee weapon and ranged weapon for free. No need to buy those.</div>
     <div class="shopsub">Credits left <b>${left.toLocaleString()}</b> of 1,000 · Loadout <b>${loadPts(items)} / ${LOAD_MAX}</b>${items.some(x => x.where === "Stash House" && cg.cart.some(c => c.n === x.n)) ? " · some of it won't fit in your Loadout and goes to the Stash House" : ""}</div>
     ${cg.cart.length ? `<div class="shopsec">YOUR BAG</div>` + cg.cart.map(c => `<div class="shopi"><span class="shn2"><b>${esc2(c.n)}${c.qty > 1 ? ` ×${c.qty}` : ""}</b></span><button class="gbtn" data-cm="${esc2(c.n)}" title="Take one out">−</button></div>`).join("") : ""}
     ${secs.map(sec => `<div class="shopsec">${esc2(sec.toUpperCase())}</div>` + shop.filter(x => x.sec === sec).map(x => `<div class="shopi"><span class="gsz s${x.size}" title="${SZ_TIP[x.size] || ""}">${x.size === "Worn" ? "W" : x.size === "Free" ? "·" : x.size}</span><span class="shn2"><b>${esc2(x.n)}${inCart(x.n) ? ` <span class="gq">×${inCart(x.n)}</span>` : ""}</b><small>${esc2(x.note)}</small></span>
@@ -2124,6 +2126,7 @@ async function shopDraw() {
   if (!$("shopbox")) return;
   const cr = num(V("F7")) ?? 0, g = gearBase(), secs = [...new Set(shop.map(x => x.sec))];
   box.innerHTML = `<div class="shophd"><b class="flick">FLICKER SURPLUS &amp; SALVAGE</b>${newShopper() ? `<button class="gbtn" id="shopDone" title="Close the shop and the reminder">✔ DONE SHOPPING</button>` : ""}<button class="shopx" title="Close">✕</button></div>
+    <div class="shoprem">✔ You already have your armor, melee weapon and ranged weapon for free. No need to buy those.</div>
     <div class="shopsub">Credits <b>${cr.toLocaleString()}</b> · Loadout <b>${loadPts(g)} / ${LOAD_MAX}</b> · what you buy goes in your Loadout if it fits, otherwise the Stash House</div>
     ${secs.map(sec => `<div class="shopsec">${esc2(sec.toUpperCase())}</div>` + shop.filter(x => x.sec === sec).map(x => `<div class="shopi"><span class="gsz s${x.size}" title="${SZ_TIP[x.size] || ""}">${x.size === "Worn" ? "W" : x.size === "Free" ? "·" : x.size}</span><span class="shn2"><b>${esc2(x.n)}</b><small>${esc2(x.note)}</small></span>
       ${x.price == null ? `<span class="shprice">ask GM</span>` : `<button class="shbuy" data-sb="${esc2(x.n)}" ${x.price > cr ? "disabled" : ""} title="${x.price > cr ? "Not enough credits" : "Buy one"}">${x.price.toLocaleString()}</button>`}</div>`).join("")).join("")}`;
@@ -3092,7 +3095,6 @@ async function showGen() {
         ${item("armor", "Armor", "+2 Defense Rating")}${item("melee", "Melee weapon", "+2 Offense Rating")}${item("ranged", "Ranged weapon", "+4 Offense Rating")}
         <div class="g3">${`<div class="fld"><small>Melee Dmg Bonus</small><div>${sgn(melee)}</div></div><div class="fld"><small>Ranged Dmg Bonus</small><div>${sgn(ranged)}</div></div><div class="fld"><small>Armor Bonus</small><div>${sgn(armor)}</div></div>`}</div>
         <div class="gnote">Melee = Offense Rating + Raw Str (min 0). Ranged = Offense Rating only. Armor = Defense Rating + Raw Str (min +1 in armor, 0 without).</div>
-        <div class="gnote" style="margin-top:6px">✔ Armor, a ranged weapon and a melee weapon: you already have them, free. The shop is for extras.</div>
         <div id="cgShop" class="shopbox"><div class="empty">Loading Flicker Surplus…</div></div>
         <div class="sec">OTHER THINGS YOU BRING <small>(one per line; they go in your Stash House and the GM checks them)</small></div>
         <textarea id="gGear" rows="3" placeholder="Grandma's locket&#10;A battered holo-deck">${esc2(cg.gear)}</textarea>
