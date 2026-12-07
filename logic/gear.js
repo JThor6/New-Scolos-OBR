@@ -123,3 +123,25 @@ export function gearProblems(items) {
 export function cartTotal(cart, shop) {
   return (cart || []).reduce((a, c) => { const s = shopFind(shop, c.n); return a + (s?.price || 0) * qtyOf(c.qty); }, 0);
 }
+
+// LOOT (Jake, Dec 6): monsters' loot carries a size so players can pick it up and keep it on them. The encounter's
+// "Loot" column: items split by ";" (or new lines), each "Name (S)" / "Name [M]" / "Name - L", "x2" for how many, and
+// credits as "300 credits". No size = Small.
+export function parseLoot(text) {
+  return String(text || "").split(/\s*(?:;|\n)\s*/).map(t => t.trim()).filter(Boolean).map(t => {
+    const cr = t.match(/^([\d,]+)\s*(?:credits?|cr)\b/i) || t.match(/^(?:credits?)\s*[:x]?\s*([\d,]+)$/i);
+    if (cr) return { n: "Credits", cr: Number(cr[1].replace(/,/g, "")) || 0 };
+    let n = t, size = "S", qty = 1, m;
+    if ((m = n.match(/\s*[([]\s*(S|M|L|Small|Medium|Large|Worn|Free)\s*[)\]]\s*/i)) || (m = n.match(/\s+-\s*(S|M|L|Small|Medium|Large|Worn|Free)\s*$/i))) { size = sizeOf(m[1]); n = (n.slice(0, m.index) + " " + n.slice(m.index + m[0].length)).trim(); }
+    if ((m = n.match(/\s*[x×]\s*(\d+)\s*$/i)) || (m = n.match(/^(\d+)\s*[x×]\s+/i))) { qty = qtyOf(m[1]); n = n.replace(m[0], " ").trim(); }
+    return { n, size, qty };
+  });
+}
+// Picking it up: into the Loadout if it fits (armor: worn if the slot is free). Nothing goes to the Stash House from
+// the field: no room means drop something first.
+export function pickUp(items, it) {
+  const list = (items || []).map(x => ({ ...x })), add = { n: it.n, where: "Loadout", size: it.size || "S", qty: it.qty || 1, note: it.note || (it.from ? `Looted from ${it.from}` : "") };
+  if (add.size === "Worn" && !list.some(x => x.where === "Armor")) { list.push({ ...add, where: "Armor" }); return { items: list, where: "Armor" }; }
+  if (!fitsLoadout(list, add)) return { err: `No room: your Loadout is ${loadPts(list)} / ${LOAD_MAX} and this needs ${itemPts(add)}. Stash or drop something first.` };
+  list.push(add); return { items: list, where: "Loadout" };
+}

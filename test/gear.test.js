@@ -61,3 +61,15 @@ test("gear checks: too much in the Loadout, two in one hand, two armors", () => 
   assert.equal(p.length, 3); // load, armor, left hand (the knife and the two-handed rifle)
   assert.equal(cartTotal([{ n: "Rope (100 ft)" }, { n: "Frag Grenade", qty: 2 }], SHOP), 700);
 });
+import { parseLoot, pickUp } from "../logic/gear.js";
+test("monster loot: names, sizes, how many, credits", () => {
+  assert.deepEqual(parseLoot("Shock Baton (M); Frag Grenade x2 [S]; 300 credits; Hive Map; Crate - L"), [
+    { n: "Shock Baton", size: "M", qty: 1 }, { n: "Frag Grenade", size: "S", qty: 2 }, { n: "Credits", cr: 300 }, { n: "Hive Map", size: "S", qty: 1 }, { n: "Crate", size: "L", qty: 1 }]);
+  assert.deepEqual(parseLoot(""), []);
+});
+test("picking loot up: Loadout if it fits, never over 8", () => {
+  const full = [{ n: "A", where: "Loadout", size: "L", qty: 1 }, { n: "B", where: "Loadout", size: "M", qty: 1 }];
+  assert.equal(pickUp(full, { n: "Baton", size: "M" }).where, "Loadout");
+  assert.match(pickUp(full, { n: "Crate", size: "L" }).err, /No room/);
+  assert.equal(pickUp([], { n: "Vest", size: "Worn", from: "Hive Runner 1" }).items[0].note, "Looted from Hive Runner 1");
+});

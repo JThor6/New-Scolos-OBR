@@ -793,6 +793,12 @@
   .gsizes { display:inline-flex; gap:2px; margin-left:auto; } #shbody .gsz2 { padding:2px 5px; border-radius:4px; border:1px solid #4a4466; background:#1e1830; color:#a99fd0; font:800 10px system-ui; cursor:pointer; } #shbody .gsz2.on { background:#3d2a6e; color:#fff; }
   .gmsg { margin:4px 0; padding:5px 8px; border-radius:7px; background:#1e1830; border:1px solid #4a4466; color:#d9ccff; font-size:12px; }
   .gearup { width:100%; margin:6px 0; }
+  .lootbox { margin:6px 0; padding:8px; border-radius:10px; border:1px solid #6a5a2a; background:linear-gradient(180deg, #1e1a0c, #12121c); }
+  .lootbox .shophd b { color:#ffd76a; font-size:14px; }
+  .ltake { min-width:58px; padding:4px 6px; border-radius:6px; border:1px solid #8a7a3a; background:#262010; color:#ffe9a8; font:800 12px system-ui; cursor:pointer; } .ltake:disabled { opacity:.4; }
+  .mloot { margin:4px 8px; font-size:12px; color:var(--dim); display:flex; flex-wrap:wrap; gap:4px; align-items:center; } .mloot i { color:#ffd76a; font-style:normal; font-weight:800; }
+  .lchip { display:inline-flex; gap:3px; align-items:center; padding:1px 6px; border-radius:6px; background:#1e1a0c; border:1px solid #4a4022; color:#f1e6c0; }
+  .ldrop { padding:3px 9px !important; font-size:11px !important; } .ldone { color:#8a8270; font-style:italic; }
   .shoprem { margin:6px 0 2px; padding:6px 9px; border-radius:7px; background:#1d2410; border:1px solid #4d6a2a; color:#e4ffa8; font:700 12px system-ui; }
   .newshop { display:flex; gap:6px; align-items:flex-start; margin:4px 0 6px; }
   .newshopb { flex:1; text-align:left; padding:10px 12px; border-radius:10px; border:1px solid #6a7a2a; background:linear-gradient(90deg, #1d2410, #141a0c); color:#e4ffa8; font:900 14px system-ui; letter-spacing:.6px; cursor:pointer; box-shadow:0 0 10px rgba(182,255,0,.18); }
@@ -1002,7 +1008,7 @@ import { cwFreshBox, cwFor, cwBySid, cwIsCorpse, cwHit, cwToggle, cwEnded, cwByC
 import { levelOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTable, canLower, slotChoices, openSlot, skillTotal, isEmptySkillRow } from "./logic/sheet.js";
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
 import { tapTwice } from "./logic/confirm.js";
-import { LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, upgradeFrom, gearProblems, cartTotal, starterGear, consumable, itemPts, HANDS } from "./logic/gear.js";
+import { LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, gearProblems, cartTotal, starterGear, consumable, itemPts, HANDS } from "./logic/gear.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow } from "./logic/turns.js";
 import { isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList } from "./logic/tokens.js";
 
@@ -1753,7 +1759,7 @@ function drawSheet() {
     ${trained.h ? `<div class="stabrow"><span><div class="stab">SKILLS</div><button class="sref" data-k="tab:Skill List" title="Open the Skill List beside the map">${REF_SVG}Skill List</button></span>${nbChips("p")}</div>${trained.h}` : ""}
     ${untrained.h ? `<div class="stab">UNTRAINED SKILLS</div><button class="sref" data-k="tab:Skill List" title="Open the Skill List beside the map">${REF_SVG}Skill List</button>${untrained.h}` : ""}
     ${Array.isArray(gearNow()) ? gearHtml() : `${eq.length ? `<div class="stab">EQUIPPED</div><div class="lbox">${lines(eq)}</div>` : ""}
-    ${inv.length ? `<div class="stab">INVENTORY</div><div class="lbox">${lines(inv)}</div>` : ""}${!Array.isArray(gearNow()) ? newShopHtml() + (shopOn ? `<div id="shopbox" class="shopbox"><div class="empty">Loading Flicker Surplus…</div></div>` : "") : ""}${gearNow() === undefined && isGM ? `<div class="gmsg">Loadout and the shop need the new Sheet Bridge version (redeploy it), then reload.</div>` : ""}${gearNow() === null && !(newShopper() && lvl0()) ? `<button id="gearUp" class="sbtn gearup" title="Sort what you own into Armor, hands, Loadout (8 points) and Stash House">⬆ UPGRADE TO LOADOUT <small>(do this with your GM)</small></button>` : ""}`}
+    ${inv.length ? `<div class="stab">INVENTORY</div><div class="lbox">${lines(inv)}</div>` : ""}${!Array.isArray(gearNow()) ? newShopHtml() + lootHtml() + (shopOn ? `<div id="shopbox" class="shopbox"><div class="empty">Loading Flicker Surplus…</div></div>` : "") : ""}${gearNow() === undefined && isGM ? `<div class="gmsg">Loadout and the shop need the new Sheet Bridge version (redeploy it), then reload.</div>` : ""}${gearNow() === null && !(newShopper() && lvl0()) ? `<button id="gearUp" class="sbtn gearup" title="Sort what you own into Armor, hands, Loadout (8 points) and Stash House">⬆ UPGRADE TO LOADOUT <small>(do this with your GM)</small></button>` : ""}`}
     <div class="drs">
     ${drawer("notes", "NOTES", "", notes.length ? `<div class="lbox">${lines(notes)}</div>` : "")}
     </div>
@@ -2087,7 +2093,7 @@ function gearHtml() {
   const stash = at(["Stash House"]);
   return `<div class="stabrow"><div class="stab">GEAR</div><span class="stabbtns"><span class="ldp ${pts > LOAD_MAX ? "over" : ""} ${newShopper() || shopOn ? "neon" : ""}" title="Loadout: what you carry besides your armor and the weapons in your hands. Small 1, Medium 2, Large 4. Max ${LOAD_MAX} (two Large)">LOADOUT ${pts} / ${LOAD_MAX}</span>${edit ? `<button id="shopb" class="gshopb ${newShopper() || shopOn ? "neon" : ""}" title="Flicker Surplus &amp; Salvage">🛒 Shop</button>` : ""}</span></div>
     ${gearMsg ? `<div class="gmsg">${esc2(gearMsg)}</div>` : ""}
-    ${newShopHtml()}
+    ${newShopHtml()}${lootHtml()}
     <div class="gearb">${slot("ARMOR", ["Armor"])}${both.length ? slot("BOTH HANDS", ["Both hands"]) : `<div class="g2h">${slot("RIGHT HAND", ["Right hand"])}${slot("LEFT HAND", ["Left hand"])}</div>`}
       <div class="gearslot"><small>LOADOUT <span class="dimn">(${LOAD_MAX} points: S 1, M 2, L 4)</span></small>${at(["Loadout"]).map(([it, i]) => row(it, i)).join("") || `<div class="gemp">nothing yet</div>`}</div>
       <details class="dr gstash" data-k="stash" ${drawOpen.stash ? "open" : ""}><summary>STASH HOUSE <small>${stash.length}</small></summary><div class="drb">${stash.map(([it, i]) => row(it, i)).join("") || `<div class="gemp">empty</div>`}</div></details></div>
@@ -2114,6 +2120,7 @@ function bindGear() {
     await saveGear(g); });
   document.querySelectorAll("#shbody details.gstash").forEach(d => d.ontoggle = () => { drawOpen.stash = d.open; });
   if ($("shopb")) $("shopb").onclick = (e) => { e.stopPropagation(); shopOn = !shopOn; drawSheet(); };
+  bindLootTake();
   if ($("newShopGo")) $("newShopGo").onclick = (e) => { e.stopPropagation(); shopOn = true; drawSheet(); setTimeout(() => $("shopbox")?.scrollIntoView({ block: "start", behavior: "smooth" }), 50); };
   if ($("newShopX")) $("newShopX").onclick = (e) => { e.stopPropagation(); store.set("ns.shopDone:" + sheetId(), "1"); drawSheet(); };
   if ($("shopbox")) shopDraw();
@@ -2165,6 +2172,51 @@ function gearUpDraw() {
     const items = d.filter(x => x.n.trim()); gearUpD = null; gearMsg = "Gear saved. Tap any item for moves; 🛒 Shop opens Flicker Surplus."; await saveGear(items); };
 }
 
+// LOOT (Jake, Dec 6): an encounter's "Loot" column lists what each monster carries, with sizes ("Shock Baton (M);
+// Frag Grenade x2; 300 credits"). Once it's dead, the GM taps 💰 DROP LOOT on its card: the items land on the ground for
+// the whole table (room metadata). Players see 💰 LOOT ON THE GROUND on their sheet and TAKE what they want: into the
+// Loadout if it fits (8 points), credits onto the sheet. The GM sees the list on any sheet too, and can clear it.
+const LOOT = "com.newscolos/loot", LOOT_DONE = "com.newscolos/lootDone";
+let lootList = [], lootDone = [], lootK = "";
+function lootSync(md) { const l = Array.isArray(md?.[LOOT]) ? md[LOOT] : [], d = Array.isArray(md?.[LOOT_DONE]) ? md[LOOT_DONE] : [], k = JSON.stringify([l, d]);
+  if (k === lootK) return; lootK = k; lootList = l; lootDone = d;
+  if (!$("sheet").hidden && $("shbody") && !mgrOn && sheetVals) drawSheet();
+  if (isGM && $("mo") && !$("mo").closest("[hidden]") && monVals) { try { keepScroll(drawMonsters); } catch {} } }
+const lootCol = (hrow) => (hrow || []).findIndex(h => /^\s*loot\s*$/i.test(String(h || "")));
+const lootKey = (row) => `${monId()}:${row}`;
+function lootCardHtml(v, hdr, row, name, dead) {
+  const col = lootCol(v[hdr]); if (col < 0) return "";
+  const items = parseLoot(String(v[row]?.[col] ?? "")); if (!items.length) return "";
+  const done = lootDone.includes(lootKey(row + 1));
+  return `<div class="mloot"><i>Loot:</i> ${items.map(it => it.cr != null ? `<span class="lchip">${it.cr.toLocaleString()} credits</span>` : `<span class="lchip"><span class="gsz s${it.size}">${it.size === "Worn" ? "W" : it.size}</span>${esc2(it.n)}${it.qty > 1 ? ` ×${it.qty}` : ""}</span>`).join(" ")}
+    ${dead ? done ? `<span class="ldone">dropped</span>` : `<button class="sbtn ldrop" data-lr="${row + 1}" data-ln="${esc2(name)}" title="Put it on the ground: players TAKE it from their sheet">💰 DROP LOOT</button>` : ""}</div>`;
+}
+function bindLootDrop() {
+  document.querySelectorAll("#mo .ldrop").forEach(b => b.onclick = async (e) => { e.stopPropagation(); b.disabled = true;
+    const row = +b.dataset.lr, v = monVals || [], hdr = Math.max(0, v.findIndex(r => String(r?.[0] || "").trim().toLowerCase() === "name")), col = lootCol(v[hdr]);
+    const items = parseLoot(String(v[row - 1]?.[col] ?? "")).map(it => ({ ...it, id: crypto.randomUUID().slice(0, 8), from: b.dataset.ln }));
+    const md = await OBR.room.getMetadata();
+    await OBR.room.setMetadata({ [LOOT]: [...(md[LOOT] || []), ...items].slice(-60), [LOOT_DONE]: [...new Set([...(md[LOOT_DONE] || []), lootKey(row)])].slice(-200) }).catch(() => {});
+    announceCop(null, null, `💰 ${b.dataset.ln} dropped loot`, items.map(it => it.cr != null ? `${it.cr} credits` : it.n + (it.qty > 1 ? ` ×${it.qty}` : "")).join(", ").slice(0, 90), true); });
+}
+function lootHtml() {
+  if (!lootList.length || !gearEdit() || standalone) return "";
+  return `<div class="lootbox"><div class="shophd"><b>💰 LOOT ON THE GROUND</b>${isGM ? `<button class="gbtn" id="lootClr" title="Take everything off the ground">CLEAR</button>` : ""}</div>
+    ${lootList.map(it => `<div class="shopi">${it.cr != null ? `<span class="gsz">¤</span><span class="shn2"><b>${it.cr.toLocaleString()} credits</b><small>from ${esc2(it.from || "")}</small></span>` : `<span class="gsz s${it.size}" title="${SZ_TIP[it.size] || ""}">${it.size === "Worn" ? "W" : it.size}</span><span class="shn2"><b>${esc2(it.n)}${it.qty > 1 ? ` ×${it.qty}` : ""}</b><small>from ${esc2(it.from || "")}</small></span>`}<button class="ltake" data-lt="${esc2(it.id)}">TAKE</button></div>`).join("")}</div>`;
+}
+function bindLootTake() {
+  if ($("lootClr")) $("lootClr").onclick = async (e) => { e.stopPropagation(); await OBR.room.setMetadata({ [LOOT]: [] }).catch(() => {}); };
+  document.querySelectorAll("#shbody .ltake").forEach(b => b.onclick = async (e) => { e.stopPropagation(); b.disabled = true;
+    const md = await OBR.room.getMetadata(), list = md[LOOT] || [], it = list.find(x => x.id === b.dataset.lt);
+    if (!it) { gearMsg = "Someone else took that."; return drawSheet(); }
+    const who = myChar() || V("C3") || "Someone";
+    if (it.cr != null) { await OBR.room.setMetadata({ [LOOT]: list.filter(x => x.id !== it.id) });
+      gearMsg = `Took ${it.cr.toLocaleString()} credits.`; await saveGear(gearBase(), (num(V("F7")) ?? 0) + it.cr); }
+    else { const r = pickUp(gearBase(), it); if (r.err) { gearMsg = r.err; return drawSheet(); }
+      await OBR.room.setMetadata({ [LOOT]: list.filter(x => x.id !== it.id) });
+      gearMsg = `Took ${it.n}${it.qty > 1 ? ` ×${it.qty}` : ""}: ${r.where === "Armor" ? "you're wearing it" : "it's in your Loadout"}.`; await saveGear(r.items); }
+    announceCop(null, null, `💰 ${who} takes ${it.cr != null ? it.cr.toLocaleString() + " credits" : it.n}`, it.from ? `from ${it.from}` : "", true); });
+}
 // HOLDS (Jake, Dec 6: "they need a marker that shows what the spell did, and a break free button on their turn").
 // A cast hold spell goes on the effects list (strip on the held character's sheet, GM list), a label goes over each
 // target's token, and the held one gets BREAK FREE: a roll of the attribute against the difficulty (total at least the
@@ -4946,6 +4998,7 @@ function drawMonsters() {
       <div class="pvit mv">${WOUNDS.map((w, i) => { const on = !!c(row, 12 + i); return `<i><b class="wd">${WOUND_DMG[i]}</b><small>${w}</small><button class="mw ${on ? "x" : ""}" data-r="${sheetRow}" data-c="${13 + i}" data-on="${on ? "" : "1"}"></button></i>`; }).join("")}</div>
       ${c(row, 11) ? `<div class="mtext mspec ${c(row, 11).length > 160 || c(row, 11).split("\n").length > 3 ? "long" : ""} ${specOpen.has(name) ? "open" : ""}" data-n="${esc2(name)}"><i>Special:</i> ${esc2(c(row, 11))}</div>` : ""}
       ${c(row, 20) ? `<div class="mtext mnote"><i>Loot / Notes:</i> ${esc2(c(row, 20))}</div>` : ""}
+      ${lootCardHtml(v, hdr, row, name, dead)}
     </div>`]);
   }
   // the GM's own order (dragged by the name banner), saved per encounter in this browser; new monsters go at the bottom
@@ -4964,6 +5017,7 @@ function drawMonsters() {
   setTimeout(updateDefBanner, 0); // targeted monsters stay lit after a redraw
   if ($("mLock")) $("mLock").onclick = () => { store.set("ns.monLock", store.get("ns.monLock") === "1" ? "" : "1"); drawMonsters(); };
   bindMonDrag();
+  bindLootDrop();
   bindPicker();
   bindMonArt();
   $("monRe").onclick = () => { monArtChecked.clear(); showMonsters(); };
@@ -7348,8 +7402,8 @@ if (standalone) {
     me = await OBR.player.getId();
     isGM = (await OBR.player.getRole()) === "GM";
     campaign = String((await OBR.room.getMetadata())[CAMP] || "");
-    try { const md0 = await OBR.room.getMetadata(); npcSync(md0); respecSync(md0); shopSync(md0); } catch {}
-    OBR.room.onMetadataChange((md) => { try { npcSync(md); } catch {} try { respecSync(md); } catch {} try { shopSync(md); } catch {} turnSnapTake(md).catch(() => {}); try { undoTurnHear(md); } catch {} });
+    try { const md0 = await OBR.room.getMetadata(); npcSync(md0); respecSync(md0); shopSync(md0); lootSync(md0); } catch {}
+    OBR.room.onMetadataChange((md) => { try { npcSync(md); } catch {} try { respecSync(md); } catch {} try { shopSync(md); } catch {} try { lootSync(md); } catch {} turnSnapTake(md).catch(() => {}); try { undoTurnHear(md); } catch {} });
     try { const m0 = await OBR.room.getMetadata(); undoSeen = m0[UNDOTURN]?.ts || 0; turnSnapTake(m0).catch(() => {}); } catch {}
     encList = cache.get(ck("encList")) || [];
     OBR.room.onMetadataChange((md) => { // GM switched this room to another campaign: reload whatever tab is open
