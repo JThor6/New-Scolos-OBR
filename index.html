@@ -1129,7 +1129,7 @@ import { levelOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTabl
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
 import { tapTwice } from "./logic/confirm.js";
 import { xpRows, xpAward, attendFrom, groupOk, sessionSheet } from "./logic/xp.js";
-import { LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, gearProblems, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, isHealItem, healItemSteps, healItemOk} from "./logic/gear.js";
+import { isBag, LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, gearProblems, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, isHealItem, healItemSteps, healItemOk} from "./logic/gear.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow } from "./logic/turns.js";
 import { isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList , swapPlan} from "./logic/tokens.js";
 
@@ -2348,8 +2348,8 @@ function gearHtml() {
   const quick = (it, i) => { const w = it.where; if (!edit || w === "Stash House") return "";
     return isTaser(it) ? `<button class="gquick" data-tz="${i}" title="Melee attack: a hit stuns (Raw Strength +1 at the start of their turn to shake it off)">⚡ TASE${usesOf(it) != null ? ` ${usesOf(it)}` : ""}</button>`
       : isHealItem(it) ? `<button class="gquick" data-gheal="${i}" title="Use it on someone (you too). ${healItemSteps(it)} step${healItemSteps(it) > 1 ? "s" : ""} healed. ${HEAL_ITEMS_MAX} healing items a day per character">✚ USE</button>`
-      : consumable(it) ? `<button class="gquick" data-gu="${i}" title="Use one (crosses it off)">USE</button>` : ""; };
-  const gmSizes = (it, i) => isGM && gearOpen === i && !isWeapon(it) ? `<div class="gmsz"><small>GM: size</small>${GSIZES.filter(z => z !== "Worn" || it.where === "Armor" || it.size === "Worn").map(z => `<button class="gsz2 ${it.size === z ? "on" : ""}" data-gs="${i}" data-z="${z}" title="${SZ_TIP[z]}">${z}</button>`).join("")}</div>` : "";
+      : consumable(it) || isBag(it) ? `<button class="gquick" data-gu="${i}" title="${isBag(it) ? "Take one out of the bag" : "Use one (crosses it off)"}">USE</button>` : ""; };
+  const gmSizes = (it, i) => isGM && gearOpen === i && !isWeapon(it) ? `<div class="gmsz"><small>GM: size</small>${GSIZES.filter(z => z !== "Worn" || it.where === "Armor" || it.size === "Worn").map(z => `<button class="gsz2 ${it.size === z ? "on" : ""}" data-gs="${i}" data-z="${z}" title="${SZ_TIP[z]}">${z}</button>`).join("")}<button class="gsz2 ${isBag(it) ? "on" : ""}" data-gbag="${i}" title="A bag: takes its size once however many are inside; USE takes one out">BAG</button></div>` : "";
   const row = (it, i) => { const w = it.where, picked = gearOpen === i && edit;
     return `<div class="gitem ${picked ? "picked" : ""}" data-gt="${i}" ${edit ? `data-drag="1"` : ""} title="${edit ? (HANDS.includes(w) ? "Tap: into your Loadout" : w === "Stash House" ? "Tap to pick it up, then tap where it goes. Right-click: into your Loadout" : "Tap to pick it up, then tap where it goes. Right-click: to the Stash House") : ""}"><span class="ghead"><span class="gsz s${it.size}" title="${SZ_TIP[it.size] || ""}">${it.size === "Worn" ? "W" : it.size === "Free" ? "·" : it.size}</span><b>${esc2(it.n)}</b>${(it.qty || 1) > 1 ? ` <span class="gq">×${it.qty}</span>` : ""}${quick(it, i)}</span>${it.note ? `<small>${esc2(it.note)}</small>` : ""}</div>`;
   };
@@ -2361,7 +2361,7 @@ function gearHtml() {
   const ldGrid = () => { const p = packLoadout(g, ldPins()), sel = gearOpen >= 0 && g[gearOpen]?.where === "Loadout" ? gearOpen : -1;
     const empty = []; const used = new Set(p.tiles.flatMap(t => Array.from({ length: t.w * t.h }, (_, k) => `${t.x + (k % t.w)},${t.y + Math.floor(k / t.w)}`)));
     for (let y = 0; y < 2; y++) for (let x = 0; x < 4; x++) if (!used.has(`${x},${y}`)) empty.push(`<div class="ldcell" data-cell="${x},${y}" style="grid-column:${x + 1};grid-row:${y + 1}"></div>`);
-    const tile = (t) => { const it = g[t.i], n = it.qty || 1; return `<div class="ldtile s${it.size} ${sel === t.i ? "on" : ""}" data-gt="${t.i}" data-gk="${esc2(t.k)}" ${edit ? `data-drag="1"` : ""} style="grid-column:${t.x + 1} / span ${t.w};grid-row:${t.y + 1} / span ${t.h}" title="${esc2(it.n)}${it.note ? " · " + esc2(it.note) : ""}${edit ? "\nTap for moves" : ""}"><span class="gsz s${it.size}">${it.size}</span><b>${esc2(it.n)}</b>${n > 1 ? `<i>${t.u + 1}/${n}</i>` : ""}${quick(it, t.i)}</div>`; };
+    const tile = (t) => { const it = g[t.i], n = it.qty || 1; return `<div class="ldtile s${it.size} ${sel === t.i ? "on" : ""}" data-gt="${t.i}" data-gk="${esc2(t.k)}" ${edit ? `data-drag="1"` : ""} style="grid-column:${t.x + 1} / span ${t.w};grid-row:${t.y + 1} / span ${t.h}" title="${esc2(it.n)}${it.note ? " · " + esc2(it.note) : ""}${edit ? "\nTap for moves" : ""}"><span class="gsz s${it.size}">${it.size}</span><b>${esc2(it.n)}</b>${n > 1 ? `<i>${isBag(it) ? `×${n}` : `${t.u + 1}/${n}`}</i>` : ""}${quick(it, t.i)}</div>`; };
     return `<div class="ldgrid" id="ldgrid">${empty.join("")}${p.tiles.map(tile).join("")}</div>
       ${p.loose.length ? `<div class="ldloose"><small>TINY THINGS <b class="ldleft ${tinyCount(g) >= TINY_MAX ? "full" : ""}">${tinyCount(g)} / ${TINY_MAX}</b></small><div class="ldlgrid">${p.loose.map(i => row(g[i], i)).join("")}</div></div>` : ""}
       ${p.spill.length ? `<div class="ldspill"><small>DOESN'T FIT: move to the Stash House</small>${p.spill.filter(i => i !== sel).map(i => row(g[i], i)).join("")}</div>` : ""}
@@ -2377,7 +2377,7 @@ function gearHtml() {
     ${shopOn ? `<div id="shopbox" class="shopbox"><div class="empty">Loading Flicker Surplus…</div></div>` : ""}`;
 }
 // Dec 7 (Jake): picking things up changes nothing but the highlight and the description box (no redraw, no jump)
-function gmSizesHtml(it, i) { return isGM && !isWeapon(it) ? `<div class="gmsz"><small>GM: size</small>${GSIZES.filter(z => z !== "Worn" || it.where === "Armor" || it.size === "Worn").map(z => `<button class="gsz2 ${it.size === z ? "on" : ""}" data-gs="${i}" data-z="${z}" title="${SZ_TIP[z]}">${z}</button>`).join("")}</div>` : ""; }
+function gmSizesHtml(it, i) { return isGM && !isWeapon(it) ? `<div class="gmsz"><small>GM: size</small>${GSIZES.filter(z => z !== "Worn" || it.where === "Armor" || it.size === "Worn").map(z => `<button class="gsz2 ${it.size === z ? "on" : ""}" data-gs="${i}" data-z="${z}" title="${SZ_TIP[z]}">${z}</button>`).join("")}<button class="gsz2 ${isBag(it) ? "on" : ""}" data-gbag="${i}" title="A bag: takes its size once however many are inside; USE takes one out">BAG</button></div>` : ""; }
 function ginfoInner(areas) { const it = gearOpen >= 0 ? (gearNow() || [])[gearOpen] : null; if (!it || !areas.includes(it.where)) return "";
   return `<div class="ginfo-h"><span class="gsz s${it.size}">${it.size === "Worn" ? "W" : it.size === "Free" ? "·" : it.size}</span><b>${esc2(it.n)}</b>${(it.qty || 1) > 1 ? ` <span class="gq">×${it.qty}</span>` : ""}</div>${it.note ? `<div class="ginfo-n">${esc2(it.note)}</div>` : ""}<div class="ginfo-t">✋ Picked up: tap a hand, Armor, the Stash House, an empty box or the Trash. Tap it again to put it down. Right-click: ${it.where === "Loadout" ? "to the Stash House" : "into your Loadout"}.</div>${gmSizesHtml(it, gearOpen)}`; }
 function gSelect(i) {
@@ -2391,6 +2391,12 @@ function bindSizes() {
   document.querySelectorAll("#shbody [data-gs]").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (!isGM) return;
     const g = (gearNow() || []).map(x => ({ ...x })), it = g[+b.dataset.gs]; if (!it) return; const was = it.size; it.size = b.dataset.z;
     if (it.where === "Loadout" && loadPts(g) > LOAD_MAX) { it.size = was; gearMsg = "That would put the Loadout over " + LOAD_MAX + "."; return gearRedraw(); }
+    await saveGear(g); });
+  document.querySelectorAll("#shbody [data-gbag]").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (!isGM) return; // Dec 8: GM marks a bag
+    const g = (gearNow() || []).map(x => ({ ...x })), it = g[+b.dataset.gbag]; if (!it) return;
+    if (isBag(it)) { if (/\b(bag|pouch|sack)s?\b/i.test(it.n)) { gearMsg = `${it.n} is a bag by its name.`; return gearRedraw(); } it.note = String(it.note || "").replace(/(^|\.\s*)bag\.?(\s|$)/i, "$1").trim(); }
+    else it.note = `Bag. ${it.note || ""}`.trim();
+    if (it.where === "Loadout" && loadPts(g) > LOAD_MAX) { gearMsg = "That would put the Loadout over " + LOAD_MAX + "."; return gearRedraw(); }
     await saveGear(g); });
 }
 // ---- Dec 7: dragging gear with the pointer (not the browser's drag and drop, which could get stuck in Owlbear's frame) ----

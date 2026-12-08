@@ -40,7 +40,11 @@ export function readGear(rows) {
 }
 export const gearRows = (items) => [["Item", "Where", "Size", "Qty", "Notes"], ...(items || []).map(it => [it.n, it.where, it.size, it.qty || 1, it.note || ""])];
 
-export const itemPts = (it) => (it.size === "Worn" && it.where === "Loadout" ? 4 : SIZE_PTS[it.size] ?? 1) * (it.qty || 1); // Dec 7: armor carried, not worn, is Large
+// Bags (Jake, Dec 8): "Gravity Reverse Rocks (bag of 5)" is ONE item of its size however many are inside; USE takes one
+// out (x5 -> x4). A bag: "bag", "pouch" or "sack" in the name, or "Bag." in the notes (the GM's BAG button).
+export const isBag = (it) => /\b(bag|pouch|sack)s?\b/i.test(String(it?.n || "")) || /(^|\.\s*)bag\.?(\s|$)/i.test(String(it?.note || ""));
+const units = (it) => isBag(it) ? 1 : (it.qty || 1);
+export const itemPts = (it) => (it.size === "Worn" && it.where === "Loadout" ? 4 : SIZE_PTS[it.size] ?? 1) * units(it); // Dec 7: armor carried, not worn, is Large
 export const loadPts = (items) => (items || []).filter(it => it.where === "Loadout").reduce((a, it) => a + itemPts(it), 0);
 export const fitsLoadout = (items, it, skip = -1) => loadPts((items || []).filter((_, i) => i !== skip)) + itemPts({ ...it, where: "Loadout" }) <= LOAD_MAX;
 
@@ -48,7 +52,7 @@ export const fitsLoadout = (items, it, skip = -1) => loadPts((items || []).filte
 export function moveItem(items, i, where) {
   const list = (items || []).map(x => ({ ...x })), it = list[i]; if (!it) return { err: "That item is gone." };
   where = whereOf(where);
-  if (where === "Loadout" && it.size === "Free" && it.where !== "Loadout" && tinyCount(list) + (it.qty || 1) > TINY_MAX) return { err: `No room for more tiny things: you can carry ${TINY_MAX}. Stash one first.` };
+  if (where === "Loadout" && it.size === "Free" && it.where !== "Loadout" && tinyCount(list) + units(it) > TINY_MAX) return { err: `No room for more tiny things: you can carry ${TINY_MAX}. Stash one first.` };
   if (where === "Loadout" && !fitsLoadout(list, it, i)) return { err: `No room: your Loadout would be ${loadPts(list.filter((_, k) => k !== i)) + itemPts({ ...it, where: "Loadout" })} / ${LOAD_MAX}. Stash something first.` };
   if (where === "Armor" && !canWear(it)) return { err: `${it.n} isn't armor or clothes, so it can't go in the Armor slot.` };
   if (HANDS.includes(where) && !isWeapon(it) && it.size === "L") return { err: `${it.n} is Large: hands hold Small or Medium things only.` };
@@ -198,7 +202,7 @@ export function packLoadout(items, pins = {}) {
   const W = 4, H = 2, grid = Array.from({ length: H }, () => Array(W).fill(false)), tiles = [], loose = [], spill = [];
   const dims = { S: [1, 1], M: [2, 1], L: [2, 2] }, units = [];
   (items || []).forEach((it, i) => { if (it.where !== "Loadout") return; const d = dims[it.size === "Worn" ? "L" : it.size]; if (!d) { loose.push(i); return; }
-    for (let u = 0; u < (it.qty || 1); u++) units.push({ i, u, w: d[0], h: d[1], k: `${it.n}|${u}` }); });
+    for (let u = 0; u < (isBag(it) ? 1 : it.qty || 1); u++) units.push({ i, u, w: d[0], h: d[1], k: `${it.n}|${u}` }); });
   const free = (x, y, w, h) => { if (x < 0 || y < 0 || x + w > W || y + h > H) return false; for (let r = y; r < y + h; r++) for (let c = x; c < x + w; c++) if (grid[r][c]) return false; return true; };
   const take = (t, x, y) => { for (let r = y; r < y + t.h; r++) for (let c = x; c < x + t.w; c++) grid[r][c] = true; tiles.push({ i: t.i, u: t.u, x, y, w: t.w, h: t.h, k: t.k }); };
   const order = Object.keys(pins || {}), pinned = units.filter(t => pins[t.k]).sort((a, b) => order.indexOf(a.k) - order.indexOf(b.k));
@@ -217,7 +221,7 @@ export function packLoadout(items, pins = {}) {
 export const canWear = (it) => it?.size === "Worn" || /\b(armou?r|suit|vest|jacket|coat|robes?|cloak|clothes|clothing|outfit|uniform|formalwear|plate|mail|duster|poncho|gown)\b/i.test(`${it?.n || ""} ${it?.note || ""}`);
 // Dec 7 (Jake): tiny things don't take a Loadout box, but you carry at most 8 of them
 export const TINY_MAX = 8;
-export const tinyCount = (items) => (items || []).filter(it => it.where === "Loadout" && it.size === "Free").reduce((a, it) => a + (it.qty || 1), 0);
+export const tinyCount = (items) => (items || []).filter(it => it.where === "Loadout" && it.size === "Free").reduce((a, it) => a + (isBag(it) ? 1 : it.qty || 1), 0);
 // Healing items (Jake, Dec 8: Medkit gets a USE on someone). Anything whose text says it heals. One character can be
 // helped by HEAL_ITEMS_MAX healing items a day (counted on the one healed, back at New Day). Steps come from the text
 // ("heals 1 step", "heals two steps"), 1 if it doesn't say. Text that says not in combat: refused while combat is on.
