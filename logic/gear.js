@@ -180,3 +180,11 @@ export const START_CREDITS = 1000;
 export const starterShop = (shop) => (shop || []).filter(x => x.price != null && x.price <= START_CREDITS);
 // The bridge GET for one shop. Never a parameter called "sid": Google refuses the whole request (400 Page Not Found)
 export const shopParams = (w) => ({ shop: 1, ...(w?.sid ? { shopid: w.sid, tab: w.tab || "" } : {}) });
+// The shop sets the size of anything it sells (players can't resize; Dec 7 a held straw came back Medium).
+// Weapons stay Medium; things the shop doesn't sell keep the size the GM gave them.
+export function shopSizes(items, shop) {
+  if (!items || !(shop || []).length) return items;
+  let changed = false;
+  const out = items.map(it => { if (isWeapon(it)) return it; const s = shopFind(shop, it.n); if (!s || !s.size || s.size === it.size || nm(s.n) !== nm(it.n)) return it; changed = true; return { ...it, size: s.size }; });
+  return changed ? out : items;
+}

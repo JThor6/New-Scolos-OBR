@@ -132,3 +132,11 @@ test("Dec 7 bug: a shop request never sends a parameter called sid (Google answe
   assert.ok(!("sid" in p)); assert.deepEqual(p, { shop: 1, shopid: "abc", tab: "Flicker Surplus & Salvage" });
   assert.deepEqual(shopParams({ sid: "", tab: "" }), { shop: 1 });
 });
+import { shopSizes } from "../logic/gear.js";
+test("Dec 7: items sold in the shop take the shop's size (a straw held in a hand for a while came back Medium)", () => {
+  const shop = [{ n: "Water Purifier Straw", size: "S" }, { n: "Pop-Up Shelter", size: "L" }, { n: "Taser", size: "M" }];
+  const g = [{ n: "Water Purifier Straw", where: "Left hand", size: "M" }, { n: "Pop-Up Shelter", where: "Loadout", size: "M" },
+    { n: "Old Photo", where: "Loadout", size: "M" }, { n: "Standard Issue Laser Pistol", where: "Right hand", size: "M", note: "+4 Offense Rating" }];
+  assert.deepEqual(shopSizes(g, shop).map(x => x.size), ["S", "L", "M", "M"]);
+  assert.equal(shopSizes(g, []), g); // no shop loaded: unchanged
+});

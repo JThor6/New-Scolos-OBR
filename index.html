@@ -831,6 +831,9 @@
   @keyframes flick { 0%, 7%, 9%, 61%, 63%, 100% { opacity:1; } 8%, 62% { opacity:.35; } }
   .shopwhere { display:block; font:700 10px system-ui; letter-spacing:.8px; color:#9aa08a; text-shadow:none; }
   .shopx { background:transparent; border:0; color:#8a8fa8; font-size:15px; cursor:pointer; }
+  .walletbar { position:sticky; bottom:6px; z-index:5; display:flex; gap:8px; justify-content:space-between; align-items:center; margin-top:10px; padding:8px 12px; border-radius:10px;
+    background:rgba(16,20,10,.96); border:1px solid #b6ff00; box-shadow:0 0 14px rgba(182,255,0,.25), 0 6px 18px rgba(0,0,0,.6); font:800 13px system-ui; color:#d8ff7a; }
+  .walletbar b { font-size:16px; color:#f2ffd0; } .walletbar .wb-ld.full b, .walletbar .wb-ld.full { color:#ffcf5a; } .walletbar .wb-ld.over, .walletbar .wb-ld.over b { color:#ff5a6e; }
   .shopsub { color:#9aa08a; font-size:11px; margin:3px 0 6px; } .shopsub b { color:#e4ffa8; }
   .shopsec { margin:8px 0 3px; color:#b6ff00; font:900 11px system-ui; letter-spacing:1px; opacity:.8; }
   .shopi { display:flex; align-items:center; gap:6px; padding:4px 0; border-bottom:1px dashed #2a2e22; font-size:12px; }
@@ -1053,7 +1056,7 @@ import { levelOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTabl
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
 import { tapTwice } from "./logic/confirm.js";
 import { xpRows, xpAward, attendFrom, groupOk, sessionSheet } from "./logic/xp.js";
-import { LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, gearProblems, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams } from "./logic/gear.js";
+import { LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, gearProblems, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes } from "./logic/gear.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow } from "./logic/turns.js";
 import { isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList } from "./logic/tokens.js";
 
@@ -2079,6 +2082,8 @@ function applySpell(r, sp) {
 }
 // Character Creator: the Flicker Surplus cart (prices and sizes from the shop sheet; the bridge checks them again)
 const cgSpent = () => { const shop = shopV || cache.get("shop.|")?.v; return shop ? cartTotal(cg?.cart || [], shop) : Math.max(0, +cg?.spent || 0); };
+// Dec 7 (Jake): while shopping, credits and Loadout ride along at the bottom of the screen (sticky), big and easy to see
+const walletBar = (cr, pts) => `<div class="walletbar"><span class="wb-cr" title="Credits you can spend">💳 <b>${Number(cr || 0).toLocaleString()}</b> credits</span><span class="wb-ld ${pts > LOAD_MAX ? "over" : pts === LOAD_MAX ? "full" : ""}" title="Loadout points used (S 1 · M 2 · L 4). What doesn't fit goes to the Stash House">🎒 Loadout <b>${pts} / ${LOAD_MAX}</b>${pts >= LOAD_MAX ? (pts > LOAD_MAX ? " · over" : " · full") : ` · ${LOAD_MAX - pts} left`}</span></div>`;
 async function cgShopDraw() {
   const box = $("cgShop"); if (!box) return; cg.cart = cg.cart || [];
   let shop; try { shop = starterShop(await shopLoad()); } catch (e) { box.innerHTML = `<div class="err">${esc2(e.message)}</div>`; return; }
@@ -2090,7 +2095,7 @@ async function cgShopDraw() {
     <div class="shopsub">Credits left <b>${left.toLocaleString()}</b> of 1,000 · Loadout <b>${loadPts(items)} / ${LOAD_MAX}</b>${items.some(x => x.where === "Stash House" && cg.cart.some(c => c.n === x.n)) ? " · some of it won't fit in your Loadout and goes to the Stash House" : ""}</div>
     ${cg.cart.length ? `<div class="shopsec">YOUR BAG</div>` + cg.cart.map(c => `<div class="shopi"><span class="shn2"><b>${esc2(c.n)}${c.qty > 1 ? ` ×${c.qty}` : ""}</b></span><button class="gbtn" data-cm="${esc2(c.n)}" title="Take one out">−</button></div>`).join("") : ""}
     ${secs.map(sec => `<div class="shopsec">${esc2(sec.toUpperCase())}</div>` + shop.filter(x => x.sec === sec).map(x => `<div class="shopi"><span class="gsz s${x.size}" title="${SZ_TIP[x.size] || ""}">${x.size === "Worn" ? "W" : x.size === "Free" ? "·" : x.size}</span><span class="shn2"><b>${esc2(x.n)}${inCart(x.n) ? ` <span class="gq">×${inCart(x.n)}</span>` : ""}</b><small>${esc2(x.note)}</small></span>
-      ${x.price == null ? `<span class="shprice">ask GM</span>` : `<button class="shbuy" data-cp="${esc2(x.n)}" ${x.price > left ? "disabled" : ""}>${x.price.toLocaleString()}</button>`}</div>`).join("")).join("")}`;
+      ${x.price == null ? `<span class="shprice">ask GM</span>` : `<button class="shbuy" data-cp="${esc2(x.n)}" ${x.price > left ? "disabled" : ""}>${x.price.toLocaleString()}</button>`}</div>`).join("")).join("")}${walletBar(left, loadPts(items))}`;
   box.querySelectorAll("[data-cp]").forEach(b => b.onclick = () => { const c = cg.cart.find(x => x.n === b.dataset.cp); if (c) c.qty = (c.qty || 1) + 1; else cg.cart.push({ n: b.dataset.cp, qty: 1 }); cgSave(); cgShopDraw(); });
   box.querySelectorAll("[data-cm]").forEach(b => b.onclick = () => { const c = cg.cart.find(x => x.n === b.dataset.cm); if (!c) return; c.qty = (c.qty || 1) - 1; if (c.qty < 1) cg.cart = cg.cart.filter(x => x !== c); cgSave(); cgShopDraw(); });
 }
@@ -2099,7 +2104,8 @@ async function cgShopDraw() {
 // carry (8 points: S 1, M 2, L 4; can't go over); the Stash House is everything else you own (ship, locker, safehouse).
 // Old sheets (no Gear tab yet) get ⬆ UPGRADE TO LOADOUT: a walkthrough that sorts their Equipped and Inventory lists.
 const gearState = new Map(); let gearBusy = "", gearOpen = -1, gearUpD = null, shopOn = false, shopV = null, gearMsg = "";
-const gearNow = () => { const id = sheetId(); if (gearState.has(id)) return gearState.get(id); const c = cache.get("gear." + id); return c === undefined ? undefined : c; };
+const gearNow = () => { const id = sheetId(); const g = gearState.has(id) ? gearState.get(id) : cache.get("gear." + id);
+  return g ? shopSizes(g, shopV || cache.get("shop.|")?.v || []) : g; }; // Dec 7: the shop sets the size of what it sells
 const newShopHtml = () => gearEdit() && newShopper() && !shopOn ? `<div class="newshop"><button id="newShopGo" class="newshopb">🛒 NEW CHARACTER: GO SHOPPING<small>${(num(V("F7")) ?? 0).toLocaleString()} credits at ${esc2(shopTitle())}. Your armor and weapons are already free.</small></button><button id="newShopX" class="shopx" title="Done shopping">✕</button></div>` : "";
 // The gear list to change: the Gear tab, or (a sheet that hasn't been upgraded yet) one made from its old lists,
 // armor worn, weapons in hand, the rest in the Stash House (Dec 6: a level 0 character shopping before any upgrade)
@@ -2316,7 +2322,7 @@ async function shopDraw() {
     <div class="shoprem">✔ No weapons or armor for sale: you already have your armor, melee weapon and ranged weapon free, and any one works the same as any other.</div>
     <div class="shopsub">Credits <b>${cr.toLocaleString()}</b> · Loadout <b>${loadPts(g)} / ${LOAD_MAX}</b> · what you buy goes in your Loadout if it fits, otherwise the Stash House</div>
     ${secs.map(sec => `<div class="shopsec">${esc2(sec.toUpperCase())}</div>` + shop.filter(x => x.sec === sec).map(x => `<div class="shopi"><span class="gsz s${x.size}" title="${SZ_TIP[x.size] || ""}">${x.size === "Worn" ? "W" : x.size === "Free" ? "·" : x.size}</span><span class="shn2"><b>${esc2(x.n)}</b><small>${esc2(x.note)}</small></span>
-      ${x.price == null ? `<span class="shprice">ask GM</span>` : `<button class="shbuy" data-sb="${esc2(x.n)}" ${x.price > cr ? "disabled" : ""} title="${x.price > cr ? "Not enough credits" : "Buy one"}">${x.price.toLocaleString()}</button>`}</div>`).join("")).join("")}`;
+      ${x.price == null ? `<span class="shprice">ask GM</span>` : `<button class="shbuy" data-sb="${esc2(x.n)}" ${x.price > cr ? "disabled" : ""} title="${x.price > cr ? "Not enough credits" : "Buy one"}">${x.price.toLocaleString()}</button>`}</div>`).join("")).join("")}${walletBar(cr, loadPts(g))}`;
   box.querySelector(".shopx").onclick = () => { shopOn = false; drawSheet(); };
   if ($("shopDone")) $("shopDone").onclick = () => { store.set("ns.shopDone:" + sheetId(), "1"); shopOn = false; drawSheet(); };
   box.querySelectorAll(".shbuy").forEach(b => b.onclick = async (e) => { e.stopPropagation(); b.disabled = true;
