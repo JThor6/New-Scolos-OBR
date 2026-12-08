@@ -1,7 +1,7 @@
 // Loadout / Stash House / Flicker Surplus (Jake, Dec 6)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readGear, gearRows, loadPts, moveItem, useOne, readShop, buy, upgradeFrom, starterGear, LOAD_MAX } from "../logic/gear.js";
+import { WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy, upgradeFrom, starterGear, LOAD_MAX } from "../logic/gear.js";
 
 const SHOP = readShop([["Flicker Surplus & Salvage"], ["note"], [], ["Item", "Section", "Price", "Size", "What it does"],
   ["Combat Knife", "Weapons & Armor", "150", "S", "Melee: Damage Bonus +1."], ["Laser Rifle", "Weapons & Armor", "5000", "L", "Ranged: Damage Bonus +4. Two hands."],
@@ -13,7 +13,7 @@ test("the shop list reads prices and sizes; 'per request' has no price", () => {
 });
 test("Loadout points: Small 1, Medium 2, Large 4, times how many; hands, armor and stash cost nothing", () => {
   const g = readGear([["Item", "Where", "Size", "Qty", "Notes"], ["Rope", "Loadout", "M", "1", ""], ["Frag Grenade", "Loadout", "S", "3", ""],
-    ["Laser Rifle", "Both hands", "L", "1", ""], ["Vest", "Armor", "Worn", "", ""], ["Crate", "Stash House", "L", "", ""], ["", "", "", "", ""]]);
+    ["Laser Rifle", "Right hand", "L", "1", ""], ["Vest", "Armor", "Worn", "", ""], ["Crate", "Stash House", "L", "", ""], ["", "", "", "", ""]]);
   assert.equal(g.length, 5); assert.equal(loadPts(g), 5);
   assert.deepEqual(readGear(gearRows(g)), g); // writes back the same
 });
@@ -22,11 +22,16 @@ test("over 8 isn't allowed", () => {
   const a = moveItem(g, 1, "Loadout"); assert.equal(loadPts(a.items), LOAD_MAX);
   const b = moveItem(a.items, 2, "Loadout"); assert.match(b.err, /No room/);
 });
-test("hands hold one thing each; a two-handed item takes both", () => {
+test("Dec 7: no two-handed rule: each hand holds one weapon, a rifle included", () => {
   const g = [{ n: "Laser Rifle", where: "Loadout", size: "L", qty: 1, note: "Two hands." }, { n: "Knife", where: "Left hand", size: "S", qty: 1 }];
-  assert.match(moveItem(g, 0, "Right hand").err, /Knife is there/);
-  const free = moveItem(g, 1, "Loadout").items, r = moveItem(free, 0, "Right hand");
-  assert.equal(r.items[0].where, "Both hands");
+  const r = moveItem(g, 0, "Right hand"); assert.ok(!r.err); assert.equal(r.items[0].where, "Right hand"); assert.equal(r.items[1].where, "Left hand");
+  assert.match(moveItem(r.items, 1, "Right hand").err, /Laser Rifle is there/);
+  assert.ok(!WHERE.includes("Both hands"));
+});
+test("Dec 7: an old 'Both hands' row reads as the right hand, or the left if the right is taken", () => {
+  const a = readGear([["Item", "Where", "Size", "Qty", "Notes"], ["Rifle", "Both hands", "L", "1", ""]]); assert.equal(a[0].where, "Right hand");
+  const b = readGear([["Pistol", "Right hand", "S", "1", ""], ["Rifle", "Both hands", "L", "1", ""]]); assert.equal(b[1].where, "Left hand");
+  const c = readGear([["Pistol", "Right hand", "S", "1", ""], ["Knife", "Left hand", "S", "1", ""], ["Rifle", "Both hands", "L", "1", ""]]); assert.equal(c[2].where, "Stash House");
 });
 test("using a grenade crosses one off; the last one is gone", () => {
   const g = [{ n: "Frag Grenade", where: "Loadout", size: "S", qty: 2 }];
@@ -56,9 +61,9 @@ test("a new character: free kit in hands and armor, purchases into the Loadout, 
 import { gearProblems, cartTotal } from "../logic/gear.js";
 test("gear checks: too much in the Loadout, two in one hand, two armors", () => {
   assert.deepEqual(gearProblems([{ n: "A", where: "Loadout", size: "L", qty: 2 }, { n: "V", where: "Armor", size: "Worn", qty: 1 }]), []);
-  const p = gearProblems([{ n: "A", where: "Loadout", size: "L", qty: 3 }, { n: "K", where: "Left hand", size: "S" }, { n: "R", where: "Both hands", size: "L" },
+  const p = gearProblems([{ n: "A", where: "Loadout", size: "L", qty: 3 }, { n: "K", where: "Left hand", size: "S" }, { n: "R", where: "Left hand", size: "L" },
     { n: "V", where: "Armor", size: "Worn" }, { n: "W", where: "Armor", size: "Worn" }]);
-  assert.equal(p.length, 3); // load, armor, left hand (the knife and the two-handed rifle)
+  assert.equal(p.length, 3); // load, armor, left hand (the knife and the rifle)
   assert.equal(cartTotal([{ n: "Rope (100 ft)" }, { n: "Frag Grenade", qty: 2 }], SHOP), 700);
 });
 import { parseLoot, pickUp } from "../logic/gear.js";

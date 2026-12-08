@@ -156,7 +156,7 @@ function createCharacter(c, campaign) {
   return { ok: true, id: file.getId(), name: name };
 }
 // ---------------- GEAR (Dec 6): Loadout, Stash House, Flicker Surplus & Salvage ----------------
-// Each character sheet gets a "Gear" tab: Item | Where (Armor, Right hand, Left hand, Both hands, Loadout, Stash House) |
+// Each character sheet gets a "Gear" tab: Item | Where (Armor, Right hand, Left hand, Loadout, Stash House) |
 // Size (S, M, L, Worn, Free) | Qty | Notes. The extension does the rules (8 Loadout points); the bridge reads and writes.
 function readGearTab(id) {
   try { const t = SpreadsheetApp.openById(id).getSheetByName(GEAR_TAB); if (!t) return null;

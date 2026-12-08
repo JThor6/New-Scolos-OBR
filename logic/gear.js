@@ -11,23 +11,28 @@ export const LOAD_MAX = 8;
 export const SIZES = ["S", "M", "L", "Worn", "Free"];
 export const SIZE_PTS = { S: 1, M: 2, L: 4, Worn: 0, Free: 0 };
 export const SIZE_NAME = { S: "Small", M: "Medium", L: "Large", Worn: "Worn", Free: "Free" };
-export const HANDS = ["Right hand", "Left hand", "Both hands"];
+// Dec 7 (Jake): no two-handed rule. Each hand holds one weapon; a rifle is held with both hands when it's used, so
+// a rifle and a knife can both be "in hand". Old "Both hands" rows read as the right hand (left if taken).
+export const HANDS = ["Right hand", "Left hand"];
 export const WHERE = ["Armor", ...HANDS, "Loadout", "Stash House"];
 
 export const sizeOf = (s) => { const t = String(s || "").trim().toLowerCase();
   return { s: "S", small: "S", m: "M", medium: "M", l: "L", large: "L", worn: "Worn", free: "Free", tiny: "Free" }[t] || "S"; };
 export const whereOf = (w) => { const t = String(w || "").trim().toLowerCase();
   return WHERE.find(x => x.toLowerCase() === t) || (/stash/.test(t) ? "Stash House" : /load|carr|on you/.test(t) ? "Loadout" : /armou?r/.test(t) ? "Armor"
-    : /both/.test(t) ? "Both hands" : /right/.test(t) ? "Right hand" : /left/.test(t) ? "Left hand" : "Stash House"); };
+    : /both|right/.test(t) ? "Right hand" : /left/.test(t) ? "Left hand" : "Stash House"); };
 export const qtyOf = (q) => { const n = Math.round(Number(String(q ?? "").replace(/[^\d.]/g, ""))); return n > 0 ? Math.min(n, 99) : 1; };
-export const twoHanded = (it) => /\btwo[- ]hand(s|ed)?\b/i.test(`${it?.note || ""} ${it?.n || ""}`);
 export const consumable = (it) => /\b(grenade|charge|flare|stim|ration|one use|single use|consumable)s?\b/i.test(`${it?.n || ""} ${it?.note || ""}`);
 
 // the Gear tab's rows -> items (header row skipped, empty rows dropped)
 export function readGear(rows) {
   if (!Array.isArray(rows)) return null;
-  return rows.filter((r, i) => !(i === 0 && /^item$/i.test(String(r?.[0] || "").trim())) && String(r?.[0] ?? "").trim())
-    .map(r => ({ n: String(r[0]).trim(), where: whereOf(r[1]), size: sizeOf(r[2]), qty: qtyOf(r[3]), note: String(r[4] ?? "").trim() }));
+  const out = rows.filter((r, i) => !(i === 0 && /^item$/i.test(String(r?.[0] || "").trim())) && String(r?.[0] ?? "").trim())
+    .map(r => ({ n: String(r[0]).trim(), where: whereOf(r[1]), size: sizeOf(r[2]), qty: qtyOf(r[3]), note: String(r[4] ?? "").trim(), both: /both/i.test(String(r[1] ?? "")) }));
+  for (const it of out) { if (!it.both) continue; // an old two-handed row: a free hand, else the Stash House
+    const taken = (h) => out.some(x => x !== it && x.where === h);
+    it.where = !taken("Right hand") ? "Right hand" : !taken("Left hand") ? "Left hand" : "Stash House"; }
+  return out.map(({ both, ...it }) => it);
 }
 export const gearRows = (items) => [["Item", "Where", "Size", "Qty", "Notes"], ...(items || []).map(it => [it.n, it.where, it.size, it.qty || 1, it.note || ""])];
 
@@ -35,16 +40,14 @@ export const itemPts = (it) => (SIZE_PTS[it.size] ?? 1) * (it.qty || 1);
 export const loadPts = (items) => (items || []).filter(it => it.where === "Loadout").reduce((a, it) => a + itemPts(it), 0);
 export const fitsLoadout = (items, it, skip = -1) => loadPts((items || []).filter((_, i) => i !== skip)) + itemPts(it) <= LOAD_MAX;
 
-// Move item i somewhere. Returns { items } or { err }. Hands hold one thing each; a two-handed item takes both.
+// Move item i somewhere. Returns { items } or { err }. Each hand holds one thing; Armor holds one.
 export function moveItem(items, i, where) {
   const list = (items || []).map(x => ({ ...x })), it = list[i]; if (!it) return { err: "That item is gone." };
   where = whereOf(where);
   if (where === "Loadout" && !fitsLoadout(list, it, i)) return { err: `No room: your Loadout would be ${loadPts(list.filter((_, k) => k !== i)) + itemPts(it)} / ${LOAD_MAX}. Stash something first.` };
   if (HANDS.includes(where) || where === "Armor") {
-    const want = where === "Armor" ? ["Armor"] : twoHanded(it) || where === "Both hands" ? ["Right hand", "Left hand", "Both hands"] : [where, "Both hands"];
-    const busy = list.filter((x, k) => k !== i && want.includes(x.where));
+    const busy = list.filter((x, k) => k !== i && x.where === where);
     if (busy.length) return { err: `${busy.map(x => x.n).join(" and ")} ${busy.length > 1 ? "are" : "is"} there. Move ${busy.length > 1 ? "them" : "it"} first.` };
-    if (twoHanded(it) && where !== "Armor") where = "Both hands";
   }
   it.where = where; return { items: list };
 }
@@ -125,8 +128,7 @@ export function gearProblems(items) {
   const out = [], list = items || [], at = (w) => list.filter(x => x.where === w);
   if (loadPts(list) > LOAD_MAX) out.push(`Loadout is ${loadPts(list)} / ${LOAD_MAX}: move something to the Stash House.`);
   if (at("Armor").length > 1) out.push(`Only one thing can be worn as Armor (${at("Armor").map(x => x.n).join(", ")}).`);
-  for (const h of ["Right hand", "Left hand"]) if (at(h).length + at("Both hands").length > 1) out.push(`The ${h.toLowerCase()} can hold one thing.`);
-  if (at("Both hands").length > 1) out.push("Only one two-handed item can be held.");
+  for (const h of HANDS) if (at(h).length > 1) out.push(`The ${h.toLowerCase()} can hold one thing.`);
   return [...new Set(out)];
 }
 // Cart (Character Creator): what the purchases cost and where they'd land, before the character exists
