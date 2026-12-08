@@ -3861,7 +3861,7 @@ async function coPanelHtml(name) {
     for (const a of attackSkills(d.roll === "melee")) { const tot = a.m + (d.x || 0);
       h += `<button class="pwroll cogo" data-r="${esc2(a.k)}" data-m="${tot}" data-b="${esc2(d.x ? "" : a.br)}" ${none || firstDone ? "disabled" : ""}>${ROLL_ICON}<span>${d.two ? "First attack" : esc2(tc(name))}: roll ${esc2(a.k)}${d.x ? ` +${d.x}` : ""}${a.un ? " (untrained)" : ""}</span><b>${tot >= 0 ? "+" : ""}${tot}</b></button>`; }
     if (d.two) { const on = coSecond && coSecond.id === sheetId() && Date.now() < coSecond.until;
-      h += `<div class="pwtn">Second attack (second weapon, ${d.two}). ${on ? "Roll it here:" : "Unlocks after the first attack."}</div>`;
+      h += `<div class="pwtn">Second attack (same weapon or other hand, ${d.two}). ${on ? "Roll it here:" : "Unlocks after the first attack."}</div>`;
       for (const a of attackSkills()) { const tot = a.m + d.two;
         h += `<button class="pwroll cotwo" data-r="${esc2(a.k)}" data-m="${tot}" ${on ? "" : "disabled"}>${ROLL_ICON}<span>Second attack: ${esc2(a.k)} ${d.two}${a.un ? " (untrained)" : ""}</span><b>${tot >= 0 ? "+" : ""}${tot}</b></button>`; } }
     return `<div class="pwrolls">${note}<div class="pwtn">Spends 1 COP${lt} and rolls the attack.</div>${h}</div>`;
@@ -3922,7 +3922,7 @@ function bindCoPanel(p, name) {
   });
   p.querySelectorAll(".cotwo").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (rollBusy || !(coSecond && coSecond.id === sheetId() && Date.now() < coSecond.until)) return;
     coSecond = null; coLast = null; p.querySelectorAll(".cotwo").forEach(x => x.disabled = true); // the second shot locks Attack Twice in (no undo)
-    await quickRoll(b.dataset.m, `⚔ Second attack · ${b.dataset.r} · second weapon ${d?.two ?? -1}`, "", "");
+    await quickRoll(b.dataset.m, `⚔ Second attack · ${b.dataset.r} · ${d?.two ?? -1}`, "", "");
     p.querySelectorAll(".cogo").forEach(x => x.disabled = copLeft() === 0); }); // first-attack buttons come back for the next use
 }
 // ---- Lasting Combat Option effects, shared with the table (room metadata, a short list) ----

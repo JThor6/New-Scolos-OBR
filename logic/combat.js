@@ -4,7 +4,7 @@ import { nm, pCell } from "./util.js";
 import { monDeadCell, monDown } from "./wounds.js";
 export const CO = {
   "acid touch": { s: "Auto hit by touch. For 3 rounds the target takes 1 extra wound each round (lightest box open).", fx: { end: "rounds", n: 3, foe: 1, one: 1, t: "ACID TOUCH", x: "1 extra wound each round (lightest box open)" } },
-  "attack twice": { roll: "atk", two: -1, s: "Two attacks. The second needs a second weapon and gets -1." },
+  "attack twice": { roll: "atk", two: -1, s: "Two attacks, with the same weapon or both weapons in hand. The second gets -1." },
   "auto flank": { roll: "atk", x: 1, s: "Slips into a flanking spot and attacks with +1." },
   "charge": { roll: "melee", x: 1, s: "Double move in a straight line, then a melee attack at +1." },
   "create optical illusion double": { s: "Until their next turn, each attack on them has a 50/50 chance to hit the double.", fx: { end: "turn", t: "OPTICAL DOUBLE", x: "Each attack on them flips a coin by itself. Tails: it hits the double and misses.", coin: 1 } },
