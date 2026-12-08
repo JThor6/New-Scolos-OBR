@@ -49,6 +49,7 @@ export function moveItem(items, i, where) {
   const list = (items || []).map(x => ({ ...x })), it = list[i]; if (!it) return { err: "That item is gone." };
   where = whereOf(where);
   if (where === "Loadout" && !fitsLoadout(list, it, i)) return { err: `No room: your Loadout would be ${loadPts(list.filter((_, k) => k !== i)) + itemPts(it)} / ${LOAD_MAX}. Stash something first.` };
+  if (where === "Armor" && !canWear(it)) return { err: `${it.n} isn't armor or clothes, so it can't go in the Armor slot.` };
   if (HANDS.includes(where) && !isWeapon(it) && it.size === "L") return { err: `${it.n} is Large: hands hold Small or Medium things only.` };
   if (HANDS.includes(where) || where === "Armor") {
     const busy = list.filter((x, k) => k !== i && x.where === where);
@@ -209,3 +210,5 @@ export function packLoadout(items, pins = {}) {
     if (!put && !spill.includes(t.i)) spill.push(t.i); }
   return { tiles, loose, spill, left: grid.flat().filter(c => !c).length };
 }
+// Dec 7 (Jake): only armor or clothes in the Armor slot (anything marked Worn, or named / described as armor or clothing)
+export const canWear = (it) => it?.size === "Worn" || /\b(armou?r|suit|vest|jacket|coat|robes?|cloak|clothes|clothing|outfit|uniform|formalwear|plate|mail|duster|poncho|gown)\b/i.test(`${it?.n || ""} ${it?.note || ""}`);

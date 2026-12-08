@@ -163,3 +163,10 @@ test("Dec 7: you can slide things around the Loadout grid (pinned spots go first
   const d = packLoadout([M], { "Rope|0": [3, 0] }); // an M can't start in the last column: nearest spot that fits
   assert.equal(d.tiles[0].x + d.tiles[0].w <= 4, true);
 });
+import { canWear } from "../logic/gear.js";
+test("Dec 7 (Jake): only armor or clothes go in the Armor slot", () => {
+  assert.ok(canWear({ n: "Standard Issue Flak Jacket", size: "Worn" }) && canWear({ n: "Moonglow Robes", size: "M" }) && canWear({ n: "Space Armor", size: "L" }));
+  assert.ok(!canWear({ n: "Medkit", size: "M", note: "Heals." }) && !canWear({ n: "Glow Rod", size: "S" }));
+  assert.match(moveItem([{ n: "Medkit", where: "Loadout", size: "M", qty: 1 }], 0, "Armor").err, /armor or clothes/i);
+  assert.equal(moveItem([{ n: "Skin Suit", where: "Stash House", size: "M", qty: 1, note: "Armor. Skin-tight weave" }], 0, "Armor").items[0].where, "Armor");
+});
