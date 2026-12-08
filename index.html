@@ -2250,7 +2250,7 @@ function gearHtml() {
     const w = it.where, open = gearOpen === i && edit, cons = consumable(it);
     const acts = !open ? "" : `<div class="gacts">${[
       w !== "Armor" && it.size === "Worn" ? ["Armor", "👕 Wear"] : null,
-      !HANDS.includes(w) && it.size !== "Worn" ? ["Right hand", "✋ Right hand"] : null, !HANDS.includes(w) && it.size !== "Worn" ? ["Left hand", "✋ Left hand"] : null,
+      ...(!HANDS.includes(w) && it.size !== "Worn" && (isWeapon(it) || it.size !== "L") ? [["Right hand", "✋ Right hand"], ["Left hand", "✋ Left hand"]] : []), // Dec 7: hands hold S or M
       w !== "Loadout" ? ["Loadout", "🎒 To Loadout"] : null, w !== "Stash House" ? ["Stash House", "🏠 To Stash House"] : null].filter(Boolean)
       .map(([to, l]) => `<button class="gbtn" data-gi="${i}" data-to="${to}">${l}</button>`).join("")}${isTaser(it) && w !== "Stash House" ? `<button class="gbtn guse" data-tz="${i}" title="Melee attack: a hit stuns (Raw Strength +1 at the start of their turn to shake it off). Works on cyborgs and machines too">⚡ TASE${usesOf(it) != null ? ` (${usesOf(it)} left)` : ""}</button>` : cons && w !== "Stash House" ? `<button class="gbtn guse" data-gu="${i}" title="Cross one off">USE ONE</button>` : ""}
       ${isWeapon(it) ? `<span class="gsizes dimn" title="Every weapon is Medium: free in a hand, 2 Loadout points when stowed">Weapon · M</span>` : ""}<span class="gsizes" ${isWeapon(it) ? "hidden" : ""}>${GSIZES.filter(z => z !== "Worn" || w === "Armor" || it.size === "Worn").map(z => `<button class="gsz2 ${it.size === z ? "on" : ""}" data-gs="${i}" data-z="${z}" title="${SZ_TIP[z]}">${z}</button>`).join("")}</span></div>`;

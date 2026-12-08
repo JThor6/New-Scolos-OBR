@@ -24,9 +24,9 @@ export const whereOf = (w) => { const t = String(w || "").trim().toLowerCase();
 export const qtyOf = (q) => { const n = Math.round(Number(String(q ?? "").replace(/[^\d.]/g, ""))); return n > 0 ? Math.min(n, 99) : 1; };
 export const consumable = (it) => /\b(grenade|bomb|flashbang|charge|flare|stim|ration|one use|1 use|single use|consumable)s?\b/i.test(`${it?.n || ""} ${it?.note || ""}`) && !isTaser(it); // Dec 7 (tasers have TASE instead): "1 use." and bombs too
 // Dec 7 (Jake): every weapon is Medium (2 Loadout points when carried, nothing in a hand). A weapon = anything in a hand,
-// a shop item that says Melee / Ranged, a starting weapon, or a Taser. Grenades and other one-use things keep their size.
+// a shop item that says Melee / Ranged, a starting weapon, "Offense Rating", or a Taser. Hands hold S or M only (Dec 7). Grenades and other one-use things keep their size.
 export const WEAPON_SIZE = "M";
-export const isWeapon = (it) => !consumable(it) && (HANDS.includes(it?.where) || isTaser(it) || /^(melee|ranged)\b|starting (melee|ranged) weapon|offense rating/i.test(String(it?.note || "")));
+export const isWeapon = (it) => !consumable(it) && (isTaser(it) || /^(melee|ranged)\b|starting (melee|ranged) weapon|offense rating/i.test(String(it?.note || "")));
 
 // the Gear tab's rows -> items (header row skipped, empty rows dropped)
 export function readGear(rows) {
@@ -49,6 +49,7 @@ export function moveItem(items, i, where) {
   const list = (items || []).map(x => ({ ...x })), it = list[i]; if (!it) return { err: "That item is gone." };
   where = whereOf(where);
   if (where === "Loadout" && !fitsLoadout(list, it, i)) return { err: `No room: your Loadout would be ${loadPts(list.filter((_, k) => k !== i)) + itemPts(it)} / ${LOAD_MAX}. Stash something first.` };
+  if (HANDS.includes(where) && !isWeapon(it) && it.size === "L") return { err: `${it.n} is Large: hands hold Small or Medium things only.` };
   if (HANDS.includes(where) || where === "Armor") {
     const busy = list.filter((x, k) => k !== i && x.where === where);
     if (busy.length) return { err: `${busy.map(x => x.n).join(" and ")} ${busy.length > 1 ? "are" : "is"} there. Move ${busy.length > 1 ? "them" : "it"} first.` };

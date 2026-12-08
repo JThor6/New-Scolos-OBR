@@ -23,7 +23,7 @@ test("over 8 isn't allowed", () => {
   const b = moveItem(a.items, 2, "Loadout"); assert.match(b.err, /No room/);
 });
 test("Dec 7: no two-handed rule: each hand holds one weapon, a rifle included", () => {
-  const g = [{ n: "Laser Rifle", where: "Loadout", size: "L", qty: 1, note: "Two hands." }, { n: "Knife", where: "Left hand", size: "S", qty: 1 }];
+  const g = [{ n: "Laser Rifle", where: "Loadout", size: "L", qty: 1, note: "Ranged." }, { n: "Knife", where: "Left hand", size: "S", qty: 1 }];
   const r = moveItem(g, 0, "Right hand"); assert.ok(!r.err); assert.equal(r.items[0].where, "Right hand"); assert.equal(r.items[1].where, "Left hand");
   assert.match(moveItem(r.items, 1, "Right hand").err, /Laser Rifle is there/);
   assert.ok(!WHERE.includes("Both hands"));
@@ -119,8 +119,10 @@ test("Dec 7 (Jake): every weapon is Medium, whatever it is", () => {
     ["Knife", "Stash House", "S", "1", "Starting melee weapon"], ["Taser", "Loadout", "S", "1", "Melee. 3 uses."], ["Frag Grenade", "Loadout", "S", "2", "1 use."], ["Rope", "Loadout", "M", "1", ""]]);
   assert.deepEqual(g.map(x => x.size), ["M", "M", "M", "M", "S", "M"]);
   assert.ok(isWeapon(g[0]) && isWeapon(g[3]) && !isWeapon(g[4]) && !isWeapon(g[5]));
-  const r = moveItem([{ n: "Old Wrench", where: "Stash House", size: "L", qty: 1, note: "" }], 0, "Right hand");
-  assert.equal(r.items[0].size, "M"); // whatever goes in a hand is a weapon
+  // Dec 7 (Jake): only S or M can be held; a hand doesn't turn something into a weapon
+  assert.match(moveItem([{ n: "Old Wrench", where: "Stash House", size: "L", qty: 1, note: "" }], 0, "Right hand").err, /Large/);
+  const sc = moveItem([{ n: "Handheld Scanner", where: "Loadout", size: "S", qty: 1, note: "Shows heat" }], 0, "Left hand");
+  assert.equal(sc.items[0].where, "Left hand"); assert.equal(sc.items[0].size, "S");
   const s = starterGear({ armor: "Vest", ranged: "Laser Rifle", melee: "Knife" }, [], []);
   assert.deepEqual(s.items.filter(x => x.where !== "Armor").map(x => x.size), ["M", "M"]);
 });
