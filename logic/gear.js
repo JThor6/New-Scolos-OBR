@@ -23,6 +23,10 @@ export const whereOf = (w) => { const t = String(w || "").trim().toLowerCase();
     : /both|right/.test(t) ? "Right hand" : /left/.test(t) ? "Left hand" : "Stash House"); };
 export const qtyOf = (q) => { const n = Math.round(Number(String(q ?? "").replace(/[^\d.]/g, ""))); return n > 0 ? Math.min(n, 99) : 1; };
 export const consumable = (it) => /\b(grenade|bomb|flashbang|charge|flare|stim|ration|one use|1 use|single use|consumable)s?\b/i.test(`${it?.n || ""} ${it?.note || ""}`) && !isTaser(it); // Dec 7 (tasers have TASE instead): "1 use." and bombs too
+// Dec 7 (Jake): every weapon is Medium (2 Loadout points when carried, nothing in a hand). A weapon = anything in a hand,
+// a shop item that says Melee / Ranged, a starting weapon, or a Taser. Grenades and other one-use things keep their size.
+export const WEAPON_SIZE = "M";
+export const isWeapon = (it) => !consumable(it) && (HANDS.includes(it?.where) || isTaser(it) || /^(melee|ranged)\b|starting (melee|ranged) weapon|offense rating/i.test(String(it?.note || "")));
 
 // the Gear tab's rows -> items (header row skipped, empty rows dropped)
 export function readGear(rows) {
@@ -32,7 +36,7 @@ export function readGear(rows) {
   for (const it of out) { if (!it.both) continue; // an old two-handed row: a free hand, else the Stash House
     const taken = (h) => out.some(x => x !== it && x.where === h);
     it.where = !taken("Right hand") ? "Right hand" : !taken("Left hand") ? "Left hand" : "Stash House"; }
-  return out.map(({ both, ...it }) => it);
+  return out.map(({ both, ...it }) => isWeapon(it) ? { ...it, size: WEAPON_SIZE } : it);
 }
 export const gearRows = (items) => [["Item", "Where", "Size", "Qty", "Notes"], ...(items || []).map(it => [it.n, it.where, it.size, it.qty || 1, it.note || ""])];
 
@@ -49,7 +53,7 @@ export function moveItem(items, i, where) {
     const busy = list.filter((x, k) => k !== i && x.where === where);
     if (busy.length) return { err: `${busy.map(x => x.n).join(" and ")} ${busy.length > 1 ? "are" : "is"} there. Move ${busy.length > 1 ? "them" : "it"} first.` };
   }
-  it.where = where; return { items: list };
+  it.where = where; if (isWeapon(it)) it.size = WEAPON_SIZE; return { items: list };
 }
 // Use one of a consumable (a grenade): the count goes down, the last one is gone
 export function useOne(items, i) {
@@ -115,7 +119,7 @@ export function upgradeFrom(equipped, inventory, shop) {
 export function starterGear(equip, bought, shop) {
   let items = [];
   if (equip?.armor) items.push({ n: String(equip.armor).trim(), where: "Armor", size: "Worn", qty: 1, note: "Starting armor" });
-  const guess = (n, d) => shopFind(shop, n)?.size || (/rifle|cannon|launcher|shotgun|heavy/i.test(n) ? "L" : d);
+  const guess = () => WEAPON_SIZE; // Dec 7: every weapon is Medium
   if (equip?.ranged) items.push({ n: String(equip.ranged).trim(), where: "Right hand", size: guess(equip.ranged, "S"), qty: 1, note: "Starting ranged weapon" });
   if (equip?.melee) items.push({ n: String(equip.melee).trim(), where: "Left hand", size: guess(equip.melee, "S"), qty: 1, note: "Starting melee weapon" });
   let credits = 1000;

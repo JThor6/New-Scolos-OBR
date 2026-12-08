@@ -55,7 +55,7 @@ test("a new character: free kit in hands and armor, purchases into the Loadout, 
   const r = starterGear({ armor: "Patched Jacket", ranged: "Old Rifle", melee: "Pipe" }, [{ n: "Rope (100 ft)" }, { n: "Frag Grenade", qty: 2 }], SHOP);
   assert.equal(r.credits, 1000 - 200 - 500);
   assert.deepEqual(r.items.map(x => x.where), ["Armor", "Right hand", "Left hand", "Loadout", "Loadout"]);
-  assert.equal(r.items[1].size, "L"); // a rifle guesses Large
+  assert.equal(r.items[1].size, "M"); // Dec 7: every weapon is Medium
   assert.match(starterGear({}, [{ n: "Laser Rifle" }], SHOP).err, /Not enough/);
 });
 import { gearProblems, cartTotal } from "../logic/gear.js";
@@ -111,4 +111,16 @@ test("Dec 7: grenades that don't say 'grenade' still get USE ONE (1 use. in the 
   assert.ok(consumable({ n: "Flashbang", note: "15 ft radius. No damage. 1 use." }));
   assert.ok(consumable({ n: "Stink Bomb", note: "" })); assert.ok(consumable({ n: "Noisemaker", note: "15 ft radius. 1 use." }));
   assert.ok(!consumable({ n: "Rope (100 ft)", note: "Void-steel rope" })); assert.ok(!consumable({ n: "Taser", note: "3 uses." })); assert.ok(!consumable({ n: "One-Shot Taser", note: "1 use." }));
+});
+import { isWeapon, WEAPON_SIZE } from "../logic/gear.js";
+test("Dec 7 (Jake): every weapon is Medium, whatever it is", () => {
+  assert.equal(WEAPON_SIZE, "M");
+  const g = readGear([["Item", "Where", "Size", "Qty", "Notes"], ["NSP pistol", "Left hand", "Worn", "1", "+4 Offense Rating"], ["Laser Rifle", "Loadout", "L", "1", "Ranged."],
+    ["Knife", "Stash House", "S", "1", "Starting melee weapon"], ["Taser", "Loadout", "S", "1", "Melee. 3 uses."], ["Frag Grenade", "Loadout", "S", "2", "1 use."], ["Rope", "Loadout", "M", "1", ""]]);
+  assert.deepEqual(g.map(x => x.size), ["M", "M", "M", "M", "S", "M"]);
+  assert.ok(isWeapon(g[0]) && isWeapon(g[3]) && !isWeapon(g[4]) && !isWeapon(g[5]));
+  const r = moveItem([{ n: "Old Wrench", where: "Stash House", size: "L", qty: 1, note: "" }], 0, "Right hand");
+  assert.equal(r.items[0].size, "M"); // whatever goes in a hand is a weapon
+  const s = starterGear({ armor: "Vest", ranged: "Laser Rifle", melee: "Knife" }, [], []);
+  assert.deepEqual(s.items.filter(x => x.where !== "Armor").map(x => x.size), ["M", "M"]);
 });

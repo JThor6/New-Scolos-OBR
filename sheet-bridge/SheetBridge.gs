@@ -202,7 +202,7 @@ function writeGearTab(ss, rows) {
 // S 1, M 2, L 4), the rest to the Stash House. Returns { rows, spent }.
 function starterGearRows(eq, bought, other) {
   const rows = [['Item', 'Where', 'Size', 'Qty', 'Notes']], pts = { S: 1, M: 2, L: 4, Worn: 0, Free: 0 };
-  const big = function (n) { return /rifle|cannon|launcher|shotgun|heavy/i.test(n) ? 'L' : 'S'; };
+  const big = function () { return 'M'; }; // Dec 7 (Jake): every weapon is Medium
   if (eq.armor) rows.push([String(eq.armor), 'Armor', 'Worn', 1, 'Starting armor']);
   if (eq.ranged) rows.push([String(eq.ranged), 'Right hand', big(eq.ranged), 1, 'Starting ranged weapon']);
   if (eq.melee) rows.push([String(eq.melee), 'Left hand', big(eq.melee), 1, 'Starting melee weapon']);

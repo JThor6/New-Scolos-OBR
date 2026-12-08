@@ -1052,7 +1052,7 @@ import { levelOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTabl
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
 import { tapTwice } from "./logic/confirm.js";
 import { xpRows, xpAward, attendFrom, groupOk, sessionSheet } from "./logic/xp.js";
-import { LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, gearProblems, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop } from "./logic/gear.js";
+import { LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, gearProblems, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon } from "./logic/gear.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow } from "./logic/turns.js";
 import { isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList } from "./logic/tokens.js";
 
@@ -2252,7 +2252,7 @@ function gearHtml() {
       !HANDS.includes(w) && it.size !== "Worn" ? ["Right hand", "✋ Right hand"] : null, !HANDS.includes(w) && it.size !== "Worn" ? ["Left hand", "✋ Left hand"] : null,
       w !== "Loadout" ? ["Loadout", "🎒 To Loadout"] : null, w !== "Stash House" ? ["Stash House", "🏠 To Stash House"] : null].filter(Boolean)
       .map(([to, l]) => `<button class="gbtn" data-gi="${i}" data-to="${to}">${l}</button>`).join("")}${isTaser(it) && w !== "Stash House" ? `<button class="gbtn guse" data-tz="${i}" title="Melee attack: a hit stuns (Raw Strength +1 at the start of their turn to shake it off). Works on cyborgs and machines too">⚡ TASE${usesOf(it) != null ? ` (${usesOf(it)} left)` : ""}</button>` : cons && w !== "Stash House" ? `<button class="gbtn guse" data-gu="${i}" title="Cross one off">USE ONE</button>` : ""}
-      <span class="gsizes">${GSIZES.filter(z => z !== "Worn" || w === "Armor" || it.size === "Worn").map(z => `<button class="gsz2 ${it.size === z ? "on" : ""}" data-gs="${i}" data-z="${z}" title="${SZ_TIP[z]}">${z}</button>`).join("")}</span></div>`;
+      ${isWeapon(it) ? `<span class="gsizes dimn" title="Every weapon is Medium: free in a hand, 2 Loadout points when stowed">Weapon · M</span>` : ""}<span class="gsizes" ${isWeapon(it) ? "hidden" : ""}>${GSIZES.filter(z => z !== "Worn" || w === "Armor" || it.size === "Worn").map(z => `<button class="gsz2 ${it.size === z ? "on" : ""}" data-gs="${i}" data-z="${z}" title="${SZ_TIP[z]}">${z}</button>`).join("")}</span></div>`;
     return `<div class="gitem ${open ? "open" : ""}" data-gt="${i}" title="${edit ? "Tap for moves" : ""}"><span class="gsz s${it.size}" title="${SZ_TIP[it.size] || ""}">${it.size === "Worn" ? "W" : it.size === "Free" ? "·" : it.size}</span><b>${esc2(it.n)}</b>${(it.qty || 1) > 1 ? ` <span class="gq">×${it.qty}</span>` : ""}${it.note ? `<small>${esc2(it.note)}</small>` : ""}${w === "Loadout" && itemPts(it) ? `<span class="gpt">${itemPts(it)}</span>` : ""}</div>${acts}`;
   };
   const at = (where) => g.map((it, i) => [it, i]).filter(([it]) => where.includes(it.where));
