@@ -1270,7 +1270,7 @@ async function quickRoll(modText, label, whoName, br = "", monPen = 0, cs = null
   // Monster attacks (Nov 30): only names that say area / everyone / cone / burst / "up to N targets" (attackTargets).
   // A distance alone ("Chain Whip (15 ft…", "Snub Pistol (30 ft…") is one target. Characters' attacks keep the AREA words.
   const monAtk = /^attack\b/i.test(String(label || "")), heroMax = monAtk ? attackTargets(label) : heroTargets(label, pendingSpell?.x || ""), isArea = monAtk ? heroMax > 1 : heroMax > 1 && ATK_LABEL(String(label || ""));
-  if (!standalone && !pickTg?.length && isArea && !(!isGM && pTgt.length > 1)) {
+  if (!standalone && !pickTg?.length && isArea && !(pUse() && pTgt.length > 1)) {
     try { const names = await areaNames(whoName || myChar()); if (names.length) { const pick = await askTargets(label, names, { mon: !!whoName }); if (!pick) return; pickTg = pick; } }
     catch (x) { gmNote("Couldn't list the targets (" + (x?.message || x) + "): rolling without them."); }
     if (rollBusy) return; }
@@ -1281,13 +1281,13 @@ async function quickRoll(modText, label, whoName, br = "", monPen = 0, cs = null
     if (rollBusy) return; }
   // attack, then target. Dec 6: the GM rolling a character's attack (their sheet or Party card) gets asked too ("No target picked")
   else if (!whoName && !standalone && (isGM || pTgtOn()) && !pTgt.length && !pickTg?.length && !noAskOnce && ATK_LABEL(String(label || ""))) {
-    const names = await pTgtNames(); if (names.length) { const pick = await askTarget(label, names, { tgt: 1 }); if (pick === null) return; if (pick.length) { if (isGM) pickTg = pick; else pTgt = pick; } }
+    const names = await pTgtNames(); if (names.length) { const pick = await askTarget(label, names, { tgt: 1 }); if (pick === null) return; if (pick.length) { if (isGM && !pUse()) pickTg = pick; else pTgt = pick; } }
     if (rollBusy) return; }
   // Coup de grâce (Jake, Nov 30): a melee attack at someone KO'd or downed isn't rolled: they die, with a card for the table
   if (!standalone && (monAtk || ATK_LABEL(String(label || ""))) && attackKind(label) === "melee") {
-    const self = whoName || myChar() || "", tg = (pickTg?.length ? pickTg : !isGM && pTgt.length ? pTgt : []).filter(n => !sameName(n, self));
+    const self = whoName || myChar() || "", tg = (pickTg?.length ? pickTg : pUse() && pTgt.length ? pTgt : []).filter(n => !sameName(n, self));
     if (tg.length === 1 && downAny(tg[0]) && !deadAny(tg[0])) {
-      pickTg = null; if (!isGM) { pTgt = []; pTgtDraw(); }
+      pickTg = null; if (pUse()) { pTgt = []; pTgtDraw(); }
       noAskOnce = false; await finishOff(tg[0], self, "melee"); return; } }
   // one-target attacks and spells hit one (Jake, Dec 6: Crystal Spike took several picks). Picks past what it can hit
   // are dropped, first picks kept, with a note saying who was left out.
@@ -1296,7 +1296,7 @@ async function quickRoll(modText, label, whoName, br = "", monPen = 0, cs = null
       if (dropped.length) obrNote(`${String(label).replace(/^(attack|spellcasting)\s*·?\s*/i, "").replace(/\s*\(.*$/, "") || "That"} hits ${heroMax === 1 ? "one target" : "up to " + heroMax}: ${keep.join(", ")}. Not ${dropped.join(", ")}.`, "WARNING");
       return keep; };
     if (pickTg?.length > heroMax) pickTg = cut(pickTg);
-    if (!isGM && pTgt.length > heroMax) { pTgt = cut(pTgt); pTgtDraw(); } }
+    if (pUse() && pTgt.length > heroMax) { pTgt = cut(pTgt); pTgtDraw(); } }
   noAskOnce = false;
   setRollBusy(true);
   const t0 = Date.now();
@@ -1325,7 +1325,7 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
   const ad = !whoName ? (proxy ? (pxAct?.n === "hit and fade" || (pxAct?.n === "corpse walk" && cwFor(cwMd, proxy.name)) ? ACTIVE[pxAct.n] : null) : actDef()) : null;
   if (ad?.skill && ad.skill[0].test(label)) { m += ad.skill[1]; label = `${label} · ${ad.t} +${ad.skill[1]}`; }
   const aa = !whoName && !proxy ? actGet() : null;
-  const blindT = blindTarget(pickTg, pTgt, [], isGM, (n) => tagged("blind", n)); // Dec 1: this attack's targets only // a Blind target doesn't care about being unseen (Jake, Nov 30)
+  const blindT = blindTarget(pickTg, pTgt, [], isGM && !pUse(), (n) => tagged("blind", n)); // Dec 1: this attack's targets only // a Blind target doesn't care about being unseen (Jake, Nov 30)
   let pb = null; // a power's attack bonus, saved on the roll so Roll History shows it even when a long label cuts it off (Nov 30)
   const nt = []; // notes for the Success Delta breakdown: things nobody can see on the roll itself (Dec 1 bug hunt)
   if (ad?.strike && ad.every && KS_ATTACK.test(label) && blindT) { label = `${label} · ${blindT} is blind: no unseen bonus`; nt.push(`${blindT} is Blind: no Hit and Fade +${ad.strike}`); }
@@ -1372,8 +1372,8 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
   if (!standalone && pickTg?.length) { // area picker (Nov 29); kept for a spell's lasting effect too (lastTg)
     const self = String(whoName || myChar() || ""), names = pickTg.filter(n => !sameName(n, self)); pickTg = null; lastTg = { names, at: Date.now() };
     if (names.length) r.tg = names.slice(0, 12); else r.notg = 1;
-    if (!isGM) { pTgt = []; setTimeout(pTgtDraw, 0); }
-  } else if (r.atk && !standalone && !isGM && pTgtOn() && pTgt.length) { // player target buttons (Nov 29 #31)
+    if (pUse()) { pTgt = []; setTimeout(pTgtDraw, 0); }
+  } else if (r.atk && pUse() && pTgtOn() && pTgt.length) { // player target buttons (Nov 29 #31)
     const names = [...pTgt]; // Self is allowed here: the player picked it (Nov 30 night)
     if (names.length) r.tg = names.slice(0, 12); else r.notg = 1;
     pTgt = []; setTimeout(pTgtDraw, 0); // used up by this attack: pick again for the next one
@@ -1875,7 +1875,7 @@ function drawSheet() {
       <div class="fld c epp"><small>${esc2(V("E13"))}${ptMaxV() ? ` <span>/ ${esc2(ptMaxV())}</span>` : ""}</small>${ptCtl()}${/^priest$/i.test(V("C4").trim()) ? `<button class="sref epref" data-k="gods" title="Open The Gods beside the map">${REF_SVG}The Gods</button>` : /^mage$/i.test(V("C4").trim()) ? `<button class="sref epref" data-k="schools" title="Open Schools of Magic beside the map">${REF_SVG}Schools</button><button class="sref epref" data-k="spellbook" title="Open the Spell Book beside the map">${REF_SVG}Spell Book</button>` : ""}${ptMaxV() ? `<button id="ptfill" class="ptfill" title="Fill back up to ${esc2(ptMaxV())} (after a long rest). Asks first">↻ refill</button>` : ""}</div>` : ""}</div>
     <div id="pwd" class="gpow pwd" hidden></div>
     ${V("E13") && !ptInEP() ? `<div class="g2">${ptMaxV() ? F(esc2(/\d/.test(V("G13")) || !V("G13") ? "Max " + V("E13") : V("G13")), ptMaxV()) : ""}<div class="fld"><small>${esc2(V("E13"))}</small>${ptCtl()}</div></div>` : ""}
-    <div class="stabrow"><div class="stab">COMBAT</div><span class="stabbtns">${!isGM && !standalone ? ptBtn() : ""}${camBtn()}${isGM ? tgtBtn() : ""}</span></div>${!isGM && !standalone ? `<div id="ptgt" class="ptgt">${pTgtHtml}</div>` : ""}
+    <div class="stabrow"><div class="stab">COMBAT</div><span class="stabbtns">${pUse() ? ptBtn() : ""}${camBtn()}${isGM ? tgtBtn() : ""}</span></div>${pUse() ? `<div id="ptgt" class="ptgt">${pTgtHtml}</div>` : ""}
     <div class="gcb3">${F("Melee Damage Bonus", V("H23"), "c", "cb:Melee Damage Bonus")}${F("Ranged Damage Bonus", V("H24"), "c", "cb:Ranged Damage Bonus")}${actDef()?.armor ? `<div class="fld c actarm ${actDef().c}"><small class="inft" data-inf="cb:Armor Bonus" data-sec="combat">Armor Bonus</small><div>${esc2(V("H25"))}<span class="actp ${actDef().c}" title="${esc2(actDef().t)}">+${actDef().armor}</span><button class="actarmx" title="Turn the +${actDef().armor} off (combat's over)">✕</button></div><em class="actnote">${esc2(POWER_CARDS[actGet().n]?.n || actDef().t)}: add +${actDef().armor}</em></div>` : F("Armor Bonus", V("H25"), "c", "cb:Armor Bonus")}</div>
     <div class="gcop"><div class="fld"><small>Combat Options</small><div class="cowrap"><div class="copl">${opts.length ? opts.map(o => `<button class="cob" data-inf="co:${esc2(o)}" data-sec="combat">${esc2(tc(o))}</button>`).join("<br>") : `<span class="dimn2">None yet</span>`}</div><div class="codesc" hidden></div></div></div>
       <div class="fld c"><small class="inft" data-inf="cop" data-sec="combat">COP${copMaxT !== "" ? ` <span class="dimn">/ ${esc2(copMaxT)}</span>` : ""}</small><div class="ctl"><button id="copm" title="Use a point">−</button><b id="copv" title="Points left this combat">${esc2((m => isNaN(m) ? (V("H29") || "0") : String(Math.max(0, m - (parseInt(V("H29")) || 0))))(parseInt(copMaxT)))}</b><button id="copp" title="Give a point back">+</button></div></div></div>
@@ -1914,7 +1914,7 @@ function drawSheet() {
     $("smite").disabled = true; if (!(await whenFree())) { if ($("smite")) $("smite").disabled = false; return; }
     const have = parseInt(V("F13")) || 0; if (have < 2) return;
     // pick the target BEFORE the 2 invocations come off, so ◀ Back costs nothing (Nov 29)
-    if (!isGM && !standalone && pTgtOn() && !pTgt.length) { const names = await pTgtNames();
+    if (pUse() && pTgtOn() && !pTgt.length) { const names = await pTgtNames();
       if (names.length) { const pick = await askTarget("Smite", names, { tgt: 1 }); if (pick === null) { if ($("smite")) $("smite").disabled = false; return; }
         if (pick.length) pTgt = pick; else noAskOnce = true; } }
     const pm = powerMod("Prayer"); save({ points: have - 2 }, () => setCell("F13", String(have - 2)));
@@ -2102,7 +2102,7 @@ async function castSpell(pick, sz, m) {
   const name = (pick ? pick.n : P.own.trim() || "Spell").slice(0, 22);
   const label = `Spellcasting · ${name} (${sz[0]}${sz[2] ? " +" + sz[2] : ""})`;
   // an area spell (burst, blast, 10 ft…): pick everyone it hits BEFORE the Spell Points come off, so ◀ Back costs nothing
-  if (!standalone && heroTargets(label, pick?.x || "") > 1 && !(!isGM && pTgt.length > 1)) { // Dec 6: "one target up to 60 ft" is not an area
+  if (!standalone && heroTargets(label, pick?.x || "") > 1 && !(pUse() && pTgt.length > 1)) { // Dec 6: "one target up to 60 ft" is not an area
     try { const names = await areaNames(myChar()); if (names.length) { const tg = await askTargets(label, names);
       if (!tg) { if (spellPk === P) drawSpell(); return; } pickTg = tg; } }
     catch (x) { obrNote("Couldn't list the targets: " + (x?.message || x) + ". Casting without them.", "WARNING"); } }
@@ -3815,7 +3815,7 @@ async function coCandidates() {
 }
 async function coFoes(one = false) { // the enemy the option is aimed at (one: Destroy Armor and other one-target options)
   if (lastTg && Date.now() - lastTg.at < 15e3 && lastTg.names.length) return lastTg.names.slice(0, 8); // an area spell's picks
-  if (!isGM && pTgtOn() && pTgt.length) return pTgt.filter(n => !sameName(n, myChar())).slice(0, 6); // player target buttons (#31)
+  if (pUse() && pTgtOn() && pTgt.length) return pTgt.filter(n => !sameName(n, myChar())).slice(0, 6); // player target buttons (#31)
   // nothing picked: ask (no more selecting tokens on the map, Nov 30)
   try { const names = (await pTgtNames()).filter(n => !sameName(n, myChar())); if (!names.length) return [];
     if (one) { const pick = await askTarget("Destroy Armor: who is it on? (one target)", names, { tgt: 1 }); return (pick || []).slice(0, 1); } // one tap, one target (Jake, Dec 1)
@@ -3859,7 +3859,7 @@ function bindCoPanel(p, name) {
   p.querySelectorAll(".cogo").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (rollBusy || copPending) return;
     p.querySelectorAll(".cogo").forEach(x => x.disabled = true); // can't be spent twice by a double tap
     // an attack Option: pick the target BEFORE the COP is spent, so ◀ Back costs nothing (Jake, Nov 29)
-    if (b.dataset.r && !isGM && !standalone && pTgtOn() && !pTgt.length) { const names = await pTgtNames();
+    if (b.dataset.r && pUse() && pTgtOn() && !pTgt.length) { const names = await pTgtNames();
       if (names.length) { const pick = await askTarget(String(name), names, { tgt: 1 });
         if (pick === null) { p.querySelectorAll(".cogo").forEach(x => x.disabled = copLeft() === 0); return; }
         if (pick.length) pTgt = pick; else noAskOnce = true; } }
@@ -7516,6 +7516,8 @@ async function applyWound(name, w) {
 // the picks and clears them. Spells and Combat Options aimed at someone use them too. On by default; HIDE turns it off.
 let pTgt = [], pTgtSub = false, pTgtT = 0, pTgtHtml = ""; // Dec 7: the last target row, drawn straight away on a redraw (no blink)
 const pTgtOn = () => store.get("ns.ptgt") !== "0";
+// Dec 8 (Jake): the GM gets the player target row too, whenever a character sheet is the page on screen
+const pUse = () => !standalone && (!isGM || (!!$("sheet") && !$("sheet").hidden));
 // Dec 7 (Jake): players switch the target buttons on/off next to CAMERA FOLLOW (on unless switched off; per browser)
 const ptBtn = () => `<button id="ptme" class="tgtme ${pTgtOn() ? "on" : ""}" title="On: buttons for picking who you attack show under COMBAT. Off: they're hidden (you're asked who after each attack instead).">TARGETS: ${pTgtOn() ? "ON" : "OFF"}</button>`;
 // the tokens a player can aim at: enemies first, then party, nearest first (Jake's handoff, Nov 29)
@@ -7620,7 +7622,7 @@ function askTarget(label, names, o = {}) { // o.bodyOnly: a body picker (Corpse 
   });
 }
 async function pTgtDraw() {
-  const box = $("ptgt"); if (!box || standalone || isGM) return;
+  const box = $("ptgt"); if (!box || !pUse()) return;
   if (!pTgtSub) { pTgtSub = true; OBR.scene.items.onChange(() => { clearTimeout(pTgtT); pTgtT = setTimeout(pTgtDraw, 400); }); }
   if (!pTgtOn()) { tgtGlow([]); box.innerHTML = ""; return; } // switched off with TARGETS: OFF by CAMERA FOLLOW
   const partyL = [...(partyNow() || []).map(c => pCell(c.values || [], "C3")), ...initEntries(actMd || lastMd || {}).filter(e => e.pc).map(e => e.name)];
