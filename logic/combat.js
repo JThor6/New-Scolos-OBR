@@ -11,7 +11,7 @@ export const CO = {
   "defend a friend": { s: "They and chosen allies within 10 ft get +1 Adroitness until their next turn.", fx: { end: "turn", ally: "many", self: 1, on: "adroit", v: 1, t: "DEFEND A FRIEND", x: "+1 on Adroitness rolls" } },
   "destroy armor": { s: "Auto hit, no damage. The target's Armor Bonus is -1 for the rest of the combat.", fx: { end: "combat", foe: 1, one: 1, stack: 2, arm: -1, t: "ARMOR DESTROYED", x: "Armor Bonus -1 for the rest of the combat (counted in Success Delta)" } },
   "encourage": { s: "One player gets +1 on all their rolls until the encourager's next turn.", fx: { end: "turn", ally: "one", self: 1, on: "all", v: 1, t: "ENCOURAGED", x: "+1 on all rolls" } },
-  "exchange places": { s: "Swaps places with an ally. Uses their movement, not their attack.", swap: 1 }, // Dec 8: the tokens trade spots
+  "exchange places": { s: "Swaps places with someone, friend or enemy. Uses their movement, not their attack.", swap: 1 }, // Dec 8: the tokens trade spots, enemies too (Jake)
   "exploding hit": { roll: "atk", s: "If it hits, the damage also lands on chosen targets within 5 ft, at -1." },
   "hide in place": { s: "Builds a cocoon out of nothing and hides in it." },
   "mark enemy": { s: "Everyone gets +1 against the marked enemy until the marker's next turn.", fx: { end: "turn", foe: 1, vs: 1, v: 1, t: "MARKED", x: "Everyone gets +1 against it" } },

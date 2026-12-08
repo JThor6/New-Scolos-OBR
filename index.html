@@ -3821,10 +3821,10 @@ async function coUndo() {
   announceCop(isNaN(max) ? null : max - Math.max(0, now - 1), isNaN(max) ? null : max, `Undo: ${u.nm}`, "Point given back, effect off", false);
   drawSheet();
 }
-// Exchange Places (Jake, Dec 8): your token and a friend's trade spots. A player who isn't allowed to move the friend's token
+// Exchange Places (Jake, Dec 8): your token and someone else's (friend or enemy) trade spots. A player who isn't allowed to move the friend's token
 // asks the GM's window to do it (room metadata; the GM's background page swaps them). Returns an error text, or "".
 const SWAPREQ = "com.newscolos/swapreq";
-const swapFriend = (n) => [...(partyNow() || []).map(c => pCell(c.values || [], "C3") || c.name), ...initEntries(actMd || lastMd || {}).filter(e => e.pc).map(e => e.name)].some(x => sameName(x, n)) && tgtState(n) !== "dead";
+const swapFriend = (n) => tgtState(n) !== "dead"; // Dec 8 (Jake): friends AND enemies, anyone on the map who isn't dead
 async function swapTokens(me, ally) {
   if (standalone) return "only works inside Owlbear Rodeo.";
   const plan = swapPlan(await OBR.scene.items.getItems(isToken), me, ally); if (plan.err) return plan.err;
@@ -3868,9 +3868,9 @@ async function coPanelHtml(name) {
   }
   const fx = d.fx || d.pick?.[0]?.fx;
   if (d.swap) { // Exchange Places (Dec 8): pick the friend; your token and theirs trade spots
-    const friends = (await coCandidates()).filter(n => !sameName(n, myChar()) && swapFriend(n));
+    const friends = (await coCandidates()).filter(n => !sameName(n, myChar()) && swapFriend(n)); // anyone, enemies too (Jake, Dec 8)
     if (coAlly.k !== coKey(name)) { const pre = pUse() && pTgtOn() ? pTgt.find(t => friends.some(f => sameName(f, t))) : null; coAlly = { k: coKey(name), sel: pre ? [pre] : [] }; }
-    h += `<div class="pwtn">Swap places with who?</div><div class="coal">${friends.map(n => `<button class="sbtn coa ${coAlly.sel.some(x => sameName(x, n)) ? "on" : ""}" data-n="${esc2(n)}">${esc2(n)}</button>`).join("") || `<span class="dimn2">No friend's token on the map.</span>`}</div>`;
+    h += `<div class="pwtn">Swap places with who?</div><div class="coal">${friends.map(n => `<button class="sbtn coa ${coAlly.sel.some(x => sameName(x, n)) ? "on" : ""}" data-n="${esc2(n)}">${esc2(n)}</button>`).join("") || `<span class="dimn2">Nobody else's token on the map.</span>`}</div>`;
   } else if (fx?.ally) { // pick who gets it
     if (coAlly.k !== coKey(name)) { const pre = pUse() && pTgtOn() ? pTgt.filter(t => !sameName(t, myChar()) && (partyNow() || []).some(c => sameName(pCell(c.values || [], "C3"), t))) : []; // Dec 8: friends picked first count
       coAlly = { k: coKey(name), sel: fx.ally === "one" ? [pre[0] || myChar()] : pre }; }
