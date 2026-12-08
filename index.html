@@ -3868,7 +3868,8 @@ async function coPanelHtml(name) {
   }
   const fx = d.fx || d.pick?.[0]?.fx;
   if (d.swap) { // Exchange Places (Dec 8): pick the friend; your token and theirs trade spots
-    const friends = (await coCandidates()).filter(n => !sameName(n, myChar()) && swapFriend(n)); // anyone, enemies too (Jake, Dec 8)
+    // anyone, enemies too (Jake, Dec 8): enemies first, then the party, like the TARGET row
+    const friends = [...new Set([...(await pTgtNames()), ...(await coCandidates())])].filter((n, i, a) => a.findIndex(x => sameName(x, n)) === i && !sameName(n, myChar()) && swapFriend(n));
     if (coAlly.k !== coKey(name)) { const pre = pUse() && pTgtOn() ? pTgt.find(t => friends.some(f => sameName(f, t))) : null; coAlly = { k: coKey(name), sel: pre ? [pre] : [] }; }
     h += `<div class="pwtn">Swap places with who?</div><div class="coal">${friends.map(n => `<button class="sbtn coa ${coAlly.sel.some(x => sameName(x, n)) ? "on" : ""}" data-n="${esc2(n)}">${esc2(n)}</button>`).join("") || `<span class="dimn2">Nobody else's token on the map.</span>`}</div>`;
   } else if (fx?.ally) { // pick who gets it
