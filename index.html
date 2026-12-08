@@ -680,7 +680,7 @@
   .tpick .tpl button.on, .ptgt .pt.on { box-shadow:0 0 0 2px #ff4d5e, 0 0 12px rgba(255,77,94,.65); }
   .tpick .tpl .kill { display:block; margin-top:2px; font:800 10px system-ui; letter-spacing:.4px; color:#ffb3bb; }
   .tpick .tpl .tsec { flex-basis:100%; font:800 10px system-ui; letter-spacing:.8px; color:#8a82a8; margin-top:2px; }
-  .ptgt .pt.foe { border-color:#7a3340; color:#ffd0d6; } .ptgt .pt .kill { color:#ffb3bb; font-size:10px; font-weight:800; }
+  .ptgt .pt.foe { border-color:#7a3340; color:#ffd0d6; } .ptgt .pt.ally { border-color:#4a4466; color:#d6ccff; } .ptgt .ptsep { width:1px; align-self:stretch; background:#3a3d55; margin:0 2px; } .ptgt .pt .kill { color:#ffb3bb; font-size:10px; font-weight:800; }
   .tpick .tpn { width:100%; padding:7px; border-radius:8px; border:1px dashed #4a4466; background:transparent; color:#8a82a8; font:700 12px system-ui; cursor:pointer; }
   /* limited-use monster attacks (Nov 29 #43) */
   .matk .ul { font-style:normal; color:#9a90c8; font-size:.9em; letter-spacing:.3px; }
@@ -7392,11 +7392,14 @@ async function pTgtDraw() {
   if (!pTgtOn()) { tgtGlow([]); box.innerHTML = ""; return; } // switched off with TARGETS: OFF by CAMERA FOLLOW
   const partyL = [...(partyNow() || []).map(c => pCell(c.values || [], "C3")), ...initEntries(actMd || lastMd || {}).filter(e => e.pc).map(e => e.name)];
   const ents = targetList(enemyNames(await pTgtNames(), partyL), partyL, tgtState); // Dec 3: enemies only; Dec 6: no dead, downed flagged
-  const names = ents.map(x => x.n), downN = new Set(ents.filter(x => x.down).map(x => x.n));
+  const foes = ents.map(x => x.n), downN = new Set(ents.filter(x => x.down).map(x => x.n));
+  // Dec 7 (Jake): the party comes after the enemies, so heals and help spells can be aimed at a friend (you included)
+  const me = myChar(), allies = [...new Set([me, ...partyL].filter(Boolean))].filter((n, i, a) => a.findIndex(x => sameName(x, n)) === i && !foes.some(f => sameName(f, n)) && tgtState(n) !== "dead");
+  const names = [...foes, ...allies];
   pTgt = pTgt.filter(n => names.includes(n)); // a token that left the map (or got hidden) isn't a target any more
   tgtGlow(pTgt); // picked targets glow red on the map (Dec 6)
   if (!names.length) { box.innerHTML = ""; return; }
-  box.innerHTML = `<small>TARGET</small>${names.map(n => `<button class="pt foe ${pTgt.includes(n) ? "on" : ""}" data-n="${esc2(n)}" title="${pTgt.includes(n) ? "Picked: tap to un-pick" : "Tap to aim your next attack at " + esc2(n)}${downN.has(n) ? " (down: any hit will kill)" : ""}">◎ ${esc2(n)}${downN.has(n) ? ` <span class="kill">· ANY HIT KILLS</span>` : ""}</button>`).join("")}`;
+  box.innerHTML = `<small>TARGET</small>${foes.map(n => `<button class="pt foe ${pTgt.includes(n) ? "on" : ""}" data-n="${esc2(n)}" title="${pTgt.includes(n) ? "Picked: tap to un-pick" : "Tap to aim your next attack at " + esc2(n)}${downN.has(n) ? " (down: any hit will kill)" : ""}">◎ ${esc2(n)}${downN.has(n) ? ` <span class="kill">· ANY HIT KILLS</span>` : ""}</button>`).join("")}${allies.length && foes.length ? `<span class="ptsep"></span>` : ""}${allies.map(n => `<button class="pt ally ${pTgt.includes(n) ? "on" : ""}" data-n="${esc2(n)}" title="${pTgt.includes(n) ? "Picked: tap to un-pick" : "Tap to aim a heal or help at " + esc2(n)}">✚ ${esc2(n)}${sameName(n, me) ? " (you)" : ""}</button>`).join("")}`;
   box.querySelectorAll(".pt").forEach(b => b.onclick = (e) => { e.stopPropagation(); const n = b.dataset.n;
     pTgt = pTgt.includes(n) ? pTgt.filter(x => x !== n) : [...pTgt, n].slice(0, 12); pTgtDraw(); });
 }
