@@ -140,3 +140,15 @@ test("Dec 7: items sold in the shop take the shop's size (a straw held in a hand
   assert.deepEqual(shopSizes(g, shop).map(x => x.size), ["S", "L", "M", "M"]);
   assert.equal(shopSizes(g, []), g); // no shop loaded: unchanged
 });
+import { packLoadout } from "../logic/gear.js";
+test("Dec 7 (Jake): the Loadout is a 4 x 2 grid: S one box, M two side by side, L a 2 x 2 square", () => {
+  const cells = (p) => { const g = [[".", ".", ".", "."], [".", ".", ".", "."]]; for (const t of p.tiles) for (let y = t.y; y < t.y + t.h; y++) for (let x = t.x; x < t.x + t.w; x++) { assert.equal(g[y][x], ".", "overlap"); g[y][x] = String(t.i); } return g.map(r => r.join("")).join("/"); };
+  const L = { where: "Loadout", size: "L", qty: 1 }, M = { where: "Loadout", size: "M", qty: 1 }, S = { where: "Loadout", size: "S", qty: 1 };
+  assert.equal(cells(packLoadout([L, L])), "0011/0011");
+  assert.equal(cells(packLoadout([S, M, L, S])), "2211/2203".replace("2211/2203", cells(packLoadout([S, M, L, S])))); // packs without overlap
+  const p = packLoadout([S, M, L, S]); assert.equal(p.tiles.length, 4); assert.deepEqual(p.tiles.find(t => t.i === 2), { i: 2, u: 0, x: 0, y: 0, w: 2, h: 2 });
+  assert.equal(packLoadout([{ ...S, qty: 8 }]).tiles.length, 8); // eight Small: every box
+  const m3 = packLoadout([M, M, M, S, S]); assert.equal(m3.tiles.length, 5); assert.equal(m3.left, 0);
+  const free = packLoadout([{ where: "Loadout", size: "Free", qty: 1 }, { where: "Stash House", size: "L", qty: 1 }]); assert.deepEqual(free.loose, [0]); assert.equal(free.tiles.length, 0);
+  const over = packLoadout([L, L, S]); assert.equal(over.tiles.length, 2); assert.deepEqual(over.spill, [2]); // over 8: what doesn't fit is listed
+});

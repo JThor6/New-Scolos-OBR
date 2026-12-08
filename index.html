@@ -834,6 +834,18 @@
   .shopwhere { display:block; font:700 10px system-ui; letter-spacing:.8px; color:#9aa08a; text-shadow:none; }
   .shopx { background:transparent; border:0; color:#8a8fa8; font-size:15px; cursor:pointer; }
   .shopstrip { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:6px 0 10px; padding:7px 10px; border-radius:10px; border:1px solid #6a8a2a; background:#141a0c; color:#d8ff7a; font:700 12px system-ui; box-shadow:0 0 10px rgba(182,255,0,.15); }
+  body.gdragging [data-drop] { outline:1.5px dashed #6a5a9a; outline-offset:2px; }
+  [data-drop].gdrop { outline:2px solid #b6ff00 !important; box-shadow:0 0 14px rgba(182,255,0,.35); background:rgba(182,255,0,.05); }
+  .gitem[draggable="true"], .ldtile[draggable="true"] { cursor:grab; }
+  .ldgrid { display:grid; grid-template-columns:repeat(4, 1fr); grid-template-rows:repeat(2, 64px); gap:5px; margin:6px 0 4px; }
+  .ldcell { border:1.5px dashed #3a3d55; border-radius:8px; background:rgba(255,255,255,.015); }
+  .ldtile { position:relative; display:flex; flex-direction:column; justify-content:center; gap:3px; padding:6px 7px; border-radius:8px; border:1.5px solid #4a4466; background:#1e1b30; cursor:pointer; overflow:hidden; transition:transform .12s, box-shadow .12s; }
+  .ldtile:hover { transform:translateY(-1px); box-shadow:0 3px 10px rgba(0,0,0,.4); }
+  .ldtile b { font:800 11.5px system-ui; color:#ece8ff; line-height:1.15; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .ldtile.sL b { font-size:14px; -webkit-line-clamp:4; } .ldtile .gsz { align-self:flex-start; } .ldtile i { position:absolute; right:6px; top:5px; font:700 9px system-ui; color:#9a95b8; font-style:normal; }
+  .ldtile.sS { background:#16261d; border-color:#2f5a40; } .ldtile.sM { background:#2a2516; border-color:#6a5a2a; } .ldtile.sL { background:#2a1824; border-color:#6a3a52; }
+  .ldtile.on { outline:2px solid #bb99ff; outline-offset:1px; box-shadow:0 0 12px rgba(187,153,255,.45); }
+  .ldsel { margin-top:4px; } .ldloose, .ldspill { margin-top:6px; } .ldloose small, .ldspill small { display:block; font:800 9.5px system-ui; letter-spacing:.6px; color:var(--dim); margin-bottom:2px; } .ldspill small { color:#ff8a98; }
   .walletbar { position:sticky; bottom:6px; z-index:5; display:flex; gap:8px; justify-content:space-between; align-items:center; margin-top:10px; padding:8px 12px; border-radius:10px;
     background:rgba(16,20,10,.96); border:1px solid #b6ff00; box-shadow:0 0 14px rgba(182,255,0,.25), 0 6px 18px rgba(0,0,0,.6); font:800 13px system-ui; color:#d8ff7a; }
   .walletbar b { font-size:16px; color:#f2ffd0; } .walletbar .wb-ld.full b, .walletbar .wb-ld.full { color:#ffcf5a; } .walletbar .wb-ld.over, .walletbar .wb-ld.over b { color:#ff5a6e; }
@@ -1059,7 +1071,7 @@ import { levelOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTabl
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
 import { tapTwice } from "./logic/confirm.js";
 import { xpRows, xpAward, attendFrom, groupOk, sessionSheet } from "./logic/xp.js";
-import { LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, gearProblems, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes } from "./logic/gear.js";
+import { LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, gearProblems, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, packLoadout } from "./logic/gear.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow } from "./logic/turns.js";
 import { isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList } from "./logic/tokens.js";
 
@@ -2274,17 +2286,27 @@ function gearHtml() {
       w !== "Loadout" ? ["Loadout", "🎒 To Loadout"] : null, w !== "Stash House" ? ["Stash House", "🏠 To Stash House"] : null].filter(Boolean)
       .map(([to, l]) => `<button class="gbtn" data-gi="${i}" data-to="${to}">${l}</button>`).join("")}${isTaser(it) && w !== "Stash House" ? `<button class="gbtn guse" data-tz="${i}" title="Melee attack: a hit stuns (Raw Strength +1 at the start of their turn to shake it off). Works on cyborgs and machines too">⚡ TASE${usesOf(it) != null ? ` (${usesOf(it)} left)` : ""}</button>` : cons && w !== "Stash House" ? `<button class="gbtn guse" data-gu="${i}" title="Cross one off">USE ONE</button>` : ""}
       ${isWeapon(it) ? `<span class="gsizes dimn" title="Every weapon is Medium: free in a hand, 2 Loadout points when stowed">Weapon · M</span>` : ""}<span class="gsizes" ${isWeapon(it) || !isGM ? "hidden" : ""}>${GSIZES.filter(z => z !== "Worn" || w === "Armor" || it.size === "Worn").map(z => `<button class="gsz2 ${it.size === z ? "on" : ""}" data-gs="${i}" data-z="${z}" title="${SZ_TIP[z]}">${z}</button>`).join("")}</span></div>`;
-    return `<div class="gitem ${open ? "open" : ""}" data-gt="${i}" title="${edit ? "Tap for moves" : ""}"><span class="gsz s${it.size}" title="${SZ_TIP[it.size] || ""}">${it.size === "Worn" ? "W" : it.size === "Free" ? "·" : it.size}</span><b>${esc2(it.n)}</b>${(it.qty || 1) > 1 ? ` <span class="gq">×${it.qty}</span>` : ""}${it.note ? `<small>${esc2(it.note)}</small>` : ""}${w === "Loadout" && itemPts(it) ? `<span class="gpt">${itemPts(it)}</span>` : ""}</div>${acts}`;
+    return `<div class="gitem ${open ? "open" : ""}" data-gt="${i}" ${edit ? `draggable="true"` : ""} title="${edit ? (w === "Loadout" || w === "Armor" ? "Tap for moves, or drag it somewhere" : "Tap: into your Loadout. Or drag it somewhere") : ""}"><span class="gsz s${it.size}" title="${SZ_TIP[it.size] || ""}">${it.size === "Worn" ? "W" : it.size === "Free" ? "·" : it.size}</span><b>${esc2(it.n)}</b>${(it.qty || 1) > 1 ? ` <span class="gq">×${it.qty}</span>` : ""}${it.note ? `<small>${esc2(it.note)}</small>` : ""}${w === "Loadout" && itemPts(it) ? `<span class="gpt">${itemPts(it)}</span>` : ""}</div>${acts}`;
   };
   const at = (where) => g.map((it, i) => [it, i]).filter(([it]) => where.includes(it.where));
-  const slot = (label, where) => { const l = at(where); return `<div class="gearslot"><small>${label}</small>${l.length ? l.map(([it, i]) => row(it, i)).join("") : `<div class="gemp">empty</div>`}</div>`; };
+  const slot = (label, where) => { const l = at(where); return `<div class="gearslot" data-drop="${where[0]}"><small>${label}</small>${l.length ? l.map(([it, i]) => row(it, i)).join("") : `<div class="gemp">empty</div>`}</div>`; };
   const stash = at(["Stash House"]);
+  // Dec 7 (Jake): the Loadout as boxes, 4 across and 2 down. Small = one box, Medium = two side by side, Large = a 2 x 2
+  // square. Tap a box for its moves (they open under the grid). Free things sit under it; anything over 8 is listed in red.
+  const ldGrid = () => { const p = packLoadout(g), sel = gearOpen >= 0 && g[gearOpen]?.where === "Loadout" ? gearOpen : -1;
+    const empty = []; const used = new Set(p.tiles.flatMap(t => Array.from({ length: t.w * t.h }, (_, k) => `${t.x + (k % t.w)},${t.y + Math.floor(k / t.w)}`)));
+    for (let y = 0; y < 2; y++) for (let x = 0; x < 4; x++) if (!used.has(`${x},${y}`)) empty.push(`<div class="ldcell" style="grid-column:${x + 1};grid-row:${y + 1}"></div>`);
+    const tile = (t) => { const it = g[t.i], n = it.qty || 1; return `<div class="ldtile s${it.size} ${sel === t.i ? "on" : ""}" data-gt="${t.i}" ${edit ? `draggable="true"` : ""} style="grid-column:${t.x + 1} / span ${t.w};grid-row:${t.y + 1} / span ${t.h}" title="${esc2(it.n)}${it.note ? " · " + esc2(it.note) : ""}${edit ? "\nTap for moves" : ""}"><span class="gsz s${it.size}">${it.size}</span><b>${esc2(it.n)}</b>${n > 1 ? `<i>${t.u + 1}/${n}</i>` : ""}</div>`; };
+    return `<div class="ldgrid">${empty.join("")}${p.tiles.map(tile).join("")}</div>
+      ${sel >= 0 ? `<div class="ldsel">${row(g[sel], sel)}</div>` : ""}
+      ${p.loose.length ? `<div class="ldloose"><small>TINY THINGS (no box)</small>${p.loose.map(i => row(g[i], i)).join("")}</div>` : ""}
+      ${p.spill.length ? `<div class="ldspill"><small>DOESN'T FIT: move to the Stash House</small>${p.spill.filter(i => i !== sel).map(i => row(g[i], i)).join("")}</div>` : ""}`; };
   return `<div class="stabrow"><div class="stab">GEAR</div><span class="stabbtns"><span class="ldp ${pts > LOAD_MAX ? "over" : ""} ${newShopper() || shopOn ? "neon" : ""}" title="Loadout: what you carry besides your armor and the weapons in your hands. Small 1, Medium 2, Large 4. Max ${LOAD_MAX} (two Large)">LOADOUT ${pts} / ${LOAD_MAX}</span>${edit ? `${(() => { const shut = !standalone && !shopOpen0() && !newShopper(); /* Dec 7 (Jake): shops off = a faint button nobody can press */ const closing = shopOn && !shut && !standalone; return `<button id="shopb" class="gshopb ${closing ? "closing" : newShopper() || shopOn ? "neon" : ""} ${shut ? "shut" : ""}" ${shut ? "disabled" : ""} title="${shut ? "The shops are closed. The GM opens them." : closing ? "Close the shop" : esc2(shopOpen0() ? shopState.tab : "Shops")}">${closing ? "✕ Close shop" : "🛒 Shop"}</button>`; })()}` : ""}</span></div>
     ${gearMsg ? `<div class="gmsg gearnote">${esc2(gearMsg)}</div>` : ""}
     ${newShopHtml()}${lootHtml()}
     <div class="gearb">${slot("ARMOR", ["Armor"])}<div class="g2h">${slot("LEFT HAND", ["Left hand"])}${slot("RIGHT HAND", ["Right hand"])}</div>
-      <div class="gearslot"><small>LOADOUT <b class="ldleft ${pts > LOAD_MAX ? "over" : pts === LOAD_MAX ? "full" : ""}">${pts} / ${LOAD_MAX}${pts > LOAD_MAX ? " · over: stash something" : pts === LOAD_MAX ? " · full, can't take more" : ` · ${LOAD_MAX - pts} left`}</b> <span class="dimn">(S 1 · M 2 · L 4)</span></small>${at(["Loadout"]).map(([it, i]) => row(it, i)).join("") || `<div class="gemp">nothing yet</div>`}</div>
-      <details class="dr gstash" data-k="stash" ${drawOpen.stash ? "open" : ""}><summary>STASH HOUSE <small>${stash.length}</small></summary><div class="drb">${stash.map(([it, i]) => row(it, i)).join("") || `<div class="gemp">empty</div>`}</div></details></div>
+      <div class="gearslot" data-drop="Loadout"><small>LOADOUT <b class="ldleft ${pts > LOAD_MAX ? "over" : pts === LOAD_MAX ? "full" : ""}">${pts} / ${LOAD_MAX}${pts > LOAD_MAX ? " · over: stash something" : pts === LOAD_MAX ? " · full, can't take more" : ` · ${LOAD_MAX - pts} left`}</b> <span class="dimn">(S 1 · M 2 · L 4)</span></small>${ldGrid()}</div>
+      <details class="dr gstash" data-k="stash" data-drop="Stash House" ${drawOpen.stash ? "open" : ""}><summary>STASH HOUSE <small>${stash.length}</small></summary><div class="drb">${stash.map(([it, i]) => row(it, i)).join("") || `<div class="gemp">empty</div>`}</div></details></div>
     ${shopOn ? `<div id="shopbox" class="shopbox"><div class="empty">Loading Flicker Surplus…</div></div>` : ""}`;
 }
 let gearMsgT = 0;
@@ -2297,7 +2319,21 @@ function bindGear() {
     const shop = await shopLoad().catch(() => []), L = layout(), eq = [], inv = [];
     for (let i = L.inv[0]; i <= L.inv[1]; i++) { if (V("E" + i)) eq.push(V("E" + i)); const t = [V("B" + i), V("C" + i), V("D" + i)].filter(Boolean).join(" - "); if (t) inv.push(t); }
     gearUpD = upgradeFrom(eq, inv, shop); gearUpDraw(); };
-  document.querySelectorAll("#shbody .gitem").forEach(b => b.onclick = (e) => { e.stopPropagation(); if (!gearEdit()) return; gearMsg = ""; gearOpen = gearOpen === +b.dataset.gt ? -1 : +b.dataset.gt; drawSheet(); });
+  // Dec 7 (Jake: "moving things back and forth is way too difficult"): tap something in a hand or the Stash House and it
+  // goes straight into the Loadout; tap something in the Loadout (or Armor) for its moves; or drag anything onto a slot.
+  const gMove = async (i, to) => { const g = gearNow() || [], from = g[i]?.where; if (!g[i] || from === to) return;
+    const r = moveItem(g, i, to); if (r.err) { gearMsg = r.err; gearOpen = -1; return drawSheet(); }
+    gearMsg = swapNote(from, r.items[i].where) || `${g[i].n} → ${to}.`; gearOpen = -1; await saveGear(r.items); };
+  document.querySelectorAll("#shbody .gitem, #shbody .ldtile").forEach(b => { b.onclick = (e) => { e.stopPropagation(); if (!gearEdit()) return; if (e.target.closest(".gacts, .gsizes")) return;
+      const i = +b.dataset.gt, it = (gearNow() || [])[i]; gearMsg = "";
+      if (it && (HANDS.includes(it.where) || it.where === "Stash House") && gearOpen !== i) return gMove(i, "Loadout");
+      gearOpen = gearOpen === i ? -1 : i; drawSheet(); };
+    b.ondragstart = (e) => { e.stopPropagation(); e.dataTransfer.setData("text/gear", b.dataset.gt); e.dataTransfer.effectAllowed = "move"; document.body.classList.add("gdragging"); };
+    b.ondragend = () => { document.body.classList.remove("gdragging"); document.querySelectorAll(".gdrop").forEach(z => z.classList.remove("gdrop")); }; });
+  document.querySelectorAll("#shbody [data-drop]").forEach(z => {
+    z.ondragover = (e) => { if (![...e.dataTransfer.types].includes("text/gear")) return; e.preventDefault(); z.classList.add("gdrop"); };
+    z.ondragleave = (e) => { if (!z.contains(e.relatedTarget)) z.classList.remove("gdrop"); };
+    z.ondrop = (e) => { e.preventDefault(); e.stopPropagation(); z.classList.remove("gdrop"); const i = Number(e.dataTransfer.getData("text/gear")); if (Number.isFinite(i)) gMove(i, z.dataset.drop); }; });
   document.querySelectorAll("#shbody [data-gi]").forEach(b => b.onclick = async (e) => { e.stopPropagation();
     const g = gearNow() || [], i = +b.dataset.gi, from = g[i]?.where, r = moveItem(g, i, b.dataset.to);
     if (r.err) { gearMsg = r.err; return drawSheet(); }
