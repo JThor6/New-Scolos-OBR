@@ -2373,8 +2373,10 @@ async function shopPopShow(html) {
   try {
     const vw = await OBR.viewport.getWidth(), vh = await OBR.viewport.getHeight(); let left = 8;
     try { if (await OBR.action.isOpen()) left = Math.min(vw - 400, ((await OBR.action.getWidth()) || 400) + 24); } catch {}
-    await OBR.popover.open({ id: SHOP_POP, url: new URL("shop.html", location.href).href, width: Math.min(400, vw - left - 8), height: Math.max(360, Math.min(vh - 110, 860)),
-      anchorReference: "POSITION", anchorPosition: { left, top: 64 }, anchorOrigin: { horizontal: "LEFT", vertical: "TOP" }, transformOrigin: { horizontal: "LEFT", vertical: "TOP" },
+    // Dec 7 (Jake): as tall as the panel beside it, tops lined up
+    const panelH = window.innerHeight || 0, top = Math.max(8, Math.min(56, vh - panelH - 8)), h = Math.max(360, Math.min(panelH || vh - 110, vh - top - 8));
+    await OBR.popover.open({ id: SHOP_POP, url: new URL("shop.html", location.href).href, width: Math.min(400, vw - left - 8), height: h,
+      anchorReference: "POSITION", anchorPosition: { left, top }, anchorOrigin: { horizontal: "LEFT", vertical: "TOP" }, transformOrigin: { horizontal: "LEFT", vertical: "TOP" },
       disableClickAway: true, hidePaper: true });
   } catch { shopPopOn = false; }
 }
