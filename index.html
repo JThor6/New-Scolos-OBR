@@ -886,6 +886,7 @@
   .gtrash.gdrop { outline:2px solid #ff7ad9 !important; background:rgba(84,28,74,.98) !important; box-shadow:0 0 14px rgba(255,122,217,.4) !important; }
   .gquick { margin-left:auto; padding:4px 12px; min-height:24px; border-radius:6px; border:1px solid #8a72d0; background:#3a2a66; color:#f1eaff; font:800 12px system-ui; letter-spacing:.04em; cursor:pointer; }
   .gquick:hover { background:#4d3888; border-color:#b49cff; }
+  .gheelbtn { display:block; margin:6px 0 2px; } .gheel { margin:6px 0 2px; font-size:12px; color:#cfc4f0; }
   /* Dec 8 (Jake: "button is too small"): USE / TASE on a Loadout box is a full-width bar along its bottom */
   .ldtile .gquick { position:absolute; left:4px; right:4px; bottom:4px; margin:0; padding:0 6px; min-height:0; height:24px; font-size:12px; } .ldtile { justify-content:flex-start; padding-top:5px; } .ldtile:has(.gquick) { padding-bottom:32px; }
   .gitem, .ldtile { transition:outline-color .15s, box-shadow .15s, background .15s, transform .12s; }
@@ -1129,7 +1130,7 @@ import { levelOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTabl
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
 import { tapTwice } from "./logic/confirm.js";
 import { xpRows, xpAward, attendFrom, groupOk, sessionSheet } from "./logic/xp.js";
-import { isBag, LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, gearProblems, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, isHealItem, healItemSteps, healItemOk} from "./logic/gear.js";
+import { isBag, isHeel, heelOn, inHeel, hideInHeel, LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, gearProblems, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, isHealItem, healItemSteps, healItemOk} from "./logic/gear.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow } from "./logic/turns.js";
 import { isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList , swapPlan} from "./logic/tokens.js";
 
@@ -2351,7 +2352,7 @@ function gearHtml() {
       : consumable(it) || isBag(it) ? `<button class="gquick" data-gu="${i}" title="${isBag(it) ? "Take one out of the bag" : "Use one (crosses it off)"}">USE</button>` : ""; };
   const gmSizes = (it, i) => isGM && gearOpen === i && !isWeapon(it) ? `<div class="gmsz"><small>GM: size</small>${GSIZES.filter(z => z !== "Worn" || it.where === "Armor" || it.size === "Worn").map(z => `<button class="gsz2 ${it.size === z ? "on" : ""}" data-gs="${i}" data-z="${z}" title="${SZ_TIP[z]}">${z}</button>`).join("")}<button class="gsz2 ${isBag(it) ? "on" : ""}" data-gbag="${i}" title="A bag: takes its size once however many are inside; USE takes one out">BAG</button></div>` : "";
   const row = (it, i) => { const w = it.where, picked = gearOpen === i && edit;
-    return `<div class="gitem ${picked ? "picked" : ""}" data-gt="${i}" ${edit ? `data-drag="1"` : ""} title="${edit ? (HANDS.includes(w) ? "Tap: into your Loadout" : w === "Stash House" ? "Tap to pick it up, then tap where it goes. Right-click: into your Loadout" : "Tap to pick it up, then tap where it goes. Right-click: to the Stash House") : ""}"><span class="ghead"><span class="gsz s${it.size}" title="${SZ_TIP[it.size] || ""}">${it.size === "Worn" ? "W" : it.size === "Free" ? "·" : it.size}</span><b>${esc2(it.n)}</b>${(it.qty || 1) > 1 ? ` <span class="gq">×${it.qty}</span>` : ""}${quick(it, i)}</span>${it.note ? `<small>${esc2(it.note)}</small>` : ""}</div>`;
+    return `<div class="gitem ${picked ? "picked" : ""}" data-gt="${i}" ${edit ? `data-drag="1"` : ""} title="${edit ? (HANDS.includes(w) ? "Tap: into your Loadout" : w === "Stash House" ? "Tap to pick it up, then tap where it goes. Right-click: into your Loadout" : "Tap to pick it up, then tap where it goes. Right-click: to the Stash House") : ""}"><span class="ghead"><span class="gsz s${it.size}" title="${SZ_TIP[it.size] || ""}">${it.size === "Worn" ? "W" : it.size === "Free" ? "·" : it.size}</span><b>${inHeel(it) && heelOn(g) ? `<span title="Hidden in your boot heel">🥾</span> ` : ""}${esc2(it.n)}</b>${(it.qty || 1) > 1 ? ` <span class="gq">×${it.qty}</span>` : ""}${quick(it, i)}</span>${it.note ? `<small>${esc2(it.note)}</small>` : ""}</div>`;
   };
   const at = (where) => g.map((it, i) => [it, i]).filter(([it]) => where.includes(it.where));
   const slot = (label, where) => { const l = at(where); return `<div class="gearslot" data-drop="${where[0]}"><small>${label}</small>${l.length ? l.map(([it, i]) => row(it, i)).join("") : `<div class="gemp">empty</div>`}</div>`; };
@@ -2379,7 +2380,12 @@ function gearHtml() {
 // Dec 7 (Jake): picking things up changes nothing but the highlight and the description box (no redraw, no jump)
 function gmSizesHtml(it, i) { return isGM && !isWeapon(it) ? `<div class="gmsz"><small>GM: size</small>${GSIZES.filter(z => z !== "Worn" || it.where === "Armor" || it.size === "Worn").map(z => `<button class="gsz2 ${it.size === z ? "on" : ""}" data-gs="${i}" data-z="${z}" title="${SZ_TIP[z]}">${z}</button>`).join("")}<button class="gsz2 ${isBag(it) ? "on" : ""}" data-gbag="${i}" title="A bag: takes its size once however many are inside; USE takes one out">BAG</button></div>` : ""; }
 function ginfoInner(areas) { const it = gearOpen >= 0 ? (gearNow() || [])[gearOpen] : null; if (!it || !areas.includes(it.where)) return "";
-  return `<div class="ginfo-h"><span class="gsz s${it.size}">${it.size === "Worn" ? "W" : it.size === "Free" ? "·" : it.size}</span><b>${esc2(it.n)}</b>${(it.qty || 1) > 1 ? ` <span class="gq">×${it.qty}</span>` : ""}</div>${it.note ? `<div class="ginfo-n">${esc2(it.note)}</div>` : ""}<div class="ginfo-t">✋ Picked up: tap a hand, Armor, the Stash House, an empty box or the Trash. Tap it again to put it down. Right-click: ${it.where === "Loadout" ? "to the Stash House" : "into your Loadout"}.</div>${gmSizesHtml(it, gearOpen)}`; }
+  return `<div class="ginfo-h"><span class="gsz s${it.size}">${it.size === "Worn" ? "W" : it.size === "Free" ? "·" : it.size}</span><b>${esc2(it.n)}</b>${(it.qty || 1) > 1 ? ` <span class="gq">×${it.qty}</span>` : ""}</div>${it.note ? `<div class="ginfo-n">${esc2(it.note)}</div>` : ""}${heelHtml(it, gearOpen)}<div class="ginfo-t">✋ Picked up: tap a hand, Armor, the Stash House, an empty box or the Trash. Tap it again to put it down. Right-click: ${it.where === "Loadout" ? "to the Stash House" : "into your Loadout"}.</div>${gmSizesHtml(it, gearOpen)}`; }
+// Dec 8 (Jake): the Smuggler's Hollow Boot Heel. Pick a Tiny thing, then HIDE IN BOOT HEEL. One at a time; still one of your 8 Tiny.
+function heelHtml(it, i) { const g = gearNow() || [];
+  if (isHeel(it)) return `<div class="gheel">🥾 ${it.where !== "Loadout" ? "Put it in your Loadout, then pick one of your Tiny things to hide in it." : g.some(inHeel) ? `Hiding: <b>${esc2(g.find(inHeel).n)}</b>.` : "Empty. Pick one of your Tiny things and tap HIDE IN BOOT HEEL."} It still counts as one of your ${TINY_MAX} Tiny.</div>`;
+  if (!gearEdit() || it.size !== "Free" || it.where !== "Loadout" || !heelOn(g)) return "";
+  return `<button class="gquick gheelbtn" data-gheel="${i}" title="Hides it from a pat-down (a real search might find it). Only one thing fits; it still counts as one of your ${TINY_MAX} Tiny">🥾 ${inHeel(it) ? "TAKE OUT OF BOOT HEEL" : "HIDE IN BOOT HEEL"}</button>`; }
 function gSelect(i) {
   gearOpen = i; gearTrash = null;
   document.querySelectorAll("#shbody [data-gt]").forEach(el => { const on = +el.dataset.gt === i; el.classList.toggle(el.classList.contains("ldtile") ? "on" : "picked", on); });
@@ -2388,6 +2394,9 @@ function gSelect(i) {
   bindSizes();
 }
 function bindSizes() {
+  document.querySelectorAll("#shbody [data-gheel]").forEach(b => b.onclick = async (e) => { e.stopPropagation();
+    const r = hideInHeel(gearNow() || [], +b.dataset.gheel); if (r.err) { gearMsg = r.err; return gearRedraw(); }
+    const it = r.items[+b.dataset.gheel]; gearMsg = inHeel(it) ? `🥾 ${it.n} is hidden in your boot heel.` : `${it.n} is out of the boot heel.`; gearOpen = -1; await saveGear(r.items); });
   document.querySelectorAll("#shbody [data-gs]").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (!isGM) return;
     const g = (gearNow() || []).map(x => ({ ...x })), it = g[+b.dataset.gs]; if (!it) return; const was = it.size; it.size = b.dataset.z;
     if (it.where === "Loadout" && loadPts(g) > LOAD_MAX) { it.size = was; gearMsg = "That would put the Loadout over " + LOAD_MAX + "."; return gearRedraw(); }

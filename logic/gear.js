@@ -60,7 +60,7 @@ export function moveItem(items, i, where) {
     const busy = list.filter((x, k) => k !== i && x.where === where);
     if (busy.length) return { err: `${busy.map(x => x.n).join(" and ")} ${busy.length > 1 ? "are" : "is"} there. Move ${busy.length > 1 ? "them" : "it"} first.` };
   }
-  it.where = where; if (isWeapon(it)) it.size = WEAPON_SIZE; return { items: list };
+  it.where = where; if (isWeapon(it)) it.size = WEAPON_SIZE; if (where !== "Loadout") it.note = unhide(it.note); return { items: list };
 }
 // Use one of a consumable (a grenade): the count goes down, the last one is gone
 export function useOne(items, i) {
@@ -236,4 +236,20 @@ export function healItemOk(usedToday, who, it, inCombat) {
   if (inCombat && healItemNoCombat(it)) return { ok: false, why: `${it.n} can't be used in combat. Wait until the fight is over.` };
   if ((Number(usedToday) || 0) >= HEAL_ITEMS_MAX) return { ok: false, why: `${who} has already had ${HEAL_ITEMS_MAX} healing items today. More won't help until a New Day.` };
   return { ok: true };
+}
+// Smuggler's Hollow Boot Heel (Jake, Dec 8): Small. While it's in your Loadout you pick ONE of your Tiny things to hide in
+// it ("Hidden in boot heel." in its notes). The hidden thing still counts as one of your 8 Tiny: no extra room.
+export const HEEL_NOTE = "Hidden in boot heel.";
+export const isHeel = (it) => /\bboot heel\b/i.test(String(it?.n || ""));
+export const heelOn = (items) => (items || []).some(x => isHeel(x) && x.where === "Loadout");
+export const inHeel = (it) => String(it?.note || "").includes(HEEL_NOTE);
+const unhide = (note) => String(note || "").replace(HEEL_NOTE, "").replace(/\s{2,}/g, " ").trim();
+export function hideInHeel(items, i) {
+  const list = (items || []).map(x => ({ ...x })), it = list[i]; if (!it) return { err: "That item is gone." };
+  if (!heelOn(list)) return { err: "You need the Smuggler's Hollow Boot Heel in your Loadout." };
+  if (it.size !== "Free" || it.where !== "Loadout") return { err: "Only one of your Tiny things fits in the boot heel." };
+  const was = inHeel(it);
+  for (const x of list) x.note = unhide(x.note);
+  if (!was) it.note = `${HEEL_NOTE} ${it.note || ""}`.trim();
+  return { items: list };
 }
