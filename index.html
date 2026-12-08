@@ -2426,7 +2426,13 @@ function bindGear() {
     if (it.where === "Loadout" && loadPts(g) > LOAD_MAX) { it.size = was; gearMsg = "That would put the Loadout over " + LOAD_MAX + "."; return drawSheet(); }
     await saveGear(g); });
   document.querySelectorAll("#shbody details.gstash").forEach(d => d.ontoggle = () => { drawOpen.stash = d.open; });
-  if ($("shopb")) $("shopb").onclick = (e) => { e.stopPropagation(); if ($("shopb").disabled) return; shopOn = !shopOn; if (!shopOn) shopPopClose(); drawSheet(); };
+  // Dec 7 (Jake: "the whole thing bounces"): in Owlbear the Shop button no longer redraws the sheet. It just changes itself
+  // and opens / closes the slide-out shop.
+  if ($("shopb")) $("shopb").onclick = (e) => { e.stopPropagation(); const B = $("shopb"); if (B.disabled) return; shopOn = !shopOn;
+    if (standalone || !OBR.isAvailable) { if (!shopOn) shopPopClose(); return drawSheet(); }
+    B.classList.toggle("closing", shopOn); B.classList.remove("neon"); B.textContent = shopOn ? "✕ Close shop" : "🛒 Shop"; B.title = shopOn ? "Close the shop" : "Shops";
+    if (!shopOn) return shopPopClose();
+    const box = document.createElement("div"); box.id = "shopbox"; box.hidden = true; $("shbody").appendChild(box); shopDraw().then(() => { if (box.isConnected) box.hidden = false; }); }; // a message (not the shop) shows in place
   bindLootTake();
   if ($("newShopGo")) $("newShopGo").onclick = (e) => { e.stopPropagation(); shopOn = true; drawSheet(); setTimeout(() => $("shopbox")?.scrollIntoView({ block: "start", behavior: "smooth" }), 50); };
   if ($("newShopX")) $("newShopX").onclick = (e) => { e.stopPropagation(); store.set("ns.shopDone:" + sheetId(), "1"); drawSheet(); };
