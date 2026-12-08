@@ -94,12 +94,13 @@ export function pcMarksToRestore(chars, tokens, marks, skipPrefix = "") {
   const key = (x) => String(x ?? "").toLowerCase().replace(/\s+/g, " ").trim(), out = [];
   for (const c of chars || []) {
     const w = String(c?.w || ""), dead = w[6] === "1", ko = !dead && w[5] === "1", wounded = !dead && (w[4] === "1" || w[5] === "1");
-    if (!c?.name || !(dead || ko || wounded)) continue;
+    if (!c?.name) continue;
     let toks = (tokens || []).filter(t => key(t.name) === key(c.name)); const want = autoMarks(ko, dead, wounded)[0];
     if (!toks.length) { const t = tokFor(tokens, c.name); if (t) toks = [t]; } // Dec 3: pog named longer than the sheet ("Morty the Ninja Wraith")
+    // Dec 8 (Vida Suvi healed, Wounded 🩸 stayed): a Dead / Unconscious / Wounded label the track no longer backs counts too
     const missing = toks.some(t => { const on = (marks || []).filter(m => m?.on === t.id);
       if (skipPrefix && on.some(m => String(m.text || "").startsWith(skipPrefix))) return false;
-      return !on.some(m => m.text === want); });
+      return (want && !on.some(m => m.text === want)) || on.some(m => AUTO_MARKS.includes(m.text) && m.text !== want); });
     if (missing && !out.includes(c.name)) out.push(c.name);
   }
   return out;

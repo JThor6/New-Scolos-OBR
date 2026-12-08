@@ -53,3 +53,12 @@ export function skillTotal(attrName, level, attrs) { const k = Object.keys(attrs
 // A skill row a skill can move into: no name, and not an open free starting slot (column I above -4)
 export function isEmptySkillRow(name, freeCell) { const t = String(freeCell ?? "").trim(), f = t === "" ? NaN : Number.parseInt(t.replace("+", ""), 10);
   return !String(name || "").trim() && !(Number.isFinite(f) && f > -4); }
+// − SUBTRACT XP (Jake, Dec 8): can take back more than is unspent (the GM undoing an over-award). XP to spend then goes
+// negative, which is how far the character is over budget, until skills come down. Never below 0 earned in total.
+export function xpTakeBack(now, spent, n) {
+  now = Number(now) || 0; spent = Number(spent) || 0; n = Number(n) || 0;
+  if (!(n > 0)) return { err: "Type how much XP to take back." };
+  if (n > now + spent) return { err: `Only ${now + spent} XP earned in total.` };
+  const left = now - n; return { now: left, over: Math.max(0, -left) };
+}
+export const xpOver = (now) => { const n = Number(now); return Number.isFinite(n) && n < 0 ? -n : 0; };
