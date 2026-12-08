@@ -1053,7 +1053,7 @@ import { levelOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTabl
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
 import { tapTwice } from "./logic/confirm.js";
 import { xpRows, xpAward, attendFrom, groupOk, sessionSheet } from "./logic/xp.js";
-import { LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, gearProblems, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon } from "./logic/gear.js";
+import { LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, gearProblems, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams } from "./logic/gear.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow } from "./logic/turns.js";
 import { isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList } from "./logic/tokens.js";
 
@@ -1572,7 +1572,7 @@ async function pickCharacter(msg) {
 }
 
 // Dec 6: when a call gets no proper answer, ask the bridge which version it runs (?ver needs no table code)
-const BRIDGE_NEED = "2026-12-06c";
+const BRIDGE_NEED = "2026-12-07a";
 async function bridgeWhy() {
   const v = await withTimeout(fetch(BRIDGE + "?ver=1").then(r => r.json()), 15e3, "The Sheet Bridge").catch(() => null);
   if (!v) return "the Sheet Bridge didn't answer at all (Google may be down for a moment; try again)";
@@ -2117,7 +2117,7 @@ const shopVs = new Map();
 async function shopLoad(w = { sid: "", tab: "" }) {
   const k = `${w.sid}|${w.tab}`; if (shopVs.has(k)) return shopVs.get(k);
   const c = cache.get("shop." + k); if (c && Date.now() - (c.t || 0) < 3 * 60e3) { shopVs.set(k, c.v); if (!w.sid) shopV = c.v; return c.v; }
-  const ask = () => bridgeGet({ shop: 1, ...(w.sid ? { sid: w.sid, tab: w.tab } : {}) }).catch(e => ({ ok: false, error: String(e?.message || e) }));
+  const ask = () => bridgeGet(shopParams(w)).catch(e => ({ ok: false, error: String(e?.message || e) }));
   let r = await ask();
   // Dec 7: Google sometimes sends an error page for a moment (busy): try twice more, then fall back to the last copy
   for (const wait of [1500, 4000]) { if (r?.ok || !/failed to fetch/i.test(r?.error || "")) break; await new Promise(x => setTimeout(x, wait)); r = await ask(); }

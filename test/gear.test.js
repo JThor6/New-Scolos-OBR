@@ -126,3 +126,9 @@ test("Dec 7 (Jake): every weapon is Medium, whatever it is", () => {
   const s = starterGear({ armor: "Vest", ranged: "Laser Rifle", melee: "Knife" }, [], []);
   assert.deepEqual(s.items.filter(x => x.where !== "Armor").map(x => x.size), ["M", "M"]);
 });
+import { shopParams } from "../logic/gear.js";
+test("Dec 7 bug: a shop request never sends a parameter called sid (Google answers 400 Page Not Found)", () => {
+  const p = shopParams({ sid: "abc", tab: "Flicker Surplus & Salvage" });
+  assert.ok(!("sid" in p)); assert.deepEqual(p, { shop: 1, shopid: "abc", tab: "Flicker Surplus & Salvage" });
+  assert.deepEqual(shopParams({ sid: "", tab: "" }), { shop: 1 });
+});

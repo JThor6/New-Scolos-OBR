@@ -8,7 +8,7 @@
  */
 
 const TABLE_CODE = 'CHANGE-ME';                          // pick a code; players type it once in Owlbear
-const BRIDGE_VER = '2026-12-06c';                       // bumped with each bridge change; the extension checks it
+const BRIDGE_VER = '2026-12-07a';                       // bumped with each bridge change; the extension checks it
 const CHARACTER_FOLDER_ID = '1AGoMytVf6xI8DWzMewiEtZF65M9kie88';
 // Folders the bridge may open: characters, plus the GM's encounter sheets
 const ENCOUNTER_FOLDER_ID = '1UQ_Zq4skyRzjUcaly95g98C2figf6tQs'; // Game Master > <campaign> > session sheets (Jake's layout, Dec 6)
@@ -991,7 +991,8 @@ function doGet(e) {
     if (p.monfull) return json(getMonFull(p.monfull));
     // shops first: a shop request carries tab= too, and the Rules-tab branch below would take it
     if (p.shops) { if (p.fresh) CacheService.getScriptCache().remove('shops2'); return json({ ok: true, shops: shopsList() }); } // Dec 6: every shop the GM can open
-    if (p.shop) return json({ ok: true, values: shopRows(p.sid || '', p.tab || '') }); // one shop (default: Flicker Surplus)
+    // Dec 7: the sheet id comes as shopid (Google refuses any request with a parameter called sid: 400 Page Not Found)
+    if (p.shop) return json({ ok: true, values: shopRows(p.shopid || '', p.tab || '') }); // one shop (default: Flicker Surplus)
     if (p.tab) { // a whole tab, e.g. Combat Options or Priest (used by the Rules tab)
       openMain(p.id); // folder check
       const t = SpreadsheetApp.openById(p.id).getSheetByName(p.tab);

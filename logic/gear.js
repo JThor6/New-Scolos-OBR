@@ -178,3 +178,5 @@ export const isTaser = (it) => /\btaser\b/i.test(it?.n || "");
 // first shopping) hides anything over that, and "ask the GM" services
 export const START_CREDITS = 1000;
 export const starterShop = (shop) => (shop || []).filter(x => x.price != null && x.price <= START_CREDITS);
+// The bridge GET for one shop. Never a parameter called "sid": Google refuses the whole request (400 Page Not Found)
+export const shopParams = (w) => ({ shop: 1, ...(w?.sid ? { shopid: w.sid, tab: w.tab || "" } : {}) });
