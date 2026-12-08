@@ -841,16 +841,18 @@
   .gstash .drb { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:5px; }
   .gstash .drb .gemp { grid-column:1 / -1; }
   .gstash .gitem { display:flex; flex-wrap:wrap; align-items:center; gap:4px; min-width:0; margin:0; padding:5px 6px; border-radius:7px; border:1px solid #3a3560; background:#1c1830; }
-  .gstash .gitem small { display:none; } .gstash .gitem b { flex:1 1 0; min-width:0; font-size:11px; line-height:1.2; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  .gstash .gitem small { display:none; } .gstash .gitem b { flex:1 1 0; min-width:0; font-size:11px; line-height:1.2; max-height:2.45em; overflow:hidden; overflow-wrap:anywhere; }
   .gstash .gmsz { grid-column:1 / -1; }
   body.gpick.gnowear [data-drop="Armor"] { outline:none; opacity:.45; cursor:not-allowed; }
   .ginfo { min-height:86px; box-sizing:border-box; margin-top:6px; padding:7px 9px; border-radius:8px; border:1px dashed #3e3566; background:rgba(30,24,48,.5); }
   .ginfo.on { border-style:solid; border-color:#7a5cc8; background:#221b3a; box-shadow:0 0 10px rgba(122,92,200,.25); }
   .ginfo-idle { color:#7d7898; font:600 11px system-ui; } .ginfo-h { display:flex; align-items:center; gap:6px; } .ginfo-h b { font:800 13px system-ui; color:#ece8ff; }
   .ginfo-n { margin-top:3px; color:#c4bce0; font-size:12px; line-height:1.3; } .ginfo-t { margin-top:4px; color:#9a92c0; font:600 10.5px system-ui; }
-  .gtrashask { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin:6px 0 0; min-height:38px; box-sizing:border-box; padding:8px 10px; border-radius:8px; border:1.5px solid #a04a8a; background:#2a1430; color:#ffd6f0; font:700 12px system-ui; }
-  .gtrashask span { display:flex; gap:6px; margin-left:auto; } .gtrashask .gyes { border-color:#d05aa8; background:#4a1a3e; color:#ffe0f4; }
-  .gtrash { display:flex; align-items:center; gap:8px; margin-top:6px; padding:8px 10px; border-radius:8px; border:1.5px dashed #5a3a5e; color:#c9a0d6; font:800 12px system-ui; background:rgba(90,40,90,.08); }
+  /* Dec 7 (Jake): same size as the Trash strip it replaces; smaller text instead of wrapping or cutting off */
+  .gtrashask { display:flex; flex-wrap:nowrap; align-items:center; gap:8px; margin-top:6px; padding:8px 10px; height:38px; box-sizing:border-box; border-radius:8px; border:1.5px solid #a04a8a; background:#2a1430; color:#ffd6f0; }
+  .gtrashask em { flex:1 1 auto; min-width:0; max-height:24px; overflow:hidden; font:700 11px system-ui; font-style:normal; line-height:1.15; } .gtrashask em b { color:#fff; }
+  .gtrashask span { display:flex; gap:5px; flex:none; } .gtrashask .gbtn { padding:2px 7px; font-size:10.5px; } .gtrashask .gyes { border-color:#d05aa8; background:#4a1a3e; color:#ffe0f4; }
+  .gtrash { display:flex; align-items:center; gap:8px; margin-top:6px; padding:8px 10px; height:38px; box-sizing:border-box; border-radius:8px; border:1.5px dashed #5a3a5e; color:#c9a0d6; font:800 12px system-ui; background:rgba(90,40,90,.08); }
   .gtrash small { font-weight:600; color:#8a7a98; } body.gdragging .gtrash, body.gpick .gtrash { border-color:#b060c0; background:rgba(176,96,192,.12); }
   .gtrash.gdrop { outline:2px solid #ff7ad9 !important; background:rgba(255,122,217,.15) !important; box-shadow:0 0 14px rgba(255,122,217,.4) !important; }
   .gquick { margin-left:auto; padding:1px 7px; border-radius:5px; border:1px solid #6a5a9a; background:#2a2046; color:#e6dcff; font:800 10px system-ui; cursor:pointer; }
@@ -863,8 +865,8 @@
   .ldcell { border:1.5px dashed #3e3566; border-radius:8px; background:rgba(255,255,255,.015); }
   .ldtile { position:relative; display:flex; flex-direction:column; justify-content:center; gap:3px; padding:6px 7px; border-radius:8px; border:1.5px solid #4a4466; background:#1e1b30; cursor:pointer; overflow:hidden; transition:transform .12s, box-shadow .12s; }
   .ldtile:hover { transform:translateY(-1px); box-shadow:0 3px 10px rgba(0,0,0,.4); }
-  .ldtile b { font:800 11px system-ui; color:#ece8ff; line-height:1.15; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-  .ldtile.sL b { font-size:14px; -webkit-line-clamp:4; color:#d9d2f0; } .ldtile .gsz { align-self:flex-start; } .ldtile i { position:absolute; right:6px; top:5px; font:700 9px system-ui; color:#9a95b8; font-style:normal; }
+  .ldtile b { font:800 11px system-ui; color:#ece8ff; line-height:1.15; overflow-wrap:anywhere; max-height:2.35em; overflow:hidden; }
+  .ldtile.sL b { font-size:14px; max-height:4.7em; color:#d9d2f0; } .ldtile .gsz { align-self:flex-start; } .ldtile i { position:absolute; right:6px; top:5px; font:700 9px system-ui; color:#9a95b8; font-style:normal; }
   /* Dec 7 (Jake): purple and deep purple only. Small lightest, Large deepest */
   .ldtile.sS { background:#221d38; border-color:#5a4a8a; } .ldtile.sM { background:#2a1f4a; border-color:#7a5cc8; } .ldtile.sL { background:#241a3c; border-color:#5e4a96; }
   .gearb .gsz.sS { background:#2e2650; color:#d6ccff; } .gearb .gsz.sM { background:#43327a; color:#e6dcff; } .gearb .gsz.sL { background:#3a2d66; color:#d9ccff; } .gearb .gsz.sWorn, .gearb .gsz.sFree { background:#262338; color:#b8aee0; }
@@ -2334,7 +2336,7 @@ function gearHtml() {
     <div class="gearb">${slot("ARMOR", ["Armor"])}<div class="g2h">${slot("LEFT HAND", ["Left hand"])}${slot("RIGHT HAND", ["Right hand"])}</div>
       <div class="gearslot" data-drop="Loadout"><small>LOADOUT <b class="ldleft ${pts > LOAD_MAX ? "over" : pts === LOAD_MAX ? "full" : ""}">${pts} / ${LOAD_MAX}${pts > LOAD_MAX ? " · over: stash something" : pts === LOAD_MAX ? " · full, can't take more" : ` · ${LOAD_MAX - pts} left`}</b> <span class="dimn">(S 1 · M 2 · L 4)</span></small>${ldGrid()}</div>
       <details class="dr gstash" data-k="stash" data-drop="Stash House" ${drawOpen.stash ? "open" : ""}><summary>STASH HOUSE <small>${stash.length}</small></summary><div class="drb">${stash.map(([it, i]) => row(it, i)).join("") || `<div class="gemp">empty</div>`}</div>${edit && stash.length ? ginfo(["Stash House"], "Tap an item to pick it up and see what it is. Double-tap: into your Loadout.") : ""}</details>
-      ${edit && gearTrash && g[gearTrash.i]?.n === gearTrash.n ? `<div class="gtrashask">🗑 Throw away ${(g[gearTrash.i].qty || 1) > 1 ? "one " : ""}<b>${esc2(gearTrash.n)}</b>? It's gone for good.<span><button class="gbtn gyes" id="gTrashYes">Yes, throw it away</button><button class="gbtn" id="gTrashNo">Keep it</button></span></div>` // Dec 7 (Jake): right where the Trash is
+      ${edit && gearTrash && g[gearTrash.i]?.n === gearTrash.n ? `<div class="gtrashask"><em>🗑 Throw away ${(g[gearTrash.i].qty || 1) > 1 ? "one " : ""}<b>${esc2(gearTrash.n)}</b>? Gone for good.</em><span><button class="gbtn gyes" id="gTrashYes">Yes, throw it away</button><button class="gbtn" id="gTrashNo">Keep it</button></span></div>` // Dec 7 (Jake): right where the Trash is
       : edit ? `<div class="gtrash" data-drop="Trash" title="Drag something here (or pick it up and tap here) to throw it away. One at a time; Undo brings it back">🗑 Trash <small>drag here to throw away</small></div>` : ""}</div>
     ${shopOn ? `<div id="shopbox" class="shopbox"><div class="empty">Loading Flicker Surplus…</div></div>` : ""}`;
 }
@@ -2366,6 +2368,10 @@ function bindGear() {
         g = r0.items.map((x, j) => j === i ? { ...g[i] } : x); swapped = ` ${g[k].n} → ${g[k].where}.`; } }
     const r = moveItem(g, i, to); if (r.err) { gearMsg = r.err; gearOpen = -1; return drawSheet(); }
     gearMsg = (swapNote(from, r.items[i].where) || `${g[i].n} → ${to}.`) + swapped; gearOpen = -1; await saveGear(r.items); };
+  // too long for the strip: the text gets smaller (never cut off, never a taller box)
+  // Dec 7 (Jake, a rule for everything): text that doesn't fit gets smaller, it's never cut off and boxes don't grow
+  document.querySelectorAll("#shbody .gtrashask em, #shbody .gstash .gitem b, #shbody .ldtile b").forEach(el => { let f = parseFloat(getComputedStyle(el).fontSize) || 11;
+    while (el.scrollHeight > el.clientHeight + 1 && f > 7) { f -= .5; el.style.fontSize = f + "px"; } });
   if ($("gTrashNo")) $("gTrashNo").onclick = (e) => { e.stopPropagation(); gearTrash = null; drawSheet(); };
   if ($("gTrashYes")) $("gTrashYes").onclick = async (e) => { e.stopPropagation(); const t = gearTrash, g = gearNow() || []; gearTrash = null;
     if (!t || g[t.i]?.n !== t.n) return drawSheet(); gearUndo = g; gearMsg = `🗑 Threw away ${(g[t.i].qty || 1) > 1 ? "one " : ""}${t.n}.`; await saveGear(useOne(g, t.i)); };
