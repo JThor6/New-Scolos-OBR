@@ -640,6 +640,9 @@
   /* Priest Heal: who to heal (Nov 29) */
   .healpick { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; padding:6px; border:1px solid #4a4466; border-radius:8px; background:#1e1830; }
   .healpick[hidden] { display:none; }
+  .healpick button i { font-style:normal; font-size:10px; color:#a99fd0; margin-left:3px; }
+  .hichip { float:right; padding:1px 7px; border-radius:9px; border:1px solid #5a4a8a; background:#221d38; color:#cbbff0; font:800 10px system-ui; letter-spacing:.03em; }
+  .hichip.full { border-color:#b77cff; color:#f0e2ff; background:#3a2466; }
   /* GM tab layout (Nov 29) */
   #mo .glay { margin:0 0 12px; } #mo .gsec { font:800 12px system-ui; letter-spacing:1.2px; color:#a99be0; margin:4px 0 6px; padding-bottom:4px; border-bottom:1px solid #2f3350; cursor:default;  display:flex; align-items:center; }
   #mo .gscrbtn { margin-left:auto; font:500 11px system-ui; letter-spacing:.3px; color:#8b84a8; background:transparent; border:1px solid #3a3d58; border-radius:6px; padding:2px 8px; cursor:pointer; } #mo .gscrbtn.on { color:#d9d2f5; border-color:#6b5aa0; background:#2a2440; } #mo .gscrbtn:hover { color:#c9c0f0; border-color:#5b4f9a; background:#24223a; }
@@ -897,7 +900,7 @@
   .ldtile b { font:800 11px system-ui; color:#ece8ff; line-height:1.15; overflow-wrap:anywhere; max-height:2.35em; overflow:hidden; }
   .ldtile.sL b { font-size:14px; max-height:4.7em; color:#d9d2f0; } .ldtile .gsz { align-self:flex-start; } .ldtile i { position:absolute; right:6px; top:5px; font:700 9px system-ui; color:#9a95b8; font-style:normal; }
   /* Dec 7 (Jake): purple and deep purple only. Small lightest, Large deepest */
-  .ldtile.sS { background:#221d38; border-color:#5a4a8a; } .ldtile.sM { background:#2a1f4a; border-color:#7a5cc8; } .ldtile.sL { background:#241a3c; border-color:#5e4a96; }
+  .ldtile.sS, .ldtile.sM, .ldtile.sL, .ldtile.sWorn { background:#221d38; border-color:#5a4a8a; } /* Dec 8 (Jake): every box the deep purple S look */
   .gearb .gsz.sS { background:#2e2650; color:#d6ccff; } .gearb .gsz.sM { background:#43327a; color:#e6dcff; } .gearb .gsz.sL { background:#3a2d66; color:#d9ccff; } .gearb .gsz.sWorn, .gearb .gsz.sFree { background:#262338; color:#b8aee0; }
   .ldtile.on { outline:2px solid #bb99ff; outline-offset:1px; box-shadow:0 0 12px rgba(187,153,255,.45); }
   .ldsel { margin-top:4px; } .ldloose, .ldspill { margin-top:6px; } .ldloose small, .ldspill small { display:block; font:800 9.5px system-ui; letter-spacing:.6px; color:var(--dim); margin-bottom:2px; } .ldspill small { color:#ff9ae0; }
@@ -1126,7 +1129,7 @@ import { levelOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTabl
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
 import { tapTwice } from "./logic/confirm.js";
 import { xpRows, xpAward, attendFrom, groupOk, sessionSheet } from "./logic/xp.js";
-import { LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, gearProblems, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, packLoadout, canWear, tinyCount, TINY_MAX } from "./logic/gear.js";
+import { LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, gearProblems, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, isHealItem, healItemSteps, healItemOk} from "./logic/gear.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow } from "./logic/turns.js";
 import { isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList } from "./logic/tokens.js";
 
@@ -2344,6 +2347,7 @@ function gearHtml() {
   // Right-click: the quick move (Loadout to the Stash House, anything else into the Loadout). Drag works too. USE / TASE sit on the item.
   const quick = (it, i) => { const w = it.where; if (!edit || w === "Stash House") return "";
     return isTaser(it) ? `<button class="gquick" data-tz="${i}" title="Melee attack: a hit stuns (Raw Strength +1 at the start of their turn to shake it off)">⚡ TASE${usesOf(it) != null ? ` ${usesOf(it)}` : ""}</button>`
+      : isHealItem(it) ? `<button class="gquick" data-gheal="${i}" title="Use it on someone (you too). ${healItemSteps(it)} step${healItemSteps(it) > 1 ? "s" : ""} healed. ${HEAL_ITEMS_MAX} healing items a day per character">✚ USE</button>`
       : consumable(it) ? `<button class="gquick" data-gu="${i}" title="Use one (crosses it off)">USE</button>` : ""; };
   const gmSizes = (it, i) => isGM && gearOpen === i && !isWeapon(it) ? `<div class="gmsz"><small>GM: size</small>${GSIZES.filter(z => z !== "Worn" || it.where === "Armor" || it.size === "Worn").map(z => `<button class="gsz2 ${it.size === z ? "on" : ""}" data-gs="${i}" data-z="${z}" title="${SZ_TIP[z]}">${z}</button>`).join("")}</div>` : "";
   const row = (it, i) => { const w = it.where, picked = gearOpen === i && edit;
@@ -2366,7 +2370,7 @@ function gearHtml() {
     ${gearMsg ? `<div class="gmsg gearnote">${esc2(gearMsg)}${gearUndo ? ` <button class="gbtn" id="gearUndo">↩ Undo</button>` : ""}</div>` : ""}
     ${newShopHtml()}${lootHtml()}
     <div class="gearb"><div class="g3h">${slot("ARMOR", ["Armor"])}${slot("LEFT HAND", ["Left hand"])}${slot("RIGHT HAND", ["Right hand"])}</div>
-      <div class="gearslot" data-drop="Loadout"><small>LOADOUT <b class="ldleft ${pts > LOAD_MAX ? "over" : pts === LOAD_MAX ? "full" : ""}">${pts} / ${LOAD_MAX}${pts > LOAD_MAX ? " · over: stash something" : pts === LOAD_MAX ? " · full, can't take more" : ` · ${LOAD_MAX - pts} left`}</b> <span class="dimn">(S 1 · M 2 · L 4)</span></small>${ldGrid()}</div>
+      <div class="gearslot" data-drop="Loadout"><small>LOADOUT <b class="ldleft ${pts > LOAD_MAX ? "over" : pts === LOAD_MAX ? "full" : ""}">${pts} / ${LOAD_MAX}${pts > LOAD_MAX ? " · over: stash something" : pts === LOAD_MAX ? " · full, can't take more" : ` · ${LOAD_MAX - pts} left`}</b> <span class="dimn">(S 1 · M 2 · L 4)</span>${hiChip()}</small>${ldGrid()}<div id="itempick" class="healpick" hidden></div></div>
       <details class="dr gstash" data-k="stash" data-drop="Stash House" ${drawOpen.stash ? "open" : ""}><summary>STASH HOUSE <small>${stash.length}</small></summary><div class="drb">${stash.map(([it, i]) => row(it, i)).join("") || `<div class="gemp">empty</div>`}</div>${edit && stash.length ? (() => { const h = ginfoInner(["Stash House"]); return `<div class="ginfo ${h ? "on" : ""}" data-areas="Stash House">${h}</div>`; })() : ""}</details>
       ${edit && gearTrash && g[gearTrash.i]?.n === gearTrash.n ? `<div class="gtrashask" id="gTrashYes" title="Tap again to throw it away. Tap anything else to keep it"><em>🗑 Throw away ${(g[gearTrash.i].qty || 1) > 1 ? "one " : ""}<b>${esc2(gearTrash.n)}</b>? <u>Sure? Tap again</u></em></div>` // Dec 7 (Jake): right where the Trash is
       : edit ? `<div class="gtrash" data-drop="Trash" title="Drag something here (or pick it up and tap here) to throw it away. One at a time; Undo brings it back">🗑 Trash <small>drop or tap</small></div>` : ""}</div>
@@ -2480,6 +2484,7 @@ function bindGear() {
     const g = gearNow() || [], it = g[+b.dataset.gu]; gearOpen = -1; gearMsg = `Used one ${it?.n || ""}.`;
     if (it) announceCop(null, null, `💥 ${myChar() || "Someone"} uses ${it.n}`, (it.qty || 1) > 1 ? `${it.qty - 1} left` : "that was the last one", true);
     await saveGear(useOne(g, +b.dataset.gu)); });
+  document.querySelectorAll("#shbody [data-gheal]").forEach(b => b.onclick = (e) => { e.stopPropagation(); gearOpen = -1; itemHealPick(+b.dataset.gheal); });
   document.querySelectorAll("#shbody [data-tz]").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (rollBusy) return;
     const g = gearNow() || [], i = +b.dataset.tz, it = g[i]; if (!it) return; gearOpen = -1;
     const L = layout(); let best = null, sk = "";
@@ -4783,7 +4788,7 @@ function bindGmTools() {
   // and everyone's COP goes to 0 (H29 spent = H28 max) until the next fight starts (Jake, Nov 25)
   if ($("gmXp")) $("gmXp").onclick = () => { xpOpen = !xpOpen; $("gmXp").classList.toggle("on", xpOpen); xpDraw(); };
   if (xpOpen) { $("gmXp")?.classList.add("on"); setTimeout(() => xpDraw(), 0); }
-  arm($("gmDay"), "☀ NEW DAY", () => { usesReset(); return newDayAll(); }); // limited monster attacks back too (#43)
+  arm($("gmDay"), "☀ NEW DAY", () => { usesReset(); OBR.room.setMetadata({ [HEALIT]: {} }).catch(() => {}); return newDayAll(); }); // limited monster attacks back too (#43)
   arm($("gmCop"), "⚡ FILL COP", () => fillAllCop());
   arm($("gmCop0"), "○ EMPTY COP", () => gmAll("Empty COP", copEmpty, (v, b) => { v[28] = v[28] || []; v[28][7] = String(b.copSpent); }));
 }
@@ -6968,7 +6973,8 @@ function markNow(i) { try { if (!sheetVals || i < 0 || i > 6) return; sheetVals[
 function fadeCheck() { try { if (standalone || actGet()?.n !== "hit and fade") return;
   if (fadeEnds("BCDEFGH".split("").map(c => !!V(c + "16")))) endActive("Critical Wound: you can't fade anymore. Hit and Fade ends."); } catch {} }
 function adMeta(md, first) {
-  lastMd = md;
+  const hiChanged = JSON.stringify(lastMd?.[HEALIT] || {}) !== JSON.stringify(md?.[HEALIT] || {});
+  lastMd = md; if (hiChanged) hiSync();
   // players: the GM marked a wound on my sheet: reload it (and a hurt ends Spirit Walk / Disappear Completely)
   const p = md[SHEETPING];
   if (first) pingSeen = p?.ts || 0;
@@ -7656,6 +7662,50 @@ async function pTgtDraw() {
 // 1 invocation, heals that character 1 step (every Vitality Track box slides left; Dead stays), clears KO'd if it's gone,
 // and announces it on the table. Nobody hurt: says so and spends nothing.
 let healMajor = false;
+// ---- Healing items (Jake, Dec 8): Medkit and anything else whose text says it heals ----
+// USE picks who (a friend picked first in the TARGET row goes straight away). Each character can be helped by
+// HEAL_ITEMS_MAX healing items a day: the count is kept on the one healed (room metadata) and the GM's New Day clears it.
+const HEALIT = "com.newscolos/healitems"; // room: { "<name>": n used on them today }
+const hiUsed = (name) => Number((lastMd?.[HEALIT] || {})[nm(name)]) || 0;
+const hiChip = () => { const n = hiUsed(V("C3") || ""); return `<span class="hichip ${n >= HEAL_ITEMS_MAX ? "full" : ""}" title="Healing items used on this character today (${HEAL_ITEMS_MAX} a day, back at New Day)">✚ HEAL ITEMS TODAY ${n} / ${HEAL_ITEMS_MAX}</span>`; };
+const hiSync = () => document.querySelectorAll(".hichip").forEach(el => { el.outerHTML = hiChip(); });
+async function itemHealPick(i) {
+  const box = $("itempick"), it = (gearNow() || [])[i]; if (!box || !it) return;
+  if (!box.hidden && box.dataset.i === String(i)) { box.hidden = true; return; } box.dataset.i = String(i);
+  const say = (t) => { box.hidden = false; box.innerHTML = `<small>${esc2(t)}</small>`; setTimeout(() => { if ($("itempick")) $("itempick").hidden = true; }, 5000); };
+  let chars = partyNow(); if (!chars.length) chars = await characterSheets().catch(() => []);
+  const self = V("C3") || myChar(), names = [...new Set([self, ...chars.map(c => pCell(c.values || [], "C3") || c.name)].filter(Boolean))].filter(n => tgtState(n) !== "dead");
+  const go = async (who) => { box.hidden = false; box.innerHTML = `<small>${esc2(it.n)} on ${esc2(who)}…</small>`;
+    say(await itemHeal(i, who).catch(x => `${it.n} didn't go through: ${x?.message || x}`)); };
+  const pre = pUse() && pTgtOn() ? pTgt.find(t => names.some(n => sameName(n, t))) : null;
+  if (pre) { pTgt = []; pTgtDraw(); return go(names.find(n => sameName(n, pre))); }
+  box.innerHTML = `<small>Use ${esc2(it.n)} on who?</small>${names.map(n => `<button data-n="${esc2(n)}">${esc2(n)}${sameName(n, self) ? " (you)" : ""} <i>${hiUsed(n)}/${HEAL_ITEMS_MAX}</i></button>`).join("")}<button data-x="1" class="hpx">Cancel</button>`;
+  box.hidden = false;
+  box.querySelectorAll("button").forEach(b => b.onclick = (e) => { e.stopPropagation(); if (b.dataset.x) { box.hidden = true; return; }
+    box.querySelectorAll("button").forEach(x => x.disabled = true); go(b.dataset.n); });
+}
+async function itemHeal(i, who) {
+  const g = gearNow() || [], it = g[i]; if (!it) return "That item is gone.";
+  const md = standalone ? {} : await OBR.room.getMetadata().catch(() => ({})), used = Number((md[HEALIT] || {})[nm(who)]) || 0;
+  const ok = healItemOk(used, who, it, !!md?.[INIT]?.open); if (!ok.ok) return ok.why;
+  let chars = cache.get(ck("chars")) || [], c = partyMatch(chars, who);
+  if (!c) { chars = await characterSheets().catch(() => chars); c = partyMatch(chars, who); }
+  if (!c) return `Couldn't find ${who} in this campaign's characters.`;
+  const base = standalone ? (await bridgeGet({ id: c.id }))?.values : await liveBase(c.id), n = healItemSteps(it), h = healSteps(base || [], n);
+  if (!h) return `${who} has no wounds to heal. ${it.n} not used.`;
+  const name = pCell(base, "C3") || who;
+  const res = standalone ? await bridgePost({ id: c.id, track: h.track }) : { ok: await liveSet(c.id, liveApply(base, { ...liveOf(base), w: h.track.map(x => x ? "1" : "0").join("") }), name) };
+  if (!res?.ok) throw new Error(res?.error || "couldn't save");
+  if (sheetVals && sheetId() === c.id) h.track.forEach((x, k) => setCell("BCDEFGH"[k] + "16", x ? "X" : ""));
+  const cur = (await OBR.room.getMetadata().catch(() => ({})))[HEALIT] || {}, now = (Number(cur[nm(who)]) || 0) + 1;
+  if (!standalone) { await OBR.room.setMetadata({ [HEALIT]: { ...cur, [nm(who)]: now } }).catch(() => {});
+    await OBR.room.setMetadata({ [SHEETPING]: { id: c.id, ts: Date.now(), hurt: 1 } }).catch(() => {});
+    lastMd = { ...(lastMd || {}), [HEALIT]: { ...cur, [nm(who)]: now } }; }
+  try { applyCond(name, h.track[5], h.track[6], h.track[4] || h.track[5]); } catch {}
+  announceCop(null, null, `✚ ${V("C3") || myChar() || "Someone"} uses ${it.n} on ${name}`, `${n} wound${n > 1 ? "s" : ""} healed · healing items today ${now}/${HEAL_ITEMS_MAX}`, true);
+  if (consumable(it)) await saveGear(useOne(gearNow() || [], i)); else hiSync();
+  return `✓ ${it.n}: ${name} healed ${n} step${n > 1 ? "s" : ""} (${now}/${HEAL_ITEMS_MAX} healing items today).`;
+}
 async function healPicker(major = false) {
   const box = $("healpick"); if (!box) return;
   if (!box.hidden && healMajor === major) { box.hidden = true; return; } healMajor = major;
@@ -7903,7 +7953,7 @@ if (standalone) {
 // changes, and slide shut. Closing: the code hides the panel at once (and often empties it), so a look-alike copy of how
 // it last looked takes its place and folds away. A redraw that puts back a panel that was already open doesn't animate
 // (no bouncing). Fold-out sections (<details>: Stash House, drawers, XP OTHER…) open and close the same way.
-const SLIDE = ".infp, .codesc, #pwd, #divpick, #healpick, #xpBox, .prl";
+const SLIDE = ".infp, .codesc, #pwd, #divpick, #healpick, #itempick, #xpBox, .prl";
 const SLIDE_MS = 240, SLIDE_EASE = "cubic-bezier(.22,.61,.36,1)";
 const slideSeen = new Map(); // key -> { h, t, gone, snap }
 const slideGhosts = new Map(); // key -> the folding copy

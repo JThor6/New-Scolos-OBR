@@ -218,3 +218,18 @@ export const canWear = (it) => it?.size === "Worn" || /\b(armou?r|suit|vest|jack
 // Dec 7 (Jake): tiny things don't take a Loadout box, but you carry at most 8 of them
 export const TINY_MAX = 8;
 export const tinyCount = (items) => (items || []).filter(it => it.where === "Loadout" && it.size === "Free").reduce((a, it) => a + (it.qty || 1), 0);
+// Healing items (Jake, Dec 8: Medkit gets a USE on someone). Anything whose text says it heals. One character can be
+// helped by HEAL_ITEMS_MAX healing items a day (counted on the one healed, back at New Day). Steps come from the text
+// ("heals 1 step", "heals two steps"), 1 if it doesn't say. Text that says not in combat: refused while combat is on.
+// Used up only if its text says so ("1 use"), like any other item.
+export const HEAL_ITEMS_MAX = 2;
+export const isHealItem = (it) => !!it && !isWeapon(it) && /\bheals?\b/i.test(`${it.note || ""}`);
+const WORDN = { one: 1, two: 2, three: 3, four: 4 };
+export function healItemSteps(it) { const m = String(it?.note || "").match(/\bheals?\s+(\d+|one|two|three|four)\s+steps?\b/i);
+  return m ? (WORDN[m[1].toLowerCase()] || parseInt(m[1], 10) || 1) : 1; }
+export const healItemNoCombat = (it) => /\b(cannot|can't|can not|not)\s+(be\s+)?(applied|used)\s+in\s+combat|outside of combat|out of combat only/i.test(String(it?.note || ""));
+export function healItemOk(usedToday, who, it, inCombat) {
+  if (inCombat && healItemNoCombat(it)) return { ok: false, why: `${it.n} can't be used in combat. Wait until the fight is over.` };
+  if ((Number(usedToday) || 0) >= HEAL_ITEMS_MAX) return { ok: false, why: `${who} has already had ${HEAL_ITEMS_MAX} healing items today. More won't help until a New Day.` };
+  return { ok: true };
+}
