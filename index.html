@@ -2268,7 +2268,7 @@ function gearHtml() {
   const slot = (label, where) => { const l = at(where); return `<div class="gearslot"><small>${label}</small>${l.length ? l.map(([it, i]) => row(it, i)).join("") : `<div class="gemp">empty</div>`}</div>`; };
   const stash = at(["Stash House"]);
   return `<div class="stabrow"><div class="stab">GEAR</div><span class="stabbtns"><span class="ldp ${pts > LOAD_MAX ? "over" : ""} ${newShopper() || shopOn ? "neon" : ""}" title="Loadout: what you carry besides your armor and the weapons in your hands. Small 1, Medium 2, Large 4. Max ${LOAD_MAX} (two Large)">LOADOUT ${pts} / ${LOAD_MAX}</span>${edit ? `<button id="shopb" class="gshopb ${newShopper() || shopOn ? "neon" : ""}" title="${esc2(shopOpen0() ? shopState.tab : "Shops")}">🛒 Shop</button>` : ""}</span></div>
-    ${gearMsg ? `<div class="gmsg">${esc2(gearMsg)}</div>` : ""}
+    ${gearMsg ? `<div class="gmsg gnote">${esc2(gearMsg)}</div>` : ""}
     ${newShopHtml()}${lootHtml()}
     <div class="gearb">${slot("ARMOR", ["Armor"])}<div class="g2h">${slot("LEFT HAND", ["Left hand"])}${slot("RIGHT HAND", ["Right hand"])}</div>
       <div class="gearslot"><small>LOADOUT <b class="ldleft ${pts > LOAD_MAX ? "over" : pts === LOAD_MAX ? "full" : ""}">${pts} / ${LOAD_MAX}${pts > LOAD_MAX ? " · over: stash something" : pts === LOAD_MAX ? " · full, can't take more" : ` · ${LOAD_MAX - pts} left`}</b> <span class="dimn">(S 1 · M 2 · L 4)</span></small>${at(["Loadout"]).map(([it, i]) => row(it, i)).join("") || `<div class="gemp">nothing yet</div>`}</div>
@@ -2279,7 +2279,7 @@ let gearMsgT = 0;
 function bindGear() {
   // Dec 7 (Jake): a gear note ("Bought …", "No room …") shows for a few seconds, then goes away by itself
   clearTimeout(gearMsgT); if (gearMsg) { const was = gearMsg; gearMsgT = setTimeout(() => { if (gearMsg !== was) return; gearMsg = "";
-    document.querySelectorAll("#shbody .gmsg").forEach(x => { x.style.transition = "opacity .4s"; x.style.opacity = "0"; setTimeout(() => x.remove(), 450); }); }, /no room|over|can't|large/i.test(was) ? 7000 : 4000); }
+    document.querySelectorAll("#shbody .gnote").forEach(x => { x.style.transition = "opacity .4s"; x.style.opacity = "0"; setTimeout(() => x.remove(), 450); }); }, /no room|over|can't|large/i.test(was) ? 7000 : 4000); }
   if (gearUpD && $("gearUp")) return gearUpDraw();
   if ($("gearUp")) $("gearUp").onclick = async (e) => { e.stopPropagation(); $("gearUp").disabled = true; $("gearUp").textContent = "Opening…";
     const shop = await shopLoad().catch(() => []), L = layout(), eq = [], inv = [];
