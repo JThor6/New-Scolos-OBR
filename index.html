@@ -189,6 +189,7 @@
   .gfirst { background:#1f2a1f; border:2px solid #000; outline:1px solid #5a9a5a; border-radius:8px; padding:5px 8px; margin:6px 0; font-size:12px; line-height:1.4; }
   .gfirst summary { cursor:pointer; font-weight:800; color:#9fd89f; font-size:12px; }
   .gfirst p { margin:5px 0; } .gfirst ul { margin:4px 0; padding-left:18px; } .gfirst li { margin:2px 0; }
+  .ldleft { color:#b6ff00; font-weight:900; letter-spacing:.3px; margin-left:4px; } .ldleft.full { color:#ffcf5a; } .ldleft.over { color:#ff5a6e; }
   .gscale { font-size:12px; color:#c9b8ff; line-height:1.6; }
   .gnote { color:var(--dim); font-size:11px; margin:4px 0; }
   .gerr { color:var(--minus); font-size:12px; min-height:14px; margin-top:6px; }
@@ -2262,7 +2263,7 @@ function gearHtml() {
     ${gearMsg ? `<div class="gmsg">${esc2(gearMsg)}</div>` : ""}
     ${newShopHtml()}${lootHtml()}
     <div class="gearb">${slot("ARMOR", ["Armor"])}<div class="g2h">${slot("RIGHT HAND", ["Right hand"])}${slot("LEFT HAND", ["Left hand"])}</div>
-      <div class="gearslot"><small>LOADOUT <span class="dimn">(${LOAD_MAX} points: S 1, M 2, L 4)</span></small>${at(["Loadout"]).map(([it, i]) => row(it, i)).join("") || `<div class="gemp">nothing yet</div>`}</div>
+      <div class="gearslot"><small>LOADOUT <b class="ldleft ${pts > LOAD_MAX ? "over" : pts === LOAD_MAX ? "full" : ""}">${pts > LOAD_MAX ? `${pts - LOAD_MAX} over` : `${LOAD_MAX - pts} of ${LOAD_MAX} points left`}</b> <span class="dimn">(S 1 · M 2 · L 4)</span></small>${at(["Loadout"]).map(([it, i]) => row(it, i)).join("") || `<div class="gemp">nothing yet</div>`}</div>
       <details class="dr gstash" data-k="stash" ${drawOpen.stash ? "open" : ""}><summary>STASH HOUSE <small>${stash.length}</small></summary><div class="drb">${stash.map(([it, i]) => row(it, i)).join("") || `<div class="gemp">empty</div>`}</div></details></div>
     ${shopOn ? `<div id="shopbox" class="shopbox"><div class="empty">Loading Flicker Surplus…</div></div>` : ""}`;
 }
