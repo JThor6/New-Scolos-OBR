@@ -4254,9 +4254,11 @@ async function showMonsters() {
   if (!monId()) { box.innerHTML = pickers() + `<div class="empty">No encounters in the "${esc2(campaign)}" campaign yet. Add "Encounter: …" tabs to a session sheet in Game Master → ${esc2(campaign)} (Archive folders are skipped), or put a sheet in Game Assets → Misc Encounters for every campaign.</div>` + stasisBox(); gmLayout(); bindPicker(); bindStasis(); bindNuke(); return; }
   if (saved) { monVals = saved; drawMonsters(); } else { box.innerHTML = pickers() + `<div class="empty">Loading monsters…</div>` + stasisBox(); gmLayout(); bindPicker(); bindStasis(); bindNuke(); }
   sync(1);
-  const r = await bridgeGet(encSplit(monId())).catch(e => ({ ok: false, error: e.message }));
+  let r = await bridgeGet(encSplit(monId())).catch(e => ({ ok: false, error: e.message }));
+  // Dec 7: Google sometimes answers with an error page for a moment: try twice more before falling back to the saved copy
+  for (const wait of [1500, 4000]) { if (r?.ok || !/failed to fetch|didn't answer|took too long/i.test(r?.error || "")) break; await new Promise(x => setTimeout(x, wait)); r = await bridgeGet(encSplit(monId())).catch(e => ({ ok: false, error: e.message })); }
   sync(-1);
-  if (!r.ok) { if (!saved) box.innerHTML = `${pickers()}<div class="err">Couldn't load monsters: ${esc2(r.error)}</div>` + stasisBox(); gmLayout(); bindPicker(); bindStasis(); bindNuke(); if (saved && !standalone) gmNote("Couldn't reload the encounter from Google, so the GM tab shows the copy saved in this browser (it may be old). Pick the encounter again before the fight.", "WARNING"); return; }
+  if (!r.ok) { if (!saved) box.innerHTML = `${pickers()}<div class="err">Couldn't load monsters: ${esc2(r.error)}</div>` + stasisBox(); gmLayout(); bindPicker(); bindStasis(); bindNuke(); if (saved && !standalone) gmNote(`Couldn't reload the encounter from Google (${/failed to fetch/i.test(r.error || "") ? "Google was busy" : r.error || "no answer"}), so the GM tab shows the copy saved in this browser (it may be old). Pick the encounter again before the fight.`, "WARNING"); return; }
   const rv = monRead(r.values); cache.set("mon." + monId(), rv);
   if (JSON.stringify(rv) !== JSON.stringify(monVals)) { monVals = rv; drawMonsters(); }
   markHealSoon();
