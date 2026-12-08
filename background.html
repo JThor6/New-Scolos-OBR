@@ -300,7 +300,7 @@ function sdMeta(md) {
 // Drawn locally on each screen (not saved in the scene), so the glow can pulse without sending anything to the room.
 // Tokens are found by name (character name, or "Hive Runner 2" for a monster group stepping one member at a time).
 const RING = "com.newscolos.turnring";
-let ringKey = "", ringMd = null, ringTimer = 0, pulseT = 0;
+let ringKey = null, ringMd = null, ringTimer = 0, pulseT = 0;
 const rnm = (x) => String(x || "").toLowerCase().replace(/\s+/g, " ").trim();
 // Dec 1 bug hunt (two rings: the turn landed on dead Chrome Ward Enforcer 2, the skip moved it to 3, and 2 kept its
 // ring): two draws ran at once, and the slower one's rings went on after the faster one had cleared them. One draw at
@@ -310,7 +310,7 @@ async function drawRings(md) {
   if (md) ringMd = md;
   if (ringBusy) { ringAgain = true; return; }
   ringBusy = true;
-  try { await drawRings0(); } finally { ringBusy = false; if (ringAgain) { ringAgain = false; ringKey = ""; setTimeout(() => drawRings(), 50); } }
+  try { await drawRings0(); } finally { ringBusy = false; if (ringAgain) { ringAgain = false; ringKey = null; setTimeout(() => drawRings(), 50); } }
 }
 async function drawRings0() {
   try {
@@ -320,6 +320,8 @@ async function drawRings0() {
     const toks = cur || deck ? await OBR.scene.items.getItems(i => i.type === "IMAGE" && (i.layer === "CHARACTER" || i.layer === "MOUNT") && (amGM || i.visible !== false)) : [];
     const want = [...toks.filter(t => cur && rnm(t.name) === rnm(cur)).map(t => [t, "cur"]), ...toks.filter(t => deck && rnm(t.name) === rnm(deck)).map(t => [t, "deck"])];
     const key = want.map(([t, k]) => t.id + k + Math.round(t.scale?.x * 100)).join("|");
+    // Dec 8 (Jake: after Reset for Battle the turn ring stayed on Var Fire Lord): "redraw" used to be the empty key, the same
+    // as "no rings", so a fight ending while a ring was being drawn never took it off. null = redraw; "" = no rings.
     if (key === ringKey) return; ringKey = key;
     const old = await OBR.scene.local.getItems(i => !!i.metadata?.[RING]);
     if (old.length) await OBR.scene.local.deleteItems(old.map(i => i.id));
@@ -496,7 +498,7 @@ OBR.onReady(async () => {
     if (!l.length) return; const ids = toHide(await OBR.scene.items.getItems(), l);
     if (ids.length) await OBR.scene.items.updateItems(ids, (ds) => ds.forEach(d => { d.visible = false; })); } catch {} };
   OBR.scene.items.onChange(() => hideSync());
-  OBR.scene.onReadyChange((r) => { ringKey = ""; if (r) drawRings(); });
+  OBR.scene.onReadyChange((r) => { ringKey = null; if (r) drawRings(); });
   // Watchdog: while combat is on, make sure the bar is really on this screen (late joiners, a reload, a failed open).
   // The bar writes a heartbeat every 1.5 s; no heartbeat for 6 s means it isn't showing, so open it again.
   setInterval(async () => {
