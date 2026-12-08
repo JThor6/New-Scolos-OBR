@@ -100,3 +100,9 @@ test("taser charges: 3 uses, then gone; a one-shot is gone after one", () => {
   l = useCharge(useCharge(l, 0), 0); assert.equal(l.length, 1); // the 3rd use empties it
   const o = useCharge(g, 1); assert.equal(o[1].qty, 1); // one of the two one-shots is spent
 });
+import { starterShop, START_CREDITS } from "../logic/gear.js";
+test("Dec 7: the starting shop only shows what 1,000 credits can buy (no 'ask GM' services)", () => {
+  const shop = [{ n: "Rope", price: 200 }, { n: "Thought Shard", price: 1000 }, { n: "Code Breaker", price: 1500 }, { n: "Micro-lator", price: null }];
+  assert.equal(START_CREDITS, 1000);
+  assert.deepEqual(starterShop(shop).map(x => x.n), ["Rope", "Thought Shard"]);
+});

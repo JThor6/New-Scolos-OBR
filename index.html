@@ -1052,7 +1052,7 @@ import { levelOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTabl
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
 import { tapTwice } from "./logic/confirm.js";
 import { xpRows, xpAward, attendFrom, groupOk, sessionSheet } from "./logic/xp.js";
-import { LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, gearProblems, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS } from "./logic/gear.js";
+import { LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, gearProblems, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop } from "./logic/gear.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow } from "./logic/turns.js";
 import { isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList } from "./logic/tokens.js";
 
@@ -2080,7 +2080,7 @@ function applySpell(r, sp) {
 const cgSpent = () => { const shop = shopV || cache.get("shop.|")?.v; return shop ? cartTotal(cg?.cart || [], shop) : Math.max(0, +cg?.spent || 0); };
 async function cgShopDraw() {
   const box = $("cgShop"); if (!box) return; cg.cart = cg.cart || [];
-  let shop; try { shop = await shopLoad(); } catch (e) { box.innerHTML = `<div class="err">${esc2(e.message)}</div>`; return; }
+  let shop; try { shop = starterShop(await shopLoad()); } catch (e) { box.innerHTML = `<div class="err">${esc2(e.message)}</div>`; return; }
   if (!$("cgShop")) return;
   const sim = starterGear(cg.equip, cg.cart, shop), spent = cartTotal(cg.cart, shop), left = 1000 - spent, items = sim.items || [];
   const secs = [...new Set(shop.map(x => x.sec))], inCart = (n) => cg.cart.find(c => c.n === n)?.qty || 0;
@@ -2306,7 +2306,7 @@ async function shopDraw() {
     box.querySelector(".shopx").onclick = () => { shopOn = false; drawSheet(); }; return; }
   if (gearNow() === undefined && !standalone) { box.innerHTML = `<div class="shophd"><b>SHOPS</b><button class="shopx">✕</button></div><div class="shopclosed">Not open yet: the GM needs to update the Sheet Bridge (new version), then reload.</div>`;
     box.querySelector(".shopx").onclick = () => { shopOn = false; drawSheet(); }; return; }
-  let shop; try { shop = await shopLoad(shopWhich()); } catch (e) { box.innerHTML = `<div class="err">${esc2(e.message)}</div>`; return; }
+  let shop; try { shop = await shopLoad(shopWhich()); if (newShopper()) shop = starterShop(shop); } catch (e) { box.innerHTML = `<div class="err">${esc2(e.message)}</div>`; return; }
   if (!$("shopbox")) return;
   const cr = num(V("F7")) ?? 0, g = gearBase(), secs = [...new Set(shop.map(x => x.sec))];
   box.innerHTML = `<div class="shophd"><b class="flick">${esc2(shopTitle().toUpperCase())}${shopWhere() ? `<small class="shopwhere">${esc2(shopWhere())}</small>` : ""}</b>${newShopper() ? `<button class="gbtn" id="shopDone" title="Close the shop and the reminder">✔ DONE SHOPPING</button>` : ""}<button class="shopx" title="Close">✕</button></div>

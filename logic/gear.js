@@ -169,3 +169,7 @@ export function useCharge(items, i) {
   return list;
 }
 export const isTaser = (it) => /\btaser\b/i.test(it?.n || "");
+// Dec 7 (Jake): new characters start with 1,000 credits, so the starting shop (Character Creator, a level-0 character's
+// first shopping) hides anything over that, and "ask the GM" services
+export const START_CREDITS = 1000;
+export const starterShop = (shop) => (shop || []).filter(x => x.price != null && x.price <= START_CREDITS);
