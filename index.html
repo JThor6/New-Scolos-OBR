@@ -848,7 +848,8 @@
   .shopstrip { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:6px 0 10px; padding:7px 10px; border-radius:10px; border:1px solid #6a8a2a; background:#141a0c; color:#d8ff7a; font:700 12px system-ui; box-shadow:0 0 10px rgba(182,255,0,.15); }
   body.gdragging [data-drop] { outline:1.5px dashed #6a5a9a; outline-offset:2px; }
   [data-drop].gdrop { outline:2px solid #bb99ff !important; box-shadow:0 0 14px rgba(187,153,255,.4); background:rgba(187,153,255,.06); }
-  .gitem[draggable="true"], .ldtile[draggable="true"] { cursor:grab; }
+  .gitem[data-drag], .ldtile[data-drag] { cursor:pointer; touch-action:none; user-select:none; }
+  .gghost { position:fixed; left:0; top:0; z-index:80; pointer-events:none; opacity:.85; box-shadow:0 10px 24px rgba(0,0,0,.6); outline:2px solid #bb99ff; border-radius:8px; background:#2a1f4a; }
   /* Dec 7 (Jake): the Stash House as compact cards, 3 across */
   .gstash .drb { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:5px; }
   .gstash .drb .gemp { grid-column:1 / -1; }
@@ -2341,7 +2342,7 @@ function gearHtml() {
       : consumable(it) ? `<button class="gquick" data-gu="${i}" title="Use one (crosses it off)">USE</button>` : ""; };
   const gmSizes = (it, i) => isGM && gearOpen === i && !isWeapon(it) ? `<div class="gmsz"><small>GM: size</small>${GSIZES.filter(z => z !== "Worn" || it.where === "Armor" || it.size === "Worn").map(z => `<button class="gsz2 ${it.size === z ? "on" : ""}" data-gs="${i}" data-z="${z}" title="${SZ_TIP[z]}">${z}</button>`).join("")}</div>` : "";
   const row = (it, i) => { const w = it.where, picked = gearOpen === i && edit;
-    return `<div class="gitem ${picked ? "picked" : ""}" data-gt="${i}" ${edit ? `draggable="true"` : ""} title="${edit ? (HANDS.includes(w) ? "Tap: into your Loadout" : w === "Stash House" ? "Tap to pick it up, then tap where it goes. Right-click: into your Loadout" : "Tap to pick it up, then tap where it goes. Right-click: to the Stash House") : ""}"><span class="ghead"><span class="gsz s${it.size}" title="${SZ_TIP[it.size] || ""}">${it.size === "Worn" ? "W" : it.size === "Free" ? "·" : it.size}</span><b>${esc2(it.n)}</b>${(it.qty || 1) > 1 ? ` <span class="gq">×${it.qty}</span>` : ""}${quick(it, i)}</span>${it.note ? `<small>${esc2(it.note)}</small>` : ""}</div>`;
+    return `<div class="gitem ${picked ? "picked" : ""}" data-gt="${i}" ${edit ? `data-drag="1"` : ""} title="${edit ? (HANDS.includes(w) ? "Tap: into your Loadout" : w === "Stash House" ? "Tap to pick it up, then tap where it goes. Right-click: into your Loadout" : "Tap to pick it up, then tap where it goes. Right-click: to the Stash House") : ""}"><span class="ghead"><span class="gsz s${it.size}" title="${SZ_TIP[it.size] || ""}">${it.size === "Worn" ? "W" : it.size === "Free" ? "·" : it.size}</span><b>${esc2(it.n)}</b>${(it.qty || 1) > 1 ? ` <span class="gq">×${it.qty}</span>` : ""}${quick(it, i)}</span>${it.note ? `<small>${esc2(it.note)}</small>` : ""}</div>`;
   };
   const at = (where) => g.map((it, i) => [it, i]).filter(([it]) => where.includes(it.where));
   const slot = (label, where) => { const l = at(where); return `<div class="gearslot" data-drop="${where[0]}"><small>${label}</small>${l.length ? l.map(([it, i]) => row(it, i)).join("") : `<div class="gemp">empty</div>`}</div>`; };
@@ -2351,7 +2352,7 @@ function gearHtml() {
   const ldGrid = () => { const p = packLoadout(g, ldPins()), sel = gearOpen >= 0 && g[gearOpen]?.where === "Loadout" ? gearOpen : -1;
     const empty = []; const used = new Set(p.tiles.flatMap(t => Array.from({ length: t.w * t.h }, (_, k) => `${t.x + (k % t.w)},${t.y + Math.floor(k / t.w)}`)));
     for (let y = 0; y < 2; y++) for (let x = 0; x < 4; x++) if (!used.has(`${x},${y}`)) empty.push(`<div class="ldcell" data-cell="${x},${y}" style="grid-column:${x + 1};grid-row:${y + 1}"></div>`);
-    const tile = (t) => { const it = g[t.i], n = it.qty || 1; return `<div class="ldtile s${it.size} ${sel === t.i ? "on" : ""}" data-gt="${t.i}" data-gk="${esc2(t.k)}" ${edit ? `draggable="true"` : ""} style="grid-column:${t.x + 1} / span ${t.w};grid-row:${t.y + 1} / span ${t.h}" title="${esc2(it.n)}${it.note ? " · " + esc2(it.note) : ""}${edit ? "\nTap for moves" : ""}"><span class="gsz s${it.size}">${it.size}</span><b>${esc2(it.n)}</b>${n > 1 ? `<i>${t.u + 1}/${n}</i>` : ""}${quick(it, t.i)}</div>`; };
+    const tile = (t) => { const it = g[t.i], n = it.qty || 1; return `<div class="ldtile s${it.size} ${sel === t.i ? "on" : ""}" data-gt="${t.i}" data-gk="${esc2(t.k)}" ${edit ? `data-drag="1"` : ""} style="grid-column:${t.x + 1} / span ${t.w};grid-row:${t.y + 1} / span ${t.h}" title="${esc2(it.n)}${it.note ? " · " + esc2(it.note) : ""}${edit ? "\nTap for moves" : ""}"><span class="gsz s${it.size}">${it.size}</span><b>${esc2(it.n)}</b>${n > 1 ? `<i>${t.u + 1}/${n}</i>` : ""}${quick(it, t.i)}</div>`; };
     return `<div class="ldgrid" id="ldgrid">${empty.join("")}${p.tiles.map(tile).join("")}</div>
       ${p.loose.length ? `<div class="ldloose"><small>TINY THINGS <b class="ldleft ${tinyCount(g) >= TINY_MAX ? "full" : ""}">${tinyCount(g)} / ${TINY_MAX}</b></small><div class="ldlgrid">${p.loose.map(i => row(g[i], i)).join("")}</div></div>` : ""}
       ${p.spill.length ? `<div class="ldspill"><small>DOESN'T FIT: move to the Stash House</small>${p.spill.filter(i => i !== sel).map(i => row(g[i], i)).join("")}</div>` : ""}
@@ -2383,6 +2384,36 @@ function bindSizes() {
     if (it.where === "Loadout" && loadPts(g) > LOAD_MAX) { it.size = was; gearMsg = "That would put the Loadout over " + LOAD_MAX + "."; return gearRedraw(); }
     await saveGear(g); });
 }
+// ---- Dec 7: dragging gear with the pointer (not the browser's drag and drop, which could get stuck in Owlbear's frame) ----
+// Press on an item and move a few pixels: a ghost follows the pointer, the slots light up, the one under the pointer glows.
+// Let go over a slot (or a Loadout box): it moves there. Let go anywhere else: nothing happens. A plain tap stays a tap.
+let gDrag = null, gDragSuppress = 0;
+function gDragStart(e, el) {
+  if (e.button !== 0 || !gearEdit() || e.target.closest(".gquick, .gmsz")) return;
+  const r = el.getBoundingClientRect(), cw = ($("ldgrid")?.getBoundingClientRect().width || 400) / 4, rh = r.height / Math.max(1, Math.round(r.height / 78));
+  gDrag = { el, i: +el.dataset.gt, k: el.dataset.gk || "", x0: e.clientX, y0: e.clientY, on: false, ghost: null, over: null,
+    off: el.classList.contains("ldtile") ? [Math.floor((e.clientX - r.left) / cw), Math.floor((e.clientY - r.top) / rh)] : [0, 0] };
+  try { el.setPointerCapture(e.pointerId); } catch {}
+  el.onpointermove = gDragMove; el.onpointerup = gDragEnd; el.onpointercancel = () => gDragStop();
+}
+function gDragMove(e) { const d = gDrag; if (!d) return;
+  if (!d.on) { if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 6) return;
+    d.on = true; document.body.classList.add("gdragging"); const g = d.el.cloneNode(true); g.className += " gghost"; g.style.width = d.el.offsetWidth + "px"; document.body.appendChild(g); d.ghost = g; }
+  d.ghost.style.transform = `translate(${e.clientX + 6}px, ${e.clientY + 6}px)`;
+  d.ghost.hidden = true; const t = document.elementFromPoint(e.clientX, e.clientY); d.ghost.hidden = false;
+  const z = t?.closest("[data-drop]"); if (z !== d.over) { d.over?.classList.remove("gdrop"); z?.classList.add("gdrop"); d.over = z; } }
+function gDragStop() { const d = gDrag; gDrag = null; if (!d) return null; d.el.onpointermove = d.el.onpointerup = d.el.onpointercancel = null;
+  d.ghost?.remove(); d.over?.classList.remove("gdrop"); document.body.classList.remove("gdragging"); return d; }
+function gDragEnd(e) { if (gDrag?.ghost) gDrag.ghost.hidden = true; const t = gDrag?.on ? document.elementFromPoint(e.clientX, e.clientY) : null; // before the Trash slides away
+  const d = gDragStop(); if (!d || !d.on) return; gDragSuppress = Date.now(); // a drag isn't a tap
+  const z = t?.closest("[data-drop]"); if (!z) return;
+  const g = gearNow() || [], it = g[d.i]; if (!it) return; const G = $("ldgrid");
+  if (z.dataset.drop === "Loadout" && G && G.contains(t)) { // onto a Loadout box: exactly there
+    const r = G.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / (r.width / 4)) - d.off[0], y = Math.floor((e.clientY - r.top) / (r.height / 2)) - d.off[1];
+    ldPinSet(d.k || `${it.n}|0`, x, y); if (it.where === "Loadout") { gearOpen = -1; return gearRedraw(); } }
+  gearMoveTo(d.i, z.dataset.drop);
+}
+let gearMoveTo = () => {}; // bindGear points it at its move code
 let gearMsgT = 0, ldDragOff = [0, 0], gearUndo = null, tapAt = 0, tapI = -1, gearTrash = null; // Dec 7: Trash keeps the last list so Undo can bring it back
 // Dec 7 (Jake): where things sit in the Loadout grid is yours to arrange (slide an S over). Remembered in this browser.
 const ldPins = () => { try { return JSON.parse(store.get("ns.ldpin:" + sheetId()) || "{}") || {}; } catch { return {}; } };
@@ -2401,7 +2432,7 @@ function bindGear() {
   // Dec 7 (Jake: "moving things back and forth is way too difficult"): tap something in a hand or the Stash House and it
   // goes straight into the Loadout; tap something in the Loadout (or Armor) for its moves; or drag anything onto a slot.
   // a hand or Armor that's taken: what's there swaps out (into the Loadout, or the Stash House if it won't fit)
-  const gMove = async (i, to) => { let g = gearNow() || []; const from = g[i]?.where; if (!g[i] || from === to) return gSelect(-1);
+  const gMove = gearMoveTo = async (i, to) => { let g = gearNow() || []; const from = g[i]?.where; if (!g[i] || from === to) return gSelect(-1);
     if (to === "Trash") { gearTrash = { i, n: g[i].n }; gearOpen = -1; gearMsg = ""; return gearRedraw(); } // Dec 7 (Jake): ask first
     gearUndo = null;
     
@@ -2419,7 +2450,7 @@ function bindGear() {
   if ($("gTrashYes")) $("gTrashYes").onclick = async (e) => { e.stopPropagation(); const t = gearTrash, g = gearNow() || []; gearTrash = null;
     if (!t || g[t.i]?.n !== t.n) return gearRedraw(); gearUndo = g; gearMsg = `🗑 Threw away ${(g[t.i].qty || 1) > 1 ? "one " : ""}${t.n}.`; await saveGear(useOne(g, t.i)); };
   if ($("gearUndo")) $("gearUndo").onclick = async (e) => { e.stopPropagation(); const u = gearUndo; gearUndo = null; if (!u) return; gearMsg = "Brought it back."; await saveGear(u); };
-  document.querySelectorAll("#shbody .gitem, #shbody .ldtile").forEach(b => { b.onclick = (e) => { e.stopPropagation(); if (!gearEdit()) return; if (e.target.closest(".gquick, .gmsz")) return;
+  document.querySelectorAll("#shbody .gitem, #shbody .ldtile").forEach(b => { b.onclick = (e) => { e.stopPropagation(); if (!gearEdit()) return; if (Date.now() - gDragSuppress < 250) return; if (e.target.closest(".gquick, .gmsz")) return;
       const i = +b.dataset.gt, g = gearNow() || [], it = g[i]; if (!it) return; gearMsg = "";
       if (gearOpen >= 0 && gearOpen !== i && g[gearOpen] && (HANDS.includes(it.where) || it.where === "Armor")) return gMove(gearOpen, it.where); // carrying something onto a hand / Armor: swap
       if (gearOpen === i) return gSelect(-1); // put it down
@@ -2429,26 +2460,13 @@ function bindGear() {
     // or Armor → Loadout
     b.oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); if (!gearEdit()) return; const i = +b.dataset.gt, it = (gearNow() || [])[i]; if (!it) return;
       gearOpen = -1; gMove(i, it.where === "Loadout" ? "Stash House" : "Loadout"); };
-    b.ondragstart = (e) => { e.stopPropagation(); e.dataTransfer.setData("text/gear", b.dataset.gt); if (b.dataset.gk) e.dataTransfer.setData("text/gk", b.dataset.gk);
-      const r = b.getBoundingClientRect(), cw = ($("ldgrid")?.getBoundingClientRect().width || 400) / 4; ldDragOff = b.classList.contains("ldtile") ? [Math.floor((e.clientX - r.left) / cw), Math.floor((e.clientY - r.top) / (r.height / Math.max(1, Math.round(r.height / 64))))] : [0, 0]; e.dataTransfer.effectAllowed = "move"; document.body.classList.add("gdragging"); };
-    b.ondragend = () => { document.body.classList.remove("gdragging"); document.querySelectorAll(".gdrop").forEach(z => z.classList.remove("gdrop")); }; });
+    b.onpointerdown = (e) => gDragStart(e, b); }); // Dec 7: our own drag (the browser's could get stuck inside Owlbear: "a hand that won't grab")
   // carrying something: tap a slot (or an empty Loadout box) to put it there
   document.querySelectorAll("#shbody [data-drop]").forEach(z => z.addEventListener("click", (e) => { if (gearOpen < 0 || !gearEdit()) return; if (e.target.closest(".gitem, .ldtile, summary, .ginfo")) return;
     e.stopPropagation(); const i = gearOpen, it = (gearNow() || [])[i]; if (!it) return; const c = e.target.closest("[data-cell]");
     if (c) { const [x, y] = c.dataset.cell.split(",").map(Number); ldPinSet(`${it.n}|0`, x, y); if (it.where === "Loadout") { gearOpen = -1; return gearRedraw(); } }
     gMove(i, z.dataset.drop); }));
   document.querySelectorAll("#shbody details.gstash > summary").forEach(sm => sm.addEventListener("click", (e) => { if (gearOpen < 0) return; e.preventDefault(); gMove(gearOpen, "Stash House"); }));
-  if ($("ldgrid")) { const G = $("ldgrid"); // drop inside the grid: that box, exactly
-    G.ondragover = (e) => { if (![...e.dataTransfer.types].includes("text/gear")) return; e.preventDefault(); e.stopPropagation(); G.closest("[data-drop]")?.classList.add("gdrop"); };
-    G.ondrop = async (e) => { e.preventDefault(); e.stopPropagation(); G.closest("[data-drop]")?.classList.remove("gdrop");
-      const i = Number(e.dataTransfer.getData("text/gear")), g = gearNow() || [], it = g[i]; if (!it) return;
-      const r = G.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / (r.width / 4)) - ldDragOff[0], y = Math.floor((e.clientY - r.top) / (r.height / 2)) - ldDragOff[1];
-      if (it.where === "Loadout") { ldPinSet(e.dataTransfer.getData("text/gk") || `${it.n}|0`, x, y); gearOpen = -1; return gearRedraw(); }
-      ldPinSet(`${it.n}|0`, x, y); gMove(i, "Loadout"); }; }
-  document.querySelectorAll("#shbody [data-drop]").forEach(z => {
-    z.ondragover = (e) => { if (![...e.dataTransfer.types].includes("text/gear")) return; e.preventDefault(); z.classList.add("gdrop"); };
-    z.ondragleave = (e) => { if (!z.contains(e.relatedTarget)) z.classList.remove("gdrop"); };
-    z.ondrop = (e) => { e.preventDefault(); e.stopPropagation(); z.classList.remove("gdrop"); const i = Number(e.dataTransfer.getData("text/gear")); if (Number.isFinite(i)) gMove(i, z.dataset.drop); }; });
   document.querySelectorAll("#shbody [data-gi]").forEach(b => b.onclick = async (e) => { e.stopPropagation();
     const g = gearNow() || [], i = +b.dataset.gi, from = g[i]?.where, r = moveItem(g, i, b.dataset.to);
     if (r.err) { gearMsg = r.err; return gearRedraw(); }
