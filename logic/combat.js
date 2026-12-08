@@ -3,7 +3,7 @@ import { sameName, woundFor, strikeBonus } from "../shared.js";
 import { nm, pCell } from "./util.js";
 import { monDeadCell, monDown } from "./wounds.js";
 export const CO = {
-  "acid touch": { s: "Auto hit by touch. For 3 rounds the target takes 1 extra wound each round (lightest box open).", fx: { end: "rounds", n: 3, foe: 1, t: "ACID TOUCH", x: "1 extra wound each round (lightest box open)" } },
+  "acid touch": { s: "Auto hit by touch. For 3 rounds the target takes 1 extra wound each round (lightest box open).", fx: { end: "rounds", n: 3, foe: 1, one: 1, t: "ACID TOUCH", x: "1 extra wound each round (lightest box open)" } },
   "attack twice": { roll: "atk", two: -1, s: "Two attacks. The second needs a second weapon and gets -1." },
   "auto flank": { roll: "atk", x: 1, s: "Slips into a flanking spot and attacks with +1." },
   "charge": { roll: "melee", x: 1, s: "Double move in a straight line, then a melee attack at +1." },
@@ -14,18 +14,19 @@ export const CO = {
   "exchange places": { s: "Swaps places with someone, friend or enemy. Uses their movement, not their attack.", swap: 1 }, // Dec 8: the tokens trade spots, enemies too (Jake)
   "exploding hit": { roll: "atk", s: "If it hits, the damage also lands on chosen targets within 5 ft, at -1." },
   "hide in place": { s: "Builds a cocoon out of nothing and hides in it." },
-  "mark enemy": { s: "Everyone gets +1 against the marked enemy until the marker's next turn.", fx: { end: "turn", foe: 1, vs: 1, v: 1, t: "MARKED", x: "Everyone gets +1 against it" } },
-  "power grab": { s: "Wraps up an enemy and holds them in place. Neither of them can move.", fx: { end: "rounds", grab: 1, foe: 1, t: "POWER GRAB", x: "Held in place (neither can move)" } },
+  "mark enemy": { s: "Everyone gets +1 against the marked enemy until the marker's next turn.", fx: { end: "turn", foe: 1, one: 1, vs: 1, v: 1, t: "MARKED", x: "Everyone gets +1 against it" } },
+  "power grab": { s: "Wraps up an enemy and holds them in place. Neither of them can move.", fx: { end: "rounds", grab: 1, foe: 1, one: 1, t: "POWER GRAB", x: "Held in place (neither can move)" } },
   "power strike": { roll: "atk", s: "On a hit, the target flies back 10 ft. Into a wall: +1 Light Wound." },
   "retaliate": { roll: "atk", s: "Hit by an enemy's attack, they strike back right away." },
   "shadow to shadow move": { s: "Steps from one shadow to another in the room, then keeps moving." },
   "shield ally": { s: "Takes an attack meant for an ally instead." },
-  "stop": { s: "The target can't move until the end of its next turn.", fx: { end: "turn", foe: 1, t: "STOPPED", x: "Movement 0 until the end of its next turn" } },
+  "stop": { s: "The target can't move until the end of its next turn.", fx: { end: "turn", foe: 1, one: 1, t: "STOPPED", x: "Movement 0 until the end of its next turn" } },
   "super jump": { s: "Jumps as if flying until their next turn. Uses their movement, not their attack.", fx: { end: "turn", t: "SUPER JUMP", x: "Flying-jump until their next turn" } },
   "weaken": { pick: [
-    { u: "Weaken: -2 on its next damage", s: "The target's next damage gets -2.", fx: { end: "combat", foe: 1, dmg: -2, t: "WEAKENED", x: "-2 on its next damage" } },
-    { u: "Weaken: -1 on its attacks until my next turn", s: "The target's attacks get -1 until the weakener's next turn.", fx: { end: "turn", foe: 1, on: "atk", v: -1, t: "WEAKENED", x: "-1 on its attacks" } }] },
+    { u: "Weaken: -2 on its next damage", s: "The target's next damage gets -2.", fx: { end: "combat", foe: 1, one: 1, dmg: -2, t: "WEAKENED", x: "-2 on its next damage" } },
+    { u: "Weaken: -1 on its attacks until my next turn", s: "The target's attacks get -1 until the weakener's next turn.", fx: { end: "turn", foe: 1, one: 1, on: "atk", v: -1, t: "WEAKENED", x: "-1 on its attacks" } }] },
 };
+// Dec 8 (Jake: Acid Touch is ONE target): one: 1 = a single target (Acid Touch, Destroy Armor, Mark Enemy, Power Grab, Stop, Weaken)
 export const coKey = (n) => String(n || "").replace(/\([^)]*\)/g, "").trim().toLowerCase();
 export const coDef = (n) => CO[coKey(n)] || null;
 // COP left from max (H28) and spent (H29); null when max isn't a number

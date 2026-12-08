@@ -3840,12 +3840,12 @@ async function coCandidates() {
   try { (await pTgtNames()).forEach(add); } catch {} // everyone on the map (no more selecting tokens, Nov 30)
   return out;
 }
-async function coFoes(one = false) { // the enemy the option is aimed at (one: Destroy Armor and other one-target options)
+async function coFoes(one = false, nm = "") { // the enemy the option is aimed at (one: Destroy Armor and other one-target options)
   if (lastTg && Date.now() - lastTg.at < 15e3 && lastTg.names.length) return lastTg.names.slice(0, 8); // an area spell's picks
-  if (pUse() && pTgtOn() && pTgt.length) return pTgt.filter(n => !sameName(n, myChar())).slice(0, 6); // player target buttons (#31)
+  if (pUse() && pTgtOn() && pTgt.length) return pTgt.filter(n => !sameName(n, myChar())).slice(0, one ? 1 : 6); // player target buttons (#31); one-target options take the first
   // nothing picked: ask (no more selecting tokens on the map, Nov 30)
   try { const names = (await pTgtNames()).filter(n => !sameName(n, myChar())); if (!names.length) return [];
-    if (one) { const pick = await askTarget("Destroy Armor: who is it on? (one target)", names, { tgt: 1 }); return (pick || []).slice(0, 1); } // one tap, one target (Jake, Dec 1)
+    if (one) { const pick = await askTarget(`${nm || "Destroy Armor"}: who is it on? (one target)`, names, { tgt: 1 }); return (pick || []).slice(0, 1); } // one tap, one target (Jake, Dec 1)
     const pick = await askTargets("Who is it on?", names, { go: "✓ ON", none: true }); return (pick || []).slice(0, 6); } catch { return []; }
 }
 // The buttons under a Combat Option's description
@@ -3911,7 +3911,7 @@ function bindCoPanel(p, name) {
       else coLast.swap = [myChar(), ally];
       announceCop(got.left, got.max, nm, `${myChar()} and ${ally} swap places`.slice(0, 90)); pTgt = []; pTgtDraw();
       if (typeof drawSheet === "function") setTimeout(drawSheet, 0); return; }
-    const fx = opt?.fx, foes = fx?.foe ? (await coFoes(!!fx.one)).slice(0, fx.one ? 1 : 99) : []; // Destroy Armor: one opponent (Dec 1)
+    const fx = opt?.fx, foes = fx?.foe ? (await coFoes(!!fx.one, nm)).slice(0, fx.one ? 1 : 99) : []; // Destroy Armor: one opponent (Dec 1)
     let to = fx?.ally ? [...coAlly.sel] : foes;
     if (fx?.ally && fx.self && !to.some(x => sameName(x, myChar()))) to = fx.ally === "one" && to.length ? to : [myChar(), ...to];
     const onWho = to.length && !(to.length === 1 && sameName(to[0], myChar())) ? ` → ${to.join(", ")}` : "";
