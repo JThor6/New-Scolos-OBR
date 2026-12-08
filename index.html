@@ -1903,7 +1903,7 @@ function drawSheet() {
   if ($("splist")) $("splist").onclick = (e) => { e.stopPropagation(); spellListToggle(); };
   if ($("tgtme")) $("tgtme").onclick = (e) => { e.stopPropagation(); flipTgt(); };
   if ($("camme")) $("camme").onclick = (e) => { e.stopPropagation(); flipCam(); };
-  if ($("ptme")) $("ptme").onclick = (e) => { e.stopPropagation(); store.set("ns.ptgt", pTgtOn() ? "0" : "1"); if (!pTgtOn()) pTgt = [];
+  if ($("ptme")) $("ptme").onclick = (e) => { e.stopPropagation(); store.set(PTGT_KEY(), pTgtOn() ? "0" : "1"); if (!pTgtOn()) pTgt = [];
     const b = $("ptme"); b.textContent = "TARGETS: " + (pTgtOn() ? "ON" : "OFF"); b.classList.toggle("on", pTgtOn()); pTgtDraw(); };
   if ($("ptgt")) pTgtDraw();
   // Heal (Priest, Jake Nov 29): pick a target, 1 invocation, heals 1 (one step). Announced on the table for everyone.
@@ -7515,7 +7515,8 @@ async function applyWound(name, w) {
 // selecting tokens on the map. Tap again to un-pick; several can be picked (area spells, Crystal Burst). An attack uses
 // the picks and clears them. Spells and Combat Options aimed at someone use them too. On by default; HIDE turns it off.
 let pTgt = [], pTgtSub = false, pTgtT = 0, pTgtHtml = ""; // Dec 7: the last target row, drawn straight away on a redraw (no blink)
-const pTgtOn = () => store.get("ns.ptgt") !== "0";
+const PTGT_KEY = () => isGM ? "ns.ptgt.gm" : "ns.ptgt"; // Dec 8: the GM has their own switch, on until they turn it off
+const pTgtOn = () => store.get(PTGT_KEY()) !== "0";
 // Dec 8 (Jake): the GM gets the player target row too, whenever a character sheet is the page on screen
 const pUse = () => !standalone && (!isGM || (!!$("sheet") && !$("sheet").hidden));
 // Dec 7 (Jake): players switch the target buttons on/off next to CAMERA FOLLOW (on unless switched off; per browser)
