@@ -2312,13 +2312,13 @@ function gearHtml() {
   const g = gearNow() || [], pts = loadPts(g), edit = gearEdit();
   // Dec 7 (Jake: "this UI sucks"): no move menus. Tap an item to pick it up, then tap where it goes (a hand, Armor,
   // the Stash House or an empty Loadout box). Tap a hand or Stash House item with nothing picked: into the Loadout.
-  // Double-tap a Loadout item: off to the Stash House. Drag still works too. USE / TASE sit right on the item.
+  // Right-click: the quick move (Loadout to the Stash House, anything else into the Loadout). Drag works too. USE / TASE sit on the item.
   const quick = (it, i) => { const w = it.where; if (!edit || w === "Stash House") return "";
     return isTaser(it) ? `<button class="gquick" data-tz="${i}" title="Melee attack: a hit stuns (Raw Strength +1 at the start of their turn to shake it off)">⚡ TASE${usesOf(it) != null ? ` ${usesOf(it)}` : ""}</button>`
       : consumable(it) ? `<button class="gquick" data-gu="${i}" title="Use one (crosses it off)">USE</button>` : ""; };
   const gmSizes = (it, i) => isGM && gearOpen === i && !isWeapon(it) ? `<div class="gmsz"><small>GM: size</small>${GSIZES.filter(z => z !== "Worn" || it.where === "Armor" || it.size === "Worn").map(z => `<button class="gsz2 ${it.size === z ? "on" : ""}" data-gs="${i}" data-z="${z}" title="${SZ_TIP[z]}">${z}</button>`).join("")}</div>` : "";
   const row = (it, i) => { const w = it.where, picked = gearOpen === i && edit;
-    return `<div class="gitem ${picked ? "picked" : ""}" data-gt="${i}" ${edit ? `draggable="true"` : ""} title="${edit ? (HANDS.includes(w) ? "Tap: into your Loadout" : w === "Stash House" ? "Tap to pick it up, then tap where it goes. Double-tap: into your Loadout" : "Tap to pick it up, then tap where it goes. Double-tap: to the Stash House") : ""}"><span class="gsz s${it.size}" title="${SZ_TIP[it.size] || ""}">${it.size === "Worn" ? "W" : it.size === "Free" ? "·" : it.size}</span><b>${esc2(it.n)}</b>${(it.qty || 1) > 1 ? ` <span class="gq">×${it.qty}</span>` : ""}${quick(it, i)}${it.note ? `<small>${esc2(it.note)}</small>` : ""}</div>`;
+    return `<div class="gitem ${picked ? "picked" : ""}" data-gt="${i}" ${edit ? `draggable="true"` : ""} title="${edit ? (HANDS.includes(w) ? "Tap: into your Loadout" : w === "Stash House" ? "Tap to pick it up, then tap where it goes. Right-click: into your Loadout" : "Tap to pick it up, then tap where it goes. Right-click: to the Stash House") : ""}"><span class="gsz s${it.size}" title="${SZ_TIP[it.size] || ""}">${it.size === "Worn" ? "W" : it.size === "Free" ? "·" : it.size}</span><b>${esc2(it.n)}</b>${(it.qty || 1) > 1 ? ` <span class="gq">×${it.qty}</span>` : ""}${quick(it, i)}${it.note ? `<small>${esc2(it.note)}</small>` : ""}</div>`;
   };
   const at = (where) => g.map((it, i) => [it, i]).filter(([it]) => where.includes(it.where));
   const slot = (label, where) => { const l = at(where); return `<div class="gearslot" data-drop="${where[0]}"><small>${label}</small>${l.length ? l.map(([it, i]) => row(it, i)).join("") : `<div class="gemp">empty</div>`}</div>`; };
@@ -2346,7 +2346,7 @@ function gearHtml() {
 // Dec 7 (Jake): picking things up changes nothing but the highlight and the description box (no redraw, no jump)
 function gmSizesHtml(it, i) { return isGM && !isWeapon(it) ? `<div class="gmsz"><small>GM: size</small>${GSIZES.filter(z => z !== "Worn" || it.where === "Armor" || it.size === "Worn").map(z => `<button class="gsz2 ${it.size === z ? "on" : ""}" data-gs="${i}" data-z="${z}" title="${SZ_TIP[z]}">${z}</button>`).join("")}</div>` : ""; }
 function ginfoInner(areas) { const it = gearOpen >= 0 ? (gearNow() || [])[gearOpen] : null; if (!it || !areas.includes(it.where)) return "";
-  return `<div class="ginfo-h"><span class="gsz s${it.size}">${it.size === "Worn" ? "W" : it.size === "Free" ? "·" : it.size}</span><b>${esc2(it.n)}</b>${(it.qty || 1) > 1 ? ` <span class="gq">×${it.qty}</span>` : ""}</div>${it.note ? `<div class="ginfo-n">${esc2(it.note)}</div>` : ""}<div class="ginfo-t">✋ Picked up: tap a hand, Armor, the Stash House, an empty box or the Trash. Tap it again to put it down.</div>${gmSizesHtml(it, gearOpen)}`; }
+  return `<div class="ginfo-h"><span class="gsz s${it.size}">${it.size === "Worn" ? "W" : it.size === "Free" ? "·" : it.size}</span><b>${esc2(it.n)}</b>${(it.qty || 1) > 1 ? ` <span class="gq">×${it.qty}</span>` : ""}</div>${it.note ? `<div class="ginfo-n">${esc2(it.note)}</div>` : ""}<div class="ginfo-t">✋ Picked up: tap a hand, Armor, the Stash House, an empty box or the Trash. Tap it again to put it down. Right-click: ${it.where === "Loadout" ? "to the Stash House" : "into your Loadout"}.</div>${gmSizesHtml(it, gearOpen)}`; }
 function gSelect(i) {
   gearOpen = i; gearTrash = null;
   document.querySelectorAll("#shbody [data-gt]").forEach(el => { const on = +el.dataset.gt === i; el.classList.toggle(el.classList.contains("ldtile") ? "on" : "picked", on); });
@@ -2398,13 +2398,14 @@ function bindGear() {
   if ($("gearUndo")) $("gearUndo").onclick = async (e) => { e.stopPropagation(); const u = gearUndo; gearUndo = null; if (!u) return; gearMsg = "Brought it back."; await saveGear(u); };
   document.querySelectorAll("#shbody .gitem, #shbody .ldtile").forEach(b => { b.onclick = (e) => { e.stopPropagation(); if (!gearEdit()) return; if (e.target.closest(".gquick, .gmsz")) return;
       const i = +b.dataset.gt, g = gearNow() || [], it = g[i]; if (!it) return; gearMsg = "";
-      const dbl = tapI === i && Date.now() - tapAt < 600; tapI = i; tapAt = Date.now();
-      if (dbl && it.where === "Loadout") { tapI = -1; return gMove(i, "Stash House"); } // double-tap: off to the Stash House
-      if (dbl && it.where === "Stash House") { tapI = -1; return gMove(i, "Loadout"); } // double-tap in the stash: into the Loadout
       if (gearOpen >= 0 && gearOpen !== i && g[gearOpen] && (HANDS.includes(it.where) || it.where === "Armor")) return gMove(gearOpen, it.where); // carrying something onto a hand / Armor: swap
       if (gearOpen === i) return gSelect(-1); // put it down
       if (HANDS.includes(it.where) && gearOpen < 0) return gMove(i, "Loadout");
       gSelect(i); }; // one tap picks up (a new pick replaces the old one), no redraw
+    // Dec 7 (Jake: double-click didn't work): RIGHT-CLICK is the quick move. Loadout → Stash House; Stash House, a hand
+    // or Armor → Loadout
+    b.oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); if (!gearEdit()) return; const i = +b.dataset.gt, it = (gearNow() || [])[i]; if (!it) return;
+      gearOpen = -1; gMove(i, it.where === "Loadout" ? "Stash House" : "Loadout"); };
     b.ondragstart = (e) => { e.stopPropagation(); e.dataTransfer.setData("text/gear", b.dataset.gt); if (b.dataset.gk) e.dataTransfer.setData("text/gk", b.dataset.gk);
       const r = b.getBoundingClientRect(), cw = ($("ldgrid")?.getBoundingClientRect().width || 400) / 4; ldDragOff = b.classList.contains("ldtile") ? [Math.floor((e.clientX - r.left) / cw), Math.floor((e.clientY - r.top) / (r.height / Math.max(1, Math.round(r.height / 64))))] : [0, 0]; e.dataTransfer.effectAllowed = "move"; document.body.classList.add("gdragging"); };
     b.ondragend = () => { document.body.classList.remove("gdragging"); document.querySelectorAll(".gdrop").forEach(z => z.classList.remove("gdrop")); }; });
