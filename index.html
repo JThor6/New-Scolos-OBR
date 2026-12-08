@@ -7896,39 +7896,70 @@ if (standalone) {
   });
 }
 
-// ---------------- SMOOTH OPENING (Jake, Dec 8: "the window needs to slide smoothly, not just jerk open") ----------------
+// ---------------- SMOOTH OPENING AND CLOSING (Jake, Dec 8: "the window needs to slide smoothly, not just jerk open",
+// "definitely should slide shut, just in general") ----------------
 // Panels that open from a button (Combat Option and skill / attribute descriptions, power panels, the heal and Divine
-// Intervention pickers, the GM's XP box, Party roll lists) slide open, and slide to their new height when what's in them
-// changes. A redraw that puts back a panel that was already open doesn't animate (no bouncing). Closing stays instant.
+// Intervention pickers, the GM's XP box, Party roll lists) slide open, slide to their new height when what's in them
+// changes, and slide shut. Closing: the code hides the panel at once (and often empties it), so a look-alike copy of how
+// it last looked takes its place and folds away. A redraw that puts back a panel that was already open doesn't animate
+// (no bouncing). Fold-out sections (<details>: Stash House, drawers, XP OTHER…) open and close the same way.
 const SLIDE = ".infp, .codesc, #pwd, #divpick, #healpick, #xpBox, .prl";
-const slideSeen = new Map(); // key -> { h, t, gone }
+const SLIDE_MS = 240, SLIDE_EASE = "cubic-bezier(.22,.61,.36,1)";
+const slideSeen = new Map(); // key -> { h, t, gone, snap }
+const slideGhosts = new Map(); // key -> the folding copy
 const slideKey = (el) => el.id || `${el.classList[0]}:${el.dataset.for || ""}:${el.closest("[data-cid]")?.dataset.cid || ""}`;
 const slideCalm = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const isGhost = (el) => !!el.closest?.("[data-ghost]");
+function slideShut(el, k, prev) {
+  if (slideCalm || !prev?.snap || !(prev.h > 2) || !el.parentNode) return;
+  slideGhosts.get(k)?.remove();
+  const g = prev.snap.cloneNode(true); g.removeAttribute("id"); g.hidden = false; g.dataset.ghost = "1"; g.setAttribute("aria-hidden", "true"); g.inert = true;
+  g.style.pointerEvents = "none"; el.parentNode.insertBefore(g, el); slideGhosts.set(k, g);
+  const a = g.animate([{ height: prev.h + "px", boxSizing: "border-box", overflow: "hidden", opacity: 1 },
+    { height: "0px", paddingTop: "0px", paddingBottom: "0px", marginTop: "0px", marginBottom: "0px", borderTopWidth: "0px", borderBottomWidth: "0px", boxSizing: "border-box", overflow: "hidden", opacity: 0 }],
+    { duration: SLIDE_MS, easing: SLIDE_EASE });
+  const done = () => { g.remove(); if (slideGhosts.get(k) === g) slideGhosts.delete(k); }; a.onfinish = done; a.oncancel = done;
+}
 function slideFix(el, now) {
-  const k = slideKey(el);
-  if (el.hidden || !el.isConnected) { slideSeen.set(k, { h: 0, t: now }); return; }
-  const prev = slideSeen.get(k), running = el.getAnimations ? el.getAnimations() : [];
+  const k = slideKey(el), prev = slideSeen.get(k);
+  if (el.hidden || !el.isConnected) { if (el.isConnected && prev?.h) slideShut(el, k, prev); slideSeen.set(k, { h: 0, t: now }); return; }
+  slideGhosts.get(k)?.remove(); slideGhosts.delete(k); // opened again while still folding
+  const running = el.getAnimations ? el.getAnimations() : [];
   let from = prev ? (prev.gone && now - prev.t > 1500 ? 0 : prev.h) : 0;
   if (running.length) { from = el.getBoundingClientRect().height; running.forEach(a => a.cancel()); }
-  const to = el.getBoundingClientRect().height; slideSeen.set(k, { h: to, t: now });
+  const to = el.getBoundingClientRect().height; slideSeen.set(k, { h: to, t: now, snap: el.cloneNode(true) });
   if (slideCalm || Math.abs(to - from) < 2) return;
   el.animate([{ height: from + "px", boxSizing: "border-box", overflow: "hidden", opacity: from ? 1 : 0.4 },
-    { height: to + "px", boxSizing: "border-box", overflow: "hidden", opacity: 1 }], { duration: 240, easing: "cubic-bezier(.22,.61,.36,1)" });
+    { height: to + "px", boxSizing: "border-box", overflow: "hidden", opacity: 1 }], { duration: SLIDE_MS, easing: SLIDE_EASE });
 }
 new MutationObserver((muts) => {
   const now = Date.now(), hit = new Set(), fresh = new Set();
-  const each = (n, f) => { if (n.nodeType !== 1) return; if (n.matches(SLIDE)) f(n); n.querySelectorAll?.(SLIDE).forEach(f); };
+  const each = (n, f) => { if (n.nodeType !== 1 || isGhost(n)) return; if (n.matches(SLIDE)) f(n); n.querySelectorAll?.(SLIDE).forEach(x => { if (!isGhost(x)) f(x); }); };
   for (const m of muts) {
-    if (m.type === "attributes") { if (m.target.matches?.(SLIDE)) hit.add(m.target); continue; }
+    const t = m.target.nodeType === 1 ? m.target : m.target.parentElement; if (!t || isGhost(t)) continue;
+    if (m.type === "attributes") { if (t.matches?.(SLIDE)) hit.add(t); continue; }
     m.removedNodes.forEach(n => each(n, (el) => { const k = slideKey(el), p = slideSeen.get(k); if (p) slideSeen.set(k, { ...p, t: now, gone: true }); }));
     // a panel drawn already open: animate only if it's replacing one that just went (its height changed), else just note it
     m.addedNodes.forEach(n => each(n, (el) => { if (el.hidden) return; const p = slideSeen.get(slideKey(el));
       if (p?.gone && now - p.t < 1500) hit.add(el); else fresh.add(el); }));
-    const host = m.target.nodeType === 1 ? m.target.closest(SLIDE) : m.target.parentElement?.closest(SLIDE); if (host) hit.add(host);
+    const host = t.closest(SLIDE); if (host) hit.add(host);
   }
-  fresh.forEach(el => { if (!hit.has(el)) slideSeen.set(slideKey(el), { h: el.getBoundingClientRect().height, t: now }); });
+  fresh.forEach(el => { if (!hit.has(el)) slideSeen.set(slideKey(el), { h: el.getBoundingClientRect().height, t: now, snap: el.cloneNode(true) }); });
   hit.forEach(el => slideFix(el, now));
 }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["hidden"] });
+// <details> fold-outs: tap the summary and it slides open or shut (the toggle event still fires for the code that listens)
+document.addEventListener("click", (e) => {
+  const sm = e.target.closest?.("details > summary"); if (!sm || slideCalm || e.defaultPrevented) return;
+  const d = sm.parentElement; if (sm !== d.querySelector(":scope > summary")) return;
+  if (d.classList.contains("gstash") && gearOpen >= 0) return; // carrying an item: the Stash House header is where it goes, not a fold
+  e.preventDefault(); d.getAnimations().forEach(a => a.cancel());
+  const closed = sm.getBoundingClientRect().height + (d.offsetHeight - d.clientHeight);
+  if (d.open) { const h = d.getBoundingClientRect().height;
+    const a = d.animate([{ height: h + "px", boxSizing: "border-box", overflow: "hidden" }, { height: closed + "px", boxSizing: "border-box", overflow: "hidden" }], { duration: SLIDE_MS, easing: SLIDE_EASE });
+    a.onfinish = () => { d.open = false; }; }
+  else { d.open = true; const h = d.getBoundingClientRect().height;
+    d.animate([{ height: closed + "px", boxSizing: "border-box", overflow: "hidden" }, { height: h + "px", boxSizing: "border-box", overflow: "hidden" }], { duration: SLIDE_MS, easing: SLIDE_EASE }); }
+}, true);
 </script>
 </body>
 </html>
