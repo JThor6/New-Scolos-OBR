@@ -163,3 +163,11 @@ export function targetList(names, partyNames, stateOf, alliesFirst = false) {
     out.push({ n, pal: P.some(p => sameName(p, n)), down: st === "down" }); }
   return out.map((x, i) => [x, i]).sort((a, b) => (alliesFirst ? b[0].pal - a[0].pal : a[0].pal - b[0].pal) || a[1] - b[1]).map(x => x[0]);
 }
+
+// Exchange Places (Jake, Dec 8): the two tokens trade spots. { moves: [{ id, position }] } or { err }
+export function swapPlan(items, me, ally) {
+  if (sameName(me, ally)) return { err: "Pick someone else: you can't swap places with yourself." };
+  const a = turnToken(items, me, true), b = turnToken(items, ally, true);
+  if (!a) return { err: `No token for ${me} on the map.` }; if (!b) return { err: `No token for ${ally} on the map.` };
+  return { moves: [{ id: a.id, position: { ...b.position } }, { id: b.id, position: { ...a.position } }] };
+}

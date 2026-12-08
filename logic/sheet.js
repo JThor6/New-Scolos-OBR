@@ -1,13 +1,14 @@
 // Reading a character sheet's values (rows of columns, as the Sheet Bridge sends them). Pure.
 import { num, tc, pCell } from "./util.js";
-import { KS_ATTACK } from "./combat.js";
+import { KS_ATTACK, copMaxOf } from "./combat.js";
 import { LEVEL_SLOTS } from "./chargen.js";
 
 export const levelOf = (spent) => Math.floor(spent / 10);
 // Spell / Prayer Points max: H13, or G13 on older sheets
 export function ptMaxOf(v) { const h = String(v[12]?.[7] ?? "").trim(), g = String(v[12]?.[6] ?? "").trim(); return /^\d+$/.test(h) ? +h : /^\d+$/.test(g) ? +g : null; }
 // COP back to full: { copSpent } to save, or null if it already is (H28 max, H29 spent... stored as spent count)
-export const copEmpty = (v) => { const max = parseInt(String(v[27]?.[7] ?? "")); const now = parseInt(String(v[28]?.[7] ?? "")) || 0; return isNaN(max) || now === max ? null : { copSpent: max }; };
+export const copEmpty = (v) => { const max = copMaxOf(v[27]?.[7], parseInt(String(v[4]?.[5] ?? "")) || 0); // Dec 8: the level ladder when H28 has no number
+   const now = parseInt(String(v[28]?.[7] ?? "")) || 0; return isNaN(max) || now === max ? null : { copSpent: max }; };
 // New Day for one sheet: the saves it needs (powers unused, Spell / Prayer Points full, COP full), or null
 export function newDayChanges(v) {
   const out = [];

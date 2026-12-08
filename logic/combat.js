@@ -11,7 +11,7 @@ export const CO = {
   "defend a friend": { s: "They and chosen allies within 10 ft get +1 Adroitness until their next turn.", fx: { end: "turn", ally: "many", self: 1, on: "adroit", v: 1, t: "DEFEND A FRIEND", x: "+1 on Adroitness rolls" } },
   "destroy armor": { s: "Auto hit, no damage. The target's Armor Bonus is -1 for the rest of the combat.", fx: { end: "combat", foe: 1, one: 1, stack: 2, arm: -1, t: "ARMOR DESTROYED", x: "Armor Bonus -1 for the rest of the combat (counted in Success Delta)" } },
   "encourage": { s: "One player gets +1 on all their rolls until the encourager's next turn.", fx: { end: "turn", ally: "one", self: 1, on: "all", v: 1, t: "ENCOURAGED", x: "+1 on all rolls" } },
-  "exchange places": { s: "Swaps places with an ally. Uses their movement, not their attack." },
+  "exchange places": { s: "Swaps places with an ally. Uses their movement, not their attack.", swap: 1 }, // Dec 8: the tokens trade spots
   "exploding hit": { roll: "atk", s: "If it hits, the damage also lands on chosen targets within 5 ft, at -1." },
   "hide in place": { s: "Builds a cocoon out of nothing and hides in it." },
   "mark enemy": { s: "Everyone gets +1 against the marked enemy until the marker's next turn.", fx: { end: "turn", foe: 1, vs: 1, v: 1, t: "MARKED", x: "Everyone gets +1 against it" } },
@@ -32,6 +32,8 @@ export const coDef = (n) => CO[coKey(n)] || null;
 export const copLeftOf = (max, spent) => { const m = parseInt(max); return isNaN(m) ? null : Math.max(0, m - (parseInt(spent) || 0)); };
 // Manage Character: options known = COP points, on a slow ladder: level 1: 1, level 4: 2, level 10: 3, level 20: 4
 export const copLadder = (lvl) => lvl >= 20 ? 4 : lvl >= 10 ? 3 : lvl >= 4 ? 2 : lvl >= 1 ? 1 : 0;
+// COP max (Jake, Dec 8: "− made it go up"): the sheet's COP cell (H28) when it holds a number, else the level ladder
+export const copMaxOf = (cell, lvl) => { const m = parseInt(cell); return isNaN(m) ? copLadder(Number(lvl) || 0) : m; };
 // Skill names that count as attacks (Kill Shot, attack Combat Options), melee and ranged
 export const W_MEL = /melee|martial|\b(sword|knife|knives|blade|axe|club|spear|hammer|staff|brawl|boxing|kung fu|cqc|unarmed)/i;
 export const W_RNG = /ranged|unconventional|\b(rifle|pistol|gun|blaster|laser|bow|shotgun|sniper|grenade|thrown)/i;

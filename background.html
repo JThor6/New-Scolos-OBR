@@ -1,7 +1,7 @@
 <!doctype html><html><head><meta charset="utf-8"></head><body>
 <script type="module">
 import OBR, { buildShape } from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
-import { toHide, turnToken } from "./logic/tokens.js";
+import { toHide, turnToken, swapPlan } from "./logic/tokens.js";
 import { cwTurnName } from "./logic/corpse.js";
 import { CWSTATE, allRolls, CLEARED, isCleared, INIT, initEntries, markList, rollLog, rollKey, KEEP, sameName, sdResult, turnNames, guardRoom } from "./shared.js";
 guardRoom(OBR);
@@ -441,7 +441,17 @@ OBR.onReady(async () => {
       await OBR.viewport.animateTo({ position: { x: vw / 2 - tk.position.x * sc, y: vh / 2 - tk.position.y * sc }, scale: sc });
     } catch {}
   }
+  // Exchange Places (Dec 8): a player who can't move a friend's token asks; the GM's window swaps the two
+  let swapSeen = ((await OBR.room.getMetadata())["com.newscolos/swapreq"] || {}).ts || 0;
+  async function swapDo(md) {
+    const q = md["com.newscolos/swapreq"]; if (!isGM || !q?.ts || q.ts === swapSeen) return; swapSeen = q.ts;
+    if (Date.now() - q.ts > 30000) return;
+    try { if (localStorage.getItem("ns.swapDone") === String(q.ts)) return; localStorage.setItem("ns.swapDone", String(q.ts)); } catch {} // one GM window only
+    try { const plan = swapPlan((await OBR.scene.items.getItems()).filter(i => i.type === "IMAGE" && (i.layer === "CHARACTER" || i.layer === "MOUNT")), q.a, q.b); if (plan.err) return;
+      await OBR.scene.items.updateItems(plan.moves.map(m => m.id), (ds) => ds.forEach(d => { d.position = plan.moves.find(m => m.id === d.id).position; })); } catch {}
+  }
   async function initUpdate(md) {
+    swapDo(md).catch(() => {});
     const st = md[INIT];
     camFollow(md).catch(() => {});
     if (!isGM) { const k = turnKey(st); turnPop(!!k); } // Nov 30 night #4: END TURN pops up the moment the turn starts

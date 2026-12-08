@@ -1116,7 +1116,7 @@ import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml, rulesLines } from "./
 import { num, sgn, nm, tc, pCell , encSplit, encFix, fitFont, errText } from "./logic/util.js";
 import { BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, monWoundBox, isLightMook, undoPick, monSnap, monSnapDiff, pcMarksToRestore, withPending, woundSaid, trackOf, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF, monMarkState, marksToRestore } from "./logic/wounds.js";
 import { SPELL_SIZES, castOdds, schoolsFromNotes, spellMath, spellFx, holdOf, holdLabel, HOLD_MARK, saveOf, saveLabel, SAVE_MARK } from "./logic/spells.js";
-import { coKey, coDef, copLeftOf, copLadder, W_MEL, W_RNG, KS_ATTACK, kindOfName, defAttr, canDefend, monRowOf, partyMatch, pickToggle, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monLineFor, SAY, deathBurstWound, fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, heroTargets, encounterWith, turnSkipTags, attackKind, pickerExtras } from "./logic/combat.js";
+import { coKey, coDef, copLeftOf, copLadder, copMaxOf, W_MEL, W_RNG, KS_ATTACK, kindOfName, defAttr, canDefend, monRowOf, partyMatch, pickToggle, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monLineFor, SAY, deathBurstWound, fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, heroTargets, encounterWith, turnSkipTags, attackKind, pickerExtras } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct, fxStack, holdFree, saveDone, saveTurnClears } from "./logic/effects.js";
 import { attrStartCost, attrFixCells, skillFixCells, xpFixCells } from "./logic/fix.js";
 import { checkSkills, checkAttrs, guessStarts, respecSummary, START_SLOTS, setOf, applySet, swapInSet, specSplit, specName, specErrors } from "./logic/respec.js";
@@ -1131,7 +1131,7 @@ import { tapTwice } from "./logic/confirm.js";
 import { xpRows, xpAward, attendFrom, groupOk, sessionSheet } from "./logic/xp.js";
 import { LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, gearProblems, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, isHealItem, healItemSteps, healItemOk} from "./logic/gear.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow } from "./logic/turns.js";
-import { isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList } from "./logic/tokens.js";
+import { isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList , swapPlan} from "./logic/tokens.js";
 
 const $ = (id) => document.getElementById(id);
 let mod = 0, me = null, standalone = !OBR.isAvailable, localRolls = [];
@@ -1866,7 +1866,7 @@ function drawSheet() {
   const used = V("F6").toUpperCase() === "TRUE", usedU = V("F8").toUpperCase() === "TRUE";
   const lines = (items) => items.map(esc2).join("<br>");
   const trained = chips(...L.trained, "skills"), untrained = chips(...L.untrained, "untrained");
-  const copMaxT = V("H28");
+  const copMaxT = String(copMaxNow());
   $("shbody").innerHTML = `
     ${V("H16") ? "" : (deadSeen.set(sheetId(), false), "")}<div class="shead">${ptHead()}<div class="shn"><b>${esc2(V("C3") || "Unnamed")}${isGM && npcs.includes(sheetId()) ? ` <span class="npct" title="NPC: the GM plays this character">NPC</span>` : ""}${V("H16") ? ` <span class="deadtag">(DEAD)</span>` : ""}</b><button id="pogQuick" class="sbtn pogq" hidden title="Put your pog in the middle of your screen">⬇ PUT POG ON THE TABLE</button><small>${[V("C4"), V("F5") !== "" ? "Level " + V("F5") : ""].filter(Boolean).map(esc2).join(" · ")}${xpOver(num(V("F3"))) ? `<span class="xpoverc" title="More XP spent than earned. Manage Character: lower skills until XP to spend is back to 0.">⚠ ${xpOver(num(V("F3")))} XP over budget</span>` : ""}${V("F7") !== "" ? `<span class="cred" title="Credits">¤ ${esc2((n => n == null ? V("F7") : n.toLocaleString("en-US"))(num(V("F7"))))} credits</span>` : ""}</small></div>
       <span class="shcol"><span class="shbtns"><button id="reload" class="ibtn" title="Reload from Google Sheet">↻</button><button id="mgr" class="ibtn mgrb" title="Manage character: XP, skills, gear, notes">⚙ Manage Character</button></span><button class="sref hist" data-k="__rolls" title="Open Roll History beside the map">${REF_SVG}Roll History</button></span></div>
@@ -1969,10 +1969,10 @@ function drawSheet() {
     clearTimeout(armT); await clearTrack(); }; }
   $("pw").onclick = () => useToggle("combat", !used);
   if ($("pwu")) $("pwu").onclick = () => useToggle("utility", !usedU);
-  const copMax = parseInt(V("H28")); const cop = async (d) => {
+  const copMax = copMaxNow(); const cop = async (d) => {
     if (d > 0) { const g = await spendCop(); if (g) announceCop(g.left, g.max); return; } // − uses a point (waits for any other save, never dropped)
     if (copPending || !(await whenFree())) return;
-    let n = Math.max(0, (parseInt(V("H29")) || 0) + d); if (!isNaN(copMax)) n = Math.min(n, copMax); if (String(n) === (V("H29") || "0")) return;
+    let n = Math.max(0, Math.min(parseInt(V("H29")) || 0, isNaN(copMax) ? Infinity : copMax) + d); if (!isNaN(copMax)) n = Math.min(n, copMax); if (String(n) === (V("H29") || "0")) return;
     save({ copSpent: n }, () => setCell("H29", String(n))); };
   // the sheet keeps COP *spent* (H29); the counter shows points LEFT, so − uses a point and + gives one back
   $("copm").onclick = () => cop(1); $("copp").onclick = () => cop(-1);
@@ -3778,12 +3778,13 @@ function bindInfo() {
 //   foe: aimed at enemies (selected tokens). ally: "many" / "one" pick players. self: the user is included.
 //   on: "adroit" (+v to Adroitness rolls), "all" (+v to every roll), "atk" (+v to that monster's attacks), vs: +v to attacks on them
 //   dmg: added once to that monster's next damage bonus, then it ends.
-const copLeft = () => copLeftOf(V("H28"), V("H29"));
+const copMaxNow = () => copMaxOf(V("H28"), num(V("F5")) ?? levelOf(xpSpent())); // Dec 8: the level ladder when H28 has no number
+const copLeft = () => copLeftOf(copMaxNow(), V("H29"));
 // Spend 1 COP: waits for any save that's still going (so the spend is never dropped), and can't be doubled by quick taps
 let copPending = false;
 async function spendCop() {
   if (copPending || !sheetVals) return null;
-  const max = parseInt(V("H28")); if (!isNaN(max) && (parseInt(V("H29")) || 0) >= max) return null;
+  const max = copMaxNow(); if (!isNaN(max) && (parseInt(V("H29")) || 0) >= max) return null;
   copPending = true;
   try {
     if (!(await whenFree())) { if ($("sherr")) { $("sherr").hidden = false; $("sherr").textContent = "Still saving something else. Tap again in a moment."; } return null; }
@@ -3812,12 +3813,23 @@ let coLast = null; // { id, nm, at, two, fx }
 const coUndoOn = () => !!coLast && coLast.id === sheetId() && Date.now() - coLast.at < 120e3;
 async function coUndo() {
   if (!coUndoOn() || copPending) return; const u = coLast; coLast = null;
-  const now = parseInt(V("H29")) || 0, max = parseInt(V("H28"));
+  const now = parseInt(V("H29")) || 0, max = copMaxNow();
   if (now > 0) save({ copSpent: now - 1 }, () => setCell("H29", String(now - 1)));
   if (u.fx) fxEnd(u.fx);
   if (u.two) coSecond = null;
+  if (u.swap) swapTokens(u.swap[0], u.swap[1]).catch(() => {}); // Exchange Places: back where they were
   announceCop(isNaN(max) ? null : max - Math.max(0, now - 1), isNaN(max) ? null : max, `Undo: ${u.nm}`, "Point given back, effect off", false);
   drawSheet();
+}
+// Exchange Places (Jake, Dec 8): your token and a friend's trade spots. A player who isn't allowed to move the friend's token
+// asks the GM's window to do it (room metadata; the GM's background page swaps them). Returns an error text, or "".
+const SWAPREQ = "com.newscolos/swapreq";
+const swapFriend = (n) => [...(partyNow() || []).map(c => pCell(c.values || [], "C3") || c.name), ...initEntries(actMd || lastMd || {}).filter(e => e.pc).map(e => e.name)].some(x => sameName(x, n)) && tgtState(n) !== "dead";
+async function swapTokens(me, ally) {
+  if (standalone) return "only works inside Owlbear Rodeo.";
+  const plan = swapPlan(await OBR.scene.items.getItems(isToken), me, ally); if (plan.err) return plan.err;
+  try { await OBR.scene.items.updateItems(plan.moves.map(m => m.id), (ds) => ds.forEach(d => { d.position = plan.moves.find(m => m.id === d.id).position; })); return ""; }
+  catch { await OBR.room.setMetadata({ [SWAPREQ]: { a: me, b: ally, ts: Date.now() } }).catch(() => {}); return ""; }
 }
 // who gets a buff (Defend a Friend, Encourage): picked from the players in this fight's initiative and any tokens you have selected
 let coAlly = { k: "", sel: [] };
@@ -3855,7 +3867,11 @@ async function coPanelHtml(name) {
     return `<div class="pwrolls">${note}<div class="pwtn">Spends 1 COP${lt} and rolls the attack.</div>${h}</div>`;
   }
   const fx = d.fx || d.pick?.[0]?.fx;
-  if (fx?.ally) { // pick who gets it
+  if (d.swap) { // Exchange Places (Dec 8): pick the friend; your token and theirs trade spots
+    const friends = (await coCandidates()).filter(n => !sameName(n, myChar()) && swapFriend(n));
+    if (coAlly.k !== coKey(name)) { const pre = pUse() && pTgtOn() ? pTgt.find(t => friends.some(f => sameName(f, t))) : null; coAlly = { k: coKey(name), sel: pre ? [pre] : [] }; }
+    h += `<div class="pwtn">Swap places with who?</div><div class="coal">${friends.map(n => `<button class="sbtn coa ${coAlly.sel.some(x => sameName(x, n)) ? "on" : ""}" data-n="${esc2(n)}">${esc2(n)}</button>`).join("") || `<span class="dimn2">No friend's token on the map.</span>`}</div>`;
+  } else if (fx?.ally) { // pick who gets it
     if (coAlly.k !== coKey(name)) { const pre = pUse() && pTgtOn() ? pTgt.filter(t => !sameName(t, myChar()) && (partyNow() || []).some(c => sameName(pCell(c.values || [], "C3"), t))) : []; // Dec 8: friends picked first count
       coAlly = { k: coKey(name), sel: fx.ally === "one" ? [pre[0] || myChar()] : pre }; }
     const c = await coCandidates();
@@ -3870,7 +3886,7 @@ async function coPanelHtml(name) {
 function bindCoPanel(p, name) {
   const d = coDef(name);
   p.querySelectorAll(".coa").forEach(b => b.onclick = (e) => { e.stopPropagation(); const n = b.dataset.n, fx = d?.fx;
-    if (fx?.ally === "one") coAlly.sel = [n]; else coAlly.sel = coAlly.sel.some(x => sameName(x, n)) ? coAlly.sel.filter(x => !sameName(x, n)) : [...coAlly.sel, n];
+    if (fx?.ally === "one" || d?.swap) coAlly.sel = [n]; else coAlly.sel = coAlly.sel.some(x => sameName(x, n)) ? coAlly.sel.filter(x => !sameName(x, n)) : [...coAlly.sel, n];
     p.querySelectorAll(".coa").forEach(x => x.classList.toggle("on", coAlly.sel.some(s => sameName(s, x.dataset.n)))); });
   p.querySelectorAll(".cogo").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (rollBusy || copPending) return;
     p.querySelectorAll(".cogo").forEach(x => x.disabled = true); // can't be spent twice by a double tap
@@ -3880,6 +3896,7 @@ function bindCoPanel(p, name) {
         if (pick === null) { p.querySelectorAll(".cogo").forEach(x => x.disabled = copLeft() === 0); return; }
         if (pick.length) pTgt = pick; else noAskOnce = true; } }
     if (b.dataset.r && d?.two) coSecond = { id: sheetId(), until: Date.now() + 5 * 60e3 }; // set first: the spend redraws the panel
+    if (d?.swap && !coAlly.sel.length) { obrNote("Exchange Places: tap who you're swapping with first.", "WARNING"); p.querySelectorAll(".cogo").forEach(x => x.disabled = copLeft() === 0); return; }
     const opt = d?.pick ? d.pick[+b.dataset.p] : d, got = await spendCop();
     if (!got) { if (d?.two) coSecond = null; p.querySelectorAll(".cogo").forEach(x => x.disabled = copLeft() === 0); return; }
     const nm = tc(String(name).replace(/\([^)]*\)/g, "").trim());
@@ -3888,6 +3905,11 @@ function bindCoPanel(p, name) {
       await quickRoll(b.dataset.m, `⚔ ${d?.two ? "First attack" : nm} · ${b.dataset.r}${d?.x ? ` +${d.x}` : ""}`, "", b.dataset.b); // Attack Twice: "First attack" / "Second attack" (Jake, Nov 29)
       return;
     }
+    if (d?.swap) { const ally = coAlly.sel[0], err = await swapTokens(myChar(), ally);
+      if (err) obrNote(`Exchange Places: ${err} Move the tokens by hand, or ↶ Undo to get the point back.`, "WARNING");
+      else coLast.swap = [myChar(), ally];
+      announceCop(got.left, got.max, nm, `${myChar()} and ${ally} swap places`.slice(0, 90)); pTgt = []; pTgtDraw();
+      if (typeof drawSheet === "function") setTimeout(drawSheet, 0); return; }
     const fx = opt?.fx, foes = fx?.foe ? (await coFoes(!!fx.one)).slice(0, fx.one ? 1 : 99) : []; // Destroy Armor: one opponent (Dec 1)
     let to = fx?.ally ? [...coAlly.sel] : foes;
     if (fx?.ally && fx.self && !to.some(x => sameName(x, myChar()))) to = fx.ally === "one" && to.length ? to : [myChar(), ...to];
@@ -6464,7 +6486,7 @@ function gmStrip(v, cell) {
   const name = cell(v, "C3"), type = cell(v, "C4");
   // an armor power that's on (Bullet Stop +2, Avatar +1) counts toward their Armor Bonus
   const pw = partyAct.find(p => p.name === name), extra = (pw && ACTIVE[pw.n]?.armor) || 0;
-  const adr = n("C7"), arm = n("H25"), cop = n("H29"), copMax = n("H28"), pts = n("F13"), ptsMax = num(/^\d+$/.test(cell(v, "H13")) ? cell(v, "H13") : cell(v, "G13"));
+  const adr = n("C7"), arm = n("H25"), cop = n("H29"), copMax = copMaxOf(cell(v, "H28"), num(cell(v, "F5"))), pts = n("F13"), ptsMax = num(/^\d+$/.test(cell(v, "H13")) ? cell(v, "H13") : cell(v, "G13"));
   const cred = n("F7"), lvl = n("F5"), xp = n("F3"), pen = n("C12");
   const chip = (k, val, cls = "", tip = "") => `<span class="gmc ${cls}" ${tip ? `title="${esc2(tip)}"` : ""}><small>${k}</small><b>${val}</b></span>`;
   const out = [];

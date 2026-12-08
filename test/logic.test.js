@@ -98,7 +98,8 @@ test("levelOf / ptMaxOf", () => { assert.equal(levelOf(39), 3); const v = sheet(
 test("newDayChanges: power back, points full, COP full", () => {
   assert.deepEqual(newDayChanges(sheet()), [{ power: false }, { points: 6 }, { copSpent: 3 }]);
 });
-test("copEmpty: nothing to do when already full or no max", () => { const v = sheet(); v[28][7] = "3"; assert.equal(copEmpty(v), null); v[27][7] = ""; assert.equal(copEmpty(v), null); });
+test("copEmpty: nothing to do when already full; no max: the level ladder (Dec 8)", () => { const v = sheet(); v[28][7] = "3"; assert.equal(copEmpty(v), null);
+  v[27][7] = ""; v[4][5] = "5"; assert.deepEqual(copEmpty(v), { copSpent: 2 }); v[28][7] = "2"; assert.equal(copEmpty(v), null); });
 test("partySkills: attacks first, title case", () => {
   assert.deepEqual(partySkills(sheet()).map(s => [s.n, s.t, s.atk]), [["Laser Pistol", 2, true], ["Spellcasting", 1, false], ["Sneak", -1, false]]);
 });
