@@ -192,3 +192,8 @@ test("Dec 7 bug: Small things slid around must never push a Large one out (it 'g
   const p = packLoadout([S("a"), S("b"), L], { "a|0": [1, 0], "b|0": [2, 1] }); // no 2 x 2 hole left if the pins win
   assert.equal(p.spill.length, 0); assert.equal(p.tiles.length, 3);
 });
+test("Dec 7 (Jake's screenshot): four Small slid along the top row, then a Large: it sorts itself out", () => {
+  const S = (n) => ({ n, where: "Loadout", size: "S", qty: 1 }), it = [S("Hush Cloth"), S("Lockpick Set"), S("Frost Rifle"), S("Armor"), { n: "Pop-Up Shelter", where: "Loadout", size: "L", qty: 1 }];
+  const p = packLoadout(it, { "Hush Cloth|0": [0, 0], "Lockpick Set|0": [1, 0], "Frost Rifle|0": [2, 0], "Armor|0": [3, 0] });
+  assert.deepEqual(p.spill, []); assert.equal(p.tiles.length, 5);
+});
