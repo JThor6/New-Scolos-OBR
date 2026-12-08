@@ -170,3 +170,12 @@ test("Dec 7 (Jake): only armor or clothes go in the Armor slot", () => {
   assert.match(moveItem([{ n: "Medkit", where: "Loadout", size: "M", qty: 1 }], 0, "Armor").err, /armor or clothes/i);
   assert.equal(moveItem([{ n: "Skin Suit", where: "Stash House", size: "M", qty: 1, note: "Armor. Skin-tight weave" }], 0, "Armor").items[0].where, "Armor");
 });
+test("Dec 7: armor carried in the Loadout (not worn) is Large: 4 points, a 2 x 2 square", () => {
+  const g = [{ n: "Standard Issue Flak Jacket", where: "Loadout", size: "Worn", qty: 1 }];
+  assert.equal(loadPts(g), 4); const p = packLoadout(g); assert.equal(p.loose.length, 0); assert.equal(p.tiles[0].w * p.tiles[0].h, 4);
+  assert.equal(loadPts([{ ...g[0], where: "Armor" }]), 0);
+});
+test("Dec 7: taking armor off into a full-ish Loadout counts its 4 points", () => {
+  const g = [{ n: "Vest", where: "Armor", size: "Worn", qty: 1 }, { n: "Rope", where: "Loadout", size: "M", qty: 3 }];
+  assert.match(moveItem(g, 0, "Loadout").err, /No room/);
+});

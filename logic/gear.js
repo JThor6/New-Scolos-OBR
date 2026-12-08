@@ -40,15 +40,15 @@ export function readGear(rows) {
 }
 export const gearRows = (items) => [["Item", "Where", "Size", "Qty", "Notes"], ...(items || []).map(it => [it.n, it.where, it.size, it.qty || 1, it.note || ""])];
 
-export const itemPts = (it) => (SIZE_PTS[it.size] ?? 1) * (it.qty || 1);
+export const itemPts = (it) => (it.size === "Worn" && it.where === "Loadout" ? 4 : SIZE_PTS[it.size] ?? 1) * (it.qty || 1); // Dec 7: armor carried, not worn, is Large
 export const loadPts = (items) => (items || []).filter(it => it.where === "Loadout").reduce((a, it) => a + itemPts(it), 0);
-export const fitsLoadout = (items, it, skip = -1) => loadPts((items || []).filter((_, i) => i !== skip)) + itemPts(it) <= LOAD_MAX;
+export const fitsLoadout = (items, it, skip = -1) => loadPts((items || []).filter((_, i) => i !== skip)) + itemPts({ ...it, where: "Loadout" }) <= LOAD_MAX;
 
 // Move item i somewhere. Returns { items } or { err }. Each hand holds one thing; Armor holds one.
 export function moveItem(items, i, where) {
   const list = (items || []).map(x => ({ ...x })), it = list[i]; if (!it) return { err: "That item is gone." };
   where = whereOf(where);
-  if (where === "Loadout" && !fitsLoadout(list, it, i)) return { err: `No room: your Loadout would be ${loadPts(list.filter((_, k) => k !== i)) + itemPts(it)} / ${LOAD_MAX}. Stash something first.` };
+  if (where === "Loadout" && !fitsLoadout(list, it, i)) return { err: `No room: your Loadout would be ${loadPts(list.filter((_, k) => k !== i)) + itemPts({ ...it, where: "Loadout" })} / ${LOAD_MAX}. Stash something first.` };
   if (where === "Armor" && !canWear(it)) return { err: `${it.n} isn't armor or clothes, so it can't go in the Armor slot.` };
   if (HANDS.includes(where) && !isWeapon(it) && it.size === "L") return { err: `${it.n} is Large: hands hold Small or Medium things only.` };
   if (HANDS.includes(where) || where === "Armor") {
@@ -196,7 +196,7 @@ export function packLoadout(items, pins = {}) {
   // pins (Dec 7): { "name|unit": [x, y] } where a player slid something; pinned things go first, the rest fill in
   const W = 4, H = 2, grid = Array.from({ length: H }, () => Array(W).fill(false)), tiles = [], loose = [], spill = [];
   const dims = { S: [1, 1], M: [2, 1], L: [2, 2] }, units = [];
-  (items || []).forEach((it, i) => { if (it.where !== "Loadout") return; const d = dims[it.size]; if (!d) { loose.push(i); return; }
+  (items || []).forEach((it, i) => { if (it.where !== "Loadout") return; const d = dims[it.size === "Worn" ? "L" : it.size]; if (!d) { loose.push(i); return; }
     for (let u = 0; u < (it.qty || 1); u++) units.push({ i, u, w: d[0], h: d[1], k: `${it.n}|${u}` }); });
   const free = (x, y, w, h) => { if (x < 0 || y < 0 || x + w > W || y + h > H) return false; for (let r = y; r < y + h; r++) for (let c = x; c < x + w; c++) if (grid[r][c]) return false; return true; };
   const take = (t, x, y) => { for (let r = y; r < y + t.h; r++) for (let c = x; c < x + t.w; c++) grid[r][c] = true; tiles.push({ i: t.i, u: t.u, x, y, w: t.w, h: t.h, k: t.k }); };
