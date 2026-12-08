@@ -2381,13 +2381,13 @@ function bindGear() {
   const gMove = async (i, to) => { let g = gearNow() || []; const from = g[i]?.where; if (!g[i] || from === to) return gSelect(-1);
     if (to === "Trash") { gearTrash = { i, n: g[i].n }; gearOpen = -1; gearMsg = ""; return drawSheet(); } // Dec 7 (Jake): ask first
     gearUndo = null;
-    let swapped = "";
+    
     if (HANDS.includes(to) || to === "Armor") { const k = g.findIndex((x, j) => j !== i && x.where === to);
       if (k >= 0) { const back = from === "Loadout" || from === "Stash House" ? from : "Loadout"; let r0 = moveItem(g.map((x, j) => j === i ? { ...x, where: "Stash House" } : x), k, back);
         if (r0.err) r0 = moveItem(g, k, "Stash House"); if (r0.err) { gearMsg = r0.err; gearOpen = -1; return drawSheet(); }
-        g = r0.items.map((x, j) => j === i ? { ...g[i] } : x); swapped = ` ${g[k].n} → ${g[k].where}.`; } }
+        g = r0.items.map((x, j) => j === i ? { ...g[i] } : x); } }
     const r = moveItem(g, i, to); if (r.err) { gearMsg = r.err; gearOpen = -1; return drawSheet(); }
-    gearMsg = (swapNote(from, r.items[i].where) || `${g[i].n} → ${to}.`) + swapped; gearOpen = -1; await saveGear(r.items); };
+    gearMsg = swapNote(from, r.items[i].where); /* Dec 7 (Jake): no "X → Loadout" notes; the free-swap note stays, in a fight */ gearOpen = -1; await saveGear(r.items); };
   // too long for the strip: the text gets smaller (never cut off, never a taller box)
   // Dec 7 (Jake, a rule for everything): text that doesn't fit gets smaller, it's never cut off and boxes don't grow
   document.querySelectorAll("#shbody .gtrashask em, #shbody .gstash .gitem b, #shbody .ldtile b, #shbody .ldlgrid .gitem b").forEach(el => { let f = parseFloat(getComputedStyle(el).fontSize) || 11;
