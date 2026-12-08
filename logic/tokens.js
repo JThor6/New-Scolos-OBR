@@ -30,7 +30,10 @@ export function setAllHidden(list, names, on) {
 export function turnToken(items, name, gm) {
   if (!nm(name)) return null;
   const toks = (items || []).filter(i => isToken(i) && (gm || i.visible !== false));
-  const exact = toks.find(i => nm(i.name) === nm(name) || nm(i.text?.plainText) === nm(name)); if (exact) return exact;
+  // Dec 8 (Jake: the GM's camera went to an empty spot on Dead Jed Clone's turn): with several tokens of that name, shown
+  // ones before hidden ones (only the GM sees those), then the one moved most recently
+  const best = (l) => l.length < 2 ? l[0] || null : [...l].sort((a, b) => ((b.visible !== false) - (a.visible !== false)) || String(b.lastModified || "").localeCompare(String(a.lastModified || "")))[0];
+  const exact = best(toks.filter(i => nm(i.name) === nm(name) || nm(i.text?.plainText) === nm(name))); if (exact) return exact;
   const loose = toks.filter(i => sameName(i.name, name)); return loose.length === 1 ? loose[0] : null;
 }
 // Player target order (Jake's handoff, Nov 29): enemies first, then party members; nearest to your own token first within

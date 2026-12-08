@@ -432,9 +432,11 @@ OBR.onReady(async () => {
   async function camFollow(md) {
     const key = camKeyOf(md[INIT]); if (key === camKey) return; camKey = key; if (!key) return;
     try { if (localStorage.getItem("ns.camFollow") === "0") return; } catch {}
-    const cur = cwTurnName(md[CWSTATE] || {}, turnNames(md).cur); if (!cur) return;
+    const who = turnNames(md).cur, cur = cwTurnName(md[CWSTATE] || {}, who); if (!cur) return;
     try { if (!(await OBR.scene.isReady())) return;
-      const tk = turnToken(await OBR.scene.items.getItems(), cur, isGM); if (!tk?.position) return;
+      const all = await OBR.scene.items.getItems();
+      // Dec 8: a Corpse Walk body that isn't on this map: the character's own token instead
+      const tk = turnToken(all, cur, isGM) || (cur !== who ? turnToken(all, who, isGM) : null); if (!tk?.position) return;
       const [vw, vh, sc] = await Promise.all([OBR.viewport.getWidth(), OBR.viewport.getHeight(), OBR.viewport.getScale()]);
       await OBR.viewport.animateTo({ position: { x: vw / 2 - tk.position.x * sc, y: vh / 2 - tk.position.y * sc }, scale: sc });
     } catch {}
