@@ -852,6 +852,11 @@
   .gtrashask { cursor:pointer; display:flex; flex-wrap:nowrap; align-items:center; gap:8px; margin-top:6px; padding:8px 10px; height:38px; box-sizing:border-box; border-radius:8px; border:1.5px solid #a04a8a; background:#2a1430; color:#ffd6f0; }
   .gtrashask em { flex:1 1 auto; min-width:0; max-height:24px; overflow:hidden; font:700 11px system-ui; font-style:normal; line-height:1.15; } .gtrashask em b { color:#fff; } .gtrashask u { text-decoration:none; color:#ff9ae0; font-weight:900; margin-left:4px; }
   .gtrashask span { display:flex; gap:5px; flex:none; } .gtrashask .gbtn { padding:2px 7px; font-size:10.5px; } .gtrashask .gyes { border-color:#d05aa8; background:#4a1a3e; color:#ffe0f4; }
+  /* Dec 7 (Jake): tiny things as small cards, 4 across: name and ×2; the description shows in the box above when tapped */
+  .ldlgrid { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:5px; }
+  .ldlgrid .gitem { display:flex; align-items:center; gap:4px; min-width:0; margin:0; padding:5px 6px; height:38px; box-sizing:border-box; border-radius:7px; border:1px solid #3a3560; background:#1c1830; }
+  .ldlgrid .gitem small, .ldlgrid .gitem .gsz { display:none; } .ldlgrid .gitem b { flex:1 1 0; min-width:0; font-size:10.5px; line-height:1.15; max-height:2.4em; overflow:hidden; overflow-wrap:anywhere; }
+  .ldlgrid .gitem .gq { flex:none; font-size:10px; } .ldlgrid .gquick { display:none; }
   .gtrash { display:flex; align-items:center; gap:8px; margin-top:6px; padding:8px 10px; height:38px; box-sizing:border-box; border-radius:8px; border:1.5px dashed #5a3a5e; color:#c9a0d6; font:800 12px system-ui; background:rgba(90,40,90,.08); }
   .gtrash small { font-weight:600; color:#8a7a98; } body.gdragging .gtrash, body.gpick .gtrash { border-color:#b060c0; background:rgba(176,96,192,.12); }
   .gtrash.gdrop { outline:2px solid #ff7ad9 !important; background:rgba(255,122,217,.15) !important; box-shadow:0 0 14px rgba(255,122,217,.4) !important; }
@@ -2328,7 +2333,7 @@ function gearHtml() {
     const tile = (t) => { const it = g[t.i], n = it.qty || 1; return `<div class="ldtile s${it.size} ${sel === t.i ? "on" : ""}" data-gt="${t.i}" data-gk="${esc2(t.k)}" ${edit ? `draggable="true"` : ""} style="grid-column:${t.x + 1} / span ${t.w};grid-row:${t.y + 1} / span ${t.h}" title="${esc2(it.n)}${it.note ? " · " + esc2(it.note) : ""}${edit ? "\nTap for moves" : ""}"><span class="gsz s${it.size}">${it.size}</span><b>${esc2(it.n)}</b>${n > 1 ? `<i>${t.u + 1}/${n}</i>` : ""}${quick(it, t.i)}</div>`; };
     return `<div class="ldgrid" id="ldgrid">${empty.join("")}${p.tiles.map(tile).join("")}</div>
       ${ginfo(["Loadout", "Armor"], "Tap a box to pick it up and see what it is. Double-tap: to the Stash House.")}
-      ${p.loose.length ? `<div class="ldloose"><small>TINY THINGS (no box)</small>${p.loose.map(i => row(g[i], i)).join("")}</div>` : ""}
+      ${p.loose.length ? `<div class="ldloose"><small>TINY THINGS (no box)</small><div class="ldlgrid">${p.loose.map(i => row(g[i], i)).join("")}</div></div>` : ""}
       ${p.spill.length ? `<div class="ldspill"><small>DOESN'T FIT: move to the Stash House</small>${p.spill.filter(i => i !== sel).map(i => row(g[i], i)).join("")}</div>` : ""}`; };
   return `<div class="stabrow"><div class="stab">GEAR</div><span class="stabbtns"><span class="ldp ${pts > LOAD_MAX ? "over" : ""} ${newShopper() || shopOn ? "neon" : ""}" title="Loadout: what you carry besides your armor and the weapons in your hands. Small 1, Medium 2, Large 4. Max ${LOAD_MAX} (two Large)">LOADOUT ${pts} / ${LOAD_MAX}</span>${edit ? `${(() => { const shut = !standalone && !shopOpen0() && !newShopper(); /* Dec 7 (Jake): shops off = a faint button nobody can press */ const closing = shopOn && !shut && !standalone; return `<button id="shopb" class="gshopb ${closing ? "closing" : newShopper() || shopOn ? "neon" : ""} ${shut ? "shut" : ""}" ${shut ? "disabled" : ""} title="${shut ? "The shops are closed. The GM opens them." : closing ? "Close the shop" : esc2(shopOpen0() ? shopState.tab : "Shops")}">${closing ? "✕ Close shop" : "🛒 Shop"}</button>`; })()}` : ""}</span></div>
     ${gearMsg ? `<div class="gmsg gearnote">${esc2(gearMsg)}${gearUndo ? ` <button class="gbtn" id="gearUndo">↩ Undo</button>` : ""}</div>` : ""}
@@ -2370,7 +2375,7 @@ function bindGear() {
     gearMsg = (swapNote(from, r.items[i].where) || `${g[i].n} → ${to}.`) + swapped; gearOpen = -1; await saveGear(r.items); };
   // too long for the strip: the text gets smaller (never cut off, never a taller box)
   // Dec 7 (Jake, a rule for everything): text that doesn't fit gets smaller, it's never cut off and boxes don't grow
-  document.querySelectorAll("#shbody .gtrashask em, #shbody .gstash .gitem b, #shbody .ldtile b").forEach(el => { let f = parseFloat(getComputedStyle(el).fontSize) || 11;
+  document.querySelectorAll("#shbody .gtrashask em, #shbody .gstash .gitem b, #shbody .ldtile b, #shbody .ldlgrid .gitem b").forEach(el => { let f = parseFloat(getComputedStyle(el).fontSize) || 11;
     while (el.scrollHeight > el.clientHeight + 1 && f > 7) { f -= .5; el.style.fontSize = f + "px"; } });
   if (gearTrash) setTimeout(() => document.addEventListener("click", function off(e) { document.removeEventListener("click", off, true); if (!e.target.closest("#gTrashYes") && gearTrash) { gearTrash = null; drawSheet(); } }, true), 0); // anything else: keep it
   if ($("gTrashYes")) $("gTrashYes").onclick = async (e) => { e.stopPropagation(); const t = gearTrash, g = gearNow() || []; gearTrash = null;
