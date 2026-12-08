@@ -1517,7 +1517,7 @@ const SHOPS = "com.newscolos/shops";
 let shopState = { on: false, sid: "", tab: "" }, shopStateK = "";
 const shopOpen0 = () => !!shopState.on && !!shopState.sid;
 function shopSync(md) { const v = md?.[SHOPS] || { on: false, sid: "", tab: "" }, k = JSON.stringify(v); if (k === shopStateK) return; shopStateK = k; shopState = v;
-  if (!v.on && !isGM && !standalone) try { if (!lvl0()) shopOn = false; } catch {} // shops closed: a player's open shop closes too
+  if (!v.on && !standalone) try { if (!newShopper()) shopOn = false; } catch {} // shops closed: a player's open shop closes too
   gShopBarDraw();
   if (!$("sheet").hidden && $("shbody") && !mgrOn && sheetVals) drawSheet(); }
 function npcSync(md) {
@@ -2269,7 +2269,7 @@ function gearHtml() {
   const at = (where) => g.map((it, i) => [it, i]).filter(([it]) => where.includes(it.where));
   const slot = (label, where) => { const l = at(where); return `<div class="gearslot"><small>${label}</small>${l.length ? l.map(([it, i]) => row(it, i)).join("") : `<div class="gemp">empty</div>`}</div>`; };
   const stash = at(["Stash House"]);
-  return `<div class="stabrow"><div class="stab">GEAR</div><span class="stabbtns"><span class="ldp ${pts > LOAD_MAX ? "over" : ""} ${newShopper() || shopOn ? "neon" : ""}" title="Loadout: what you carry besides your armor and the weapons in your hands. Small 1, Medium 2, Large 4. Max ${LOAD_MAX} (two Large)">LOADOUT ${pts} / ${LOAD_MAX}</span>${edit ? `${(() => { const shut = !isGM && !standalone && !shopOpen0() && !lvl0(); /* Dec 7 (Jake): shops off = a faint button nobody can press */ return `<button id="shopb" class="gshopb ${newShopper() || shopOn ? "neon" : ""} ${shut ? "shut" : ""}" ${shut ? "disabled" : ""} title="${shut ? "The shops are closed. The GM opens them." : esc2(shopOpen0() ? shopState.tab : "Shops")}">🛒 Shop</button>`; })()}` : ""}</span></div>
+  return `<div class="stabrow"><div class="stab">GEAR</div><span class="stabbtns"><span class="ldp ${pts > LOAD_MAX ? "over" : ""} ${newShopper() || shopOn ? "neon" : ""}" title="Loadout: what you carry besides your armor and the weapons in your hands. Small 1, Medium 2, Large 4. Max ${LOAD_MAX} (two Large)">LOADOUT ${pts} / ${LOAD_MAX}</span>${edit ? `${(() => { const shut = !standalone && !shopOpen0() && !newShopper(); /* Dec 7 (Jake): shops off = a faint button nobody can press */ return `<button id="shopb" class="gshopb ${newShopper() || shopOn ? "neon" : ""} ${shut ? "shut" : ""}" ${shut ? "disabled" : ""} title="${shut ? "The shops are closed. The GM opens them." : esc2(shopOpen0() ? shopState.tab : "Shops")}">🛒 Shop</button>`; })()}` : ""}</span></div>
     ${gearMsg ? `<div class="gmsg gearnote">${esc2(gearMsg)}</div>` : ""}
     ${newShopHtml()}${lootHtml()}
     <div class="gearb">${slot("ARMOR", ["Armor"])}<div class="g2h">${slot("LEFT HAND", ["Left hand"])}${slot("RIGHT HAND", ["Right hand"])}</div>
@@ -2317,7 +2317,7 @@ function bindGear() {
 }
 async function shopDraw() {
   const box = $("shopbox"); if (!box) return;
-  if (!isGM && !shopOpen0() && !standalone && !lvl0()) { box.innerHTML = `<div class="shophd"><b>SHOPS</b><button class="shopx">✕</button></div><div class="shopclosed">The shutter's down. A hand-written sign: <i>"Back soon. Maybe."</i><br><small>The GM opens a shop when you're somewhere that sells things.</small></div>`;
+  if (!shopOpen0() && !standalone && !newShopper()) { box.innerHTML = `<div class="shophd"><b>SHOPS</b><button class="shopx">✕</button></div><div class="shopclosed">The shutter's down. A hand-written sign: <i>"Back soon. Maybe."</i><br><small>The GM opens a shop when you're somewhere that sells things.</small></div>`;
     box.querySelector(".shopx").onclick = () => { shopOn = false; drawSheet(); }; return; }
   if (gearNow() === undefined && !standalone) { box.innerHTML = `<div class="shophd"><b>SHOPS</b><button class="shopx">✕</button></div><div class="shopclosed">Not open yet: the GM needs to update the Sheet Bridge (new version), then reload.</div>`;
     box.querySelector(".shopx").onclick = () => { shopOn = false; drawSheet(); }; return; }
