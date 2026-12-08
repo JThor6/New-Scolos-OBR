@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shop</title>
+<style>
+  /* Dec 7 (Jake): the shop slides out to the right of the extension panel instead of sitting inside the sheet.
+     index.html builds the shop (same rules, same buttons) and hands it over through localStorage; taps go back the same way. */
+  :root { --dim:#9aa0b8; }
+  html, body { margin:0; height:100%; background:transparent; }
+  body { font-family:system-ui, sans-serif; color:#f1f3f9; font-size:14px; overflow:hidden; zoom:.9; }
+  #wrap { position:absolute; inset:0; display:flex; flex-direction:column; border-radius:14px; overflow:hidden;
+    background:linear-gradient(160deg, rgba(20,26,12,.97), rgba(10,12,8,.97)); border:1px solid #6a8a2a;
+    box-shadow:0 0 0 1px rgba(182,255,0,.15), 0 0 28px rgba(182,255,0,.18), 0 18px 40px rgba(0,0,0,.6);
+    transform:translateX(-40px); opacity:0; transition:transform .38s cubic-bezier(.2,.9,.25,1.15), opacity .25s ease; }
+  #wrap.in { transform:none; opacity:1; }
+  #wrap.out { transform:translateX(-40px); opacity:0; transition:transform .2s ease-in, opacity .2s ease-in; }
+  #wrap::before { content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:linear-gradient(#b6ff00, transparent 70%); opacity:.7; }
+  #scan { position:absolute; inset:0; pointer-events:none; background:repeating-linear-gradient(0deg, rgba(182,255,0,.025) 0 1px, transparent 1px 3px); }
+  #shop { flex:1; overflow-y:auto; padding:12px 12px 4px 14px; scrollbar-width:thin; scrollbar-color:#4d6a2a transparent; }
+  #shop .shopbox { margin:0; padding:0; border:0; background:none; }
+  .shophd b { font-size:17px !important; }
+  .empty { color:#9aa08a; padding:20px 4px; text-align:center; }
+  .shopi { transition:background .15s; border-radius:6px; padding-left:4px !important; padding-right:4px !important; }
+  .shopi:hover { background:rgba(182,255,0,.06); }
+  .shbuy:not(:disabled):hover { background:#2c3a14; box-shadow:0 0 10px rgba(182,255,0,.35); }
+  .bought { animation:bought .7s ease; } @keyframes bought { 0% { background:rgba(182,255,0,.35); } 100% { background:transparent; } }
+  .toast { position:absolute; left:12px; right:12px; bottom:64px; padding:8px 10px; border-radius:8px; background:rgba(16,20,10,.97); border:1px solid #b6ff00;
+    color:#e4ffa8; font:700 12px system-ui; opacity:0; transform:translateY(6px); transition:opacity .2s, transform .2s; pointer-events:none; }
+  .toast.on { opacity:1; transform:none; } .toast.bad { border-color:#ff5a6e; color:#ffc2ca; }
+  .gsz { display:inline-block; min-width:16px; text-align:center; font:900 10px system-ui; border-radius:4px; padding:1px 3px; background:#2c2f45; color:#aab; }
+  .gsz.sS { background:#1f3a2a; color:#9fe3b6; } .gsz.sM { background:#3a3320; color:#ffd88a; } .gsz.sL { background:#3d2232; color:#ffaacd; } .gsz.sWorn { background:#262044; color:#c9b8ff; }
+  .gq { color:#c9b8ff; font-weight:800; } .shopbox .gq { color:#cfe9a0; } .gpt { margin-left:auto; color:#7d829c; font-size:11px; }
+  .gbtn { padding:3px 8px; border-radius:6px; border:1px solid #4a4466; background:#1e1830; color:#d9ccff; font:700 11px system-ui; cursor:pointer; }
+  .shoprem { margin:6px 0 2px; padding:6px 9px; border-radius:7px; background:#1d2410; border:1px solid #4d6a2a; color:#e4ffa8; font:700 12px system-ui; }
+  .shopbox, .gupbox { margin:6px 0 10px; padding:8px; border-radius:10px; border:1px solid #4d6a2a; background:linear-gradient(180deg, #121a0c, #10121c); box-shadow:0 0 14px rgba(182,255,0,.12) inset; }
+  .shophd { display:flex; align-items:center; justify-content:space-between; } .shophd b { font:900 15px system-ui; letter-spacing:1.5px; color:#d8ff7a; }
+  .flick { text-shadow:0 0 6px rgba(182,255,0,.7), 0 0 14px rgba(182,255,0,.35); animation:flick 6s infinite; }
+  @keyframes flick { 0%, 7%, 9%, 61%, 63%, 100% { opacity:1; } 8%, 62% { opacity:.35; } }
+  .shopwhere { display:block; font:700 10px system-ui; letter-spacing:.8px; color:#9aa08a; text-shadow:none; }
+  .shopx { background:transparent; border:0; color:#8a8fa8; font-size:15px; cursor:pointer; }
+  .walletbar { position:sticky; bottom:6px; z-index:5; display:flex; gap:8px; justify-content:space-between; align-items:center; margin-top:10px; padding:8px 12px; border-radius:10px;
+    background:rgba(16,20,10,.96); border:1px solid #b6ff00; box-shadow:0 0 14px rgba(182,255,0,.25), 0 6px 18px rgba(0,0,0,.6); font:800 13px system-ui; color:#d8ff7a; }
+  .walletbar b { font-size:16px; color:#f2ffd0; } .walletbar .wb-ld.full b, .walletbar .wb-ld.full { color:#ffcf5a; } .walletbar .wb-ld.over, .walletbar .wb-ld.over b { color:#ff5a6e; }
+  .shopsub { color:#9aa08a; font-size:11px; margin:3px 0 6px; } .shopsub b { color:#e4ffa8; }
+  .shopsec { margin:8px 0 3px; color:#b6ff00; font:900 11px system-ui; letter-spacing:1px; opacity:.8; }
+  .shopi { display:flex; align-items:center; gap:6px; padding:4px 0; border-bottom:1px dashed #2a2e22; font-size:12px; }
+  .shn2 { flex:1; display:flex; flex-direction:column; } .shn2 small { color:#8a8f7a; font-size:11px; }
+  .shbuy { min-width:62px; padding:4px 6px; border-radius:6px; border:1px solid #6a7a2a; background:#1d2410; color:#e4ffa8; font:800 12px system-ui; cursor:pointer; }
+  .shbuy:disabled { opacity:.35; cursor:default; } .shprice { color:#8a8f7a; font-size:11px; }
+  .shopclosed { padding:10px 4px; color:#b0b4a0; font-size:13px; } .shopclosed small { color:#7d829c; }
+</style>
+</head>
+<body>
+<div id="wrap"><div id="scan"></div><div id="shop"><div class="empty">Opening the shop…</div></div><div class="toast" id="toast"></div></div>
+<script>
+  const VIEW = "ns.shopView", REQ = "ns.shopReq";
+  const $ = (id) => document.getElementById(id);
+  const ask = (o) => { try { localStorage.setItem(REQ, JSON.stringify({ ...o, ts: Date.now() + Math.random() })); } catch {} };
+  let last = "", toastT = 0;
+  function toast(msg, bad) { const t = $("toast"); if (!msg) return; t.textContent = msg; t.className = "toast on" + (bad ? " bad" : ""); clearTimeout(toastT); toastT = setTimeout(() => t.className = "toast" + (bad ? " bad" : ""), bad ? 4000 : 2200); }
+  function render() {
+    let v = null; try { v = JSON.parse(localStorage.getItem(VIEW) || "null"); } catch {}
+    if (!v) return;
+    if (v.html !== last) { const top = $("shop").scrollTop; $("shop").innerHTML = `<div class="shopbox">${v.html}</div>`; $("shop").scrollTop = top; last = v.html;
+      if (v.flash) $("shop").querySelectorAll(".shopi").forEach(r => { if (r.querySelector(`[data-sb="${CSS.escape(v.flash)}"]`)) r.classList.add("bought"); }); }
+    if (v.msg && v.msgTs && v.msgTs !== render.msgTs) { render.msgTs = v.msgTs; toast(v.msg, v.bad); }
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b || b.disabled) return;
+    if (b.dataset.sb) { b.disabled = true; ask({ act: "buy", n: b.dataset.sb }); }
+    else if (b.id === "shopDone") { $("wrap").className = "out"; ask({ act: "done" }); }
+    else if (b.classList.contains("shopx")) { $("wrap").className = "out"; ask({ act: "close" }); }
+  });
+  window.addEventListener("storage", (e) => { if (e.key === VIEW) render(); });
+  render(); requestAnimationFrame(() => requestAnimationFrame(() => $("wrap").className = "in"));
+</script>
+</body>
+</html>

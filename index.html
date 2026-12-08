@@ -832,6 +832,7 @@
   @keyframes flick { 0%, 7%, 9%, 61%, 63%, 100% { opacity:1; } 8%, 62% { opacity:.35; } }
   .shopwhere { display:block; font:700 10px system-ui; letter-spacing:.8px; color:#9aa08a; text-shadow:none; }
   .shopx { background:transparent; border:0; color:#8a8fa8; font-size:15px; cursor:pointer; }
+  .shopstrip { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:6px 0 10px; padding:7px 10px; border-radius:10px; border:1px solid #6a8a2a; background:#141a0c; color:#d8ff7a; font:700 12px system-ui; box-shadow:0 0 10px rgba(182,255,0,.15); }
   .walletbar { position:sticky; bottom:6px; z-index:5; display:flex; gap:8px; justify-content:space-between; align-items:center; margin-top:10px; padding:8px 12px; border-radius:10px;
     background:rgba(16,20,10,.96); border:1px solid #b6ff00; box-shadow:0 0 14px rgba(182,255,0,.25), 0 6px 18px rgba(0,0,0,.6); font:800 13px system-ui; color:#d8ff7a; }
   .walletbar b { font-size:16px; color:#f2ffd0; } .walletbar .wb-ld.full b, .walletbar .wb-ld.full { color:#ffcf5a; } .walletbar .wb-ld.over, .walletbar .wb-ld.over b { color:#ff5a6e; }
@@ -2173,15 +2174,19 @@ let xpOpen = false, xpPick = new Set(), xpAmt = 25, xpWhy = "", xpBusy = false;
 // everyone gets for what the group got done, with what for. OTHER (any amount, pick who) stays for fixing mistakes.
 let xpAtt = null, xpAttPick = null, xpGrp = 0, xpGrpWhy = "";
 const XP_WHY = ["Battle won", "Major decision", "Goal reached", "Big discovery", "Great roleplay"];
-async function xpSend(rows, amt, why, kind = "", ses = "", sid = "") { // each sheet's XP to spend (F3), sheet reload, log, table notice
-  const done = [], bad = [];
-  for (const r of rows) {
+async function xpSend(rows, amt, why, kind = "", ses = "", sid = "", prog = () => {}) { // each sheet's XP to spend (F3), sheet reload, log, table notice
+  // Dec 7 (Jake: "it didn't work, I clicked too quickly"): 3 sheets at a time with a count on the button, and anyone that
+  // failed gets one more try before the warning (a sheet one character at a time took most of a minute for 13)
+  const done = [], bad = [], one = async (r, last) => {
     try { const g = await bridgeGet({ id: r.id }); if (!g?.ok) throw new Error(g?.error || "no answer");
       const a = xpAward(pCell(g.values, "F3"), amt); if (a.err) throw new Error(a.err);
       const w = await bridgePost({ id: r.id, cells: a.cells }); if (!w?.ok) throw new Error(w?.error || "didn't save");
       const c = (cache.get(ck("chars")) || []).map(x => { if (x.id !== r.id) return x; const v = x.values.map(row => [...row]); v[2][5] = a.cells.F3; return { ...x, values: v }; });
       cache.set(ck("chars"), c); await OBR.room.setMetadata({ [SHEETPING]: { id: r.id, ts: Date.now() } }).catch(() => {});
-      done.push(r); } catch (x) { bad.push(r); gmNote(`XP didn't go through for ${r.name} (${x?.message || x})`, "WARNING"); } }
+      done.push(r); prog(done.length, rows.length); return true; } catch (x) { if (last) { bad.push(r); gmNote(`XP didn't go through for ${r.name} (${x?.message || x})`, "WARNING"); } return false; } };
+  let retry = []; const queue = [...rows];
+  await Promise.all([0, 1, 2].map(async () => { while (queue.length) { const r = queue.shift(); if (!(await one(r, false))) retry.push(r); } }));
+  if (retry.length) { await new Promise(x => setTimeout(x, 2000)); for (const r of retry) await one(r, true); }
   if (done.length) { const md = await OBR.room.getMetadata().catch(() => ({}));
     await OBR.room.setMetadata({ [XPLOG]: [{ who: done.map(r => r.name).join(", "), n: amt, why, kind, ses, sid, ts: Date.now() }, ...(md[XPLOG] || [])].slice(0, 30) }).catch(() => {});
     announceCop(null, null, `⭐ ${amt > 0 ? "+" : ""}${amt} XP: ${done.length > 1 && kind === "group" ? "everyone" : done.map(r => r.name).join(", ")}`, why || "Spend it in Manage Character", true, true); }
@@ -2220,20 +2225,24 @@ async function xpDraw(fresh) {
       <button id="xpGo" class="sbtn" ${xpPick.size && !xpBusy ? "" : "disabled"}>⭐ SEND ${esc2(String(xpAmt))} XP${xpPick.size ? ` TO ${xpPick.size}` : ""}</button></details>
     ${log.length ? `<div class="xplog"><small>RECENT</small>${log.slice(0, 8).map(l => `<div>${l.n > 0 ? "+" : ""}${l.n} · ${l.kind === "att" ? "attendance · " : l.kind === "group" ? "group · " : ""}${esc2(l.who)}${l.why ? ` <i>${esc2(l.why)}</i>` : ""}</div>`).join("")}</div>` : ""}`;
   $("xpRe").onclick = () => xpDraw(true);
-  box.querySelectorAll("[data-att]").forEach(b => b.onclick = () => { const s = new Set(aPick); s.has(b.dataset.att) ? s.delete(b.dataset.att) : s.add(b.dataset.att); xpAttPick = s; xpDraw(); });
-  box.querySelectorAll("[data-xg]").forEach(b => b.onclick = () => { xpGrp = +b.dataset.xg; xpDraw(); });
+  box.querySelectorAll("[data-att]").forEach(b => b.onclick = () => { if (xpBusy) return; const s = new Set(xpAttPick || aPick); const id = b.dataset.att, on = !s.has(id); on ? s.add(id) : s.delete(id); xpAttPick = s;
+    b.classList.toggle("on", on); b.textContent = (on ? "✓ " : "") + (pcs.find(x => x.id === id)?.name || ""); // right away
+    const g = $("xpAttGo"); if (!attSent) { g.disabled = !s.size; g.textContent = `⭐ +1 XP TO ${s.size} WHO CAME`; } });
+  box.querySelectorAll("[data-xg]").forEach(b => b.onclick = () => { if (xpBusy) return; xpGrp = +b.dataset.xg; // Dec 7: right away, no waiting for a redraw
+    box.querySelectorAll("[data-xg]").forEach(x => x.classList.toggle("on", x === b)); const s = $("xpGGo"); s.disabled = !pcs.length; s.textContent = `⭐ +${xpGrp} XP TO EVERYONE (${pcs.length})`; });
   box.querySelectorAll("[data-xw]").forEach(b => b.onclick = () => { xpGrpWhy = [xpGrpWhy.trim(), "1 " + b.dataset.xw.toLowerCase()].filter(Boolean).join(" · ").slice(0, 120); xpDraw(); });
   $("xpGWhy").oninput = () => { xpGrpWhy = $("xpGWhy").value.slice(0, 120); };
   box.querySelectorAll("[data-xp]").forEach(b => b.onclick = () => { xpPick.has(b.dataset.xp) ? xpPick.delete(b.dataset.xp) : xpPick.add(b.dataset.xp); xpDraw(); });
   $("xpN").onchange = () => { xpAmt = Math.round(Number($("xpN").value)) || 0; xpDraw(); };
   $("xpWhy").oninput = () => { xpWhy = $("xpWhy").value.slice(0, 80); };
-  const go = async (btn, fn) => { if (xpBusy) return; xpBusy = true; btn.disabled = true; btn.textContent = "SENDING…"; try { await fn(); } finally { xpBusy = false; xpDraw(); } };
-  $("xpAttGo").onclick = () => go($("xpAttGo"), async () => { const who = pcs.filter(p => aPick.has(p.id));
-    const r = await xpSend(who, 1, ses ? "Came to " + ses : "Came last session", "att", ses, sid);
+  const go = async (btn, fn) => { if (xpBusy) return; xpBusy = true; box.querySelectorAll("#xpAttGo, #xpGGo, #xpGo").forEach(x => x.disabled = true); btn.textContent = "SENDING…";
+    const prog = (d, n) => { btn.textContent = `SENDING… ${d} / ${n}`; }; try { await fn(prog); } finally { xpBusy = false; xpDraw(); } };
+  $("xpAttGo").onclick = () => go($("xpAttGo"), async (prog) => { const who = pcs.filter(p => aPick.has(p.id));
+    const r = await xpSend(who, 1, ses ? "Came to " + ses : "Came last session", "att", ses, sid, prog);
     xpAttPick = new Set(r.bad.map(x => x.id)); });
-  $("xpGGo").onclick = () => go($("xpGGo"), async () => { if (!groupOk(xpGrp)) return;
-    const r = await xpSend(pcs, xpGrp, xpGrpWhy.trim(), "group"); if (!r.bad.length) { xpGrp = 0; xpGrpWhy = ""; } });
-  $("xpGo").onclick = () => go($("xpGo"), async () => { const r = await xpSend(rows.filter(x => xpPick.has(x.id)), xpAmt, xpWhy);
+  $("xpGGo").onclick = () => go($("xpGGo"), async (prog) => { if (!groupOk(xpGrp)) return;
+    const r = await xpSend(pcs, xpGrp, xpGrpWhy.trim(), "group", "", "", prog); if (!r.bad.length) { xpGrp = 0; xpGrpWhy = ""; } });
+  $("xpGo").onclick = () => go($("xpGo"), async (prog) => { const r = await xpSend(rows.filter(x => xpPick.has(x.id)), xpAmt, xpWhy, "", "", "", prog);
     xpPick = new Set(r.bad.map(x => x.id)); if (!r.bad.length) xpWhy = ""; });
 }
 // One free swap a turn between hand and Loadout in a fight: the 2nd move in the same turn gets a reminder (not blocked)
@@ -2313,12 +2322,41 @@ function bindGear() {
   bindLootTake();
   if ($("newShopGo")) $("newShopGo").onclick = (e) => { e.stopPropagation(); shopOn = true; drawSheet(); setTimeout(() => $("shopbox")?.scrollIntoView({ block: "start", behavior: "smooth" }), 50); };
   if ($("newShopX")) $("newShopX").onclick = (e) => { e.stopPropagation(); store.set("ns.shopDone:" + sheetId(), "1"); drawSheet(); };
-  if ($("shopbox")) shopDraw();
+  if ($("shopbox")) shopDraw(); else if (!shopOn) shopPopClose();
 }
+// ---- Dec 7 (Jake): the shop slides out to the RIGHT of the extension panel (shop.html, an Owlbear popover) ----
+// This panel still builds the shop and does the buying; shop.html shows it and sends taps back (localStorage).
+const SHOP_POP = "com.newscolos.shop", SHOP_VIEW = "ns.shopView", SHOP_REQ = "ns.shopReq";
+let shopPopOn = false, shopList = [], shopFlash = "", shopNote = null;
+async function shopPopShow(html) {
+  try { localStorage.setItem(SHOP_VIEW, JSON.stringify({ html, ts: Date.now(), flash: shopFlash, ...(shopNote || {}) })); } catch {}
+  shopFlash = "";
+  if (shopPopOn || standalone || !OBR.isAvailable) return;
+  shopPopOn = true;
+  try {
+    const vw = await OBR.viewport.getWidth(), vh = await OBR.viewport.getHeight(); let left = 8;
+    try { if (await OBR.action.isOpen()) left = Math.min(vw - 400, ((await OBR.action.getWidth()) || 400) + 24); } catch {}
+    await OBR.popover.open({ id: SHOP_POP, url: new URL("shop.html", location.href).href, width: Math.min(400, vw - left - 8), height: Math.max(360, Math.min(vh - 110, 860)),
+      anchorReference: "POSITION", anchorPosition: { left, top: 64 }, anchorOrigin: { horizontal: "LEFT", vertical: "TOP" }, transformOrigin: { horizontal: "LEFT", vertical: "TOP" },
+      disableClickAway: true, hidePaper: true });
+  } catch { shopPopOn = false; }
+}
+function shopPopClose() { if (!shopPopOn) return; shopPopOn = false; setTimeout(() => OBR.popover.close(SHOP_POP).catch(() => {}), 200); } // after the slide-out
+async function shopBuy(n) {
+  const it = shopList.find(x => x.n === n); if (!it) return;
+  const r = gearBuy(gearBase(), num(V("F7")) ?? 0, it);
+  if (r.err) { shopNote = { msg: r.err, bad: true, msgTs: Date.now() }; return drawSheet(); }
+  shopNote = { msg: `✔ ${it.n}: ${r.where === "Stash House" ? "no room in the Loadout, so it's in the Stash House" : r.where === "Armor" ? "you're wearing it" : "in your Loadout"}`, msgTs: Date.now() };
+  shopFlash = it.n;
+  if (await saveGear(r.items, r.credits)) announceCop(null, null, `🛒 ${myChar() || "Someone"} bought ${it.n}`, `${shopTitle()} · ${it.price.toLocaleString()} credits`, true);
+}
+window.addEventListener("storage", (e) => { if (e.key !== SHOP_REQ || !e.newValue) return; let q = null; try { q = JSON.parse(e.newValue); } catch {} if (!q) return;
+  if (q.act === "buy") shopBuy(q.n);
+  else if (q.act === "close") { shopOn = false; shopPopClose(); drawSheet(); }
+  else if (q.act === "done") { store.set("ns.shopDone:" + sheetId(), "1"); shopOn = false; shopPopClose(); drawSheet(); } });
 async function shopDraw() {
   const box = $("shopbox"); if (!box) return;
-  if (!shopOpen0() && !standalone && !newShopper()) { box.innerHTML = `<div class="shophd"><b>SHOPS</b><button class="shopx">✕</button></div><div class="shopclosed">The shutter's down. A hand-written sign: <i>"Back soon. Maybe."</i><br><small>The GM opens a shop when you're somewhere that sells things.</small></div>`;
-    box.querySelector(".shopx").onclick = () => { shopOn = false; drawSheet(); }; return; }
+  if (!shopOpen0() && !standalone && !newShopper()) { shopOn = false; shopPopClose(); box.remove(); return; } // shops are closed
   if (gearNow() === undefined && !standalone) { box.innerHTML = `<div class="shophd"><b>SHOPS</b><button class="shopx">✕</button></div><div class="shopclosed">Not open yet: the GM needs to update the Sheet Bridge (new version), then reload.</div>`;
     box.querySelector(".shopx").onclick = () => { shopOn = false; drawSheet(); }; return; }
   let shop; try { shop = await shopLoad(shopWhich()); if (newShopper()) shop = starterShop(shop); } catch (e) { box.innerHTML = `<div class="err">${esc2(e.message)}</div>`; return; }
@@ -2329,6 +2367,11 @@ async function shopDraw() {
     <div class="shopsub">Credits <b>${cr.toLocaleString()}</b> · Loadout <b>${loadPts(g)} / ${LOAD_MAX}</b> · what you buy goes in your Loadout if it fits, otherwise the Stash House</div>
     ${secs.map(sec => `<div class="shopsec">${esc2(sec.toUpperCase())}</div>` + shop.filter(x => x.sec === sec).map(x => `<div class="shopi"><span class="gsz s${x.size}" title="${SZ_TIP[x.size] || ""}">${x.size === "Worn" ? "W" : x.size === "Free" ? "·" : x.size}</span><span class="shn2"><b>${esc2(x.n)}</b><small>${esc2(x.note)}</small></span>
       ${x.price == null ? `<span class="shprice">ask GM</span>` : `<button class="shbuy" data-sb="${esc2(x.n)}" ${x.price > cr ? "disabled" : ""} title="${x.price > cr ? "Not enough credits" : "Buy one"}">${x.price.toLocaleString()}</button>`}</div>`).join("")).join("")}${walletBar(cr, loadPts(g))}`;
+  shopList = shop;
+  if (!standalone && OBR.isAvailable) { // in Owlbear: the shop lives in its own slide-out window; here just a slim strip
+    const html = box.innerHTML; shopPopShow(html); shopNote = null;
+    box.className = "shopstrip"; box.innerHTML = `<span>🛒 <b>${esc2(shopTitle())}</b> is open to the right →</span><button class="gbtn" id="shopStripX">Close shop</button>`;
+    $("shopStripX").onclick = (e) => { e.stopPropagation(); shopOn = false; shopPopClose(); drawSheet(); }; return; }
   box.querySelector(".shopx").onclick = () => { shopOn = false; drawSheet(); };
   if ($("shopDone")) $("shopDone").onclick = () => { store.set("ns.shopDone:" + sheetId(), "1"); shopOn = false; drawSheet(); };
   box.querySelectorAll(".shbuy").forEach(b => b.onclick = async (e) => { e.stopPropagation(); b.disabled = true;
