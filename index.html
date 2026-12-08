@@ -784,6 +784,13 @@
   .gearslot { border:1px solid #33364a; border-radius:8px; padding:4px 6px; background:var(--paper); }
   .gearslot > small { display:block; color:var(--dim); font:800 10px system-ui; letter-spacing:.6px; margin-bottom:2px; }
   .gemp { color:#5c6178; font-size:12px; font-style:italic; }
+  /* Dec 7 (Jake: "I hate having the boxes bounce"): Armor and the two hands are one fixed height, full or empty;
+     a long name or note gets smaller text instead of a taller box */
+  .gearslot[data-drop="Armor"], .gearslot[data-drop="Left hand"], .gearslot[data-drop="Right hand"] { height:70px; box-sizing:border-box; overflow:hidden; display:flex; flex-direction:column; }
+  .gearslot[data-drop="Armor"] .gitem, .gearslot[data-drop="Left hand"] .gitem, .gearslot[data-drop="Right hand"] .gitem { flex:1 1 auto; min-height:0; flex-wrap:nowrap; align-items:flex-start; flex-direction:column; gap:1px; overflow:hidden; }
+  .ghead { display:contents; } .gearslot[data-drop] > .gitem .ghead { display:flex; align-items:center; gap:5px; min-width:0; max-width:100%; }
+  .gearslot[data-drop="Armor"] .gitem b, .gearslot[data-drop="Left hand"] .gitem b, .gearslot[data-drop="Right hand"] .gitem b { line-height:1.15; overflow-wrap:anywhere; max-height:2.3em; overflow:hidden; }
+  .gearslot[data-drop="Armor"] .gitem small, .gearslot[data-drop="Left hand"] .gitem small, .gearslot[data-drop="Right hand"] .gitem small { line-height:1.2; max-height:1.25em; overflow:hidden; margin:0 0 0 2px; }
   .gitem { display:flex; flex-wrap:wrap; align-items:baseline; gap:5px; padding:3px 2px; border-radius:5px; cursor:pointer; font-size:13px; }
   .gitem:hover, .gitem.open { background:#22243a; }
   .gitem small { width:100%; color:var(--dim); font-size:11px; padding-left:24px; }
@@ -2318,7 +2325,7 @@ function gearHtml() {
       : consumable(it) ? `<button class="gquick" data-gu="${i}" title="Use one (crosses it off)">USE</button>` : ""; };
   const gmSizes = (it, i) => isGM && gearOpen === i && !isWeapon(it) ? `<div class="gmsz"><small>GM: size</small>${GSIZES.filter(z => z !== "Worn" || it.where === "Armor" || it.size === "Worn").map(z => `<button class="gsz2 ${it.size === z ? "on" : ""}" data-gs="${i}" data-z="${z}" title="${SZ_TIP[z]}">${z}</button>`).join("")}</div>` : "";
   const row = (it, i) => { const w = it.where, picked = gearOpen === i && edit;
-    return `<div class="gitem ${picked ? "picked" : ""}" data-gt="${i}" ${edit ? `draggable="true"` : ""} title="${edit ? (HANDS.includes(w) ? "Tap: into your Loadout" : w === "Stash House" ? "Tap to pick it up, then tap where it goes. Right-click: into your Loadout" : "Tap to pick it up, then tap where it goes. Right-click: to the Stash House") : ""}"><span class="gsz s${it.size}" title="${SZ_TIP[it.size] || ""}">${it.size === "Worn" ? "W" : it.size === "Free" ? "·" : it.size}</span><b>${esc2(it.n)}</b>${(it.qty || 1) > 1 ? ` <span class="gq">×${it.qty}</span>` : ""}${quick(it, i)}${it.note ? `<small>${esc2(it.note)}</small>` : ""}</div>`;
+    return `<div class="gitem ${picked ? "picked" : ""}" data-gt="${i}" ${edit ? `draggable="true"` : ""} title="${edit ? (HANDS.includes(w) ? "Tap: into your Loadout" : w === "Stash House" ? "Tap to pick it up, then tap where it goes. Right-click: into your Loadout" : "Tap to pick it up, then tap where it goes. Right-click: to the Stash House") : ""}"><span class="ghead"><span class="gsz s${it.size}" title="${SZ_TIP[it.size] || ""}">${it.size === "Worn" ? "W" : it.size === "Free" ? "·" : it.size}</span><b>${esc2(it.n)}</b>${(it.qty || 1) > 1 ? ` <span class="gq">×${it.qty}</span>` : ""}${quick(it, i)}</span>${it.note ? `<small>${esc2(it.note)}</small>` : ""}</div>`;
   };
   const at = (where) => g.map((it, i) => [it, i]).filter(([it]) => where.includes(it.where));
   const slot = (label, where) => { const l = at(where); return `<div class="gearslot" data-drop="${where[0]}"><small>${label}</small>${l.length ? l.map(([it, i]) => row(it, i)).join("") : `<div class="gemp">empty</div>`}</div>`; };
@@ -2390,7 +2397,7 @@ function bindGear() {
     gearMsg = swapNote(from, r.items[i].where); /* Dec 7 (Jake): no "X → Loadout" notes; the free-swap note stays, in a fight */ gearOpen = -1; await saveGear(r.items); };
   // too long for the strip: the text gets smaller (never cut off, never a taller box)
   // Dec 7 (Jake, a rule for everything): text that doesn't fit gets smaller, it's never cut off and boxes don't grow
-  document.querySelectorAll("#shbody .gtrashask em, #shbody .gstash .gitem b, #shbody .ldtile b, #shbody .ldlgrid .gitem b").forEach(el => { let f = parseFloat(getComputedStyle(el).fontSize) || 11;
+  document.querySelectorAll("#shbody .gtrashask em, #shbody .gstash .gitem b, #shbody .ldtile b, #shbody .ldlgrid .gitem b, #shbody .gearslot[data-drop] > .gitem b, #shbody .gearslot[data-drop] > .gitem small").forEach(el => { let f = parseFloat(getComputedStyle(el).fontSize) || 11;
     while (el.scrollHeight > el.clientHeight + 1 && f > 7) { f -= .5; el.style.fontSize = f + "px"; } });
   if (gearTrash) setTimeout(() => document.addEventListener("click", function off(e) { document.removeEventListener("click", off, true); if (!e.target.closest("#gTrashYes") && gearTrash) { gearTrash = null; drawSheet(); } }, true), 0); // anything else: keep it
   if ($("gTrashYes")) $("gTrashYes").onclick = async (e) => { e.stopPropagation(); const t = gearTrash, g = gearNow() || []; gearTrash = null;
