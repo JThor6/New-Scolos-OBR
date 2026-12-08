@@ -2275,7 +2275,11 @@ function gearHtml() {
       <details class="dr gstash" data-k="stash" ${drawOpen.stash ? "open" : ""}><summary>STASH HOUSE <small>${stash.length}</small></summary><div class="drb">${stash.map(([it, i]) => row(it, i)).join("") || `<div class="gemp">empty</div>`}</div></details></div>
     ${shopOn ? `<div id="shopbox" class="shopbox"><div class="empty">Loading Flicker Surplus…</div></div>` : ""}`;
 }
+let gearMsgT = 0;
 function bindGear() {
+  // Dec 7 (Jake): a gear note ("Bought …", "No room …") shows for a few seconds, then goes away by itself
+  clearTimeout(gearMsgT); if (gearMsg) { const was = gearMsg; gearMsgT = setTimeout(() => { if (gearMsg !== was) return; gearMsg = "";
+    document.querySelectorAll("#shbody .gmsg").forEach(x => { x.style.transition = "opacity .4s"; x.style.opacity = "0"; setTimeout(() => x.remove(), 450); }); }, /no room|over|can't|large/i.test(was) ? 7000 : 4000); }
   if (gearUpD && $("gearUp")) return gearUpDraw();
   if ($("gearUp")) $("gearUp").onclick = async (e) => { e.stopPropagation(); $("gearUp").disabled = true; $("gearUp").textContent = "Opening…";
     const shop = await shopLoad().catch(() => []), L = layout(), eq = [], inv = [];
