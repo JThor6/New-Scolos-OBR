@@ -22,7 +22,7 @@ export const whereOf = (w) => { const t = String(w || "").trim().toLowerCase();
   return WHERE.find(x => x.toLowerCase() === t) || (/stash/.test(t) ? "Stash House" : /load|carr|on you/.test(t) ? "Loadout" : /armou?r/.test(t) ? "Armor"
     : /both|right/.test(t) ? "Right hand" : /left/.test(t) ? "Left hand" : "Stash House"); };
 export const qtyOf = (q) => { const n = Math.round(Number(String(q ?? "").replace(/[^\d.]/g, ""))); return n > 0 ? Math.min(n, 99) : 1; };
-export const consumable = (it) => /\b(grenade|charge|flare|stim|ration|one use|single use|consumable)s?\b/i.test(`${it?.n || ""} ${it?.note || ""}`);
+export const consumable = (it) => /\b(grenade|bomb|flashbang|charge|flare|stim|ration|one use|1 use|single use|consumable)s?\b/i.test(`${it?.n || ""} ${it?.note || ""}`) && !isTaser(it); // Dec 7 (tasers have TASE instead): "1 use." and bombs too
 
 // the Gear tab's rows -> items (header row skipped, empty rows dropped)
 export function readGear(rows) {

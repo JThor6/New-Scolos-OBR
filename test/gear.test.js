@@ -106,3 +106,9 @@ test("Dec 7: the starting shop only shows what 1,000 credits can buy (no 'ask GM
   assert.equal(START_CREDITS, 1000);
   assert.deepEqual(starterShop(shop).map(x => x.n), ["Rope", "Thought Shard"]);
 });
+import { consumable } from "../logic/gear.js";
+test("Dec 7: grenades that don't say 'grenade' still get USE ONE (1 use. in the note, bombs, flashbangs)", () => {
+  assert.ok(consumable({ n: "Flashbang", note: "15 ft radius. No damage. 1 use." }));
+  assert.ok(consumable({ n: "Stink Bomb", note: "" })); assert.ok(consumable({ n: "Noisemaker", note: "15 ft radius. 1 use." }));
+  assert.ok(!consumable({ n: "Rope (100 ft)", note: "Void-steel rope" })); assert.ok(!consumable({ n: "Taser", note: "3 uses." })); assert.ok(!consumable({ n: "One-Shot Taser", note: "1 use." }));
+});
