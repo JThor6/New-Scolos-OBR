@@ -3841,7 +3841,8 @@ async function coPanelHtml(name) {
   }
   const fx = d.fx || d.pick?.[0]?.fx;
   if (fx?.ally) { // pick who gets it
-    if (coAlly.k !== coKey(name)) coAlly = { k: coKey(name), sel: fx.ally === "one" ? [myChar()] : [] };
+    if (coAlly.k !== coKey(name)) { const pre = pUse() && pTgtOn() ? pTgt.filter(t => !sameName(t, myChar()) && (partyNow() || []).some(c => sameName(pCell(c.values || [], "C3"), t))) : []; // Dec 8: friends picked first count
+      coAlly = { k: coKey(name), sel: fx.ally === "one" ? [pre[0] || myChar()] : pre }; }
     const c = await coCandidates();
     h += `<div class="pwtn">${fx.ally === "one" ? "Who gets it?" : `You${fx.self ? " always get it" : ""}. Add allies within 10 ft:`}</div><div class="coal">${c.filter(n => fx.ally === "one" || !sameName(n, myChar())).map(n => `<button class="sbtn coa ${coAlly.sel.some(x => sameName(x, n)) ? "on" : ""}" data-n="${esc2(n)}">${sameName(n, myChar()) ? "Me" : esc2(n)}</button>`).join("")}</div>
       <div class="pwtn" style="font-weight:400">Missing someone? They need a token on the map; then reopen this.</div>`;
@@ -7650,6 +7651,11 @@ async function healPicker(major = false) {
   if (!box.hidden && healMajor === major) { box.hidden = true; return; } healMajor = major;
   let chars = partyNow(); if (!chars.length) chars = await characterSheets().catch(() => []);
   const self = myChar(), names = [...new Set([self, ...chars.map(c => pCell(c.values || [], "C3") || c.name)].filter(Boolean))].filter(n => tgtState(n) !== "dead"); // Dec 6: the dead can't be healed
+  // Dec 8 (Jake): target first, then the power works too. A friend picked in the TARGET row gets healed straight away
+  const pre = pUse() && pTgtOn() ? pTgt.find(t => names.some(n => sameName(n, t))) : null;
+  if (pre) { const who = names.find(n => sameName(n, pre)); box.hidden = false; box.innerHTML = `<small>${major ? "Major Healing" : "Healing"} ${esc2(who)}…</small>`;
+    const msg = await (major ? priestMajorHeal(who) : priestHeal(who)).catch(x => "Heal didn't go through: " + (x?.message || x));
+    pTgt = []; pTgtDraw(); if ($("healpick")) { $("healpick").innerHTML = `<small>${esc2(msg)}</small>`; setTimeout(() => { if ($("healpick")) $("healpick").hidden = true; }, 4000); } return; }
   box.innerHTML = `<small>${major ? "Major Heal who? (2 invocations, then a Prayer roll)" : "Heal who?"}</small>${names.map(n => `<button data-n="${esc2(n)}">${esc2(n)}${sameName(n, self) ? " (you)" : ""}</button>`).join("")}<button data-x="1" class="hpx">Cancel</button>`;
   box.hidden = false;
   box.querySelectorAll("button").forEach(b => b.onclick = async (e) => { e.stopPropagation();
