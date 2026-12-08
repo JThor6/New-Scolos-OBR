@@ -849,8 +849,8 @@
   .ginfo-idle { color:#7d7898; font:600 11px system-ui; } .ginfo-h { display:flex; align-items:center; gap:6px; } .ginfo-h b { font:800 13px system-ui; color:#ece8ff; }
   .ginfo-n { margin-top:3px; color:#c4bce0; font-size:12px; line-height:1.3; } .ginfo-t { margin-top:4px; color:#9a92c0; font:600 10.5px system-ui; }
   /* Dec 7 (Jake): same size as the Trash strip it replaces; smaller text instead of wrapping or cutting off */
-  .gtrashask { display:flex; flex-wrap:nowrap; align-items:center; gap:8px; margin-top:6px; padding:8px 10px; height:38px; box-sizing:border-box; border-radius:8px; border:1.5px solid #a04a8a; background:#2a1430; color:#ffd6f0; }
-  .gtrashask em { flex:1 1 auto; min-width:0; max-height:24px; overflow:hidden; font:700 11px system-ui; font-style:normal; line-height:1.15; } .gtrashask em b { color:#fff; }
+  .gtrashask { cursor:pointer; display:flex; flex-wrap:nowrap; align-items:center; gap:8px; margin-top:6px; padding:8px 10px; height:38px; box-sizing:border-box; border-radius:8px; border:1.5px solid #a04a8a; background:#2a1430; color:#ffd6f0; }
+  .gtrashask em { flex:1 1 auto; min-width:0; max-height:24px; overflow:hidden; font:700 11px system-ui; font-style:normal; line-height:1.15; } .gtrashask em b { color:#fff; } .gtrashask u { text-decoration:none; color:#ff9ae0; font-weight:900; margin-left:4px; }
   .gtrashask span { display:flex; gap:5px; flex:none; } .gtrashask .gbtn { padding:2px 7px; font-size:10.5px; } .gtrashask .gyes { border-color:#d05aa8; background:#4a1a3e; color:#ffe0f4; }
   .gtrash { display:flex; align-items:center; gap:8px; margin-top:6px; padding:8px 10px; height:38px; box-sizing:border-box; border-radius:8px; border:1.5px dashed #5a3a5e; color:#c9a0d6; font:800 12px system-ui; background:rgba(90,40,90,.08); }
   .gtrash small { font-weight:600; color:#8a7a98; } body.gdragging .gtrash, body.gpick .gtrash { border-color:#b060c0; background:rgba(176,96,192,.12); }
@@ -2336,7 +2336,7 @@ function gearHtml() {
     <div class="gearb">${slot("ARMOR", ["Armor"])}<div class="g2h">${slot("LEFT HAND", ["Left hand"])}${slot("RIGHT HAND", ["Right hand"])}</div>
       <div class="gearslot" data-drop="Loadout"><small>LOADOUT <b class="ldleft ${pts > LOAD_MAX ? "over" : pts === LOAD_MAX ? "full" : ""}">${pts} / ${LOAD_MAX}${pts > LOAD_MAX ? " · over: stash something" : pts === LOAD_MAX ? " · full, can't take more" : ` · ${LOAD_MAX - pts} left`}</b> <span class="dimn">(S 1 · M 2 · L 4)</span></small>${ldGrid()}</div>
       <details class="dr gstash" data-k="stash" data-drop="Stash House" ${drawOpen.stash ? "open" : ""}><summary>STASH HOUSE <small>${stash.length}</small></summary><div class="drb">${stash.map(([it, i]) => row(it, i)).join("") || `<div class="gemp">empty</div>`}</div>${edit && stash.length ? ginfo(["Stash House"], "Tap an item to pick it up and see what it is. Double-tap: into your Loadout.") : ""}</details>
-      ${edit && gearTrash && g[gearTrash.i]?.n === gearTrash.n ? `<div class="gtrashask"><em>🗑 Throw away ${(g[gearTrash.i].qty || 1) > 1 ? "one " : ""}<b>${esc2(gearTrash.n)}</b>? Gone for good.</em><span><button class="gbtn gyes" id="gTrashYes">Yes, throw it away</button><button class="gbtn" id="gTrashNo">Keep it</button></span></div>` // Dec 7 (Jake): right where the Trash is
+      ${edit && gearTrash && g[gearTrash.i]?.n === gearTrash.n ? `<div class="gtrashask" id="gTrashYes" title="Tap again to throw it away. Tap anything else to keep it"><em>🗑 Throw away ${(g[gearTrash.i].qty || 1) > 1 ? "one " : ""}<b>${esc2(gearTrash.n)}</b>? <u>Sure? Tap again</u></em></div>` // Dec 7 (Jake): right where the Trash is
       : edit ? `<div class="gtrash" data-drop="Trash" title="Drag something here (or pick it up and tap here) to throw it away. One at a time; Undo brings it back">🗑 Trash <small>drag here to throw away</small></div>` : ""}</div>
     ${shopOn ? `<div id="shopbox" class="shopbox"><div class="empty">Loading Flicker Surplus…</div></div>` : ""}`;
 }
@@ -2372,7 +2372,7 @@ function bindGear() {
   // Dec 7 (Jake, a rule for everything): text that doesn't fit gets smaller, it's never cut off and boxes don't grow
   document.querySelectorAll("#shbody .gtrashask em, #shbody .gstash .gitem b, #shbody .ldtile b").forEach(el => { let f = parseFloat(getComputedStyle(el).fontSize) || 11;
     while (el.scrollHeight > el.clientHeight + 1 && f > 7) { f -= .5; el.style.fontSize = f + "px"; } });
-  if ($("gTrashNo")) $("gTrashNo").onclick = (e) => { e.stopPropagation(); gearTrash = null; drawSheet(); };
+  if (gearTrash) setTimeout(() => document.addEventListener("click", function off(e) { document.removeEventListener("click", off, true); if (!e.target.closest("#gTrashYes") && gearTrash) { gearTrash = null; drawSheet(); } }, true), 0); // anything else: keep it
   if ($("gTrashYes")) $("gTrashYes").onclick = async (e) => { e.stopPropagation(); const t = gearTrash, g = gearNow() || []; gearTrash = null;
     if (!t || g[t.i]?.n !== t.n) return drawSheet(); gearUndo = g; gearMsg = `🗑 Threw away ${(g[t.i].qty || 1) > 1 ? "one " : ""}${t.n}.`; await saveGear(useOne(g, t.i)); };
   if ($("gearUndo")) $("gearUndo").onclick = async (e) => { e.stopPropagation(); const u = gearUndo; gearUndo = null; if (!u) return; gearMsg = "Brought it back."; await saveGear(u); };
