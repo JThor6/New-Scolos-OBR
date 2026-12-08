@@ -209,6 +209,8 @@ export function packLoadout(items, pins = {}) {
   for (const t of [...rest, ...later].sort((a, b) => b.w * b.h - a.w * a.h)) { let put = false;
     for (let y = 0; y < H && !put; y++) for (let x = 0; x < W && !put; x++) if (free(x, y, t.w, t.h)) { take(t, x, y); put = true; }
     if (!put && !spill.includes(t.i)) spill.push(t.i); }
+  // Dec 7 bug: pins left no room for a Large one even though the points fit: drop the pins and pack it tidy instead
+  if (spill.length && Object.keys(pins || {}).length && units.reduce((a, t) => a + t.w * t.h, 0) <= W * H) return packLoadout(items, {});
   return { tiles, loose, spill, left: grid.flat().filter(c => !c).length };
 }
 // Dec 7 (Jake): only armor or clothes in the Armor slot (anything marked Worn, or named / described as armor or clothing)

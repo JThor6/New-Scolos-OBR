@@ -187,3 +187,8 @@ test("Dec 7 (Jake): at most 8 tiny things on you", () => {
   assert.match(moveItem(g, 1, "Loadout").err, /tiny/i); // 7 + 2 = 9
   assert.equal(moveItem(g, 2, "Loadout").items[2].where, "Loadout"); // 8 is fine
 });
+test("Dec 7 bug: Small things slid around must never push a Large one out (it 'got kicked to storage')", () => {
+  const S = (n) => ({ n, where: "Loadout", size: "S", qty: 1 }), L = { n: "Shelter", where: "Loadout", size: "L", qty: 1 };
+  const p = packLoadout([S("a"), S("b"), L], { "a|0": [1, 0], "b|0": [2, 1] }); // no 2 x 2 hole left if the pins win
+  assert.equal(p.spill.length, 0); assert.equal(p.tiles.length, 3);
+});
