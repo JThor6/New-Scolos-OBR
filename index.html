@@ -824,6 +824,7 @@
   .xplog { margin-top:8px; font-size:11px; color:var(--dim); } .xplog small { display:block; font-weight:800; letter-spacing:.6px; } .xplog i { color:#8a82a8; }
   .gshopbar { display:flex; gap:6px; align-items:center; margin:2px 0 8px; } .gshopbar .sbtn { white-space:nowrap; }
   .gshopbar select { flex:1 1 0; min-width:0; padding:4px; border-radius:6px; border:1px solid #4a4466; background:#1e1830; color:#d9ccff; font:700 12px system-ui; }
+  .gshopb.shut, .gshopb:disabled { opacity:.22; cursor:not-allowed; border-style:dashed; filter:grayscale(1); }
   .gshopb.neon { border-color:#6a7a2a; background:#1d2410; color:#e4ffa8; }
   .shopbox, .gupbox { margin:6px 0 10px; padding:8px; border-radius:10px; border:1px solid #4d6a2a; background:linear-gradient(180deg, #121a0c, #10121c); box-shadow:0 0 14px rgba(182,255,0,.12) inset; }
   .shophd { display:flex; align-items:center; justify-content:space-between; } .shophd b { font:900 15px system-ui; letter-spacing:1.5px; color:#d8ff7a; }
@@ -1516,6 +1517,7 @@ const SHOPS = "com.newscolos/shops";
 let shopState = { on: false, sid: "", tab: "" }, shopStateK = "";
 const shopOpen0 = () => !!shopState.on && !!shopState.sid;
 function shopSync(md) { const v = md?.[SHOPS] || { on: false, sid: "", tab: "" }, k = JSON.stringify(v); if (k === shopStateK) return; shopStateK = k; shopState = v;
+  if (!v.on && !isGM && !standalone) try { if (!lvl0()) shopOn = false; } catch {} // shops closed: a player's open shop closes too
   gShopBarDraw();
   if (!$("sheet").hidden && $("shbody") && !mgrOn && sheetVals) drawSheet(); }
 function npcSync(md) {
@@ -2267,7 +2269,7 @@ function gearHtml() {
   const at = (where) => g.map((it, i) => [it, i]).filter(([it]) => where.includes(it.where));
   const slot = (label, where) => { const l = at(where); return `<div class="gearslot"><small>${label}</small>${l.length ? l.map(([it, i]) => row(it, i)).join("") : `<div class="gemp">empty</div>`}</div>`; };
   const stash = at(["Stash House"]);
-  return `<div class="stabrow"><div class="stab">GEAR</div><span class="stabbtns"><span class="ldp ${pts > LOAD_MAX ? "over" : ""} ${newShopper() || shopOn ? "neon" : ""}" title="Loadout: what you carry besides your armor and the weapons in your hands. Small 1, Medium 2, Large 4. Max ${LOAD_MAX} (two Large)">LOADOUT ${pts} / ${LOAD_MAX}</span>${edit ? `<button id="shopb" class="gshopb ${newShopper() || shopOn ? "neon" : ""}" title="${esc2(shopOpen0() ? shopState.tab : "Shops")}">🛒 Shop</button>` : ""}</span></div>
+  return `<div class="stabrow"><div class="stab">GEAR</div><span class="stabbtns"><span class="ldp ${pts > LOAD_MAX ? "over" : ""} ${newShopper() || shopOn ? "neon" : ""}" title="Loadout: what you carry besides your armor and the weapons in your hands. Small 1, Medium 2, Large 4. Max ${LOAD_MAX} (two Large)">LOADOUT ${pts} / ${LOAD_MAX}</span>${edit ? `${(() => { const shut = !isGM && !standalone && !shopOpen0() && !lvl0(); /* Dec 7 (Jake): shops off = a faint button nobody can press */ return `<button id="shopb" class="gshopb ${newShopper() || shopOn ? "neon" : ""} ${shut ? "shut" : ""}" ${shut ? "disabled" : ""} title="${shut ? "The shops are closed. The GM opens them." : esc2(shopOpen0() ? shopState.tab : "Shops")}">🛒 Shop</button>`; })()}` : ""}</span></div>
     ${gearMsg ? `<div class="gmsg gearnote">${esc2(gearMsg)}</div>` : ""}
     ${newShopHtml()}${lootHtml()}
     <div class="gearb">${slot("ARMOR", ["Armor"])}<div class="g2h">${slot("LEFT HAND", ["Left hand"])}${slot("RIGHT HAND", ["Right hand"])}</div>
@@ -2307,7 +2309,7 @@ function bindGear() {
     if (it.where === "Loadout" && loadPts(g) > LOAD_MAX) { it.size = was; gearMsg = "That would put the Loadout over " + LOAD_MAX + "."; return drawSheet(); }
     await saveGear(g); });
   document.querySelectorAll("#shbody details.gstash").forEach(d => d.ontoggle = () => { drawOpen.stash = d.open; });
-  if ($("shopb")) $("shopb").onclick = (e) => { e.stopPropagation(); shopOn = !shopOn; drawSheet(); };
+  if ($("shopb")) $("shopb").onclick = (e) => { e.stopPropagation(); if ($("shopb").disabled) return; shopOn = !shopOn; drawSheet(); };
   bindLootTake();
   if ($("newShopGo")) $("newShopGo").onclick = (e) => { e.stopPropagation(); shopOn = true; drawSheet(); setTimeout(() => $("shopbox")?.scrollIntoView({ block: "start", behavior: "smooth" }), 50); };
   if ($("newShopX")) $("newShopX").onclick = (e) => { e.stopPropagation(); store.set("ns.shopDone:" + sheetId(), "1"); drawSheet(); };
