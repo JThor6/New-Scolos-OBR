@@ -179,3 +179,11 @@ test("Dec 7: taking armor off into a full-ish Loadout counts its 4 points", () =
   const g = [{ n: "Vest", where: "Armor", size: "Worn", qty: 1 }, { n: "Rope", where: "Loadout", size: "M", qty: 3 }];
   assert.match(moveItem(g, 0, "Loadout").err, /No room/);
 });
+import { TINY_MAX, tinyCount } from "../logic/gear.js";
+test("Dec 7 (Jake): at most 8 tiny things on you", () => {
+  assert.equal(TINY_MAX, 8);
+  const g = [{ n: "Coin", where: "Loadout", size: "Free", qty: 7 }, { n: "Cards", where: "Stash House", size: "Free", qty: 2 }, { n: "Ring", where: "Stash House", size: "Free", qty: 1 }];
+  assert.equal(tinyCount(g), 7);
+  assert.match(moveItem(g, 1, "Loadout").err, /tiny/i); // 7 + 2 = 9
+  assert.equal(moveItem(g, 2, "Loadout").items[2].where, "Loadout"); // 8 is fine
+});

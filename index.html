@@ -844,8 +844,8 @@
   .gstash .gitem small { display:none; } .gstash .gitem b { flex:1 1 0; min-width:0; font-size:11px; line-height:1.2; max-height:2.45em; overflow:hidden; overflow-wrap:anywhere; }
   .gstash .gmsz { grid-column:1 / -1; }
   body.gpick.gnowear [data-drop="Armor"] { outline:none; opacity:.45; cursor:not-allowed; }
-  .ginfo { min-height:86px; box-sizing:border-box; margin-top:6px; padding:7px 9px; border-radius:8px; border:1px dashed #3e3566; background:rgba(30,24,48,.5); }
-  .ginfo.on { border-style:solid; border-color:#7a5cc8; background:#221b3a; box-shadow:0 0 10px rgba(122,92,200,.25); }
+  .ginfo { box-sizing:border-box; max-height:0; opacity:0; overflow:hidden; margin-top:0; padding:0 9px; border-radius:8px; border:1px solid transparent; transition:max-height .2s ease, opacity .15s ease, margin .2s ease, padding .2s ease; }
+  .ginfo.on { max-height:220px; opacity:1; margin-top:6px; padding:7px 9px; border-color:#7a5cc8; background:#221b3a; box-shadow:0 0 10px rgba(122,92,200,.25); }
   .ginfo-idle { color:#7d7898; font:600 11px system-ui; } .ginfo-h { display:flex; align-items:center; gap:6px; } .ginfo-h b { font:800 13px system-ui; color:#ece8ff; }
   .ginfo-n { margin-top:3px; color:#c4bce0; font-size:12px; line-height:1.3; } .ginfo-t { margin-top:4px; color:#9a92c0; font:600 10.5px system-ui; }
   /* Dec 7 (Jake): same size as the Trash strip it replaces; smaller text instead of wrapping or cutting off */
@@ -862,6 +862,7 @@
   .gtrash.gdrop { outline:2px solid #ff7ad9 !important; background:rgba(255,122,217,.15) !important; box-shadow:0 0 14px rgba(255,122,217,.4) !important; }
   .gquick { margin-left:auto; padding:1px 7px; border-radius:5px; border:1px solid #6a5a9a; background:#2a2046; color:#e6dcff; font:800 10px system-ui; cursor:pointer; }
   .ldtile .gquick { position:absolute; right:4px; bottom:4px; padding:0 5px; font-size:9px; } .ldtile { justify-content:flex-start; padding-top:5px; } .ldtile:has(.gquick) { padding-bottom:20px; }
+  .gitem, .ldtile { transition:outline-color .15s, box-shadow .15s, background .15s, transform .12s; }
   .gitem.picked, .ldtile.on { outline:2px solid #bb99ff; outline-offset:1px; box-shadow:0 0 14px rgba(187,153,255,.5); }
   .gpickhint { margin:6px 0; padding:6px 9px; border-radius:8px; background:#241a3c; border:1px solid #6a5a9a; color:#d9ccff; font:600 12px system-ui; }
   .gmsz { display:flex; gap:4px; align-items:center; margin:4px 0; } .gmsz small { color:var(--dim); font:700 10px system-ui; margin-right:4px; }
@@ -1102,7 +1103,7 @@ import { levelOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTabl
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
 import { tapTwice } from "./logic/confirm.js";
 import { xpRows, xpAward, attendFrom, groupOk, sessionSheet } from "./logic/xp.js";
-import { LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, gearProblems, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, packLoadout, canWear } from "./logic/gear.js";
+import { LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, gearProblems, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, packLoadout, canWear, tinyCount, TINY_MAX } from "./logic/gear.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow } from "./logic/turns.js";
 import { isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList } from "./logic/tokens.js";
 
@@ -1856,7 +1857,7 @@ function drawSheet() {
       <div class="fld c epp"><small>${esc2(V("E13"))}${ptMaxV() ? ` <span>/ ${esc2(ptMaxV())}</span>` : ""}</small>${ptCtl()}${/^priest$/i.test(V("C4").trim()) ? `<button class="sref epref" data-k="gods" title="Open The Gods beside the map">${REF_SVG}The Gods</button>` : /^mage$/i.test(V("C4").trim()) ? `<button class="sref epref" data-k="schools" title="Open Schools of Magic beside the map">${REF_SVG}Schools</button><button class="sref epref" data-k="spellbook" title="Open the Spell Book beside the map">${REF_SVG}Spell Book</button>` : ""}${ptMaxV() ? `<button id="ptfill" class="ptfill" title="Fill back up to ${esc2(ptMaxV())} (after a long rest). Asks first">↻ refill</button>` : ""}</div>` : ""}</div>
     <div id="pwd" class="gpow pwd" hidden></div>
     ${V("E13") && !ptInEP() ? `<div class="g2">${ptMaxV() ? F(esc2(/\d/.test(V("G13")) || !V("G13") ? "Max " + V("E13") : V("G13")), ptMaxV()) : ""}<div class="fld"><small>${esc2(V("E13"))}</small>${ptCtl()}</div></div>` : ""}
-    <div class="stabrow"><div class="stab">COMBAT</div><span class="stabbtns">${!isGM && !standalone ? ptBtn() : ""}${camBtn()}${isGM ? tgtBtn() : ""}</span></div>${!isGM && !standalone ? `<div id="ptgt" class="ptgt"></div>` : ""}
+    <div class="stabrow"><div class="stab">COMBAT</div><span class="stabbtns">${!isGM && !standalone ? ptBtn() : ""}${camBtn()}${isGM ? tgtBtn() : ""}</span></div>${!isGM && !standalone ? `<div id="ptgt" class="ptgt">${pTgtHtml}</div>` : ""}
     <div class="gcb3">${F("Melee Damage Bonus", V("H23"), "c", "cb:Melee Damage Bonus")}${F("Ranged Damage Bonus", V("H24"), "c", "cb:Ranged Damage Bonus")}${actDef()?.armor ? `<div class="fld c actarm ${actDef().c}"><small class="inft" data-inf="cb:Armor Bonus" data-sec="combat">Armor Bonus</small><div>${esc2(V("H25"))}<span class="actp ${actDef().c}" title="${esc2(actDef().t)}">+${actDef().armor}</span><button class="actarmx" title="Turn the +${actDef().armor} off (combat's over)">✕</button></div><em class="actnote">${esc2(POWER_CARDS[actGet().n]?.n || actDef().t)}: add +${actDef().armor}</em></div>` : F("Armor Bonus", V("H25"), "c", "cb:Armor Bonus")}</div>
     <div class="gcop"><div class="fld"><small>Combat Options</small><div class="cowrap"><div class="copl">${opts.length ? opts.map(o => `<button class="cob" data-inf="co:${esc2(o)}" data-sec="combat">${esc2(tc(o))}</button>`).join("<br>") : `<span class="dimn2">None yet</span>`}</div><div class="codesc" hidden></div></div></div>
       <div class="fld c"><small class="inft" data-inf="cop" data-sec="combat">COP${copMaxT !== "" ? ` <span class="dimn">/ ${esc2(copMaxT)}</span>` : ""}</small><div class="ctl"><button id="copm" title="Use a point">−</button><b id="copv" title="Points left this combat">${esc2((m => isNaN(m) ? (V("H29") || "0") : String(Math.max(0, m - (parseInt(V("H29")) || 0))))(parseInt(copMaxT)))}</b><button id="copp" title="Give a point back">+</button></div></div></div>
@@ -2316,9 +2317,6 @@ function gearHtml() {
     return isTaser(it) ? `<button class="gquick" data-tz="${i}" title="Melee attack: a hit stuns (Raw Strength +1 at the start of their turn to shake it off)">⚡ TASE${usesOf(it) != null ? ` ${usesOf(it)}` : ""}</button>`
       : consumable(it) ? `<button class="gquick" data-gu="${i}" title="Use one (crosses it off)">USE</button>` : ""; };
   const gmSizes = (it, i) => isGM && gearOpen === i && !isWeapon(it) ? `<div class="gmsz"><small>GM: size</small>${GSIZES.filter(z => z !== "Worn" || it.where === "Armor" || it.size === "Worn").map(z => `<button class="gsz2 ${it.size === z ? "on" : ""}" data-gs="${i}" data-z="${z}" title="${SZ_TIP[z]}">${z}</button>`).join("")}</div>` : "";
-  // Dec 7 (Jake): what you tapped is described in a box that's always there (nothing jumps around)
-  const ginfo = (areas, idle) => { const it = gearOpen >= 0 && edit ? g[gearOpen] : null, mine = it && areas.includes(it.where);
-    return `<div class="ginfo ${mine ? "on" : ""}">${mine ? `<div class="ginfo-h"><span class="gsz s${it.size}">${it.size === "Worn" ? "W" : it.size === "Free" ? "·" : it.size}</span><b>${esc2(it.n)}</b>${(it.qty || 1) > 1 ? ` <span class="gq">×${it.qty}</span>` : ""}</div>${it.note ? `<div class="ginfo-n">${esc2(it.note)}</div>` : ""}<div class="ginfo-t">✋ Picked up: tap a hand, Armor, the Stash House, an empty box or the Trash. Tap it again to put it down.</div>${gmSizes(it, gearOpen)}` : `<span class="ginfo-idle">${idle}</span>`}</div>`; };
   const row = (it, i) => { const w = it.where, picked = gearOpen === i && edit;
     return `<div class="gitem ${picked ? "picked" : ""}" data-gt="${i}" ${edit ? `draggable="true"` : ""} title="${edit ? (HANDS.includes(w) ? "Tap: into your Loadout" : w === "Stash House" ? "Tap to pick it up, then tap where it goes. Double-tap: into your Loadout" : "Tap to pick it up, then tap where it goes. Double-tap: to the Stash House") : ""}"><span class="gsz s${it.size}" title="${SZ_TIP[it.size] || ""}">${it.size === "Worn" ? "W" : it.size === "Free" ? "·" : it.size}</span><b>${esc2(it.n)}</b>${(it.qty || 1) > 1 ? ` <span class="gq">×${it.qty}</span>` : ""}${quick(it, i)}${it.note ? `<small>${esc2(it.note)}</small>` : ""}</div>`;
   };
@@ -2332,18 +2330,35 @@ function gearHtml() {
     for (let y = 0; y < 2; y++) for (let x = 0; x < 4; x++) if (!used.has(`${x},${y}`)) empty.push(`<div class="ldcell" data-cell="${x},${y}" style="grid-column:${x + 1};grid-row:${y + 1}"></div>`);
     const tile = (t) => { const it = g[t.i], n = it.qty || 1; return `<div class="ldtile s${it.size} ${sel === t.i ? "on" : ""}" data-gt="${t.i}" data-gk="${esc2(t.k)}" ${edit ? `draggable="true"` : ""} style="grid-column:${t.x + 1} / span ${t.w};grid-row:${t.y + 1} / span ${t.h}" title="${esc2(it.n)}${it.note ? " · " + esc2(it.note) : ""}${edit ? "\nTap for moves" : ""}"><span class="gsz s${it.size}">${it.size}</span><b>${esc2(it.n)}</b>${n > 1 ? `<i>${t.u + 1}/${n}</i>` : ""}${quick(it, t.i)}</div>`; };
     return `<div class="ldgrid" id="ldgrid">${empty.join("")}${p.tiles.map(tile).join("")}</div>
-      ${ginfo(["Loadout", "Armor"], "Tap a box to pick it up and see what it is. Double-tap: to the Stash House.")}
-      ${p.loose.length ? `<div class="ldloose"><small>TINY THINGS (no box)</small><div class="ldlgrid">${p.loose.map(i => row(g[i], i)).join("")}</div></div>` : ""}
-      ${p.spill.length ? `<div class="ldspill"><small>DOESN'T FIT: move to the Stash House</small>${p.spill.filter(i => i !== sel).map(i => row(g[i], i)).join("")}</div>` : ""}`; };
+      ${p.loose.length ? `<div class="ldloose"><small>TINY THINGS <b class="ldleft ${tinyCount(g) >= TINY_MAX ? "full" : ""}">${tinyCount(g)} / ${TINY_MAX}</b></small><div class="ldlgrid">${p.loose.map(i => row(g[i], i)).join("")}</div></div>` : ""}
+      ${p.spill.length ? `<div class="ldspill"><small>DOESN'T FIT: move to the Stash House</small>${p.spill.filter(i => i !== sel).map(i => row(g[i], i)).join("")}</div>` : ""}
+      ${edit ? (() => { const h = ginfoInner(["Loadout", "Armor"]); return `<div class="ginfo ${h ? "on" : ""}" data-areas="Loadout,Armor">${h}</div>`; })() : ""}`; };
   return `<div class="stabrow"><div class="stab">GEAR</div><span class="stabbtns"><span class="ldp ${pts > LOAD_MAX ? "over" : ""} ${newShopper() || shopOn ? "neon" : ""}" title="Loadout: what you carry besides your armor and the weapons in your hands. Small 1, Medium 2, Large 4. Max ${LOAD_MAX} (two Large)">LOADOUT ${pts} / ${LOAD_MAX}</span>${edit ? `${(() => { const shut = !standalone && !shopOpen0() && !newShopper(); /* Dec 7 (Jake): shops off = a faint button nobody can press */ const closing = shopOn && !shut && !standalone; return `<button id="shopb" class="gshopb ${closing ? "closing" : newShopper() || shopOn ? "neon" : ""} ${shut ? "shut" : ""}" ${shut ? "disabled" : ""} title="${shut ? "The shops are closed. The GM opens them." : closing ? "Close the shop" : esc2(shopOpen0() ? shopState.tab : "Shops")}">${closing ? "✕ Close shop" : "🛒 Shop"}</button>`; })()}` : ""}</span></div>
     ${gearMsg ? `<div class="gmsg gearnote">${esc2(gearMsg)}${gearUndo ? ` <button class="gbtn" id="gearUndo">↩ Undo</button>` : ""}</div>` : ""}
     ${newShopHtml()}${lootHtml()}
     <div class="gearb">${slot("ARMOR", ["Armor"])}<div class="g2h">${slot("LEFT HAND", ["Left hand"])}${slot("RIGHT HAND", ["Right hand"])}</div>
       <div class="gearslot" data-drop="Loadout"><small>LOADOUT <b class="ldleft ${pts > LOAD_MAX ? "over" : pts === LOAD_MAX ? "full" : ""}">${pts} / ${LOAD_MAX}${pts > LOAD_MAX ? " · over: stash something" : pts === LOAD_MAX ? " · full, can't take more" : ` · ${LOAD_MAX - pts} left`}</b> <span class="dimn">(S 1 · M 2 · L 4)</span></small>${ldGrid()}</div>
-      <details class="dr gstash" data-k="stash" data-drop="Stash House" ${drawOpen.stash ? "open" : ""}><summary>STASH HOUSE <small>${stash.length}</small></summary><div class="drb">${stash.map(([it, i]) => row(it, i)).join("") || `<div class="gemp">empty</div>`}</div>${edit && stash.length ? ginfo(["Stash House"], "Tap an item to pick it up and see what it is. Double-tap: into your Loadout.") : ""}</details>
+      <details class="dr gstash" data-k="stash" data-drop="Stash House" ${drawOpen.stash ? "open" : ""}><summary>STASH HOUSE <small>${stash.length}</small></summary><div class="drb">${stash.map(([it, i]) => row(it, i)).join("") || `<div class="gemp">empty</div>`}</div>${edit && stash.length ? (() => { const h = ginfoInner(["Stash House"]); return `<div class="ginfo ${h ? "on" : ""}" data-areas="Stash House">${h}</div>`; })() : ""}</details>
       ${edit && gearTrash && g[gearTrash.i]?.n === gearTrash.n ? `<div class="gtrashask" id="gTrashYes" title="Tap again to throw it away. Tap anything else to keep it"><em>🗑 Throw away ${(g[gearTrash.i].qty || 1) > 1 ? "one " : ""}<b>${esc2(gearTrash.n)}</b>? <u>Sure? Tap again</u></em></div>` // Dec 7 (Jake): right where the Trash is
       : edit ? `<div class="gtrash" data-drop="Trash" title="Drag something here (or pick it up and tap here) to throw it away. One at a time; Undo brings it back">🗑 Trash <small>drag here to throw away</small></div>` : ""}</div>
     ${shopOn ? `<div id="shopbox" class="shopbox"><div class="empty">Loading Flicker Surplus…</div></div>` : ""}`;
+}
+// Dec 7 (Jake): picking things up changes nothing but the highlight and the description box (no redraw, no jump)
+function gmSizesHtml(it, i) { return isGM && !isWeapon(it) ? `<div class="gmsz"><small>GM: size</small>${GSIZES.filter(z => z !== "Worn" || it.where === "Armor" || it.size === "Worn").map(z => `<button class="gsz2 ${it.size === z ? "on" : ""}" data-gs="${i}" data-z="${z}" title="${SZ_TIP[z]}">${z}</button>`).join("")}</div>` : ""; }
+function ginfoInner(areas) { const it = gearOpen >= 0 ? (gearNow() || [])[gearOpen] : null; if (!it || !areas.includes(it.where)) return "";
+  return `<div class="ginfo-h"><span class="gsz s${it.size}">${it.size === "Worn" ? "W" : it.size === "Free" ? "·" : it.size}</span><b>${esc2(it.n)}</b>${(it.qty || 1) > 1 ? ` <span class="gq">×${it.qty}</span>` : ""}</div>${it.note ? `<div class="ginfo-n">${esc2(it.note)}</div>` : ""}<div class="ginfo-t">✋ Picked up: tap a hand, Armor, the Stash House, an empty box or the Trash. Tap it again to put it down.</div>${gmSizesHtml(it, gearOpen)}`; }
+function gSelect(i) {
+  gearOpen = i; gearTrash = null;
+  document.querySelectorAll("#shbody [data-gt]").forEach(el => { const on = +el.dataset.gt === i; el.classList.toggle(el.classList.contains("ldtile") ? "on" : "picked", on); });
+  const pk = i >= 0 ? (gearNow() || [])[i] : null; document.body.classList.toggle("gpick", !!pk); document.body.classList.toggle("gnowear", !!pk && !canWear(pk));
+  document.querySelectorAll("#shbody .ginfo[data-areas]").forEach(b => { const h = ginfoInner(b.dataset.areas.split(",")); if (h) b.innerHTML = h; b.classList.toggle("on", !!h); });
+  bindSizes();
+}
+function bindSizes() {
+  document.querySelectorAll("#shbody [data-gs]").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (!isGM) return;
+    const g = (gearNow() || []).map(x => ({ ...x })), it = g[+b.dataset.gs]; if (!it) return; const was = it.size; it.size = b.dataset.z;
+    if (it.where === "Loadout" && loadPts(g) > LOAD_MAX) { it.size = was; gearMsg = "That would put the Loadout over " + LOAD_MAX + "."; return drawSheet(); }
+    await saveGear(g); });
 }
 let gearMsgT = 0, ldDragOff = [0, 0], gearUndo = null, tapAt = 0, tapI = -1, gearTrash = null; // Dec 7: Trash keeps the last list so Undo can bring it back
 // Dec 7 (Jake): where things sit in the Loadout grid is yours to arrange (slide an S over). Remembered in this browser.
@@ -2363,7 +2378,7 @@ function bindGear() {
   // Dec 7 (Jake: "moving things back and forth is way too difficult"): tap something in a hand or the Stash House and it
   // goes straight into the Loadout; tap something in the Loadout (or Armor) for its moves; or drag anything onto a slot.
   // a hand or Armor that's taken: what's there swaps out (into the Loadout, or the Stash House if it won't fit)
-  const gMove = async (i, to) => { let g = gearNow() || []; const from = g[i]?.where; if (!g[i] || from === to) { gearOpen = -1; return drawSheet(); }
+  const gMove = async (i, to) => { let g = gearNow() || []; const from = g[i]?.where; if (!g[i] || from === to) return gSelect(-1);
     if (to === "Trash") { gearTrash = { i, n: g[i].n }; gearOpen = -1; gearMsg = ""; return drawSheet(); } // Dec 7 (Jake): ask first
     gearUndo = null;
     let swapped = "";
@@ -2386,10 +2401,10 @@ function bindGear() {
       const dbl = tapI === i && Date.now() - tapAt < 600; tapI = i; tapAt = Date.now();
       if (dbl && it.where === "Loadout") { tapI = -1; return gMove(i, "Stash House"); } // double-tap: off to the Stash House
       if (dbl && it.where === "Stash House") { tapI = -1; return gMove(i, "Loadout"); } // double-tap in the stash: into the Loadout
-      if (gearOpen >= 0 && gearOpen !== i && g[gearOpen]) return gMove(gearOpen, it.where === "Loadout" ? "Loadout" : it.where); // carrying something: put it here (swap)
-      if (gearOpen === i) { gearOpen = -1; return drawSheet(); } // put it down
-      if (HANDS.includes(it.where)) return gMove(i, "Loadout");
-      gearOpen = i; drawSheet(); }; // Loadout, Armor or Stash House: picked up, now tap where it goes
+      if (gearOpen >= 0 && gearOpen !== i && g[gearOpen] && (HANDS.includes(it.where) || it.where === "Armor")) return gMove(gearOpen, it.where); // carrying something onto a hand / Armor: swap
+      if (gearOpen === i) return gSelect(-1); // put it down
+      if (HANDS.includes(it.where) && gearOpen < 0) return gMove(i, "Loadout");
+      gSelect(i); }; // one tap picks up (a new pick replaces the old one), no redraw
     b.ondragstart = (e) => { e.stopPropagation(); e.dataTransfer.setData("text/gear", b.dataset.gt); if (b.dataset.gk) e.dataTransfer.setData("text/gk", b.dataset.gk);
       const r = b.getBoundingClientRect(), cw = ($("ldgrid")?.getBoundingClientRect().width || 400) / 4; ldDragOff = b.classList.contains("ldtile") ? [Math.floor((e.clientX - r.left) / cw), Math.floor((e.clientY - r.top) / (r.height / Math.max(1, Math.round(r.height / 64))))] : [0, 0]; e.dataTransfer.effectAllowed = "move"; document.body.classList.add("gdragging"); };
     b.ondragend = () => { document.body.classList.remove("gdragging"); document.querySelectorAll(".gdrop").forEach(z => z.classList.remove("gdrop")); }; });
@@ -2426,10 +2441,7 @@ function bindGear() {
     const r = await quickRoll(String(mod), `Melee Weapon · Taser${sk ? "" : " (untrained)"}`); if (!r) return;
     gearMsg = usesOf(it) > 1 ? `${it.n}: ${usesOf(it) - 1} use${usesOf(it) - 1 > 1 ? "s" : ""} left.` : `${it.n} is spent.`;
     await saveGear(useCharge(gearNow() || [], i)); });
-  document.querySelectorAll("#shbody [data-gs]").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (!isGM) return;
-    const g = (gearNow() || []).map(x => ({ ...x })), it = g[+b.dataset.gs]; if (!it) return; const was = it.size; it.size = b.dataset.z;
-    if (it.where === "Loadout" && loadPts(g) > LOAD_MAX) { it.size = was; gearMsg = "That would put the Loadout over " + LOAD_MAX + "."; return drawSheet(); }
-    await saveGear(g); });
+  bindSizes();
   document.querySelectorAll("#shbody details.gstash").forEach(d => d.ontoggle = () => { drawOpen.stash = d.open; });
   // Dec 7 (Jake: "the whole thing bounces"): in Owlbear the Shop button no longer redraws the sheet. It just changes itself
   // and opens / closes the slide-out shop.
@@ -7460,7 +7472,7 @@ async function applyWound(name, w) {
 // Players tap who they're attacking: one ◎ button per token on the map they can see (hidden monsters never show up), no
 // selecting tokens on the map. Tap again to un-pick; several can be picked (area spells, Crystal Burst). An attack uses
 // the picks and clears them. Spells and Combat Options aimed at someone use them too. On by default; HIDE turns it off.
-let pTgt = [], pTgtSub = false, pTgtT = 0;
+let pTgt = [], pTgtSub = false, pTgtT = 0, pTgtHtml = ""; // Dec 7: the last target row, drawn straight away on a redraw (no blink)
 const pTgtOn = () => store.get("ns.ptgt") !== "0";
 // Dec 7 (Jake): players switch the target buttons on/off next to CAMERA FOLLOW (on unless switched off; per browser)
 const ptBtn = () => `<button id="ptme" class="tgtme ${pTgtOn() ? "on" : ""}" title="On: buttons for picking who you attack show under COMBAT. Off: they're hidden (you're asked who after each attack instead).">TARGETS: ${pTgtOn() ? "ON" : "OFF"}</button>`;
@@ -7579,6 +7591,7 @@ async function pTgtDraw() {
   tgtGlow(pTgt); // picked targets glow red on the map (Dec 6)
   if (!names.length) { box.innerHTML = ""; return; }
   box.innerHTML = `<small>TARGET</small>${foes.map(n => `<button class="pt foe ${pTgt.includes(n) ? "on" : ""}" data-n="${esc2(n)}" title="${pTgt.includes(n) ? "Picked: tap to un-pick" : "Tap to aim your next attack at " + esc2(n)}${downN.has(n) ? " (down: any hit will kill)" : ""}">◎ ${esc2(n)}${downN.has(n) ? ` <span class="kill">· ANY HIT KILLS</span>` : ""}</button>`).join("")}${allies.length && foes.length ? `<span class="ptsep"></span>` : ""}${allies.map(n => `<button class="pt ally ${pTgt.includes(n) ? "on" : ""}" data-n="${esc2(n)}" title="${pTgt.includes(n) ? "Picked: tap to un-pick" : "Tap to aim a heal or help at " + esc2(n)}">✚ ${esc2(n)}${sameName(n, me) ? " (you)" : ""}</button>`).join("")}`;
+  pTgtHtml = box.innerHTML;
   box.querySelectorAll(".pt").forEach(b => b.onclick = (e) => { e.stopPropagation(); const n = b.dataset.n;
     pTgt = pTgt.includes(n) ? pTgt.filter(x => x !== n) : [...pTgt, n].slice(0, 12); pTgtDraw(); });
 }

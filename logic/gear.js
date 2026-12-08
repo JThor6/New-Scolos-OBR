@@ -48,6 +48,7 @@ export const fitsLoadout = (items, it, skip = -1) => loadPts((items || []).filte
 export function moveItem(items, i, where) {
   const list = (items || []).map(x => ({ ...x })), it = list[i]; if (!it) return { err: "That item is gone." };
   where = whereOf(where);
+  if (where === "Loadout" && it.size === "Free" && it.where !== "Loadout" && tinyCount(list) + (it.qty || 1) > TINY_MAX) return { err: `No room for more tiny things: you can carry ${TINY_MAX}. Stash one first.` };
   if (where === "Loadout" && !fitsLoadout(list, it, i)) return { err: `No room: your Loadout would be ${loadPts(list.filter((_, k) => k !== i)) + itemPts({ ...it, where: "Loadout" })} / ${LOAD_MAX}. Stash something first.` };
   if (where === "Armor" && !canWear(it)) return { err: `${it.n} isn't armor or clothes, so it can't go in the Armor slot.` };
   if (HANDS.includes(where) && !isWeapon(it) && it.size === "L") return { err: `${it.n} is Large: hands hold Small or Medium things only.` };
@@ -93,10 +94,10 @@ export function buy(items, credits, s, qty = 1) {
   const cost = s.price * qty; if (cost > (Number(credits) || 0)) return { err: `Not enough credits: ${cost.toLocaleString()} needed, ${(Number(credits) || 0).toLocaleString()} left.` };
   const list = (items || []).map(x => ({ ...x })), have = list.findIndex(x => nm(x.n) === nm(s.n) && x.where === "Loadout" && consumable(x));
   const it = { n: s.n, where: "Loadout", size: s.size, qty, note: s.note };
-  let where;
+  let where; const tinyOk = s.size !== "Free" || tinyCount(list) + qty <= TINY_MAX; // Dec 7: 8 tiny things at most
   if (s.size === "Worn" && !list.some(x => x.where === "Armor")) where = "Armor";
-  else if (have >= 0 && fitsLoadout(list, { ...it })) { list[have].qty = (list[have].qty || 1) + qty; return { items: list, credits: credits - cost, where: "Loadout" }; }
-  else where = s.size !== "Worn" && fitsLoadout(list, it) ? "Loadout" : "Stash House";
+  else if (have >= 0 && tinyOk && fitsLoadout(list, { ...it })) { list[have].qty = (list[have].qty || 1) + qty; return { items: list, credits: credits - cost, where: "Loadout" }; }
+  else where = s.size !== "Worn" && tinyOk && fitsLoadout(list, it) ? "Loadout" : "Stash House";
   list.push({ ...it, where }); return { items: list, credits: credits - cost, where };
 }
 
@@ -212,3 +213,6 @@ export function packLoadout(items, pins = {}) {
 }
 // Dec 7 (Jake): only armor or clothes in the Armor slot (anything marked Worn, or named / described as armor or clothing)
 export const canWear = (it) => it?.size === "Worn" || /\b(armou?r|suit|vest|jacket|coat|robes?|cloak|clothes|clothing|outfit|uniform|formalwear|plate|mail|duster|poncho|gown)\b/i.test(`${it?.n || ""} ${it?.note || ""}`);
+// Dec 7 (Jake): tiny things don't take a Loadout box, but you carry at most 8 of them
+export const TINY_MAX = 8;
+export const tinyCount = (items) => (items || []).filter(it => it.where === "Loadout" && it.size === "Free").reduce((a, it) => a + (it.qty || 1), 0);
