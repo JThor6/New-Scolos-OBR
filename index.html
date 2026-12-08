@@ -2263,7 +2263,7 @@ function gearHtml() {
     ${gearMsg ? `<div class="gmsg">${esc2(gearMsg)}</div>` : ""}
     ${newShopHtml()}${lootHtml()}
     <div class="gearb">${slot("ARMOR", ["Armor"])}<div class="g2h">${slot("RIGHT HAND", ["Right hand"])}${slot("LEFT HAND", ["Left hand"])}</div>
-      <div class="gearslot"><small>LOADOUT <b class="ldleft ${pts > LOAD_MAX ? "over" : pts === LOAD_MAX ? "full" : ""}">${pts > LOAD_MAX ? `${pts - LOAD_MAX} over` : `${LOAD_MAX - pts} of ${LOAD_MAX} points left`}</b> <span class="dimn">(S 1 · M 2 · L 4)</span></small>${at(["Loadout"]).map(([it, i]) => row(it, i)).join("") || `<div class="gemp">nothing yet</div>`}</div>
+      <div class="gearslot"><small>LOADOUT <b class="ldleft ${pts > LOAD_MAX ? "over" : pts === LOAD_MAX ? "full" : ""}">${pts} / ${LOAD_MAX}${pts > LOAD_MAX ? " · over: stash something" : pts === LOAD_MAX ? " · full, can't take more" : ` · ${LOAD_MAX - pts} left`}</b> <span class="dimn">(S 1 · M 2 · L 4)</span></small>${at(["Loadout"]).map(([it, i]) => row(it, i)).join("") || `<div class="gemp">nothing yet</div>`}</div>
       <details class="dr gstash" data-k="stash" ${drawOpen.stash ? "open" : ""}><summary>STASH HOUSE <small>${stash.length}</small></summary><div class="drb">${stash.map(([it, i]) => row(it, i)).join("") || `<div class="gemp">empty</div>`}</div></details></div>
     ${shopOn ? `<div id="shopbox" class="shopbox"><div class="empty">Loading Flicker Surplus…</div></div>` : ""}`;
 }
