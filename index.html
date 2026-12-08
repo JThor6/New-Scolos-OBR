@@ -2319,7 +2319,7 @@ async function shopDraw() {
   if (!$("shopbox")) return;
   const cr = num(V("F7")) ?? 0, g = gearBase(), secs = [...new Set(shop.map(x => x.sec))];
   box.innerHTML = `<div class="shophd"><b class="flick">${esc2(shopTitle().toUpperCase())}${shopWhere() ? `<small class="shopwhere">${esc2(shopWhere())}</small>` : ""}</b>${newShopper() ? `<button class="gbtn" id="shopDone" title="Close the shop and the reminder">✔ DONE SHOPPING</button>` : ""}<button class="shopx" title="Close">✕</button></div>
-    <div class="shoprem">✔ No weapons or armor for sale: you already have your armor, melee weapon and ranged weapon free, and any one works the same as any other.</div>
+    ${newShopper() ? `<div class="shoprem">✔ No weapons or armor for sale: you already have your armor, melee weapon and ranged weapon free, and any one works the same as any other.</div>` : ""}
     <div class="shopsub">Credits <b>${cr.toLocaleString()}</b> · Loadout <b>${loadPts(g)} / ${LOAD_MAX}</b> · what you buy goes in your Loadout if it fits, otherwise the Stash House</div>
     ${secs.map(sec => `<div class="shopsec">${esc2(sec.toUpperCase())}</div>` + shop.filter(x => x.sec === sec).map(x => `<div class="shopi"><span class="gsz s${x.size}" title="${SZ_TIP[x.size] || ""}">${x.size === "Worn" ? "W" : x.size === "Free" ? "·" : x.size}</span><span class="shn2"><b>${esc2(x.n)}</b><small>${esc2(x.note)}</small></span>
       ${x.price == null ? `<span class="shprice">ask GM</span>` : `<button class="shbuy" data-sb="${esc2(x.n)}" ${x.price > cr ? "disabled" : ""} title="${x.price > cr ? "Not enough credits" : "Buy one"}">${x.price.toLocaleString()}</button>`}</div>`).join("")).join("")}${walletBar(cr, loadPts(g))}`;
