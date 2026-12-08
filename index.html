@@ -346,7 +346,7 @@
   .att { position:relative; }
   .rd.ra { position:absolute; bottom:3px; right:3px; margin:0; width:18px; height:18px; }
   .syncdot { color:var(--dim); font-size:13px; align-self:center; animation:spin 1s linear infinite; display:inline-block; }
-  .syncdot[hidden] { display:none; }
+  .syncdot[hidden] { display:inline-block; visibility:hidden; animation:none; } /* Dec 7 (Jake: "everything bounces"): it keeps its spot when hidden, so the header never shifts */
   body.rollbusy .rd { opacity:.35; pointer-events:none; }
   .tbar button.busy { opacity:.6; cursor:progress; }
   .ptymsg { font-size:11.5px; font-weight:700; color:#bba6ff; margin:2px 2px 6px; } .ptymsg.error, .ptymsg.warning { color:#e8c070; } .ptymsg.success { color:#8fe0a8; }
@@ -2311,11 +2311,11 @@ function swapNote(from, to) {
 }
 async function saveGear(items, credits) {
   const id = sheetId(), old = gearNow(), oldCr = V("F7");
-  gearBusy = id; gearState.set(id, items); cache.set("gear." + id, items);
+  gearBusy = id; writeGen++; gearState.set(id, items); cache.set("gear." + id, items); // a Google read already on its way is now old: it won't redraw the old gear
   if (credits != null) setCell("F7", String(credits));
   drawSheet();
   const r = await bridgePost({ gear: gearRows(items), ...(credits != null ? { credits } : {}) }).catch(e => ({ ok: false, error: e.message }));
-  gearBusy = "";
+  gearBusy = ""; writeGen++;
   if (!r?.ok) { gearState.set(id, old); cache.set("gear." + id, old ?? null); if (credits != null) setCell("F7", oldCr);
     gearMsg = "Didn't save: " + (r?.error || "no answer") + (/gear/i.test(r?.error || "") ? "" : " (if this keeps happening, the Sheet Bridge needs its new version)"); drawSheet(); return false; }
   return true;
