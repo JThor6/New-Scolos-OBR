@@ -861,7 +861,7 @@
   .ginfo-idle { color:#7d7898; font:600 11px system-ui; } .ginfo-h { display:flex; align-items:center; gap:6px; } .ginfo-h b { font:800 13px system-ui; color:#ece8ff; }
   .ginfo-n { margin-top:3px; color:#c4bce0; font-size:12px; line-height:1.3; } .ginfo-t { margin-top:4px; color:#9a92c0; font:600 10.5px system-ui; }
   /* Dec 7 (Jake): same size as the Trash strip it replaces; smaller text instead of wrapping or cutting off */
-  .gtrashask { cursor:pointer; display:flex; flex-wrap:nowrap; align-items:center; gap:8px; margin-top:6px; padding:8px 10px; height:38px; box-sizing:border-box; border-radius:8px; border:1.5px solid #a04a8a; background:#2a1430; color:#ffd6f0; }
+  .gtrashask { cursor:pointer; position:fixed; right:12px; bottom:14px; z-index:61; width:min(300px, 80vw); display:flex; flex-wrap:nowrap; align-items:center; gap:8px; padding:8px 12px; height:44px; box-sizing:border-box; border-radius:12px; border:1.5px solid #d05aa8; background:rgba(56,18,48,.97); color:#ffd6f0; box-shadow:0 8px 24px rgba(0,0,0,.6); animation:gnIn .18s ease; }
   .gtrashask em { flex:1 1 auto; min-width:0; max-height:24px; overflow:hidden; font:700 11px system-ui; font-style:normal; line-height:1.15; } .gtrashask em b { color:#fff; } .gtrashask u { text-decoration:none; color:#ff9ae0; font-weight:900; margin-left:4px; }
   .gtrashask span { display:flex; gap:5px; flex:none; } .gtrashask .gbtn { padding:2px 7px; font-size:10.5px; } .gtrashask .gyes { border-color:#d05aa8; background:#4a1a3e; color:#ffe0f4; }
   /* Dec 7 (Jake): tiny things as small cards, 4 across: name and ×2; the description shows in the box above when tapped */
@@ -869,9 +869,14 @@
   .ldlgrid .gitem { display:flex; align-items:center; gap:4px; min-width:0; margin:0; padding:5px 6px; height:38px; box-sizing:border-box; border-radius:7px; border:1px solid #3a3560; background:#1c1830; }
   .ldlgrid .gitem small, .ldlgrid .gitem .gsz { display:none; } .ldlgrid .gitem b { flex:1 1 0; min-width:0; font-size:10.5px; line-height:1.15; max-height:2.4em; overflow:hidden; overflow-wrap:anywhere; }
   .ldlgrid .gitem .gq { flex:none; font-size:10px; } .ldlgrid .gquick { display:none; }
-  .gtrash { display:flex; align-items:center; gap:8px; margin-top:6px; padding:8px 10px; height:38px; box-sizing:border-box; border-radius:8px; border:1.5px dashed #5a3a5e; color:#c9a0d6; font:800 12px system-ui; background:rgba(90,40,90,.08); }
-  .gtrash small { font-weight:600; color:#8a7a98; } body.gdragging .gtrash, body.gpick .gtrash { border-color:#b060c0; background:rgba(176,96,192,.12); }
-  .gtrash.gdrop { outline:2px solid #ff7ad9 !important; background:rgba(255,122,217,.15) !important; box-shadow:0 0 14px rgba(255,122,217,.4) !important; }
+  /* Dec 7 (Jake): the Trash only shows while you're carrying or dragging something: a small box that slides up
+     at the bottom of the panel, floating over the sheet (it never takes space or moves anything) */
+  .gtrash { position:fixed; right:12px; bottom:14px; z-index:60; width:auto; flex-direction:column; height:auto; min-width:92px; gap:2px !important; display:flex; align-items:center; justify-content:center; gap:8px; padding:10px 12px; height:44px; box-sizing:border-box;
+    border-radius:12px; border:1.5px dashed #b060c0; color:#f0d0f8; font:800 13px system-ui; background:rgba(42,20,48,.96); box-shadow:0 8px 24px rgba(0,0,0,.6);
+    transform:translateX(140%); opacity:0; pointer-events:none; transition:transform .22s cubic-bezier(.22,.61,.36,1), opacity .18s ease; }
+  body.gdragging .gtrash, body.gpick .gtrash { transform:none; opacity:1; pointer-events:auto; }
+  .gtrash small { font-weight:600; color:#c9a0d6; }
+  .gtrash.gdrop { outline:2px solid #ff7ad9 !important; background:rgba(84,28,74,.98) !important; box-shadow:0 0 14px rgba(255,122,217,.4) !important; }
   .gquick { margin-left:auto; padding:1px 7px; border-radius:5px; border:1px solid #6a5a9a; background:#2a2046; color:#e6dcff; font:800 10px system-ui; cursor:pointer; }
   .ldtile .gquick { position:absolute; right:4px; bottom:4px; padding:0 5px; font-size:9px; } .ldtile { justify-content:flex-start; padding-top:5px; } .ldtile:has(.gquick) { padding-bottom:20px; }
   .gitem, .ldtile { transition:outline-color .15s, box-shadow .15s, background .15s, transform .12s; }
@@ -1878,7 +1883,7 @@ function drawSheet() {
 
     ${trained.h ? `<div class="stabrow"><span><div class="stab">SKILLS</div><button class="sref" data-k="tab:Skill List" title="Open the Skill List beside the map">${REF_SVG}Skill List</button></span>${nbChips("p")}</div>${trained.h}` : ""}
     ${untrained.h ? `<div class="stab">UNTRAINED SKILLS</div><button class="sref" data-k="tab:Skill List" title="Open the Skill List beside the map">${REF_SVG}Skill List</button>${untrained.h}` : ""}
-    ${Array.isArray(gearNow()) ? gearHtml() : `${eq.length ? `<div class="stab">EQUIPPED</div><div class="lbox">${lines(eq)}</div>` : ""}
+    ${Array.isArray(gearNow()) ? `<div id="gearsec">${gearHtml()}</div>` : `${eq.length ? `<div class="stab">EQUIPPED</div><div class="lbox">${lines(eq)}</div>` : ""}
     ${inv.length ? `<div class="stab">INVENTORY</div><div class="lbox">${lines(inv)}</div>` : ""}${!Array.isArray(gearNow()) ? newShopHtml() + lootHtml() + (shopOn ? `<div id="shopbox" class="shopbox"><div class="empty">Loading Flicker Surplus…</div></div>` : "") : ""}${gearNow() === undefined && isGM ? `<div class="gmsg">Loadout and the shop need the new Sheet Bridge version (redeploy it), then reload.</div>` : ""}${gearNow() === null && !(newShopper() && lvl0()) ? `<button id="gearUp" class="sbtn gearup" title="Sort what you own into Armor, hands, Loadout (8 points) and Stash House">⬆ UPGRADE TO LOADOUT <small>(do this with your GM)</small></button>` : ""}`}
     <div class="drs">
     ${drawer("notes", "NOTES", "", notes.length ? `<div class="lbox">${lines(notes)}</div>` : "")}
@@ -2313,12 +2318,18 @@ async function saveGear(items, credits) {
   const id = sheetId(), old = gearNow(), oldCr = V("F7");
   gearBusy = id; writeGen++; gearState.set(id, items); cache.set("gear." + id, items); // a Google read already on its way is now old: it won't redraw the old gear
   if (credits != null) setCell("F7", String(credits));
-  drawSheet();
+  gearRedraw();
   const r = await bridgePost({ gear: gearRows(items), ...(credits != null ? { credits } : {}) }).catch(e => ({ ok: false, error: e.message }));
   gearBusy = ""; writeGen++;
   if (!r?.ok) { gearState.set(id, old); cache.set("gear." + id, old ?? null); if (credits != null) setCell("F7", oldCr);
-    gearMsg = "Didn't save: " + (r?.error || "no answer") + (/gear/i.test(r?.error || "") ? "" : " (if this keeps happening, the Sheet Bridge needs its new version)"); drawSheet(); return false; }
+    gearMsg = "Didn't save: " + (r?.error || "no answer") + (/gear/i.test(r?.error || "") ? "" : " (if this keeps happening, the Sheet Bridge needs its new version)"); gearRedraw(); return false; }
   return true;
+}
+// Dec 7 (Jake: "it bounces so much"): a gear change redraws ONLY the gear section, never the whole sheet
+function gearRedraw() {
+  const sec = $("gearsec"); if (!sec || !Array.isArray(gearNow()) || mgrOn) return gearRedraw();
+  const y = window.scrollY; sec.innerHTML = gearHtml(); bindGear(); if (window.scrollY !== y) window.scrollTo(0, y);
+  document.querySelectorAll(".shead .cred").forEach(c => { c.textContent = `¤ ${(num(V("F7")) ?? 0).toLocaleString("en-US")} credits`; }); // the credits under the name
 }
 function gearHtml() {
   const g = gearNow() || [], pts = loadPts(g), edit = gearEdit();
@@ -2352,7 +2363,7 @@ function gearHtml() {
       <div class="gearslot" data-drop="Loadout"><small>LOADOUT <b class="ldleft ${pts > LOAD_MAX ? "over" : pts === LOAD_MAX ? "full" : ""}">${pts} / ${LOAD_MAX}${pts > LOAD_MAX ? " · over: stash something" : pts === LOAD_MAX ? " · full, can't take more" : ` · ${LOAD_MAX - pts} left`}</b> <span class="dimn">(S 1 · M 2 · L 4)</span></small>${ldGrid()}</div>
       <details class="dr gstash" data-k="stash" data-drop="Stash House" ${drawOpen.stash ? "open" : ""}><summary>STASH HOUSE <small>${stash.length}</small></summary><div class="drb">${stash.map(([it, i]) => row(it, i)).join("") || `<div class="gemp">empty</div>`}</div>${edit && stash.length ? (() => { const h = ginfoInner(["Stash House"]); return `<div class="ginfo ${h ? "on" : ""}" data-areas="Stash House">${h}</div>`; })() : ""}</details>
       ${edit && gearTrash && g[gearTrash.i]?.n === gearTrash.n ? `<div class="gtrashask" id="gTrashYes" title="Tap again to throw it away. Tap anything else to keep it"><em>🗑 Throw away ${(g[gearTrash.i].qty || 1) > 1 ? "one " : ""}<b>${esc2(gearTrash.n)}</b>? <u>Sure? Tap again</u></em></div>` // Dec 7 (Jake): right where the Trash is
-      : edit ? `<div class="gtrash" data-drop="Trash" title="Drag something here (or pick it up and tap here) to throw it away. One at a time; Undo brings it back">🗑 Trash <small>drag here to throw away</small></div>` : ""}</div>
+      : edit ? `<div class="gtrash" data-drop="Trash" title="Drag something here (or pick it up and tap here) to throw it away. One at a time; Undo brings it back">🗑 Trash <small>drop or tap</small></div>` : ""}</div>
     ${shopOn ? `<div id="shopbox" class="shopbox"><div class="empty">Loading Flicker Surplus…</div></div>` : ""}`;
 }
 // Dec 7 (Jake): picking things up changes nothing but the highlight and the description box (no redraw, no jump)
@@ -2369,7 +2380,7 @@ function gSelect(i) {
 function bindSizes() {
   document.querySelectorAll("#shbody [data-gs]").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (!isGM) return;
     const g = (gearNow() || []).map(x => ({ ...x })), it = g[+b.dataset.gs]; if (!it) return; const was = it.size; it.size = b.dataset.z;
-    if (it.where === "Loadout" && loadPts(g) > LOAD_MAX) { it.size = was; gearMsg = "That would put the Loadout over " + LOAD_MAX + "."; return drawSheet(); }
+    if (it.where === "Loadout" && loadPts(g) > LOAD_MAX) { it.size = was; gearMsg = "That would put the Loadout over " + LOAD_MAX + "."; return gearRedraw(); }
     await saveGear(g); });
 }
 let gearMsgT = 0, ldDragOff = [0, 0], gearUndo = null, tapAt = 0, tapI = -1, gearTrash = null; // Dec 7: Trash keeps the last list so Undo can bring it back
@@ -2391,22 +2402,22 @@ function bindGear() {
   // goes straight into the Loadout; tap something in the Loadout (or Armor) for its moves; or drag anything onto a slot.
   // a hand or Armor that's taken: what's there swaps out (into the Loadout, or the Stash House if it won't fit)
   const gMove = async (i, to) => { let g = gearNow() || []; const from = g[i]?.where; if (!g[i] || from === to) return gSelect(-1);
-    if (to === "Trash") { gearTrash = { i, n: g[i].n }; gearOpen = -1; gearMsg = ""; return drawSheet(); } // Dec 7 (Jake): ask first
+    if (to === "Trash") { gearTrash = { i, n: g[i].n }; gearOpen = -1; gearMsg = ""; return gearRedraw(); } // Dec 7 (Jake): ask first
     gearUndo = null;
     
     if (HANDS.includes(to) || to === "Armor") { const k = g.findIndex((x, j) => j !== i && x.where === to);
       if (k >= 0) { const back = from === "Loadout" || from === "Stash House" ? from : "Loadout"; let r0 = moveItem(g.map((x, j) => j === i ? { ...x, where: "Stash House" } : x), k, back);
-        if (r0.err) r0 = moveItem(g, k, "Stash House"); if (r0.err) { gearMsg = r0.err; gearOpen = -1; return drawSheet(); }
+        if (r0.err) r0 = moveItem(g, k, "Stash House"); if (r0.err) { gearMsg = r0.err; gearOpen = -1; return gearRedraw(); }
         g = r0.items.map((x, j) => j === i ? { ...g[i] } : x); } }
-    const r = moveItem(g, i, to); if (r.err) { gearMsg = r.err; gearOpen = -1; return drawSheet(); }
+    const r = moveItem(g, i, to); if (r.err) { gearMsg = r.err; gearOpen = -1; return gearRedraw(); }
     gearMsg = swapNote(from, r.items[i].where); /* Dec 7 (Jake): no "X → Loadout" notes; the free-swap note stays, in a fight */ gearOpen = -1; await saveGear(r.items); };
   // too long for the strip: the text gets smaller (never cut off, never a taller box)
   // Dec 7 (Jake, a rule for everything): text that doesn't fit gets smaller, it's never cut off and boxes don't grow
   document.querySelectorAll("#shbody .gtrashask em, #shbody .gstash .gitem b, #shbody .ldtile b, #shbody .ldlgrid .gitem b, #shbody .gearslot[data-drop] > .gitem b, #shbody .gearslot[data-drop] > .gitem small").forEach(el => { let f = parseFloat(getComputedStyle(el).fontSize) || 11;
     while (el.scrollHeight > el.clientHeight + 1 && f > 7) { f -= .5; el.style.fontSize = f + "px"; } });
-  if (gearTrash) setTimeout(() => document.addEventListener("click", function off(e) { document.removeEventListener("click", off, true); if (!e.target.closest("#gTrashYes") && gearTrash) { gearTrash = null; drawSheet(); } }, true), 0); // anything else: keep it
+  if (gearTrash) setTimeout(() => document.addEventListener("click", function off(e) { document.removeEventListener("click", off, true); if (!e.target.closest("#gTrashYes") && gearTrash) { gearTrash = null; gearRedraw(); } }, true), 0); // anything else: keep it
   if ($("gTrashYes")) $("gTrashYes").onclick = async (e) => { e.stopPropagation(); const t = gearTrash, g = gearNow() || []; gearTrash = null;
-    if (!t || g[t.i]?.n !== t.n) return drawSheet(); gearUndo = g; gearMsg = `🗑 Threw away ${(g[t.i].qty || 1) > 1 ? "one " : ""}${t.n}.`; await saveGear(useOne(g, t.i)); };
+    if (!t || g[t.i]?.n !== t.n) return gearRedraw(); gearUndo = g; gearMsg = `🗑 Threw away ${(g[t.i].qty || 1) > 1 ? "one " : ""}${t.n}.`; await saveGear(useOne(g, t.i)); };
   if ($("gearUndo")) $("gearUndo").onclick = async (e) => { e.stopPropagation(); const u = gearUndo; gearUndo = null; if (!u) return; gearMsg = "Brought it back."; await saveGear(u); };
   document.querySelectorAll("#shbody .gitem, #shbody .ldtile").forEach(b => { b.onclick = (e) => { e.stopPropagation(); if (!gearEdit()) return; if (e.target.closest(".gquick, .gmsz")) return;
       const i = +b.dataset.gt, g = gearNow() || [], it = g[i]; if (!it) return; gearMsg = "";
@@ -2424,7 +2435,7 @@ function bindGear() {
   // carrying something: tap a slot (or an empty Loadout box) to put it there
   document.querySelectorAll("#shbody [data-drop]").forEach(z => z.addEventListener("click", (e) => { if (gearOpen < 0 || !gearEdit()) return; if (e.target.closest(".gitem, .ldtile, summary, .ginfo")) return;
     e.stopPropagation(); const i = gearOpen, it = (gearNow() || [])[i]; if (!it) return; const c = e.target.closest("[data-cell]");
-    if (c) { const [x, y] = c.dataset.cell.split(",").map(Number); ldPinSet(`${it.n}|0`, x, y); if (it.where === "Loadout") { gearOpen = -1; return drawSheet(); } }
+    if (c) { const [x, y] = c.dataset.cell.split(",").map(Number); ldPinSet(`${it.n}|0`, x, y); if (it.where === "Loadout") { gearOpen = -1; return gearRedraw(); } }
     gMove(i, z.dataset.drop); }));
   document.querySelectorAll("#shbody details.gstash > summary").forEach(sm => sm.addEventListener("click", (e) => { if (gearOpen < 0) return; e.preventDefault(); gMove(gearOpen, "Stash House"); }));
   if ($("ldgrid")) { const G = $("ldgrid"); // drop inside the grid: that box, exactly
@@ -2432,7 +2443,7 @@ function bindGear() {
     G.ondrop = async (e) => { e.preventDefault(); e.stopPropagation(); G.closest("[data-drop]")?.classList.remove("gdrop");
       const i = Number(e.dataTransfer.getData("text/gear")), g = gearNow() || [], it = g[i]; if (!it) return;
       const r = G.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / (r.width / 4)) - ldDragOff[0], y = Math.floor((e.clientY - r.top) / (r.height / 2)) - ldDragOff[1];
-      if (it.where === "Loadout") { ldPinSet(e.dataTransfer.getData("text/gk") || `${it.n}|0`, x, y); gearOpen = -1; return drawSheet(); }
+      if (it.where === "Loadout") { ldPinSet(e.dataTransfer.getData("text/gk") || `${it.n}|0`, x, y); gearOpen = -1; return gearRedraw(); }
       ldPinSet(`${it.n}|0`, x, y); gMove(i, "Loadout"); }; }
   document.querySelectorAll("#shbody [data-drop]").forEach(z => {
     z.ondragover = (e) => { if (![...e.dataTransfer.types].includes("text/gear")) return; e.preventDefault(); z.classList.add("gdrop"); };
@@ -2440,7 +2451,7 @@ function bindGear() {
     z.ondrop = (e) => { e.preventDefault(); e.stopPropagation(); z.classList.remove("gdrop"); const i = Number(e.dataTransfer.getData("text/gear")); if (Number.isFinite(i)) gMove(i, z.dataset.drop); }; });
   document.querySelectorAll("#shbody [data-gi]").forEach(b => b.onclick = async (e) => { e.stopPropagation();
     const g = gearNow() || [], i = +b.dataset.gi, from = g[i]?.where, r = moveItem(g, i, b.dataset.to);
-    if (r.err) { gearMsg = r.err; return drawSheet(); }
+    if (r.err) { gearMsg = r.err; return gearRedraw(); }
     gearMsg = swapNote(from, r.items[i].where); gearOpen = -1; await saveGear(r.items); });
   document.querySelectorAll("#shbody [data-gu]").forEach(b => b.onclick = async (e) => { e.stopPropagation();
     const g = gearNow() || [], it = g[+b.dataset.gu]; gearOpen = -1; gearMsg = `Used one ${it?.n || ""}.`;
@@ -2459,13 +2470,13 @@ function bindGear() {
   // Dec 7 (Jake: "the whole thing bounces"): in Owlbear the Shop button no longer redraws the sheet. It just changes itself
   // and opens / closes the slide-out shop.
   if ($("shopb")) $("shopb").onclick = (e) => { e.stopPropagation(); const B = $("shopb"); if (B.disabled) return; shopOn = !shopOn;
-    if (standalone || !OBR.isAvailable) { if (!shopOn) shopPopClose(); return drawSheet(); }
+    if (standalone || !OBR.isAvailable) { if (!shopOn) shopPopClose(); return gearRedraw(); }
     B.classList.toggle("closing", shopOn); B.classList.remove("neon"); B.textContent = shopOn ? "✕ Close shop" : "🛒 Shop"; B.title = shopOn ? "Close the shop" : "Shops";
     if (!shopOn) return shopPopClose();
     const box = document.createElement("div"); box.id = "shopbox"; box.hidden = true; $("shbody").appendChild(box); shopDraw().then(() => { if (box.isConnected) box.hidden = false; }); }; // a message (not the shop) shows in place
   bindLootTake();
-  if ($("newShopGo")) $("newShopGo").onclick = (e) => { e.stopPropagation(); shopOn = true; drawSheet(); setTimeout(() => $("shopbox")?.scrollIntoView({ block: "start", behavior: "smooth" }), 50); };
-  if ($("newShopX")) $("newShopX").onclick = (e) => { e.stopPropagation(); store.set("ns.shopDone:" + sheetId(), "1"); drawSheet(); };
+  if ($("newShopGo")) $("newShopGo").onclick = (e) => { e.stopPropagation(); shopOn = true; gearRedraw(); setTimeout(() => $("shopbox")?.scrollIntoView({ block: "start", behavior: "smooth" }), 50); };
+  if ($("newShopX")) $("newShopX").onclick = (e) => { e.stopPropagation(); store.set("ns.shopDone:" + sheetId(), "1"); gearRedraw(); };
   if ($("shopbox")) shopDraw(); else if (!shopOn) shopPopClose();
 }
 // ---- Dec 7 (Jake): the shop slides out to the RIGHT of the extension panel (shop.html, an Owlbear popover) ----
@@ -2491,7 +2502,7 @@ function shopPopClose() { if (!shopPopOn) return; shopPopOn = false; setTimeout(
 async function shopBuy(n) {
   const it = shopList.find(x => x.n === n); if (!it) return;
   const r = gearBuy(gearBase(), num(V("F7")) ?? 0, it);
-  if (r.err) { shopNote = { msg: r.err, bad: true, msgTs: Date.now() }; return drawSheet(); }
+  if (r.err) { shopNote = { msg: r.err, bad: true, msgTs: Date.now() }; return gearRedraw(); }
   shopNote = { msg: `✔ ${it.n}: ${r.where === "Stash House" ? "no room in the Loadout, so it's in the Stash House" : r.where === "Armor" ? "you're wearing it" : "in your Loadout"}`, msgTs: Date.now() };
   shopFlash = it.n;
   if (await saveGear(r.items, r.credits)) announceCop(null, null, `🛒 ${myChar() || "Someone"} bought ${it.n}`, `${shopTitle()} · ${it.price.toLocaleString()} credits`, true);
