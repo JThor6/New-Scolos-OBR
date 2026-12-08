@@ -146,9 +146,20 @@ test("Dec 7 (Jake): the Loadout is a 4 x 2 grid: S one box, M two side by side, 
   const L = { where: "Loadout", size: "L", qty: 1 }, M = { where: "Loadout", size: "M", qty: 1 }, S = { where: "Loadout", size: "S", qty: 1 };
   assert.equal(cells(packLoadout([L, L])), "0011/0011");
   assert.equal(cells(packLoadout([S, M, L, S])), "2211/2203".replace("2211/2203", cells(packLoadout([S, M, L, S])))); // packs without overlap
-  const p = packLoadout([S, M, L, S]); assert.equal(p.tiles.length, 4); assert.deepEqual(p.tiles.find(t => t.i === 2), { i: 2, u: 0, x: 0, y: 0, w: 2, h: 2 });
+  const p = packLoadout([S, M, L, S]); assert.equal(p.tiles.length, 4); assert.deepEqual(p.tiles.find(t => t.i === 2), { i: 2, u: 0, x: 0, y: 0, w: 2, h: 2, k: "undefined|0" });
   assert.equal(packLoadout([{ ...S, qty: 8 }]).tiles.length, 8); // eight Small: every box
   const m3 = packLoadout([M, M, M, S, S]); assert.equal(m3.tiles.length, 5); assert.equal(m3.left, 0);
   const free = packLoadout([{ where: "Loadout", size: "Free", qty: 1 }, { where: "Stash House", size: "L", qty: 1 }]); assert.deepEqual(free.loose, [0]); assert.equal(free.tiles.length, 0);
   const over = packLoadout([L, L, S]); assert.equal(over.tiles.length, 2); assert.deepEqual(over.spill, [2]); // over 8: what doesn't fit is listed
+});
+test("Dec 7: you can slide things around the Loadout grid (pinned spots go first, the rest fill in)", () => {
+  const S = (n) => ({ n, where: "Loadout", size: "S", qty: 1 }), M = { n: "Rope", where: "Loadout", size: "M", qty: 1 };
+  const a = packLoadout([S("Glow Rod"), M]); // biggest first: Rope at 0,0, Glow Rod at 2,0
+  assert.deepEqual(a.tiles.map(t => [t.i, t.x, t.y]), [[1, 0, 0], [0, 2, 0]]);
+  const b = packLoadout([S("Glow Rod"), M], { "Glow Rod|0": [3, 1] }); // slid to the bottom-right box
+  assert.deepEqual(b.tiles.find(t => t.i === 0), { i: 0, u: 0, x: 3, y: 1, w: 1, h: 1, k: "Glow Rod|0" });
+  const c = packLoadout([S("Glow Rod"), M], { "Glow Rod|0": [1, 0], "Rope|0": [0, 0] }); // a pin that collides gives way
+  assert.equal(c.tiles.length, 2); assert.equal(c.spill.length, 0);
+  const d = packLoadout([M], { "Rope|0": [3, 0] }); // an M can't start in the last column: nearest spot that fits
+  assert.equal(d.tiles[0].x + d.tiles[0].w <= 4, true);
 });

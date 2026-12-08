@@ -2295,11 +2295,11 @@ function gearHtml() {
   const stash = at(["Stash House"]);
   // Dec 7 (Jake): the Loadout as boxes, 4 across and 2 down. Small = one box, Medium = two side by side, Large = a 2 x 2
   // square. Tap a box for its moves (they open under the grid). Free things sit under it; anything over 8 is listed in red.
-  const ldGrid = () => { const p = packLoadout(g), sel = gearOpen >= 0 && g[gearOpen]?.where === "Loadout" ? gearOpen : -1;
+  const ldGrid = () => { const p = packLoadout(g, ldPins()), sel = gearOpen >= 0 && g[gearOpen]?.where === "Loadout" ? gearOpen : -1;
     const empty = []; const used = new Set(p.tiles.flatMap(t => Array.from({ length: t.w * t.h }, (_, k) => `${t.x + (k % t.w)},${t.y + Math.floor(k / t.w)}`)));
     for (let y = 0; y < 2; y++) for (let x = 0; x < 4; x++) if (!used.has(`${x},${y}`)) empty.push(`<div class="ldcell" style="grid-column:${x + 1};grid-row:${y + 1}"></div>`);
-    const tile = (t) => { const it = g[t.i], n = it.qty || 1; return `<div class="ldtile s${it.size} ${sel === t.i ? "on" : ""}" data-gt="${t.i}" ${edit ? `draggable="true"` : ""} style="grid-column:${t.x + 1} / span ${t.w};grid-row:${t.y + 1} / span ${t.h}" title="${esc2(it.n)}${it.note ? " · " + esc2(it.note) : ""}${edit ? "\nTap for moves" : ""}"><span class="gsz s${it.size}">${it.size}</span><b>${esc2(it.n)}</b>${n > 1 ? `<i>${t.u + 1}/${n}</i>` : ""}</div>`; };
-    return `<div class="ldgrid">${empty.join("")}${p.tiles.map(tile).join("")}</div>
+    const tile = (t) => { const it = g[t.i], n = it.qty || 1; return `<div class="ldtile s${it.size} ${sel === t.i ? "on" : ""}" data-gt="${t.i}" data-gk="${esc2(t.k)}" ${edit ? `draggable="true"` : ""} style="grid-column:${t.x + 1} / span ${t.w};grid-row:${t.y + 1} / span ${t.h}" title="${esc2(it.n)}${it.note ? " · " + esc2(it.note) : ""}${edit ? "\nTap for moves" : ""}"><span class="gsz s${it.size}">${it.size}</span><b>${esc2(it.n)}</b>${n > 1 ? `<i>${t.u + 1}/${n}</i>` : ""}</div>`; };
+    return `<div class="ldgrid" id="ldgrid">${empty.join("")}${p.tiles.map(tile).join("")}</div>
       ${sel >= 0 ? `<div class="ldsel">${row(g[sel], sel)}</div>` : ""}
       ${p.loose.length ? `<div class="ldloose"><small>TINY THINGS (no box)</small>${p.loose.map(i => row(g[i], i)).join("")}</div>` : ""}
       ${p.spill.length ? `<div class="ldspill"><small>DOESN'T FIT: move to the Stash House</small>${p.spill.filter(i => i !== sel).map(i => row(g[i], i)).join("")}</div>` : ""}`; };
@@ -2311,7 +2311,10 @@ function gearHtml() {
       <details class="dr gstash" data-k="stash" data-drop="Stash House" ${drawOpen.stash ? "open" : ""}><summary>STASH HOUSE <small>${stash.length}</small></summary><div class="drb">${stash.map(([it, i]) => row(it, i)).join("") || `<div class="gemp">empty</div>`}</div></details></div>
     ${shopOn ? `<div id="shopbox" class="shopbox"><div class="empty">Loading Flicker Surplus…</div></div>` : ""}`;
 }
-let gearMsgT = 0;
+let gearMsgT = 0, ldDragOff = [0, 0];
+// Dec 7 (Jake): where things sit in the Loadout grid is yours to arrange (slide an S over). Remembered in this browser.
+const ldPins = () => { try { return JSON.parse(store.get("ns.ldpin:" + sheetId()) || "{}") || {}; } catch { return {}; } };
+const ldPinSet = (k, x, y) => { const p = ldPins(); delete p[k]; store.set("ns.ldpin:" + sheetId(), JSON.stringify({ [k]: [x, y], ...p })); }; // newest first: it wins
 function bindGear() {
   // Dec 7 (Jake): a gear note ("Bought …", "No room …") shows for a few seconds, then goes away by itself
   clearTimeout(gearMsgT); if (gearMsg) { const was = gearMsg; gearMsgT = setTimeout(() => { if (gearMsg !== was) return; gearMsg = "";
@@ -2330,8 +2333,16 @@ function bindGear() {
       const i = +b.dataset.gt, it = (gearNow() || [])[i]; gearMsg = "";
       if (it && (HANDS.includes(it.where) || it.where === "Stash House") && gearOpen !== i) return gMove(i, "Loadout");
       gearOpen = gearOpen === i ? -1 : i; drawSheet(); };
-    b.ondragstart = (e) => { e.stopPropagation(); e.dataTransfer.setData("text/gear", b.dataset.gt); e.dataTransfer.effectAllowed = "move"; document.body.classList.add("gdragging"); };
+    b.ondragstart = (e) => { e.stopPropagation(); e.dataTransfer.setData("text/gear", b.dataset.gt); if (b.dataset.gk) e.dataTransfer.setData("text/gk", b.dataset.gk);
+      const r = b.getBoundingClientRect(), cw = ($("ldgrid")?.getBoundingClientRect().width || 400) / 4; ldDragOff = b.classList.contains("ldtile") ? [Math.floor((e.clientX - r.left) / cw), Math.floor((e.clientY - r.top) / (r.height / Math.max(1, Math.round(r.height / 64))))] : [0, 0]; e.dataTransfer.effectAllowed = "move"; document.body.classList.add("gdragging"); };
     b.ondragend = () => { document.body.classList.remove("gdragging"); document.querySelectorAll(".gdrop").forEach(z => z.classList.remove("gdrop")); }; });
+  if ($("ldgrid")) { const G = $("ldgrid"); // drop inside the grid: that box, exactly
+    G.ondragover = (e) => { if (![...e.dataTransfer.types].includes("text/gear")) return; e.preventDefault(); e.stopPropagation(); G.closest("[data-drop]")?.classList.add("gdrop"); };
+    G.ondrop = async (e) => { e.preventDefault(); e.stopPropagation(); G.closest("[data-drop]")?.classList.remove("gdrop");
+      const i = Number(e.dataTransfer.getData("text/gear")), g = gearNow() || [], it = g[i]; if (!it) return;
+      const r = G.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / (r.width / 4)) - ldDragOff[0], y = Math.floor((e.clientY - r.top) / (r.height / 2)) - ldDragOff[1];
+      if (it.where === "Loadout") { ldPinSet(e.dataTransfer.getData("text/gk") || `${it.n}|0`, x, y); gearOpen = -1; return drawSheet(); }
+      ldPinSet(`${it.n}|0`, x, y); gMove(i, "Loadout"); }; }
   document.querySelectorAll("#shbody [data-drop]").forEach(z => {
     z.ondragover = (e) => { if (![...e.dataTransfer.types].includes("text/gear")) return; e.preventDefault(); z.classList.add("gdrop"); };
     z.ondragleave = (e) => { if (!z.contains(e.relatedTarget)) z.classList.remove("gdrop"); };

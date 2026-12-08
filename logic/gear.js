@@ -191,15 +191,21 @@ export function shopSizes(items, shop) {
 // Dec 7 (Jake): the Loadout drawn as a 4 x 2 grid of Small boxes. M = two boxes side by side, L = a 2 x 2 square.
 // Biggest first, row by row. Returns tiles [{ i (item index), u (which one of a stack), x, y, w, h }], loose (Free / Worn
 // items: no boxes), spill (what didn't fit: over 8), left (empty boxes).
-export function packLoadout(items) {
+export function packLoadout(items, pins = {}) {
+  // pins (Dec 7): { "name|unit": [x, y] } where a player slid something; pinned things go first, the rest fill in
   const W = 4, H = 2, grid = Array.from({ length: H }, () => Array(W).fill(false)), tiles = [], loose = [], spill = [];
   const dims = { S: [1, 1], M: [2, 1], L: [2, 2] }, units = [];
   (items || []).forEach((it, i) => { if (it.where !== "Loadout") return; const d = dims[it.size]; if (!d) { loose.push(i); return; }
-    for (let u = 0; u < (it.qty || 1); u++) units.push({ i, u, w: d[0], h: d[1] }); });
-  units.sort((a, b) => b.w * b.h - a.w * a.h || a.i - b.i || a.u - b.u);
-  const free = (x, y, w, h) => { if (x + w > W || y + h > H) return false; for (let r = y; r < y + h; r++) for (let c = x; c < x + w; c++) if (grid[r][c]) return false; return true; };
-  for (const t of units) { let put = false;
-    for (let y = 0; y < H && !put; y++) for (let x = 0; x < W && !put; x++) if (free(x, y, t.w, t.h)) { for (let r = y; r < y + t.h; r++) for (let c = x; c < x + t.w; c++) grid[r][c] = true; tiles.push({ i: t.i, u: t.u, x, y, w: t.w, h: t.h }); put = true; }
+    for (let u = 0; u < (it.qty || 1); u++) units.push({ i, u, w: d[0], h: d[1], k: `${it.n}|${u}` }); });
+  const free = (x, y, w, h) => { if (x < 0 || y < 0 || x + w > W || y + h > H) return false; for (let r = y; r < y + h; r++) for (let c = x; c < x + w; c++) if (grid[r][c]) return false; return true; };
+  const take = (t, x, y) => { for (let r = y; r < y + t.h; r++) for (let c = x; c < x + t.w; c++) grid[r][c] = true; tiles.push({ i: t.i, u: t.u, x, y, w: t.w, h: t.h, k: t.k }); };
+  const order = Object.keys(pins || {}), pinned = units.filter(t => pins[t.k]).sort((a, b) => order.indexOf(a.k) - order.indexOf(b.k));
+  const rest = units.filter(t => !pins[t.k]).sort((a, b) => b.w * b.h - a.w * a.h || a.i - b.i || a.u - b.u);
+  const later = [];
+  for (const t of pinned) { const [px, py] = pins[t.k]; const x = Math.min(Math.max(0, px), W - t.w), y = Math.min(Math.max(0, py), H - t.h);
+    if (free(x, y, t.w, t.h)) take(t, x, y); else later.push(t); }
+  for (const t of [...rest, ...later].sort((a, b) => b.w * b.h - a.w * a.h)) { let put = false;
+    for (let y = 0; y < H && !put; y++) for (let x = 0; x < W && !put; x++) if (free(x, y, t.w, t.h)) { take(t, x, y); put = true; }
     if (!put && !spill.includes(t.i)) spill.push(t.i); }
   return { tiles, loose, spill, left: grid.flat().filter(c => !c).length };
 }
