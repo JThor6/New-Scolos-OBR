@@ -7895,6 +7895,40 @@ if (standalone) {
     });
   });
 }
+
+// ---------------- SMOOTH OPENING (Jake, Dec 8: "the window needs to slide smoothly, not just jerk open") ----------------
+// Panels that open from a button (Combat Option and skill / attribute descriptions, power panels, the heal and Divine
+// Intervention pickers, the GM's XP box, Party roll lists) slide open, and slide to their new height when what's in them
+// changes. A redraw that puts back a panel that was already open doesn't animate (no bouncing). Closing stays instant.
+const SLIDE = ".infp, .codesc, #pwd, #divpick, #healpick, #xpBox, .prl";
+const slideSeen = new Map(); // key -> { h, t, gone }
+const slideKey = (el) => el.id || `${el.classList[0]}:${el.dataset.for || ""}:${el.closest("[data-cid]")?.dataset.cid || ""}`;
+const slideCalm = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+function slideFix(el, now) {
+  const k = slideKey(el);
+  if (el.hidden || !el.isConnected) { slideSeen.set(k, { h: 0, t: now }); return; }
+  const prev = slideSeen.get(k), running = el.getAnimations ? el.getAnimations() : [];
+  let from = prev ? (prev.gone && now - prev.t > 1500 ? 0 : prev.h) : 0;
+  if (running.length) { from = el.getBoundingClientRect().height; running.forEach(a => a.cancel()); }
+  const to = el.getBoundingClientRect().height; slideSeen.set(k, { h: to, t: now });
+  if (slideCalm || Math.abs(to - from) < 2) return;
+  el.animate([{ height: from + "px", boxSizing: "border-box", overflow: "hidden", opacity: from ? 1 : 0.4 },
+    { height: to + "px", boxSizing: "border-box", overflow: "hidden", opacity: 1 }], { duration: 240, easing: "cubic-bezier(.22,.61,.36,1)" });
+}
+new MutationObserver((muts) => {
+  const now = Date.now(), hit = new Set(), fresh = new Set();
+  const each = (n, f) => { if (n.nodeType !== 1) return; if (n.matches(SLIDE)) f(n); n.querySelectorAll?.(SLIDE).forEach(f); };
+  for (const m of muts) {
+    if (m.type === "attributes") { if (m.target.matches?.(SLIDE)) hit.add(m.target); continue; }
+    m.removedNodes.forEach(n => each(n, (el) => { const k = slideKey(el), p = slideSeen.get(k); if (p) slideSeen.set(k, { ...p, t: now, gone: true }); }));
+    // a panel drawn already open: animate only if it's replacing one that just went (its height changed), else just note it
+    m.addedNodes.forEach(n => each(n, (el) => { if (el.hidden) return; const p = slideSeen.get(slideKey(el));
+      if (p?.gone && now - p.t < 1500) hit.add(el); else fresh.add(el); }));
+    const host = m.target.nodeType === 1 ? m.target.closest(SLIDE) : m.target.parentElement?.closest(SLIDE); if (host) hit.add(host);
+  }
+  fresh.forEach(el => { if (!hit.has(el)) slideSeen.set(slideKey(el), { h: el.getBoundingClientRect().height, t: now }); });
+  hit.forEach(el => slideFix(el, now));
+}).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["hidden"] });
 </script>
 </body>
 </html>
