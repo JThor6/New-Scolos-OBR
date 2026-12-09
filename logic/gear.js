@@ -36,13 +36,19 @@ export function readGear(rows) {
   for (const it of out) { if (!it.both) continue; // an old two-handed row: a free hand, else the Stash House
     const taken = (h) => out.some(x => x !== it && x.where === h);
     it.where = !taken("Right hand") ? "Right hand" : !taken("Left hand") ? "Left hand" : "Stash House"; }
-  return out.map(({ both, ...it }) => isWeapon(it) ? { ...it, size: WEAPON_SIZE } : it);
+  return splitStacks(out.map(({ both, ...it }) => isWeapon(it) ? { ...it, size: WEAPON_SIZE } : it));
 }
 export const gearRows = (items) => [["Item", "Where", "Size", "Qty", "Notes"], ...(items || []).map(it => [it.n, it.where, it.size, it.qty || 1, it.note || ""])];
 
 // Bags (Jake, Dec 8): "Gravity Reverse Rocks (bag of 5)" is ONE item of its size however many are inside; USE takes one
 // out (x5 -> x4). A bag: "bag", "pouch" or "sack" in the name, or "Bag." in the notes (the GM's BAG button).
 export const isBag = (it) => /\b(bag|pouch|sack)s?\b/i.test(String(it?.n || "")) || /(^|\.\s*)bag\.?(\s|$)/i.test(String(it?.note || ""));
+// Dec 8 (Jake: dragging one Frag Grenade moved both): "x2" is two separate things, each moved on its own. Bags stay one
+// item; a pile over 20 stays a pile (the Gear tab has a row limit). A hand / Armor keeps one, the rest go to the Stash House.
+export const splitStacks = (items) => (items || []).flatMap(it => { const n = it.qty || 1; if (n < 2 || n > 20 || isBag(it)) return [it];
+  return Array.from({ length: n }, (_, k) => ({ ...it, qty: 1, where: k && it.where !== "Loadout" ? "Stash House" : it.where })); });
+// Credits: the most a character can hold (Jake, Dec 8: over a billion can happen)
+export const CREDITS_MAX = 999999999999;
 const units = (it) => isBag(it) ? 1 : (it.qty || 1);
 export const itemPts = (it) => (it.size === "Worn" && it.where === "Loadout" ? 4 : SIZE_PTS[it.size] ?? 1) * units(it); // Dec 7: armor carried, not worn, is Large
 export const loadPts = (items) => (items || []).filter(it => it.where === "Loadout").reduce((a, it) => a + itemPts(it), 0);
@@ -96,13 +102,12 @@ export const shopFind = (shop, name) => { const k = nm(String(name || "").replac
 export function buy(items, credits, s, qty = 1) {
   if (!s || s.price == null) return { err: "That one's priced by the GM. Ask them." };
   const cost = s.price * qty; if (cost > (Number(credits) || 0)) return { err: `Not enough credits: ${cost.toLocaleString()} needed, ${(Number(credits) || 0).toLocaleString()} left.` };
-  const list = (items || []).map(x => ({ ...x })), have = list.findIndex(x => nm(x.n) === nm(s.n) && x.where === "Loadout" && consumable(x));
+  const list = (items || []).map(x => ({ ...x }));
   const it = { n: s.n, where: "Loadout", size: s.size, qty, note: s.note };
   let where; const tinyOk = s.size !== "Free" || tinyCount(list) + qty <= TINY_MAX; // Dec 7: 8 tiny things at most
   if (s.size === "Worn" && !list.some(x => x.where === "Armor")) where = "Armor";
-  else if (have >= 0 && tinyOk && fitsLoadout(list, { ...it })) { list[have].qty = (list[have].qty || 1) + qty; return { items: list, credits: credits - cost, where: "Loadout" }; }
   else where = s.size !== "Worn" && tinyOk && fitsLoadout(list, it) ? "Loadout" : "Stash House";
-  list.push({ ...it, where }); return { items: list, credits: credits - cost, where };
+  list.push({ ...it, where }); return { items: splitStacks(list), credits: credits - cost, where };
 }
 
 // UPGRADE (old characters): the Main Sheet's Equipped and Inventory columns -> a first Gear list. Sizes come from the
@@ -166,7 +171,7 @@ export function pickUp(items, it) {
   const list = (items || []).map(x => ({ ...x })), add = { n: it.n, where: "Loadout", size: it.size || "S", qty: it.qty || 1, note: it.note || (it.from ? `Looted from ${it.from}` : "") };
   if (add.size === "Worn" && !list.some(x => x.where === "Armor")) { list.push({ ...add, where: "Armor" }); return { items: list, where: "Armor" }; }
   if (!fitsLoadout(list, add)) return { err: `No room: your Loadout is ${loadPts(list)} / ${LOAD_MAX} and this needs ${itemPts(add)}. Stash or drop something first.` };
-  list.push(add); return { items: list, where: "Loadout" };
+  list.push(add); return { items: splitStacks(list), where: "Loadout" };
 }
 
 // Charges (tasers, Dec 6): "3 uses" in the notes. Each use takes one off ("2 uses left"); the last one empties it. An
@@ -200,9 +205,9 @@ export function shopSizes(items, shop) {
 export function packLoadout(items, pins = {}) {
   // pins (Dec 7): { "name|unit": [x, y] } where a player slid something; pinned things go first, the rest fill in
   const W = 4, H = 2, grid = Array.from({ length: H }, () => Array(W).fill(false)), tiles = [], loose = [], spill = [];
-  const dims = { S: [1, 1], M: [2, 1], L: [2, 2] }, units = [];
+  const dims = { S: [1, 1], M: [2, 1], L: [2, 2] }, units = [], seen = {}; // seen: two grenades get two names ("…|0", "…|1"), so each keeps its own spot
   (items || []).forEach((it, i) => { if (it.where !== "Loadout") return; const d = dims[it.size === "Worn" ? "L" : it.size]; if (!d) { loose.push(i); return; }
-    for (let u = 0; u < (isBag(it) ? 1 : it.qty || 1); u++) units.push({ i, u, w: d[0], h: d[1], k: `${it.n}|${u}` }); });
+    for (let u = 0; u < (isBag(it) ? 1 : it.qty || 1); u++) units.push({ i, u, w: d[0], h: d[1], k: `${it.n}|${(seen[it.n] = (seen[it.n] ?? -1) + 1)}` }); });
   const free = (x, y, w, h) => { if (x < 0 || y < 0 || x + w > W || y + h > H) return false; for (let r = y; r < y + h; r++) for (let c = x; c < x + w; c++) if (grid[r][c]) return false; return true; };
   const take = (t, x, y) => { for (let r = y; r < y + t.h; r++) for (let c = x; c < x + t.w; c++) grid[r][c] = true; tiles.push({ i: t.i, u: t.u, x, y, w: t.w, h: t.h, k: t.k }); };
   const order = Object.keys(pins || {}), pinned = units.filter(t => pins[t.k]).sort((a, b) => order.indexOf(a.k) - order.indexOf(b.k));
@@ -216,6 +221,16 @@ export function packLoadout(items, pins = {}) {
   // Dec 7 bug: pins left no room for a Large one even though the points fit: drop the pins and pack it tidy instead
   if (spill.length && Object.keys(pins || {}).length && units.reduce((a, t) => a + t.w * t.h, 0) <= W * H) return packLoadout(items, {});
   return { tiles, loose, spill, left: grid.flat().filter(c => !c).length };
+}
+// The pins after a change (before -> after): everything stays in the box it was in, and drop = { i, u, x, y } puts that one
+// thing there. Same list, one added at the end, or one taken out; anything else keeps the old pins.
+export function keepPins(before, after, pins = {}, drop = null) {
+  const b = before || [], a = after || [], d = a.length - b.length; if (d < -1 || d > 20) return pins;
+  const gone = d === -1 ? b.findIndex((x, i) => a[i]?.n !== x.n || a[i]?.where !== x.where) : -1, from = (i) => gone >= 0 && i >= gone ? i + 1 : i;
+  const was = new Map(packLoadout(b, pins).tiles.map(t => [`${t.i}|${t.u}`, [t.x, t.y]])), now = packLoadout(a, {}), out = {};
+  const units = now.tiles, mine = drop && units.find(t => t.i === drop.i && t.u === (drop.u || 0)); if (mine) out[mine.k] = [drop.x, drop.y]; // first: it wins
+  for (const t of units) { const at = t !== mine && was.get(`${from(t.i)}|${t.u}`); if (at) out[t.k] = at; }
+  return out;
 }
 // Dec 7 (Jake): only armor or clothes in the Armor slot (anything marked Worn, or named / described as armor or clothing)
 export const canWear = (it) => it?.size === "Worn" || /\b(armou?r|suit|vest|jacket|coat|robes?|cloak|clothes|clothing|outfit|uniform|formalwear|plate|mail|duster|poncho|gown)\b/i.test(`${it?.n || ""} ${it?.note || ""}`);

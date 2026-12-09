@@ -1065,7 +1065,7 @@ function doPost(e) {
     if (b.gear) { // Dec 6: the Gear tab (Loadout / Stash House), and credits (F7) when something was bought
       const lock = LockService.getScriptLock(); lock.waitLock(10000);
       try {
-        if (b.credits !== undefined) { const cr = Math.round(Number(b.credits)); if (!(cr >= 0 && cr <= 1e9)) throw new Error('Bad credits.'); sh.getRange('F7').setValue(cr); }
+        if (b.credits !== undefined) { const cr = Math.round(Number(b.credits)); if (!(cr >= 0 && cr <= 999999999999)) throw new Error('Bad credits.'); sh.getRange('F7').setValue(cr); }
         writeGearTab(SpreadsheetApp.openById(b.id), b.gear);
       } finally { lock.releaseLock(); }
       return json({ ok: true });

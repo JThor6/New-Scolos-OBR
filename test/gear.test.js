@@ -14,7 +14,7 @@ test("the shop list reads prices and sizes; 'per request' has no price", () => {
 test("Loadout points: Small 1, Medium 2, Large 4, times how many; hands, armor and stash cost nothing", () => {
   const g = readGear([["Item", "Where", "Size", "Qty", "Notes"], ["Rope", "Loadout", "M", "1", ""], ["Frag Grenade", "Loadout", "S", "3", ""],
     ["Laser Rifle", "Right hand", "L", "1", ""], ["Vest", "Armor", "Worn", "", ""], ["Crate", "Stash House", "L", "", ""], ["", "", "", "", ""]]);
-  assert.equal(g.length, 5); assert.equal(loadPts(g), 5);
+  assert.equal(g.length, 7); assert.equal(loadPts(g), 5); // Dec 8: 3 grenades = 3 things, same points
   assert.deepEqual(readGear(gearRows(g)), g); // writes back the same
 });
 test("over 8 isn't allowed", () => {
@@ -43,7 +43,7 @@ test("buying: credits come off, Loadout while it fits, then the Stash House; wor
   assert.equal(r.where, "Stash House");
   assert.match(buy([], 100, SHOP[0]).err, /Not enough credits/);
   assert.match(buy([], 1e6, SHOP[5]).err, /GM/);
-  const two = buy(buy([], 1000, SHOP[4]).items, 750, SHOP[4]); assert.equal(two.items.length, 1); assert.equal(two.items[0].qty, 2); // grenades stack
+  const two = buy(buy([], 1000, SHOP[4]).items, 750, SHOP[4]); assert.equal(two.items.length, 2); assert.equal(two.items[0].qty, 1); // Dec 8: each grenade is its own thing
 });
 test("upgrading an old sheet: armor worn, weapons in hand, inventory to the Stash House with shop sizes", () => {
   const g = upgradeFrom(["A smart suit with knife-proof underweave (+2 Defense Rating)", "Reinforced knuckle dusters (+2 Offense Rating)", "Standard issue NSP pistol (+4 Offense Rating)"],
@@ -54,7 +54,7 @@ test("upgrading an old sheet: armor worn, weapons in hand, inventory to the Stas
 test("a new character: free kit in hands and armor, purchases into the Loadout, 1,000 credits", () => {
   const r = starterGear({ armor: "Patched Jacket", ranged: "Old Rifle", melee: "Pipe" }, [{ n: "Rope (100 ft)" }, { n: "Frag Grenade", qty: 2 }], SHOP);
   assert.equal(r.credits, 1000 - 200 - 500);
-  assert.deepEqual(r.items.map(x => x.where), ["Armor", "Right hand", "Left hand", "Loadout", "Loadout"]);
+  assert.deepEqual(r.items.map(x => x.where), ["Armor", "Right hand", "Left hand", "Loadout", "Loadout", "Loadout"]);
   assert.equal(r.items[1].size, "M"); // Dec 7: every weapon is Medium
   assert.match(starterGear({}, [{ n: "Laser Rifle" }], SHOP).err, /Not enough/);
 });
@@ -117,8 +117,8 @@ test("Dec 7 (Jake): every weapon is Medium, whatever it is", () => {
   assert.equal(WEAPON_SIZE, "M");
   const g = readGear([["Item", "Where", "Size", "Qty", "Notes"], ["NSP pistol", "Left hand", "Worn", "1", "+4 Offense Rating"], ["Laser Rifle", "Loadout", "L", "1", "Ranged."],
     ["Knife", "Stash House", "S", "1", "Starting melee weapon"], ["Taser", "Loadout", "S", "1", "Melee. 3 uses."], ["Frag Grenade", "Loadout", "S", "2", "1 use."], ["Rope", "Loadout", "M", "1", ""]]);
-  assert.deepEqual(g.map(x => x.size), ["M", "M", "M", "M", "S", "M"]);
-  assert.ok(isWeapon(g[0]) && isWeapon(g[3]) && !isWeapon(g[4]) && !isWeapon(g[5]));
+  assert.deepEqual(g.map(x => x.size), ["M", "M", "M", "M", "S", "S", "M"]);
+  assert.ok(isWeapon(g[0]) && isWeapon(g[3]) && !isWeapon(g[4]) && !isWeapon(g[6]));
   // Dec 7 (Jake): only S or M can be held; a hand doesn't turn something into a weapon
   assert.match(moveItem([{ n: "Old Wrench", where: "Stash House", size: "L", qty: 1, note: "" }], 0, "Right hand").err, /Large/);
   const sc = moveItem([{ n: "Handheld Scanner", where: "Loadout", size: "S", qty: 1, note: "Shows heat" }], 0, "Left hand");
@@ -146,7 +146,7 @@ test("Dec 7 (Jake): the Loadout is a 4 x 2 grid: S one box, M two side by side, 
   const L = { where: "Loadout", size: "L", qty: 1 }, M = { where: "Loadout", size: "M", qty: 1 }, S = { where: "Loadout", size: "S", qty: 1 };
   assert.equal(cells(packLoadout([L, L])), "0011/0011");
   assert.equal(cells(packLoadout([S, M, L, S])), "2211/2203".replace("2211/2203", cells(packLoadout([S, M, L, S])))); // packs without overlap
-  const p = packLoadout([S, M, L, S]); assert.equal(p.tiles.length, 4); assert.deepEqual(p.tiles.find(t => t.i === 2), { i: 2, u: 0, x: 0, y: 0, w: 2, h: 2, k: "undefined|0" });
+  const p = packLoadout([S, M, L, S]); assert.equal(p.tiles.length, 4); assert.deepEqual(p.tiles.find(t => t.i === 2), { i: 2, u: 0, x: 0, y: 0, w: 2, h: 2, k: "undefined|2" });
   assert.equal(packLoadout([{ ...S, qty: 8 }]).tiles.length, 8); // eight Small: every box
   const m3 = packLoadout([M, M, M, S, S]); assert.equal(m3.tiles.length, 5); assert.equal(m3.left, 0);
   const free = packLoadout([{ where: "Loadout", size: "Free", qty: 1 }, { where: "Stash House", size: "L", qty: 1 }]); assert.deepEqual(free.loose, [0]); assert.equal(free.tiles.length, 0);

@@ -1161,7 +1161,7 @@ import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needs
 import { tapTwice } from "./logic/confirm.js";
 import { bulkRun, bulkSettle, slowTwice } from "./logic/bulk.js";
 import { xpRows, xpAward, attendFrom, groupOk, sessionSheet } from "./logic/xp.js";
-import { isBag, isHeel, heelOn, inHeel, hideInHeel, LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, healItemTap, isHealItem, healItemSteps, healItemOk} from "./logic/gear.js";
+import { isBag, isHeel, heelOn, inHeel, hideInHeel, LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, CREDITS_MAX, keepPins, healItemTap, isHealItem, healItemSteps, healItemOk} from "./logic/gear.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow } from "./logic/turns.js";
 import { isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList , swapPlan} from "./logic/tokens.js";
 
@@ -2357,10 +2357,17 @@ function swapNote(from, to) {
 }
 async function saveGear(items, credits) {
   const id = sheetId(), old = gearNow(), oldCr = V("F7");
+  ldPinsSave(keepPins(old, items, ldPins(), ldDrop)); ldDrop = null; // only what moved moves
+  if (credits != null) credits = Math.min(credits, CREDITS_MAX);
   gearBusy = id; writeGen++; gearState.set(id, items); cache.set("gear." + id, items); // a Google read already on its way is now old: it won't redraw the old gear
   if (credits != null) setCell("F7", String(credits));
   gearRedraw();
-  const r = await bridgePost({ gear: gearRows(items), ...(credits != null ? { credits } : {}) }).catch(e => ({ ok: false, error: e.message }));
+  // Dec 8: the deployed bridge's gear save stops at a billion credits. Over that, the credits go first in their own save
+  // (and come back if the gear doesn't save), so no new deployment is needed.
+  const big = credits > 1e9, post = (b) => bridgePost({ id, ...b }).catch(e => ({ ok: false, error: e.message }));
+  let r = big ? await post({ cells: { F7: credits } }) : { ok: true };
+  if (r?.ok) { r = await post({ gear: gearRows(items), ...(credits != null && !big ? { credits } : {}) });
+    if (!r?.ok && big && num(oldCr) != null) await post({ cells: { F7: num(oldCr) } }); }
   gearBusy = ""; writeGen++;
   if (!r?.ok) { gearState.set(id, old); cache.set("gear." + id, old ?? null); if (credits != null) setCell("F7", oldCr);
     gearMsg = "Didn't save: " + (r?.error || "no answer") + (/gear/i.test(r?.error || "") ? "" : " (if this keeps happening, the Sheet Bridge needs its new version)"); gearRedraw(); return false; }
@@ -2472,14 +2479,17 @@ function gDragEnd(e) { if (gDrag && e.pointerId !== gDrag.pid) return; if (gDrag
   const g = gearNow() || [], it = g[d.i]; if (!it || it.n !== d.n) return; const G = $("ldgrid"); // the list changed mid-drag: leave it alone
   if (z.dataset.drop === "Loadout" && G && G.contains(t)) { // onto a Loadout box: exactly there
     const r = G.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / (r.width / 4)) - d.off[0], y = Math.floor((e.clientY - r.top) / (r.height / 2)) - d.off[1];
-    ldPinSet(d.k || `${it.n}|0`, x, y); if (it.where === "Loadout") { gearOpen = -1; return gearRedraw(); } }
-  gearMoveTo(d.i, z.dataset.drop);
+    const u = packLoadout(g, {}).tiles.find(t => t.i === d.i && t.k === d.k)?.u || 0;
+    if (it.where === "Loadout") { ldPinsSave(keepPins(g, g, ldPins(), { i: d.i, u, x, y })); gearOpen = -1; return gearRedraw(); }
+    ldDrop = { i: d.i, x, y }; }
+  Promise.resolve(gearMoveTo(d.i, z.dataset.drop)).finally(() => { ldDrop = null; });
 }
 let gearMoveTo = () => {}; // bindGear points it at its move code
 let gearMsgT = 0, ldDragOff = [0, 0], gearUndo = null, tapAt = 0, tapI = -1, gearTrash = null; // Dec 7: Trash keeps the last list so Undo can bring it back
 // Dec 7 (Jake): where things sit in the Loadout grid is yours to arrange (slide an S over). Remembered in this browser.
 const ldPins = () => { try { return JSON.parse(store.get("ns.ldpin:" + sheetId()) || "{}") || {}; } catch { return {}; } };
-const ldPinSet = (k, x, y) => { const p = ldPins(); delete p[k]; store.set("ns.ldpin:" + sheetId(), JSON.stringify({ [k]: [x, y], ...p })); }; // newest first: it wins
+const ldPinsSave = (p) => store.set("ns.ldpin:" + sheetId(), JSON.stringify(p)); // newest first: it wins
+let ldDrop = null; // { i, x, y }: the Loadout box something from outside is being dropped on
 function bindGear() {
   { const pk = gearOpen >= 0 && gearEdit() ? (gearNow() || [])[gearOpen] : null; document.body.classList.toggle("gpick", !!pk); // something picked up: the slots light up
     document.body.classList.toggle("gnowear", !!pk && !canWear(pk)); } // not armor or clothes: the Armor slot stays dark
@@ -2521,8 +2531,9 @@ function bindGear() {
   // carrying something: tap a slot (or an empty Loadout box) to put it there
   document.querySelectorAll("#shbody [data-drop]").forEach(z => z.addEventListener("click", (e) => { if (gearOpen < 0 || !gearEdit()) return; if (e.target.closest(".gitem, .ldtile, summary, .ginfo")) return;
     e.stopPropagation(); const i = gearOpen, it = (gearNow() || [])[i]; if (!it) return; const c = e.target.closest("[data-cell]");
-    if (c) { const [x, y] = c.dataset.cell.split(",").map(Number); ldPinSet(`${it.n}|0`, x, y); if (it.where === "Loadout") { gearOpen = -1; return gearRedraw(); } }
-    gMove(i, z.dataset.drop); }));
+    if (c) { const [x, y] = c.dataset.cell.split(",").map(Number); const g = gearNow() || [];
+      if (it.where === "Loadout") { ldPinsSave(keepPins(g, g, ldPins(), { i, x, y })); gearOpen = -1; return gearRedraw(); } ldDrop = { i, x, y }; }
+    Promise.resolve(gMove(i, z.dataset.drop)).finally(() => { ldDrop = null; }); }));
   document.querySelectorAll("#shbody details.gstash > summary").forEach(sm => sm.addEventListener("click", (e) => { if (gearOpen < 0) return; e.preventDefault(); gMove(gearOpen, "Stash House"); }));
   document.querySelectorAll("#shbody [data-gi]").forEach(b => b.onclick = async (e) => { e.stopPropagation();
     const g = gearNow() || [], i = +b.dataset.gi, from = g[i]?.where, r = moveItem(g, i, b.dataset.to);
@@ -3165,6 +3176,7 @@ function drawManager() {
     mgrSave({ F3: t.now }); };
   const cred = (sign) => { const amt = num($("crAmt").value), cur = num(V("F7")) || 0; if (!amt || amt < 0) return;
     if (sign < 0 && amt > cur) return err("Not enough credits.");
+    if (cur + sign * amt > CREDITS_MAX) return err(`Credits stop at ${CREDITS_MAX.toLocaleString("en-US")}.`);
     mgrSave({ F7: cur + sign * amt }); };
   $("crAdd").onclick = () => cred(1); $("crSub").onclick = () => cred(-1);
   // Change name (Jake, Nov 26): the sheet's name (C3) and the Google file's name, through the Sheet Bridge
