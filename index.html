@@ -768,6 +768,9 @@
   .skc .actb { margin-left:4px; padding:0 4px; border-radius:4px; background:linear-gradient(135deg, #3a6fd0, #a03ab8); color:#fff; font-size:11px; font-style:normal; font-weight:900; }
   .skc.acthold { opacity:.4; } .skc.actstrike { outline:1px dashed rgba(220,220,235,.6); outline-offset:-1px; }
   .pwused { font-size:11.5px; font-weight:700; color:#8f63ff; }
+  .tpick .fin { width:100%; box-sizing:border-box; margin:0 0 8px; padding:10px 12px; border-radius:9px; border:1px solid #6a4fa0; background:#140e24; color:#fff; font:800 15px system-ui; }
+  .tpick .tpl.fit button { flex:1 1 100%; text-align:left; } .tpick .tpl.fit button small { display:block; font:600 11px system-ui; color:#b9b0dc; margin-top:2px; }
+  .tpick .fjust { width:100%; }
   .fwait { display:flex; align-items:center; gap:8px; margin-top:4px; } .fwait span { flex:1; }
   .fwx { flex:none; font:700 11px system-ui; padding:3px 9px; border-radius:6px; border:1px solid #4a4466; background:transparent; color:#b9b0dc; cursor:pointer; } .fwx:hover { color:#fff; }
   .pwuse { border-color:#b8902e; background:rgba(120,88,20,.55); } .pwuse:hover:not(:disabled) { background:rgba(150,110,25,.8); } .pwuse:disabled { opacity:.55; cursor:default; }
@@ -1161,7 +1164,7 @@ import { cwFreshBox, cwFor, cwBySid, cwIsCorpse, cwHit, cwToggle, cwEnded, cwByC
 import { levelOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTable, canLower, slotChoices, openSlot, skillTotal, isEmptySkillRow, xpTakeBack, xpOver } from "./logic/sheet.js";
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
 import { tapTwice } from "./logic/confirm.js";
-import { FEELINGS, FITS, feelMod, feelLabel, feelBanner, parseFeel } from "./logic/feeling.js";
+import { FITS, feelMod, feelLabel, feelBanner, parseFeel, cleanFeel, FEEL_MAX } from "./logic/feeling.js";
 import { bulkRun, bulkSettle, slowTwice } from "./logic/bulk.js";
 import { xpRows, xpAward, attendFrom, groupOk, sessionSheet } from "./logic/xp.js";
 import { isBag, isHeel, heelOn, inHeel, hideInHeel, LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, CREDITS_MAX, keepPins, healItemTap, isHealItem, healItemSteps, healItemOk} from "./logic/gear.js";
@@ -4254,8 +4257,8 @@ const POWER_ROLLS = {
   "hijack": { act: [{ k: "Hacking", t: "Burn their gear: roll Hacking (vs their Intellect)", l: "Burn their gear (Hacking)" }, { k: "Hacking", t: "Take the sentry: roll Hacking", l: "Take the sentry (Hacking)" }], use: "Or, no roll:", ut: "Overclock the crew: +2 Damage Bonus for one round" },
   "disappear completely": { fn: "Near enemies, or they're searching?", fl: "Stay quiet", follow: [{ k: "Sneak", t: "Stay quiet: roll Sneak" }] },
   "borrowed face": { fn: "Someone who knows them is testing you?", fl: "Pass the test", follow: [{ k: "Acting / Impersonation", t: "Pass the test: roll Acting / Impersonation" }] },
-  // Dec 9 (Jake): both ask which feeling (and, for one target, how it fits the moment) and roll against Intellect
-  "mind touch": { fn: "Planting a feeling?", fl: "Plant a feeling", follow: [{ k: "Insight", t: "Plant a feeling: roll Insight", feel: 1 }, { k: "Insight", x: -2, t: "Pushing it, whole room: Insight -2", l: "Pushing it", feel: 1 }] },
+  // Dec 9 (Jake): pick the target, tap Mind Touch, one window: type the feeling, fits +1 / against -2, or push it (room)
+  "mind touch": { fn: "Planting another feeling?", fl: "Plant a feeling", follow: [{ k: "Insight", t: "Plant a feeling (or push it on the room)", feel: 1 }] },
 };
 const ATTR_CELL = { Adroitness: "C7", "Raw Strength": "C8", Intellect: "C9", Charm: "C10" };
 // Manage Character (Jake, Nov 30): the attribute's rank beside its name, "Adroitness (+2)"
@@ -4357,11 +4360,12 @@ async function fillPowers() {
       box.querySelectorAll(".pwuse").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (powerUsed(kd) || pwUseBusy) return;
         // Dec 2 bug check: a double tap used to open two pickers (two Corpse Walks); one at a time now
         pwUseBusy = true; setTimeout(() => { pwUseBusy = false; }, 1500); try {
-        // Mind Touch (Jake, Nov 30): pick the mind first; a Machine has none
-        if (b.dataset.k === "mind touch" && !standalone) { const names = await pTgtNames();
-          if (names.length) { const pick = pUse() && pTgtOn() && pTgt.length ? [pTgt[0]] : await askTarget("Mind Touch", names, { tgt: 1 }); if (pick === null) return;
-            if (pick[0] && tagged("machine", pick[0])) { b.insertAdjacentHTML("afterend", `<div class="pwused">${esc2(pick[0])} is a machine. Mind Touch doesn't work on machines or AIs. Nothing was spent.</div>`); return; }
-            if (pick.length) pTgt = pick; } }
+        // Mind Touch (Jake, Dec 9): pick the target on the TARGET row, tap Mind Touch, one window decides the rest.
+        // Backing out of it spends nothing. A Machine has no mind.
+        if (b.dataset.k === "mind touch" && !standalone) { const got = await feelAsk(true); if (!got) return;
+          markPowerUsed(kd); infOpen = "";
+          if (got.ch.just) { if (got.tg) pTgt = [got.tg]; announcePower(b.dataset.k, b.dataset.n); show(); return; }
+          show(); await feelRoll(got.ch, got.tg); return; }
         // Echo of the Dead: whose spirit? A Machine has none. Someone not on the map is fine too.
         if (b.dataset.k === "echo of the dead" && !standalone) { const bodies = await cwBodies();
           if (bodies.length) { const pick = await askTarget("Echo of the Dead: whose spirit? (No target = someone not on the map)", bodies); if (pick === null) return;
@@ -4378,7 +4382,7 @@ async function fillPowers() {
         if (b.dataset.act) { startActive(b.dataset.act); drawSheet(); } else { announcePower(b.dataset.k, b.dataset.n); show(); }
         } finally { pwUseBusy = false; } }); // every daily gets a table card
       box.querySelectorAll(".pwtether").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (rollBusy || !powerUsed(kd)) return;
-        if (b.classList.contains("pwfeel")) return plantFeeling(b, /pushing it/i.test(b.dataset.l || ""));
+        if (b.classList.contains("pwfeel")) { const got = await feelAsk(false); if (got && !got.ch.just) await feelRoll(got.ch, got.tg); return; }
         await quickRoll(b.dataset.m, b.dataset.l, "", b.dataset.b); });
       box.querySelectorAll(".pwroll:not(.ksarm):not(.pwuse):not(.pwtether):not(.bsaura)").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (rollBusy || powerUsed(kd)) return;
         // once per day: lock every power button right away so a second click can't roll it again
@@ -7754,58 +7758,70 @@ function askTarget(label, names, o = {}) { // o.bodyOnly: a body picker (Corpse 
 // (highest Intellect suggested) or takes a typed Intellect for someone off the table. Either side can cancel.
 let feelTg = null; // the one target of the next Plant a Feeling roll
 const SDCANCEL_KEY = "com.newscolos.dice/sdcancel";
-function askFeeling(room, tg) {
+// One window: type what you plant, Fits the moment +1 or Against the moment -2, or push it on the whole room (-2).
+// fromUse: the first use today, which also offers "just use Mind Touch" (no roll). Resolves { feel, fit, room } / { just } / null.
+function askFeeling(tg, fromUse) {
   return new Promise((done) => {
     document.getElementById("tpick")?.remove();
-    const d = document.createElement("div"); d.id = "tpick"; d.className = "tpick"; let feel = "", fit = room ? "none" : "";
+    const d = document.createElement("div"); d.id = "tpick"; d.className = "tpick"; let fit = "", feel = "";
+    const ok = () => !!cleanFeel(feel) && !!fit;
     const draw = () => {
-      d.innerHTML = `<div class="tpb"><button class="tpback" title="Go back: nothing is rolled">◀ Back</button>
-        <div class="tph">${room ? `<b>Pushing it:</b> one feeling in everyone in the room. Insight −2 against the highest Intellect there. Win, and the whole room feels it. Lose, and no one does.` : `<b>Plant a feeling</b>${tg ? ` in <b>${esc2(tg)}</b>` : ""}: Insight against their Intellect.`}</div>
-        <div class="tph">Which feeling?</div>
-        <div class="tpl">${FEELINGS.map(f => `<button class="tpm ${feel === f ? "on" : ""}" data-f="${f}">${f}</button>`).join("")}</div>
-        ${room ? "" : `<div class="tph">How does it sit with the moment?</div>
-        <div class="tpl">${Object.entries(FITS).map(([k, v]) => `<button class="tpm ${fit === k ? "on" : ""}" data-t="${k}">${v.t} ${v.s}</button>`).join("")}</div>`}
-        <button class="tpgo" ${feel && fit ? "" : "disabled"}>${feel && fit ? `Roll Insight${room ? " −2" : FITS[fit].m ? " " + FITS[fit].s : ""}: ${feel}` : room ? "Pick a feeling" : "Pick a feeling and how it fits"}</button>
-        <div class="pwtn">Everyone sees which feeling and how hard it is. They act on it like a real feeling, not an order.</div></div>`;
-      d.querySelectorAll("[data-f]").forEach(b => b.onclick = (e) => { e.stopPropagation(); feel = b.dataset.f; draw(); });
-      d.querySelectorAll("[data-t]").forEach(b => b.onclick = (e) => { e.stopPropagation(); fit = b.dataset.t; draw(); });
-      d.querySelector(".tpgo").onclick = (e) => { e.stopPropagation(); if (!feel || !fit) return; d.remove(); done({ feel, fit }); };
+      d.innerHTML = `<div class="tpb"><button class="tpback" title="Go back: nothing is rolled or spent">◀ Back</button>
+        <div class="tph"><b>Mind Touch</b>${tg ? ` on <b>${esc2(tg)}</b>` : ""}: what are you planting?</div>
+        <input class="fin" maxlength="${FEEL_MAX}" placeholder="One word is fine: trust, doubt, hunger…" value="${esc2(feel)}">
+        <div class="tpl fit">${Object.entries(FITS).map(([k, v]) => `<button class="tpm ${fit === k ? "on" : ""}" data-t="${k}"><b>${v.t} ${v.s}</b><small>${v.h}${tg ? "" : ". Pick a target next"}</small></button>`).join("")}
+          <button class="tpm ${fit === "room" ? "on" : ""}" data-t="room"><b>Push it: the whole room −2</b><small>Everyone in a small room. The GM picks who resists (highest Intellect)</small></button></div>
+        <button class="tpgo" ${ok() ? "" : "disabled"}>${ok() ? `Roll Insight ${fit === "room" ? "−2" : FITS[fit].s.replace("-", "−")}: ${esc2(cleanFeel(feel))}` : "Type the feeling and pick one"}</button>
+        ${fromUse ? `<button class="tpn fjust">Just use Mind Touch, no feeling</button>` : ""}
+        <div class="pwtn">Everyone sees what you plant and how hard it is. They act on it like a real feeling, not an order.</div></div>`;
+      const inp = d.querySelector(".fin");
+      inp.oninput = () => { feel = inp.value; const g = d.querySelector(".tpgo"); g.disabled = !ok(); g.textContent = ok() ? `Roll Insight ${fit === "room" ? "−2" : FITS[fit].s.replace("-", "−")}: ${cleanFeel(feel)}` : "Type the feeling and pick one"; };
+      inp.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Enter" && ok()) d.querySelector(".tpgo").click(); };
+      d.querySelectorAll("[data-t]").forEach(b => b.onclick = (e) => { e.stopPropagation(); fit = b.dataset.t; draw(); d.querySelector(".fin").focus(); });
+      d.querySelector(".tpgo").onclick = (e) => { e.stopPropagation(); if (!ok()) return; d.remove(); done({ feel: cleanFeel(feel), fit: fit === "room" ? "" : fit, room: fit === "room" }); };
+      d.querySelector(".fjust")?.addEventListener("click", (e) => { e.stopPropagation(); d.remove(); done({ just: true }); });
       d.querySelector(".tpback").onclick = (e) => { e.stopPropagation(); d.remove(); done(null); };
     };
-    draw(); document.body.appendChild(d);
+    draw(); document.body.appendChild(d); setTimeout(() => d.querySelector(".fin")?.focus(), 50);
   });
 }
-async function plantFeeling(b, room) {
-  if (rollBusy) return;
-  const base = Number(b.dataset.m) || 0, un = /untrained/i.test(b.dataset.l || "");
-  let tg = null;
-  if (!room && !standalone) {
+// Target (from the TARGET row, or asked after the window if it's not a push), then the window. null = backed out.
+async function feelAsk(fromUse) {
+  const machine = (n) => n && tagged("machine", n);
+  let tg = pTgt.length ? pTgt[0] : null;
+  if (machine(tg)) { obrNote(`${tg} is a machine. Mind Touch doesn't work on machines or AIs. Nothing was spent.`, "WARNING"); return null; }
+  const ch = await askFeeling(tg, fromUse); if (!ch) return null;
+  if (!ch.room && !tg && !standalone) {
     const names = await pTgtNames().catch(() => []);
-    if (names.length) { const pick = pUse() && pTgt.length ? [pTgt[0]] : await askTarget("Plant a feeling", names, { tgt: 1, head: "Plant a feeling: in whose head?" });
-      if (pick === null) return; tg = pick[0] || null;
-      if (tg && tagged("machine", tg)) { b.insertAdjacentHTML("afterend", `<div class="pwused">${esc2(tg)} is a machine. Mind Touch doesn't work on machines or AIs.</div>`); return; } }
+    if (names.length) { const pick = await askTarget("Mind Touch", names, { tgt: 1, head: "Mind Touch: in whose head?" }); if (pick === null) return null; tg = pick[0] || null; }
+    if (machine(tg)) { obrNote(`${tg} is a machine. Mind Touch doesn't work on machines or AIs. Nothing was spent.`, "WARNING"); return null; }
   }
-  const ch = await askFeeling(room, tg); if (!ch) return;
-  // the table sees which feeling and how hard it is before the dice land (a purple power card)
+  return { ch, tg: ch.room ? null : tg };
+}
+async function feelRoll(ch, tg) {
+  for (let i = 0; rollBusy && i < 30; i++) await new Promise(res => setTimeout(res, 100));
+  const pm = powerMod("Insight") || { m: 0 };
+  // the table sees what's planted and how hard it is before the dice land (a purple power card)
   if (!standalone) try {
     const who = await OBR.player.getName(), a = { id: crypto.randomUUID().slice(0, 8), pid: me || "local", who, ap: "plant a feeling",
-      label: (feelBanner(ch.feel, ch.fit, room) + (tg ? ` · on ${tg}` : "")).slice(0, 60), dice: [], mod: 0, total: 0, ts: Date.now() };
+      label: (feelBanner(ch.feel, ch.fit, ch.room) + (tg ? ` · on ${tg}` : "")).slice(0, 60), dice: [], mod: 0, total: 0, ts: Date.now() };
     if (myChar()) a.char = myChar();
     try { localStorage.setItem("ns.toastReq", JSON.stringify(a)); } catch {}
     await saveRoll(a); await new Promise(res => setTimeout(res, 500));
   } catch {}
   pickTg = null; if (pUse()) { pTgt = []; pTgtDraw(); }
-  feelTg = room ? null : tg;
-  await quickRoll(String(base + feelMod(ch.fit, room)), feelLabel(ch.feel, ch.fit, room) + (un ? " untrained" : ""), "", "");
+  feelTg = tg;
+  await quickRoll(String(pm.m + feelMod(ch.fit, ch.room)), feelLabel(ch.feel, ch.fit, ch.room) + (pm.un ? " untrained" : ""), "", "");
   feelTg = null;
-  if (!standalone) feelWait(b, room, tg);
+  const at = document.querySelector("#pwd .pwfeel") || $("pwd");
+  if (!standalone && at) feelWait(at, ch.room, tg);
 }
 // Under the button while the roll waits on someone's Intellect: who it waits on, and ✕ Cancel (drops it for everyone)
 function feelWait(b, room, tg) {
   document.querySelectorAll(".fwait").forEach(x => x.remove());
   const el = document.createElement("div"); el.className = "pwused fwait";
   el.innerHTML = `<span>${room ? "Waiting on the GM to pick who resists." : tg ? `Waiting on ${esc2(tg)}'s Intellect roll.` : "No target: the next Intellect roll resists."}</span> <button class="fwx" title="Drop this roll for everyone">✕ Cancel</button>`;
-  b.insertAdjacentElement("afterend", el);
+  if (b.id === "pwd") b.appendChild(el); else b.insertAdjacentElement("afterend", el);
   const w0 = sdWait(), t0 = Date.now();
   const gone = () => { const w = sdWait(); return !w || !w.fl || (w0 && w.id !== w0.id) || (w.defs || []).length >= (w.n || 1) || Date.now() - t0 > 3 * 60e3; };
   const iv = setInterval(() => { if (!el.isConnected || gone()) { clearInterval(iv); el.remove(); } }, 1500);
