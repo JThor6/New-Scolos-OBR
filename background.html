@@ -143,7 +143,7 @@ function combatCheck(r, mine) {
     // 🎯 Targets on and tokens selected: exactly those defend (one each); otherwise the next Adroitness roll(s)
     const tg = Array.isArray(r.tg) && r.tg.length ? r.tg.slice(0, 12) : null;
     openAttack = { ...r, at0: Date.now(), n: tg ? tg.length : 1, defs: [], tg, multi: tg || MULTI.test(String(r.label || "")) ? 1 : 0 };
-    syncWait(); openCard().catch(() => {}); defPop(openAttack).catch(() => {}); gmDefPop(openAttack).catch(() => {}); return;
+    syncWait(); defPop(openAttack).catch(() => {}); gmDefPop(openAttack).catch(() => {}); return;
   }
   const a = openAttack, who = nameOf(r);
   if (!a || !defOk(a, r) || who === nameOf(a) || a.defs.includes(who) || a.defs.length >= a.n || Date.now() - a.at0 > ATTACK_WAIT) return;

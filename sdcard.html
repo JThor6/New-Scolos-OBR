@@ -176,7 +176,8 @@ import { rollParts, attackName } from "./logic/combat.js";
     return `<div class="top">${nav}<span class="sp"></span><button class="b pin ${pinned() ? "on" : ""}" id="pin" title="${pinned() ? "Stays up until closed" : "Fades after 20 s"}">${PIN_SVG}</button><button class="b" id="x" title="Close">✕</button></div>` + body;
   }
   function render() {
-    const s = state(), list = Array.isArray(s.list) ? s.list : [], w = liveWait(s);
+    // Dec 8 (Jake): the waiting "Roll Adroitness" step is never shown, only results (the DEFEND pop-up still asks)
+    const s = state(), list = Array.isArray(s.list) ? s.list : [], w = null;
     if (idx >= list.length) idx = -1;
     const mine = w ? list.filter(e => e.aid === w.id) : [];
     const waitOnly = w && idx < 0 && !mine.length;
@@ -240,8 +241,8 @@ import { rollParts, attackName } from "./logic/combat.js";
   function arm(restart) {
     if (!restart && timer) return;
     clearTimeout(timer); timer = 0;
-    if (pinned() || over || liveWait(state())) return;
-    timer = setTimeout(() => { if (!pinned() && !over && !liveWait(state())) close(); }, AUTO);
+    if (pinned() || over) return;
+    timer = setTimeout(() => { if (!pinned() && !over) close(); }, AUTO);
   }
   document.body.addEventListener("mouseenter", () => { over = true; document.body.classList.add("hold"); clearTimeout(timer); timer = 0; });
   document.body.addEventListener("mouseleave", () => { over = false; document.body.classList.remove("hold"); arm(true); });
