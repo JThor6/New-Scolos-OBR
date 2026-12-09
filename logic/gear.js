@@ -270,3 +270,13 @@ export function hideInHeel(items, i) {
   if (!was) it.note = `${HEEL_NOTE} ${it.note || ""}`.trim();
   return { items: list };
 }
+// Dec 9 (Jake): the starting shop is the "Zero Level Shop". Weapons & Armor are listed last, as spares, with a note
+// in parentheses (everyone already has theirs free and they all work the same).
+export const ZERO_SHOP = "Zero Level Shop";
+export const isSpareSec = (sec) => /weapon|armou?r/i.test(String(sec || ""));
+export const SPARE_NOTE = "(You already have armor, a melee weapon and a ranged weapon free, and any one works the same as any other. Only buy these if you want a spare.)";
+// The shop's sections in sheet order, with Weapons & Armor moved to the end
+export function shopSections(shop) {
+  const secs = [...new Set((shop || []).map(x => x.sec))];
+  return [...secs.filter(s => !isSpareSec(s)), ...secs.filter(isSpareSec)];
+}
