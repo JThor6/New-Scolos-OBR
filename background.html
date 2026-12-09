@@ -131,7 +131,7 @@ const sdSave = () => { try { localStorage.setItem(sdKey(), JSON.stringify(sd)); 
 function syncWait() {
   const a = openAttack;
   sd.wait = a ? { id: a.id, att: nameOf(a), who: a.char ? a.who : "", at: a.total, l: String(a.label || "").slice(0, 46),
-    sp: /spellcast|smite/i.test(a.label || "") ? 1 : 0, multi: a.multi, tg: a.tg || null, notg: a.notg ? 1 : 0, n: a.n, defs: a.defs, at0: a.at0, dfa: a.dfa || "" } : null;
+    sp: /spellcast|smite/i.test(a.label || "") ? 1 : 0, multi: a.multi, tg: a.tg || null, notg: a.notg ? 1 : 0, n: a.n, defs: a.defs, at0: a.at0, dfa: a.dfa || "", fl: a.fl || "", flr: a.flr ? 1 : 0 } : null;
   sdSave();
 }
 // One screen works out each result: the one whose roll is the defense (the defender's player, or the GM for monsters).
@@ -164,6 +164,7 @@ async function makeDelta(a, d) {
   const kept = (r) => ({ d: (r.dice || []).slice(0, 4), m: Number(r.mod) || 0,
     l: (String(r.label || "") + (r.pen ? ` · Wounded ${r.pen}` : "") + (r.nb ? ` · Next roll ${r.nb > 0 ? "+" : ""}${r.nb}` : "")).slice(0, 100) });
   e.ar = kept(a); e.dr = kept(d); if (Array.isArray(a.pb)) e.ar.pb = a.pb; if (Array.isArray(a.nt)) e.ar.nt = a.nt; if (Array.isArray(d.nt)) e.dr.nt = d.nt; // notes for the breakdown (Dec 1) // a power's attack bonus, even if the label cut it off
+  if (a.fl) { e.fl = String(a.fl).slice(0, 12); if (a.flr) e.flr = 1; } // Mind Touch, Plant a Feeling: no damage (Dec 9)
   if (a.stn) e.stn = 1; // a taser: a hit stuns instead of wounding (Dec 6)
   if (d.dbl) e.dbl = 1;
   if (d.blk) e.blk = String(d.blk).slice(0, 24); // Stone Skin / Deflect stopped the hit // Optical Illusion Double: tails, the attack hit the double

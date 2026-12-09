@@ -1,3 +1,4 @@
+import { feelResult } from "./logic/feeling.js";
 import { roomFit } from "./logic/room.js";
 // Shared roll storage: each player keeps their own last rolls in room metadata.
 // Per-player keys mean two people rolling at once never overwrite each other.
@@ -84,6 +85,7 @@ export const POWER_CARDS = {
   "last rites": { c: "dp", t: "LAST RITES", s: "Jacked into a dead machine" },
   "sleeper code": { c: "dp", t: "SLEEPER CODE", s: "Something is left waiting in the system" },
   "mind touch": { c: "ff", t: "MIND TOUCH", s: "Reaching into someone's head" },
+  "plant a feeling": { c: "ff", t: "PLANT A FEELING", s: "Mind Touch", lab: 1 }, // the label says which feeling and how it fits (Dec 9)
   "borrowed face": { c: "wr", t: "BORROWED FACE", s: "Wearing someone else's face" },
   "commune": { c: "av", t: "COMMUNE", s: "Asks their god one question. A cryptic vision answers" },
 };
@@ -119,6 +121,9 @@ export function sdResult(e) {
   const nat = natural(e), sum = (d) => (d || []).reduce((a, b) => a + Number(b), 0);
   const delta = nat === "cancel" ? (e.at - sum(e.ar.d)) - (e.dt - sum(e.dr.d)) : e.delta;
   const hit = (nat === "hit" || (nat !== "miss" && delta >= 0)) && !e.dbl && !e.blk, known = e.db != null; // dbl: the attack hit an Optical Illusion Double
+  // Mind Touch, Plant a Feeling (Dec 9): an opposed roll, no damage
+  if (e.fl) { const hitF = nat === "hit" || (nat !== "miss" && delta >= 0), f = feelResult(e, hitF);
+    return { hit: hitF, known: false, dmg: null, w: 0, headline: f.headline, sub: f.sub, tie: delta === 0 && !nat, nat, delta }; }
   // a damage bonus below 0 counts as 0 once the attack has won (Jake, Nov 29: melee offense floor)
   // an automatic hit always does at least a Light Wound (1)
   let dmg = hit && known ? delta + Math.max(0, e.db) - (e.ab ?? 0) : null;
@@ -292,7 +297,7 @@ function sdLine(e, time, detail, esc, opt = {}) {
   const old = gone ? " sdold" : "";
   const tag = `<span class="sdtag" style="color:${col};border-color:${col}">${esc(R.headline)}</span>`;
   const bk = (BONUS_NAME[e.dbk] || (e.sp ? "Spell" : "")) + " Damage Bonus";
-  const math = !R.hit ? `<span class="sdeq">${fmt(e.at)} vs ${fmt(e.dt)} = <b>${R.delta}</b></span>`
+  const math = !R.hit || e.fl ? `<span class="sdeq">${fmt(e.at)} vs ${fmt(e.dt)} = <b>${R.delta}</b></span>`
     : R.dmg == null ? `<span class="sdeq"><b>${R.delta}</b> Δ + ? ${e.ab != null ? `− ${e.ab} armor bonus` : ""}</span>`
     : `<span class="sdeq"><b>${R.delta}</b> Δ + ${e.db} <small>${esc((BONUS_NAME[e.dbk] ? BONUS_NAME[e.dbk] + " " : "").toLowerCase())}damage bonus</small> − ${e.ab ?? 0} <small>armor bonus</small> = <b style="color:${col}">${R.dmg}</b></span>`;
   if (!detail) return `<div class="hl sd${old}">${head}<div class="hr"><span class="sdic">Δ</span>${math}${tag}</div></div>`;

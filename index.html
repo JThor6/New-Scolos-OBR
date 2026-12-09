@@ -768,6 +768,8 @@
   .skc .actb { margin-left:4px; padding:0 4px; border-radius:4px; background:linear-gradient(135deg, #3a6fd0, #a03ab8); color:#fff; font-size:11px; font-style:normal; font-weight:900; }
   .skc.acthold { opacity:.4; } .skc.actstrike { outline:1px dashed rgba(220,220,235,.6); outline-offset:-1px; }
   .pwused { font-size:11.5px; font-weight:700; color:#8f63ff; }
+  .fwait { display:flex; align-items:center; gap:8px; margin-top:4px; } .fwait span { flex:1; }
+  .fwx { flex:none; font:700 11px system-ui; padding:3px 9px; border-radius:6px; border:1px solid #4a4466; background:transparent; color:#b9b0dc; cursor:pointer; } .fwx:hover { color:#fff; }
   .pwuse { border-color:#b8902e; background:rgba(120,88,20,.55); } .pwuse:hover:not(:disabled) { background:rgba(150,110,25,.8); } .pwuse:disabled { opacity:.55; cursor:default; }
   .pwmiss { font-size:11.5px; color:var(--dim); font-style:italic; }
   .pwd { margin-top:4px; } .pwd .gpn { display:flex; align-items:center; } .pwx { margin-left:auto; background:none; border:none; color:var(--dim); cursor:pointer; font-size:12px; }
@@ -1159,6 +1161,7 @@ import { cwFreshBox, cwFor, cwBySid, cwIsCorpse, cwHit, cwToggle, cwEnded, cwByC
 import { levelOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTable, canLower, slotChoices, openSlot, skillTotal, isEmptySkillRow, xpTakeBack, xpOver } from "./logic/sheet.js";
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
 import { tapTwice } from "./logic/confirm.js";
+import { FEELINGS, FITS, feelMod, feelLabel, feelBanner, parseFeel } from "./logic/feeling.js";
 import { bulkRun, bulkSettle, slowTwice } from "./logic/bulk.js";
 import { xpRows, xpAward, attendFrom, groupOk, sessionSheet } from "./logic/xp.js";
 import { isBag, isHeel, heelOn, inHeel, hideInHeel, LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, CREDITS_MAX, keepPins, healItemTap, isHealItem, healItemSteps, healItemOk} from "./logic/gear.js";
@@ -1396,7 +1399,9 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
     const cwE = cwFor(cwMd, proxy ? proxy.name : myChar()); if (cwE) r.ab = num(String(cwE.armor)) ?? 0; // inside a corpse: the corpse's armor counts
     // Meltdown's shockwave is rolled against Adroitness too (an Expanded Shockwave hits several people)
     const melt = /^⚡\s*meltdown/i.test(r.label);
-    if (/\btaser\b/i.test(r.label)) { r.atk = 1; r.stn = 1; } // a taser (Dec 6): a hit stuns, no wounds
+    const pf = parseFeel(r.label); // Mind Touch, Plant a Feeling (Dec 9): Insight vs the target's Intellect, no damage
+    if (pf) { r.atk = 1; r.dfa = "Intellect"; r.fl = pf.feel; if (pf.room) r.flr = 1; }
+    else if (/\btaser\b/i.test(r.label)) { r.atk = 1; r.stn = 1; } // a taser (Dec 6): a hit stuns, no wounds
     else if (/^smite\b/i.test(r.label) || /^⚡\s*commune\b.*smite/i.test(r.label)) { r.atk = 1; r.db = 4; r.dbk = "smite"; } // Smite (and Commune's free Smite): Damage = Delta + 4
     else if (/^⚡\s*hijack\b.*burn their gear/i.test(r.label)) { r.atk = 1; r.db = 2; r.dbk = "power"; r.dfa = "Intellect"; } // Hacker: vs their Intellect, Damage Bonus +2
     else if (KS_ATTACK.test(r.label) || /spellcast/i.test(r.label) || melt) { r.atk = 1;
@@ -1427,6 +1432,8 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
       if (names.length) r.tg = [...new Set(names)].slice(0, 12); else r.notg = 1; // Target Lock on, nothing picked: the card says so
     } } catch {}
   }
+  // Plant a Feeling (Dec 9): one target picked in its own window, or for a push nobody (the GM picks who resists)
+  if (r.fl) { if (r.flr || !feelTg) { delete r.tg; r.notg = 1; } else { r.tg = [feelTg]; delete r.notg; } feelTg = null; }
   // One target or an area (Jake, Nov 30): a monster's attack hits only as many targets as its name allows (see
   // attackTargets: "area", "everyone", "cone", "burst", "up to 4 targets"); extra picks are dropped, first picks kept
   if (r.atk && r.tg?.length > 1) { const max = whoName ? attackTargets(label) : heroTargets(label, splText), { keep, dropped } = capTargets(r.tg, max);
@@ -1440,7 +1447,7 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
   if (r.tg?.length && !standalone) { const was = r.tg.join("|"); r.tg = cwRedirect(cwMd, r.tg);
     if (r.tg.join("|") !== was) r.label = `${r.label} · at the corpse (${r.tg.filter(n => cwFor(cwMd, n)).join(", ")} defends)`.slice(0, 90); }
   // Shooting someone who's down (Jake, Nov 30): they can't defend; a hit (the attack beats 0) kills them
-  if (r.atk && r.tg?.length && !standalone) { const dn = r.tg.filter(n => downAny(n) && !deadAny(n));
+  if (r.atk && !r.fl && r.tg?.length && !standalone) { const dn = r.tg.filter(n => downAny(n) && !deadAny(n));
     if (dn.length) { const hit = r.total >= 0, by = whoName || myChar() || "";
       r.tg = r.tg.filter(n => !dn.includes(n)); if (!r.tg.length) { delete r.tg; r.atk = 0; delete r.notg; }
       r.label = `${r.label} · at ${dn.join(", ")} (down)${hit ? "" : ": missed"}`.slice(0, 90);
@@ -1451,7 +1458,7 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
     if (down.length) obrNote(`${down.join(", ")} ${down.length === 1 ? "is" : "are"} down: left out of the defense rolls. Mark the hit by hand.`, "INFO");
   }
   // Hit and Fade (Nov 30): an attack at a Faded Wraith is -2, unless the attacker is Blind
-  if (r.atk && r.tg?.length && !standalone) { const isF = (n) => fadedNames().some(f => looseName(f, n)), fp = fadedPenalty(r.tg, isF, !!whoName && tagged("blind", whoName));
+  if (r.atk && !r.fl && r.tg?.length && !standalone) { const isF = (n) => fadedNames().some(f => looseName(f, n)), fp = fadedPenalty(r.tg, isF, !!whoName && tagged("blind", whoName));
     if (fp) { r.mod += fp; r.total += fp; r.label = `${r.label} · ${r.tg[0]} is Faded ${fp}`.slice(0, 80); r.nt = [...(r.nt || []), `${r.tg[0]} is Faded: ${fp} to hit`].slice(0, 3); }
     else if (r.tg.some(isF) && !(whoName && tagged("blind", whoName))) obrNote(`${r.tg.filter(isF).join(", ")} is Faded: -2 for them only. Take it off by hand.`, "INFO"); }
   if (!standalone) try { fxApply(r, whoName); } catch {} // lasting Combat Options: Encourage, Defend a Friend, Marked, Weaken
@@ -4247,7 +4254,8 @@ const POWER_ROLLS = {
   "hijack": { act: [{ k: "Hacking", t: "Burn their gear: roll Hacking (vs their Intellect)", l: "Burn their gear (Hacking)" }, { k: "Hacking", t: "Take the sentry: roll Hacking", l: "Take the sentry (Hacking)" }], use: "Or, no roll:", ut: "Overclock the crew: +2 Damage Bonus for one round" },
   "disappear completely": { fn: "Near enemies, or they're searching?", fl: "Stay quiet", follow: [{ k: "Sneak", t: "Stay quiet: roll Sneak" }] },
   "borrowed face": { fn: "Someone who knows them is testing you?", fl: "Pass the test", follow: [{ k: "Acting / Impersonation", t: "Pass the test: roll Acting / Impersonation" }] },
-  "mind touch": { fn: "Planting a feeling?", fl: "Plant a feeling", follow: [{ k: "Insight", t: "Plant a feeling: roll Insight" }, { k: "Insight", x: -2, t: "Pushing it, whole room: Insight -2", l: "Pushing it" }] },
+  // Dec 9 (Jake): both ask which feeling (and, for one target, how it fits the moment) and roll against Intellect
+  "mind touch": { fn: "Planting a feeling?", fl: "Plant a feeling", follow: [{ k: "Insight", t: "Plant a feeling: roll Insight", feel: 1 }, { k: "Insight", x: -2, t: "Pushing it, whole room: Insight -2", l: "Pushing it", feel: 1 }] },
 };
 const ATTR_CELL = { Adroitness: "C7", "Raw Strength": "C8", Intellect: "C9", Charm: "C10" };
 // Manage Character (Jake, Nov 30): the attribute's rank beside its name, "Adroitness (+2)"
@@ -4305,7 +4313,7 @@ function powerRollBtns(name) {
   const useBtn = (lbl) => `<button class="pwroll pwuse" data-act="${ACTIVE[key] ? esc2(key) : ""}" data-k="${esc2(key)}" data-n="${esc2(name)}" ${on ? "disabled" : ""}>⚡<span>${on ? (actGet()?.n === key ? "On now. End it with ✕ on the bar" : "Used Today") : lbl || `Use ${esc2(name)}: checks Used Today`}</span></button>`;
   const start = e.act ? e.act.map(r => btn(r, "", on)).join("") + (e.use ? `<div class="pwtn">${esc2(e.use)}</div>` + useBtn(esc2(e.ut)) : "") : useBtn();
   const alt = e.alt ? `<div class="pwtn">${esc2(e.an)}</div>` + e.alt.map(r => btn(r, "", on)).join("") : "";
-  const follow = e.follow ? `<div class="pwtn">${esc2(e.fn)} ${on ? "Roll it here:" : "These rolls unlock once you use it."}</div>` + e.follow.map(r => btn(r, "pwtether", !on, e.fl)).join("") : "";
+  const follow = e.follow ? `<div class="pwtn">${esc2(e.fn)} ${on ? "Roll it here:" : "These rolls unlock once you use it."}</div>` + e.follow.map(r => btn(r, r.feel ? "pwtether pwfeel" : "pwtether", !on, e.fl)).join("") : "";
   return `<div class="pwrolls">${usedNote}${start}${alt}${follow}</div>`;
 }
 let pwOpen = ""; // which power's rules are open under the Extraordinary Power box (kept across refreshes)
@@ -4369,7 +4377,9 @@ async function fillPowers() {
         markPowerUsed(kd); infOpen = "";
         if (b.dataset.act) { startActive(b.dataset.act); drawSheet(); } else { announcePower(b.dataset.k, b.dataset.n); show(); }
         } finally { pwUseBusy = false; } }); // every daily gets a table card
-      box.querySelectorAll(".pwtether").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (rollBusy || !powerUsed(kd)) return; await quickRoll(b.dataset.m, b.dataset.l, "", b.dataset.b); });
+      box.querySelectorAll(".pwtether").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (rollBusy || !powerUsed(kd)) return;
+        if (b.classList.contains("pwfeel")) return plantFeeling(b, /pushing it/i.test(b.dataset.l || ""));
+        await quickRoll(b.dataset.m, b.dataset.l, "", b.dataset.b); });
       box.querySelectorAll(".pwroll:not(.ksarm):not(.pwuse):not(.pwtether):not(.bsaura)").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (rollBusy || powerUsed(kd)) return;
         // once per day: lock every power button right away so a second click can't roll it again
         box.querySelectorAll(".pwroll").forEach(x => x.disabled = true);
@@ -5535,7 +5545,10 @@ function drawMonsters() {
   gmLayout();
   // living monsters on this encounter, for the GM's "defend with" bar over the map (gmdef.html)
   { const live = [...document.querySelectorAll("#mo .mcard:not(.dead)")].map(c => c.dataset.n).filter(Boolean);
-    const j = JSON.stringify(live); if (store.get("ns.monLive") !== j) store.set("ns.monLive", j); }
+    const j = JSON.stringify(live); if (store.get("ns.monLive") !== j) store.set("ns.monLive", j); 
+    // and their Intellect, for a pushed Plant a Feeling (the GM's bar suggests the highest)
+    const ij = JSON.stringify(live.map(n => { const row = monRowOf(monVals || [], n); return { n, i: row > 0 ? String(monVals[row]?.[5] ?? "").trim() : "" }; }));
+    if (store.get("ns.monInt") !== ij) store.set("ns.monInt", ij); }
   setTimeout(monDefReq, 0);
   setTimeout(updateDefBanner, 0); // targeted monsters stay lit after a redraw
   if ($("mLock")) $("mLock").onclick = () => { store.set("ns.monLock", store.get("ns.monLock") === "1" ? "" : "1"); drawMonsters(); };
@@ -6933,7 +6946,9 @@ async function pcDefReq() {
 setInterval(() => { // the party's names for that bar (who could defend)
   if (standalone || !isGM) return; const ch = lastParty || cache.get(ck("chars")); if (!ch?.length) return;
   const j = JSON.stringify(ch.map(x => pCell(x.values, "C3")).filter(Boolean)); if (store.get("ns.partyLive") !== j) store.set("ns.partyLive", j);
-  const nj = JSON.stringify(ch.filter(x => npcs.includes(x.id)).map(x => pCell(x.values, "C3")).filter(Boolean)); if (store.get("ns.npcLive") !== nj) store.set("ns.npcLive", nj); }, 4000);
+  const nj = JSON.stringify(ch.filter(x => npcs.includes(x.id)).map(x => pCell(x.values, "C3")).filter(Boolean)); if (store.get("ns.npcLive") !== nj) store.set("ns.npcLive", nj);
+  const ni = JSON.stringify(ch.filter(x => npcs.includes(x.id)).map(x => ({ n: pCell(x.values, "C3"), i: String(pCell(x.values, "C9") ?? "").trim() })).filter(x => x.n));
+  if (store.get("ns.npcInt") !== ni) store.set("ns.npcInt", ni); }, 4000);
 window.addEventListener("storage", (e) => { if (e.key === "ns.initReq") initReq(); if (e.key === "ns.turnRolled") updateInitBanner(); });
 setInterval(() => { if (!standalone) { updateDefBanner(); try { partyStrips(); } catch {} } }, 5000);
 // CALL FOR INITIATIVE also rolls the monsters (ON unless the GM switched it off; saved in this browser)
@@ -7732,6 +7747,83 @@ function askTarget(label, names, o = {}) { // o.bodyOnly: a body picker (Corpse 
     d.querySelector(".tpback").onclick = (e) => { e.stopPropagation(); d.remove(); tgtGlow([]); done(null); }; // back out: no roll (Jake, Nov 29)
   });
 }
+// ---- Mind Touch: Plant a Feeling (Jake, Dec 8-9) ----
+// Plant a feeling: pick the target, then the feeling (Trust / Doubt / Fear) and how it sits with the moment (fits +1,
+// neither, fights -2). A purple card tells the table, then Insight is rolled against the target's Intellect (monsters
+// defend by themselves). Pushing it: just the feeling; Insight -2, no target: the GM's bar over the map picks who resists
+// (highest Intellect suggested) or takes a typed Intellect for someone off the table. Either side can cancel.
+let feelTg = null; // the one target of the next Plant a Feeling roll
+const SDCANCEL_KEY = "com.newscolos.dice/sdcancel";
+function askFeeling(room, tg) {
+  return new Promise((done) => {
+    document.getElementById("tpick")?.remove();
+    const d = document.createElement("div"); d.id = "tpick"; d.className = "tpick"; let feel = "", fit = room ? "none" : "";
+    const draw = () => {
+      d.innerHTML = `<div class="tpb"><button class="tpback" title="Go back: nothing is rolled">◀ Back</button>
+        <div class="tph">${room ? `<b>Pushing it:</b> one feeling in everyone in the room. Insight −2 against the highest Intellect there. Win, and the whole room feels it. Lose, and no one does.` : `<b>Plant a feeling</b>${tg ? ` in <b>${esc2(tg)}</b>` : ""}: Insight against their Intellect.`}</div>
+        <div class="tph">Which feeling?</div>
+        <div class="tpl">${FEELINGS.map(f => `<button class="tpm ${feel === f ? "on" : ""}" data-f="${f}">${f}</button>`).join("")}</div>
+        ${room ? "" : `<div class="tph">How does it sit with the moment?</div>
+        <div class="tpl">${Object.entries(FITS).map(([k, v]) => `<button class="tpm ${fit === k ? "on" : ""}" data-t="${k}">${v.t} ${v.s}</button>`).join("")}</div>`}
+        <button class="tpgo" ${feel && fit ? "" : "disabled"}>${feel && fit ? `Roll Insight${room ? " −2" : FITS[fit].m ? " " + FITS[fit].s : ""}: ${feel}` : room ? "Pick a feeling" : "Pick a feeling and how it fits"}</button>
+        <div class="pwtn">Everyone sees which feeling and how hard it is. They act on it like a real feeling, not an order.</div></div>`;
+      d.querySelectorAll("[data-f]").forEach(b => b.onclick = (e) => { e.stopPropagation(); feel = b.dataset.f; draw(); });
+      d.querySelectorAll("[data-t]").forEach(b => b.onclick = (e) => { e.stopPropagation(); fit = b.dataset.t; draw(); });
+      d.querySelector(".tpgo").onclick = (e) => { e.stopPropagation(); if (!feel || !fit) return; d.remove(); done({ feel, fit }); };
+      d.querySelector(".tpback").onclick = (e) => { e.stopPropagation(); d.remove(); done(null); };
+    };
+    draw(); document.body.appendChild(d);
+  });
+}
+async function plantFeeling(b, room) {
+  if (rollBusy) return;
+  const base = Number(b.dataset.m) || 0, un = /untrained/i.test(b.dataset.l || "");
+  let tg = null;
+  if (!room && !standalone) {
+    const names = await pTgtNames().catch(() => []);
+    if (names.length) { const pick = pUse() && pTgt.length ? [pTgt[0]] : await askTarget("Plant a feeling", names, { tgt: 1, head: "Plant a feeling: in whose head?" });
+      if (pick === null) return; tg = pick[0] || null;
+      if (tg && tagged("machine", tg)) { b.insertAdjacentHTML("afterend", `<div class="pwused">${esc2(tg)} is a machine. Mind Touch doesn't work on machines or AIs.</div>`); return; } }
+  }
+  const ch = await askFeeling(room, tg); if (!ch) return;
+  // the table sees which feeling and how hard it is before the dice land (a purple power card)
+  if (!standalone) try {
+    const who = await OBR.player.getName(), a = { id: crypto.randomUUID().slice(0, 8), pid: me || "local", who, ap: "plant a feeling",
+      label: (feelBanner(ch.feel, ch.fit, room) + (tg ? ` · on ${tg}` : "")).slice(0, 60), dice: [], mod: 0, total: 0, ts: Date.now() };
+    if (myChar()) a.char = myChar();
+    try { localStorage.setItem("ns.toastReq", JSON.stringify(a)); } catch {}
+    await saveRoll(a); await new Promise(res => setTimeout(res, 500));
+  } catch {}
+  pickTg = null; if (pUse()) { pTgt = []; pTgtDraw(); }
+  feelTg = room ? null : tg;
+  await quickRoll(String(base + feelMod(ch.fit, room)), feelLabel(ch.feel, ch.fit, room) + (un ? " untrained" : ""), "", "");
+  feelTg = null;
+  if (!standalone) feelWait(b, room, tg);
+}
+// Under the button while the roll waits on someone's Intellect: who it waits on, and ✕ Cancel (drops it for everyone)
+function feelWait(b, room, tg) {
+  document.querySelectorAll(".fwait").forEach(x => x.remove());
+  const el = document.createElement("div"); el.className = "pwused fwait";
+  el.innerHTML = `<span>${room ? "Waiting on the GM to pick who resists." : tg ? `Waiting on ${esc2(tg)}'s Intellect roll.` : "No target: the next Intellect roll resists."}</span> <button class="fwx" title="Drop this roll for everyone">✕ Cancel</button>`;
+  b.insertAdjacentElement("afterend", el);
+  const w0 = sdWait(), t0 = Date.now();
+  const gone = () => { const w = sdWait(); return !w || !w.fl || (w0 && w.id !== w0.id) || (w.defs || []).length >= (w.n || 1) || Date.now() - t0 > 3 * 60e3; };
+  const iv = setInterval(() => { if (!el.isConnected || gone()) { clearInterval(iv); el.remove(); } }, 1500);
+  el.querySelector(".fwx").onclick = async (e) => { e.stopPropagation(); const w = sdWait(); clearInterval(iv); el.remove();
+    if (w?.fl) try { await OBR.room.setMetadata({ [SDCANCEL_KEY]: { id: w.id, ts: Date.now() } }); obrNote("Plant a Feeling cancelled.", "INFO"); } catch {} };
+}
+// The GM typed an Intellect for someone off the table (gmdef.html): roll it as their resistance
+async function manDefReq() {
+  if (standalone || !isGM || PARTYPOP || UPLINK) return;
+  let q = null; try { q = JSON.parse(localStorage.getItem("ns.manDefReq") || "null"); } catch {}
+  if (!q?.ts || Date.now() - q.ts > 20e3 || store.get("ns.manDefDone") === String(q.ts)) return;
+  store.set("ns.manDefDone", String(q.ts));
+  const w = sdWait(); if (!w) return;
+  for (let i = 0; rollBusy && i < 30; i++) await new Promise(res => setTimeout(res, 100));
+  const m = Number(q.m) || 0;
+  await quickRoll(String(m), defAttr(w), `Off the table (${defAttr(w)} ${m >= 0 ? "+" + m : m})`);
+}
+window.addEventListener("storage", (e) => { if (e.key === "ns.manDefReq") manDefReq(); });
 async function pTgtDraw() {
   const box = $("ptgt"); if (!box || !pUse()) return;
   if (!pTgtSub) { pTgtSub = true; OBR.scene.items.onChange(() => { clearTimeout(pTgtT); pTgtT = setTimeout(pTgtDraw, 400); }); }

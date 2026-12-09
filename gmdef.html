@@ -19,6 +19,12 @@
   .bs button.foe { border-color:#8a3442; background:#3a1a26; color:#ffdce1; } .bs button.foe:hover { background:#4a2030; }
   .bs button.pal { border-color:#2f7d78; background:#163838; color:#d4fbf6; } .bs button.pal:hover { background:#1d4848; }
   .bs button:hover { background:#4a2f7a; } .bs button:disabled { opacity:.55; cursor:default; }
+  /* Dec 9: pushed Plant a Feeling: who in the room resists (highest Intellect suggested) */
+  .bs button.sug { border-color:#a58cf0; background:#4a2f86; box-shadow:0 0 0 1px #a58cf0 inset; } .bs button small { font-weight:700; opacity:.8; margin-left:4px; }
+  .man { flex:1 1 100%; order:4; display:flex; align-items:center; gap:6px; font:700 12px system-ui; color:#a597cc; }
+  .man input { width:56px; padding:7px; border-radius:8px; border:1px solid #4a3a78; background:#1a1030; color:#fff; font:800 14px system-ui; }
+  .man button, .cx { padding:8px 12px; border-radius:9px; border:1px solid #4a3a78; background:#2a1a48; color:#e6dcff; font:800 13px system-ui; cursor:pointer; }
+  .cx { order:5; flex:1 1 100%; background:transparent; color:#b9b0dc; } .cx:hover, .man button:hover { color:#fff; }
   .x { flex:none; width:26px; height:26px; border-radius:7px; border:1px solid #3a3058; background:transparent; color:#8f84b0; font:800 13px system-ui; cursor:pointer; }
   .x:hover { color:#fff; }
   @keyframes in { from { transform:translateY(10px); opacity:0; } }
@@ -28,6 +34,7 @@
   import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
   import { sameName } from "./shared.js";
   import { gmDefParty } from "./logic/npc.js";
+  import { roomPick } from "./logic/feeling.js";
   const ID = "com.newscolos.gmdef", $ = (i) => document.getElementById(i);
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || "null") ?? d; } catch { return d; } };
@@ -45,6 +52,7 @@
     const atkIsPc = partyAll.some(n => sameName(n, w?.att || ""));
     const live = !own ? mons : w?.tg?.length ? [...mons, ...party] : atkIsPc ? mons : party;
     if (!w || Date.now() - w.at0 > 3 * 60e3 || (w.defs || []).length >= (w.n || 1)) return close();
+    if (w.flr) return drawRoom(w);
     // monsters that can defend: the targets (Target Lock), or every living monster if nothing was targeted
     const sg = (n) => n > 0 ? "+" + n : String(n), at = w.dfa || "Adroitness";
     // the monster list comes from the GM tab; if it hasn't loaded in this browser yet, offer to open it instead of vanishing
@@ -67,12 +75,40 @@
     const isPc = (n) => partyAll.some(p => sameName(p, n)), foe = (n) => atkIsPc ? !isPc(n) : isPc(n);
     const ord = [...can].sort((a, b) => foe(b) - foe(a));
     $("bs").innerHTML = ord.map(n => `<button class="${foe(n) ? "foe" : "pal"}" data-n="${esc(n)}" title="Roll ${esc(n)}'s ${esc(at)} to defend">🛡 ${esc(n)}</button>`).join("");
+    if (w.fl) $("bs").insertAdjacentHTML("beforeend", `<button class="cx" id="cx" title="Drop this roll for everyone">✕ Cancel Plant a Feeling</button>`);
     fitH();
-    $("bs").querySelectorAll("button").forEach(b => b.onclick = () => {
+    if ($("cx")) $("cx").onclick = cancel;
+    $("bs").querySelectorAll("button[data-n]").forEach(b => b.onclick = () => {
       b.disabled = true; const ts = Date.now();
       const pc = party.some(n => sameName(n, b.dataset.n)), k = pc ? "pcDef" : "monDef";
       try { localStorage.setItem(`ns.${k}Req`, JSON.stringify({ ts, n: b.dataset.n })); } catch {}
       // the GM's New Scolos panel does the roll; if it's closed, open it (it picks the request up when it loads)
+      setTimeout(async () => { if (localStorage.getItem(`ns.${k}Done`) !== String(ts)) { try { await OBR.action.open(); } catch {} } }, 1200);
+      setTimeout(() => { if (b.isConnected) b.disabled = false; }, 4000);
+    });
+  }
+  // ✕ Cancel: drops the waiting roll for everyone (the same as ✕ on the Success Delta card)
+  function cancel() { const w = get("ns.sd:" + room, {}).wait; if (!w) return close();
+    if (OBR.isAvailable) OBR.room.setMetadata({ "com.newscolos.dice/sdcancel": { id: w.id, ts: Date.now() } }).catch(() => {}); close(); }
+  // Pushed Plant a Feeling (Jake, Dec 9): the GM picks who resists for the whole room. Highest Intellect on the table is
+  // suggested (ties all lit), or type an Intellect for someone who isn't on the table.
+  function drawRoom(w) {
+    const list = roomPick([...get("ns.monInt", []), ...get("ns.npcInt", [])].filter(x => !sameName(x.n, w.att)));
+    $("t").innerHTML = `<span class="h">🧠 WHOLE ROOM: WHO RESISTS?</span><b>${esc(w.att)}</b> pushes <b>${esc(String(w.fl || "a feeling").toLowerCase())}</b> on the room: Insight ${w.at > 0 ? "+" + w.at : w.at}<small>${list.some(x => x.top) ? `Highest Intellect lit${list.filter(x => x.top).length > 1 ? " (a tie: pick one)" : ""}. They roll Intellect for the room.` : "Nobody on the table: type their Intellect below."}</small>`;
+    const key = "room|" + w.id + "|" + list.map(x => x.n + x.i).join(","); if (key === lastKey) return; lastKey = key;
+    const sgn = (n) => n > 0 ? "+" + n : String(n), mons = get("ns.monLive", []);
+    $("bs").innerHTML = list.map(x => `<button class="${x.top ? "sug" : ""}" data-n="${esc(x.n)}" title="${esc(x.n)} rolls Intellect for the room">🧠 ${esc(x.n)}<small>${x.i == null ? "Int ?" : "Int " + sgn(x.i)}</small></button>`).join("") +
+      `<div class="man">Off the table: Intellect <input id="mi" type="number" step="1" value="0"><button id="mr">Roll it</button></div>` +
+      `<button class="cx" id="cx" title="Drop the push for everyone">✕ Cancel the push</button>`;
+    fitH();
+    $("cx").onclick = cancel;
+    $("mr").onclick = () => { const m = Math.max(-9, Math.min(9, parseInt($("mi").value, 10) || 0)), ts = Date.now();
+      try { localStorage.setItem("ns.manDefReq", JSON.stringify({ ts, m })); } catch {} $("mr").disabled = true;
+      setTimeout(async () => { if (localStorage.getItem("ns.manDefDone") !== String(ts)) { try { await OBR.action.open(); } catch {} } }, 1200);
+      setTimeout(() => { if ($("mr")) $("mr").disabled = false; }, 4000); };
+    $("bs").querySelectorAll("button[data-n]").forEach(b => b.onclick = () => {
+      b.disabled = true; const ts = Date.now(), mon = mons.some(n => sameName(n, b.dataset.n)), k = mon ? "monDef" : "pcDef";
+      try { localStorage.setItem(`ns.${k}Req`, JSON.stringify({ ts, n: b.dataset.n })); } catch {}
       setTimeout(async () => { if (localStorage.getItem(`ns.${k}Done`) !== String(ts)) { try { await OBR.action.open(); } catch {} } }, 1200);
       setTimeout(() => { if (b.isConnected) b.disabled = false; }, 4000);
     });
@@ -83,7 +119,7 @@
     const h = Math.min(400, Math.ceil(p.scrollHeight) + 2); p.style.minHeight = "";
     if (OBR.isAvailable && h !== fitH.h) { fitH.h = h; OBR.popover.setHeight(ID, h).catch(() => {}); } }); }
   new MutationObserver(() => fitH()).observe(document.querySelector(".p"), { childList: true, subtree: true, characterData: true }); // every view fits
-  window.addEventListener("storage", (e) => { if (e.key === "ns.sd:" + room || e.key === "ns.monLive" || e.key === "ns.partyLive" || e.key === "ns.npcLive" || e.key === "ns.testMode") draw(); });
+  window.addEventListener("storage", (e) => { if (e.key === "ns.sd:" + room || e.key === "ns.monLive" || e.key === "ns.partyLive" || e.key === "ns.npcLive" || e.key === "ns.testMode" || e.key === "ns.monInt" || e.key === "ns.npcInt") draw(); });
   setInterval(draw, 3000);
   if (OBR.isAvailable) OBR.onReady(() => { room = room || OBR.room.id; draw(); }); else draw();
 </script></body></html>
