@@ -3,7 +3,7 @@
 import OBR, { buildShape } from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
 import { toHide, turnToken, swapPlan } from "./logic/tokens.js";
 import { cwTurnName } from "./logic/corpse.js";
-import { CWSTATE, allRolls, CLEARED, isCleared, INIT, initEntries, markList, rollLog, rollKey, KEEP, sameName, sdResult, turnNames, guardRoom } from "./shared.js";
+import { CWSTATE, allRolls, CLEARED, isCleared, INIT, initEntries, markList, rollLog, rollKey, KEEP, sameName, sdResult, turnNames, guardRoom, bannerKind } from "./shared.js";
 guardRoom(OBR);
 // Runs all session, even when the dice panel is closed.
 // Shows rolls as small cards at the bottom middle of the map. Up to 8 at once (two rows of 4, middle cards first),
@@ -19,8 +19,7 @@ let rowLeft = 0;
 // +,+,+,+ / -,-,-,- (Jake, Nov 25/26): a big banner at the top for everyone, players' and the GM's monster rolls alike.
 // Waits for the dice on the roll card to land first.
 // Kill Shot (Jake, Nov 27): its forced +,+,+,+ isn't a critical success; it gets its own cold, deep-purple KILL SHOT banner.
-const isCrit = (r) => { const d = (r.dice || []).map(Number); if (d.length !== 4 || r.sd || r.cop || r.ap || r.bs) return "";
-  if (r.ks) return "kill"; if (r.spc) return "spell"; return d.every(x => x === 1) ? "up" : d.every(x => x === -1) ? "down" : ""; };
+const isCrit = bannerKind; // shared.js
 async function critBanner(r, k) {
   // bottom middle of the screen (Jake, Nov 29): the top is where the initiative bar and "who defends?" live
   const vw = await OBR.viewport.getWidth(), vh = await OBR.viewport.getHeight(), w = Math.min(560, vw - 40), id = "com.newscolos.crit";

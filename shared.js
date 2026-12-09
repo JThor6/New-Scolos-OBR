@@ -135,6 +135,12 @@ export function sdResult(e) {
 }
 
 // Loose name match for targets and defenders: "Raxx" matches "Raxx Veldt", case and extra spaces don't matter
+// The big banner a roll gets at the bottom of everyone's screen, or "". Dec 8: "dbl" / "copy" = the attack hit an illusion
+export function bannerKind(r) {
+  const d = (r.dice || []).map(Number); if (d.length !== 4 || r.sd || r.cop || r.ap || r.bs) return "";
+  if (r.ks) return "kill"; if (r.spc) return "spell"; if (r.dbl) return r.dbl === 2 ? "copy" : "dbl";
+  return d.every(x => x === 1) ? "up" : d.every(x => x === -1) ? "down" : "";
+}
 export function sameName(a, b) {
   const x = String(a || "").toLowerCase().replace(/\s+/g, " ").trim(), y = String(b || "").toLowerCase().replace(/\s+/g, " ").trim();
   return !!x && !!y && (x === y || x.startsWith(y + " ") || y.startsWith(x + " "));

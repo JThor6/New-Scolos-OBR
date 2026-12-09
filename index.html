@@ -922,6 +922,11 @@
   .hbf:disabled { opacity:.5; cursor:default; }
   .mbf { display:block; width:calc(100% - 16px); margin:6px 8px 2px; padding:10px 0; border-radius:10px; border:1px solid #bb99ff; background:#3d2a6e; color:#fff; font:900 15px system-ui; letter-spacing:.5px; cursor:pointer; }
   .coal { display:flex; flex-wrap:wrap; gap:4px; } .coal .coa { padding:3px 8px; font-size:12px; } .coal .coa.on { background:rgba(91,63,158,.7); border-color:#9d86ff; color:#f0eaff; }
+  /* Dec 8: enemies crimson, allies teal, like the target pickers; picked = the same red glow */
+  .coal .coa.foe { border-color:#8a3442; background:#3a1a26; color:#ffdce1; } .coal .coa.pal { border-color:#2f7d78; background:#163838; color:#d4fbf6; }
+  .coal .coa.on { box-shadow:0 0 0 2px #ff4d5e, 0 0 12px rgba(255,77,94,.65); } .coal { padding:2px; }
+  .coal .coa.foe.on { background:#6b2638; border-color:#ff8fa0; color:#fff; } .coal .coa.pal.on { background:#216460; border-color:#7de5dc; color:#fff; }
+  .coal .tsec { flex-basis:100%; font:800 10px system-ui; letter-spacing:.8px; color:#8a82a8; margin-top:2px; }
   .cowrap { display:flex; flex-wrap:wrap; gap:4px 10px; align-items:flex-start; } .cowrap .copl { flex:0 1 auto; }
   .codesc { flex:1 1 150px; min-width:0; border-left:3px solid #5b3f9e; border-radius:6px; background:rgba(60,38,110,.45); color:#ddd5f3; padding:4px 6px 6px 9px; font-size:12px; line-height:1.35; white-space:normal; }
   .codesc .gpn { display:flex; align-items:center; font-size:13px; color:#bb99ff; } .codesc div { white-space:normal; }
@@ -1117,7 +1122,7 @@ import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml, rulesLines } from "./
 import { num, sgn, nm, tc, pCell , encSplit, encFix, fitFont, errText } from "./logic/util.js";
 import { BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, monWoundBox, isLightMook, undoPick, monSnap, monSnapDiff, pcMarksToRestore, withPending, woundSaid, trackOf, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF, monMarkState, marksToRestore } from "./logic/wounds.js";
 import { SPELL_SIZES, castOdds, schoolsFromNotes, spellMath, spellFx, holdOf, holdLabel, HOLD_MARK, saveOf, saveLabel, SAVE_MARK } from "./logic/spells.js";
-import { coKey, coDef, copLeftOf, copLadder, copMaxOf, W_MEL, W_RNG, KS_ATTACK, kindOfName, defAttr, canDefend, monRowOf, partyMatch, pickToggle, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monLineFor, SAY, deathBurstWound, fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, heroTargets, encounterWith, turnSkipTags, attackKind, pickerExtras } from "./logic/combat.js";
+import { coKey, coDef, copLeftOf, copLadder, copMaxOf, W_MEL, W_RNG, KS_ATTACK, kindOfName, defAttr, canDefend, monRowOf, partyMatch, pickToggle, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monLineFor, SAY, deathBurstWound, fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, heroTargets, encounterWith, turnSkipTags, attackKind, pickerExtras, coPick } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct, fxStack, holdFree, saveDone, saveTurnClears } from "./logic/effects.js";
 import { attrStartCost, attrFixCells, skillFixCells, xpFixCells } from "./logic/fix.js";
 import { checkSkills, checkAttrs, guessStarts, respecSummary, START_SLOTS, setOf, applySet, swapInSet, specSplit, specName, specErrors } from "./logic/respec.js";
@@ -3847,7 +3852,22 @@ async function swapTokens(me, ally) {
   catch { await OBR.room.setMetadata({ [SWAPREQ]: { a: me, b: ally, ts: Date.now() } }).catch(() => {}); return ""; }
 }
 // who gets a buff (Defend a Friend, Encourage): picked from the players in this fight's initiative and any tokens you have selected
-let coAlly = { k: "", sel: [] };
+let coAlly = { k: "", sel: [], kind: "", list: [] };
+// Dec 8 (Jake): the TARGET row counts for Combat Options, whichever comes first: the option opened, or the target picked
+const coKind = (d) => d?.swap ? "swap" : d?.fx?.ally || "";
+const coFromRow = (kind, list) => coPick(kind, pUse() && pTgtOn() ? pTgt : [], list, myChar());
+const coPal = (n) => sameName(n, myChar()) || partyNamesNow().some(p => sameName(p, n));
+const coBtn = (x) => `<button class="sbtn coa ${x.foe ? "foe" : "pal"} ${coAlly.sel.includes(x.n) ? "on" : ""}" data-n="${esc2(x.n)}">${sameName(x.n, myChar()) ? "Me" : esc2(x.n)}</button>`;
+function coList(names, alliesFirst) { // the option's buttons: no dead, enemies and allies in their own colours
+  const l = names.filter(n => tgtState(n) !== "dead").map(n => { const pal = coPal(n); return { n, pal, foe: !pal }; });
+  return alliesFirst ? [...l.filter(x => x.pal), ...l.filter(x => x.foe)] : [...l.filter(x => x.foe), ...l.filter(x => x.pal)];
+}
+function coRowChanged() { // a target was tapped in the TARGET row
+  const btns = document.querySelectorAll("#shbody .codesc:not([hidden]) .coa");
+  if (!btns.length || !coAlly.kind) { coAlly = { k: "", sel: [], kind: "", list: [] }; return; } // not open: worked out when it opens
+  coAlly.sel = coFromRow(coAlly.kind, coAlly.list);
+  btns.forEach(x => x.classList.toggle("on", coAlly.sel.includes(x.dataset.n)));
+}
 async function coCandidates() {
   const out = []; const add = (n) => { n = String(n || "").trim(); if (n && !out.some(o => sameName(o, n))) out.push(n); };
   add(myChar());
@@ -3856,11 +3876,11 @@ async function coCandidates() {
   return out;
 }
 async function coFoes(one = false, nm = "") { // the enemy the option is aimed at (one: Destroy Armor and other one-target options)
-  if (lastTg && Date.now() - lastTg.at < 15e3 && lastTg.names.length) return lastTg.names.slice(0, 8); // an area spell's picks
+  if (!nm && lastTg && Date.now() - lastTg.at < 15e3 && lastTg.names.length) return lastTg.names.slice(0, 8); // an area spell's picks
   if (pUse() && pTgtOn() && pTgt.length) return pTgt.filter(n => !sameName(n, myChar())).slice(0, one ? 1 : 6); // player target buttons (#31); one-target options take the first
   // nothing picked: ask (no more selecting tokens on the map, Nov 30)
   try { const names = (await pTgtNames()).filter(n => !sameName(n, myChar())); if (!names.length) return [];
-    if (one) { const pick = await askTarget(`${nm || "Destroy Armor"}: who is it on? (one target)`, names, { tgt: 1 }); return (pick || []).slice(0, 1); } // one tap, one target (Jake, Dec 1)
+    if (one) { const pick = await askTarget(`${nm || "Destroy Armor"}: who is it on? (one target)`, names, { tgt: 1 }); return pick === null ? null : pick.slice(0, 1); } // one tap, one target (Jake, Dec 1)
     const pick = await askTargets("Who is it on?", names, { go: "✓ ON", none: true }); return (pick || []).slice(0, 6); } catch { return []; }
 }
 // The buttons under a Combat Option's description
@@ -3885,13 +3905,13 @@ async function coPanelHtml(name) {
   if (d.swap) { // Exchange Places (Dec 8): pick the friend; your token and theirs trade spots
     // anyone, enemies too (Jake, Dec 8): enemies first, then the party, like the TARGET row
     const friends = [...new Set([...(await pTgtNames()), ...(await coCandidates())])].filter((n, i, a) => a.findIndex(x => sameName(x, n)) === i && !sameName(n, myChar()) && swapFriend(n));
-    if (coAlly.k !== coKey(name)) { const pre = pUse() && pTgtOn() ? pTgt.find(t => friends.some(f => sameName(f, t))) : null; coAlly = { k: coKey(name), sel: pre ? [pre] : [] }; }
-    h += `<div class="pwtn">Swap places with who?</div><div class="coal">${friends.map(n => `<button class="sbtn coa ${coAlly.sel.some(x => sameName(x, n)) ? "on" : ""}" data-n="${esc2(n)}">${esc2(n)}</button>`).join("") || `<span class="dimn2">Nobody else's token on the map.</span>`}</div>`;
+    const list = coList(friends, false);
+    coAlly = { k: coKey(name), sel: coAlly.k === coKey(name) ? coAlly.sel : coFromRow("swap", list), kind: "swap", list };
+    h += `<div class="pwtn">Swap places with who?</div><div class="coal">${tgtSections(list, coBtn) || `<span class="dimn2">Nobody else's token on the map.</span>`}</div>`;
   } else if (fx?.ally) { // pick who gets it
-    if (coAlly.k !== coKey(name)) { const pre = pUse() && pTgtOn() ? pTgt.filter(t => !sameName(t, myChar()) && (partyNow() || []).some(c => sameName(pCell(c.values || [], "C3"), t))) : []; // Dec 8: friends picked first count
-      coAlly = { k: coKey(name), sel: fx.ally === "one" ? [pre[0] || myChar()] : pre }; }
-    const c = await coCandidates();
-    h += `<div class="pwtn">${fx.ally === "one" ? "Who gets it?" : `You${fx.self ? " always get it" : ""}. Add allies within 10 ft:`}</div><div class="coal">${c.filter(n => fx.ally === "one" || !sameName(n, myChar())).map(n => `<button class="sbtn coa ${coAlly.sel.some(x => sameName(x, n)) ? "on" : ""}" data-n="${esc2(n)}">${sameName(n, myChar()) ? "Me" : esc2(n)}</button>`).join("")}</div>
+    const list = coList((await coCandidates()).filter(n => fx.ally === "one" || !sameName(n, myChar())), true); // Dec 8: friends picked first count
+    coAlly = { k: coKey(name), sel: coAlly.k === coKey(name) ? coAlly.sel : coFromRow(fx.ally, list), kind: fx.ally, list };
+    h += `<div class="pwtn">${fx.ally === "one" ? "Who gets it?" : `You${fx.self ? " always get it" : ""}. Add allies within 10 ft:`}</div><div class="coal">${tgtSections(list, coBtn)}</div>
       <div class="pwtn" style="font-weight:400">Missing someone? They need a token on the map; then reopen this.</div>`;
   } else if (fx?.foe) h += `<div class="pwtn" style="font-weight:400">Pick the target with ◎ (or in the list that opens), so the table sees who it's on${fx.on || fx.dmg || fx.vs ? " and the bonus counts on its own" : ""}.</div>`;
   if (fx?.grab) { const rs = Math.max(0, num(V("C8")) ?? 0); h += `<div class="pwtn">Holds for ${1 + rs} round${rs ? "s" : ""} (1 + Raw Strength).</div>`; }
@@ -3902,8 +3922,8 @@ async function coPanelHtml(name) {
 function bindCoPanel(p, name) {
   const d = coDef(name);
   p.querySelectorAll(".coa").forEach(b => b.onclick = (e) => { e.stopPropagation(); const n = b.dataset.n, fx = d?.fx;
-    if (fx?.ally === "one" || d?.swap) coAlly.sel = [n]; else coAlly.sel = coAlly.sel.some(x => sameName(x, n)) ? coAlly.sel.filter(x => !sameName(x, n)) : [...coAlly.sel, n];
-    p.querySelectorAll(".coa").forEach(x => x.classList.toggle("on", coAlly.sel.some(s => sameName(s, x.dataset.n)))); });
+    if (fx?.ally === "one" || d?.swap) coAlly.sel = [n]; else coAlly.sel = coAlly.sel.includes(n) ? coAlly.sel.filter(x => x !== n) : [...coAlly.sel, n];
+    p.querySelectorAll(".coa").forEach(x => x.classList.toggle("on", coAlly.sel.includes(x.dataset.n))); });
   p.querySelectorAll(".cogo").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (rollBusy || copPending) return;
     p.querySelectorAll(".cogo").forEach(x => x.disabled = true); // can't be spent twice by a double tap
     // an attack Option: pick the target BEFORE the COP is spent, so ◀ Back costs nothing (Jake, Nov 29)
@@ -3912,7 +3932,13 @@ function bindCoPanel(p, name) {
         if (pick === null) { p.querySelectorAll(".cogo").forEach(x => x.disabled = copLeft() === 0); return; }
         if (pick.length) pTgt = pick; else noAskOnce = true; } }
     if (b.dataset.r && d?.two) coSecond = { id: sheetId(), until: Date.now() + 5 * 60e3 }; // set first: the spend redraws the panel
-    if (d?.swap && !coAlly.sel.length) { obrNote("Exchange Places: tap who you're swapping with first.", "WARNING"); p.querySelectorAll(".cogo").forEach(x => x.disabled = copLeft() === 0); return; }
+    const back = () => p.querySelectorAll(".cogo").forEach(x => x.disabled = copLeft() === 0);
+    // Dec 8: who it's on is settled BEFORE the COP is spent (like attacks): the TARGET row, or the coloured picker; ◀ Back costs nothing
+    if (d?.swap && !coAlly.sel.length) { const pick = coAlly.list.length ? await askTarget(String(name), coAlly.list.map(x => x.n), { tgt: 1, bodyOnly: true, head: "Exchange Places: who do you swap with?" }) : null;
+      if (!pick?.length) return back(); coAlly.sel = pick.slice(0, 1); }
+    const swapWith = d?.swap ? coAlly.sel[0] : "", allyTo = [...coAlly.sel];
+    const preFx = (d?.pick ? d.pick[+b.dataset.p] : d)?.fx;
+    let foes = []; if (preFx?.foe) { const pick = await coFoes(!!preFx.one, tc(String(name).replace(/\([^)]*\)/g, "").trim())); if (pick === null) return back(); foes = pick.slice(0, preFx.one ? 1 : 99); }
     const opt = d?.pick ? d.pick[+b.dataset.p] : d, got = await spendCop();
     if (!got) { if (d?.two) coSecond = null; p.querySelectorAll(".cogo").forEach(x => x.disabled = copLeft() === 0); return; }
     const nm = tc(String(name).replace(/\([^)]*\)/g, "").trim());
@@ -3921,13 +3947,14 @@ function bindCoPanel(p, name) {
       await quickRoll(b.dataset.m, `⚔ ${d?.two ? "First attack" : nm} · ${b.dataset.r}${d?.x ? ` +${d.x}` : ""}`, "", b.dataset.b); // Attack Twice: "First attack" / "Second attack" (Jake, Nov 29)
       return;
     }
-    if (d?.swap) { const ally = coAlly.sel[0], err = await swapTokens(myChar(), ally);
+    if (d?.swap) { const ally = swapWith, err = await swapTokens(myChar(), ally);
       if (err) obrNote(`Exchange Places: ${err} Move the tokens by hand, or ↶ Undo to get the point back.`, "WARNING");
       else coLast.swap = [myChar(), ally];
-      announceCop(got.left, got.max, nm, `${myChar()} and ${ally} swap places`.slice(0, 90)); pTgt = []; pTgtDraw();
+      announceCop(got.left, got.max, nm, `${myChar()} and ${ally} swap places`.slice(0, 90)); pTgt = []; pTgtDraw(); coAlly = { k: "", sel: [], kind: "", list: [] };
       if (typeof drawSheet === "function") setTimeout(drawSheet, 0); return; }
-    const fx = opt?.fx, foes = fx?.foe ? (await coFoes(!!fx.one, nm)).slice(0, fx.one ? 1 : 99) : []; // Destroy Armor: one opponent (Dec 1)
-    let to = fx?.ally ? [...coAlly.sel] : foes;
+    const fx = opt?.fx; // Destroy Armor: one opponent (Dec 1)
+    let to = fx?.ally ? allyTo : foes;
+    if (fx?.ally) { pTgt = pTgt.filter(t => !allyTo.some(a => sameName(a, t))); pTgtDraw(); coAlly = { k: "", sel: [], kind: "", list: [] }; } // those friends are used up as targets; an enemy you picked stays
     if (fx?.ally && fx.self && !to.some(x => sameName(x, myChar()))) to = fx.ally === "one" && to.length ? to : [myChar(), ...to];
     const onWho = to.length && !(to.length === 1 && sameName(to[0], myChar())) ? ` → ${to.join(", ")}` : "";
     announceCop(got.left, got.max, nm, `${opt?.s || ""}${onWho}`.slice(0, 90));
@@ -4309,7 +4336,7 @@ async function fillPowers() {
         pwUseBusy = true; setTimeout(() => { pwUseBusy = false; }, 1500); try {
         // Mind Touch (Jake, Nov 30): pick the mind first; a Machine has none
         if (b.dataset.k === "mind touch" && !standalone) { const names = await pTgtNames();
-          if (names.length) { const pick = await askTarget("Mind Touch", names, { tgt: 1 }); if (pick === null) return;
+          if (names.length) { const pick = pUse() && pTgtOn() && pTgt.length ? [pTgt[0]] : await askTarget("Mind Touch", names, { tgt: 1 }); if (pick === null) return;
             if (pick[0] && tagged("machine", pick[0])) { b.insertAdjacentHTML("afterend", `<div class="pwused">${esc2(pick[0])} is a machine. Mind Touch doesn't work on machines or AIs. Nothing was spent.</div>`); return; }
             if (pick.length) pTgt = pick; } }
         // Echo of the Dead: whose spirit? A Machine has none. Someone not on the map is fine too.
@@ -7693,7 +7720,7 @@ async function pTgtDraw() {
   box.innerHTML = `<small>TARGET</small>${foes.map(n => `<button class="pt foe ${pTgt.includes(n) ? "on" : ""}" data-n="${esc2(n)}" title="${pTgt.includes(n) ? "Picked: tap to un-pick" : "Tap to aim your next attack at " + esc2(n)}${downN.has(n) ? " (down: any hit will kill)" : ""}">◎ ${esc2(n)}${downN.has(n) ? ` <span class="kill">· ANY HIT KILLS</span>` : ""}</button>`).join("")}${allies.length && foes.length ? `<span class="ptsep"></span>` : ""}${allies.map(n => `<button class="pt ally ${pTgt.includes(n) ? "on" : ""}" data-n="${esc2(n)}" title="${pTgt.includes(n) ? "Picked: tap to un-pick" : "Tap to aim a heal or help at " + esc2(n)}">✚ ${esc2(n)}${sameName(n, me) ? " (you)" : ""}</button>`).join("")}`;
   pTgtHtml = box.innerHTML;
   box.querySelectorAll(".pt").forEach(b => b.onclick = (e) => { e.stopPropagation(); const n = b.dataset.n;
-    pTgt = pTgt.includes(n) ? pTgt.filter(x => x !== n) : [...pTgt, n].slice(0, 12); pTgtDraw(); });
+    pTgt = pTgt.includes(n) ? pTgt.filter(x => x !== n) : [...pTgt, n].slice(0, 12); coRowChanged(); pTgtDraw(); });
 }
 // ---- Priest Heal (Jake, Nov 29) ----
 // The Heal button opens a short list of who can be healed (the campaign's characters, you first). Tapping a name spends

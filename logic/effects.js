@@ -52,7 +52,7 @@ export function fxPlan(list, r, ctx) {
       // Optical Illusion Double: defending while an attack waits flips the coin by itself; tails = the attack hits the double
       if (e.coin && sameName(e.by, me2) && defense && ctx.wait && once(e)) {
         const tails = !!ctx.tails();
-        if (tails) r.dbl = 1; r.label = `${r.label} · ${e.uses ? "Copy" : "Double"}: ${tails ? "tails, it hits the " + (e.uses ? "copy!" : "double!") : "heads, the real one"}`.slice(0, 80);
+        if (tails) r.dbl = e.uses ? 2 : 1; /* 2: a Mirror Images copy */ r.label = `${r.label} · ${e.uses ? "Copy" : "Double"}: ${tails ? "tails, it hits the " + (e.uses ? "copy!" : "double!") : "heads, the real one"}`.slice(0, 80);
         if (tails && e.uses) acts.push({ a: "copies", id: e.id, left: e.uses - 1 }); }
     }
   } else {

@@ -343,4 +343,13 @@ export const pickToggle = (picked, n, one) => (picked || []).includes(n) ? picke
 
 // Picker extras (Jake, Dec 3: Corpse Walk took two tries). A body picker shows bodies only: no "Self" and no "No target"
 // (both picked nothing that works). Other pickers keep them; the GM never gets "Self".
+// Combat Options and the TARGET row (Jake, Dec 8): who an option is on, from the targets already picked. kind: "swap" (Exchange
+// Places: anyone but you), "one" (Encourage: a friend, else you), "many" (Defend a Friend: every friend picked).
+// list: the option's own buttons [{ n, pal }]. Exact name first, so "Hive Runner 1" is never "Hive Runner 10".
+export function coPick(kind, targets, list, me) {
+  const find = (t) => list.find(x => x.n === t) || list.find(x => sameName(x.n, t));
+  const hits = [...new Set((targets || []).map(find).filter(Boolean))].filter(x => kind === "swap" ? !sameName(x.n, me) : x.pal && (kind === "one" || !sameName(x.n, me))).map(x => x.n);
+  if (kind === "many") return hits;
+  return hits.length ? [hits[0]] : kind === "one" ? [me] : [];
+}
 export const pickerExtras = (o = {}, isGM = false, me = "") => ({ self: !o.bodyOnly && !isGM && !!me, none: !o.bodyOnly });

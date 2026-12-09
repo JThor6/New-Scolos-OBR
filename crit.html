@@ -35,6 +35,20 @@
   .spell .shine, .spell .crack { display:none; }
   .spell .sub { color:#d7d0f5; }
   .spell.out { animation: chillout .8s forwards; }
+  /* ILLUSION DOUBLE (Dec 8): the attack hit the fake. Two figures: the real one glows, the double bursts into shards */
+  .dbl { background:radial-gradient(ellipse at 14% 60%, rgba(80,230,255,.3), transparent 42%), radial-gradient(ellipse at 88% 50%, rgba(225,90,255,.3), transparent 45%), linear-gradient(120deg, #071c33, #1c1148 55%, #360f45);
+    border:2px solid #6fe3ff; box-shadow:0 0 26px rgba(110,200,255,.55), inset 0 0 24px rgba(200,90,255,.3); }
+  .dbl h1 { font-size:42px; color:#f4fdff; animation: split 1s .15s cubic-bezier(.2,.9,.3,1) both; }
+  .dbl .sub { color:#e6f6ff; max-width:66%; text-overflow:clip; } .dbl .sub small { color:#b9d9f2; }
+  .dbl .dice, .dbl .crack { display:none; }
+  .fig { display:none; } .dbl .fig { display:block; position:absolute; bottom:0; width:100px; height:112px; overflow:visible; pointer-events:none; }
+  .fig.re { left:8px; fill:#8deaff; filter:drop-shadow(0 0 8px #35cfff); animation: rise .6s .3s both; }
+  .fig.fk { right:8px; fill:#e79bff; filter:drop-shadow(0 0 8px #d04dff); }
+  .fk .sh { animation: burst 1.3s .75s cubic-bezier(.15,.8,.3,1) both; transform-box:fill-box; transform-origin:center; }
+  @keyframes rise { from { opacity:0; transform:translateX(60px) } to { opacity:1; transform:none } }
+  @keyframes burst { 0% { transform:none; opacity:1 } 100% { transform:translate(var(--x), var(--y)) rotate(var(--r)); opacity:.5 } }
+  @keyframes split { from { opacity:0; letter-spacing:12px; text-shadow:-40px 0 rgba(80,230,255,.8), 40px 0 rgba(225,90,255,.8) } to { opacity:1; letter-spacing:2px; text-shadow:-3px 0 rgba(80,230,255,.85), 3px 0 rgba(225,90,255,.85), 0 0 18px rgba(150,170,255,.7) } }
+  @media (prefers-reduced-motion: reduce) { .dbl, .dbl * { animation-duration:.01s !important; animation-delay:0s !important; } }
   .dice { display:flex; gap:8px; }
   .d { width:30px; height:30px; border-radius:7px; display:flex; align-items:center; justify-content:center; font:900 24px system-ui; border:2px solid; animation: pop .35s both; }
   .win .d { color:#7dffae; border-color:#7dffae; background:rgba(10,40,20,.6); }
@@ -59,21 +73,27 @@
   @keyframes shine { to { transform:translateX(120%) } }
   @keyframes fade { to { opacity:0; transform:translateY(-20%) } }
 </style></head><body>
-<div id="b" class="ban" title="Tap to close"><button id="bx" class="bx" title="Close">✕</button><div class="nm" id="nm"></div><div class="frost"></div><div class="shine"></div><div class="crack"></div><div class="dice" id="dice"></div><h1 id="h"></h1><div class="sub" id="s"></div></div>
+<div id="b" class="ban" title="Tap to close"><button id="bx" class="bx" title="Close">✕</button><div class="nm" id="nm"></div><div class="frost"></div><svg class="fig re" viewBox="0 0 100 112"><circle cx="50" cy="26" r="17"/><path d="M14 112 Q14 50 50 50 Q86 50 86 112Z"/></svg>
+<svg class="fig fk" viewBox="0 0 100 112"><defs><clipPath id="pc"><circle cx="50" cy="26" r="17"/><path d="M14 112 Q14 50 50 50 Q86 50 86 112Z"/></clipPath></defs>
+<g class="sh" style="--x:-20px;--y:-12px;--r:-28deg"><path clip-path="url(#pc)" d="M0 0H50L46 30 20 45 0 40Z"/></g><g class="sh" style="--x:12px;--y:-14px;--r:30deg"><path clip-path="url(#pc)" d="M50 0H100V48L60 46 46 30Z"/></g>
+<g class="sh" style="--x:-24px;--y:-4px;--r:-18deg"><path clip-path="url(#pc)" d="M0 40L20 45 46 62 34 86 0 92Z"/></g><g class="sh" style="--x:16px;--y:-8px;--r:22deg"><path clip-path="url(#pc)" d="M60 46L100 48V88L70 82 46 62Z"/></g>
+<g class="sh" style="--x:-12px;--y:-6px;--r:-34deg"><path clip-path="url(#pc)" d="M0 92L34 86 50 112H0Z"/></g><g class="sh" style="--x:2px;--y:-12px;--r:14deg"><path clip-path="url(#pc)" d="M46 62L70 82 50 112 34 86Z"/></g><g class="sh" style="--x:14px;--y:2px;--r:26deg"><path clip-path="url(#pc)" d="M70 82L100 88V112H50Z"/></g></svg>
+<div class="shine"></div><div class="crack"></div><div class="dice" id="dice"></div><h1 id="h"></h1><div class="sub" id="s"></div></div>
 <script type="module">
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
-const q = new URLSearchParams(location.search), up = q.get("k") === "up", kill = q.get("k") === "kill", spell = q.get("k") === "spell";
+const q = new URLSearchParams(location.search), up = q.get("k") === "up", kill = q.get("k") === "kill", spell = q.get("k") === "spell", copy = q.get("k") === "copy", dbl = copy || q.get("k") === "dbl";
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const b = document.getElementById("b");
-b.classList.add(spell ? "spell" : kill ? "kill" : up ? "win" : "lose");
+b.classList.add(dbl ? "dbl" : spell ? "spell" : kill ? "kill" : up ? "win" : "lose");
 document.getElementById("dice").innerHTML = spell && !q.get("pp") ? "" : Array(4).fill(`<span class="d">${up || kill || spell ? "+" : "−"}</span>`).join("");
-document.getElementById("h").textContent = spell ? "✦ " + (q.get("spn") || "SPELL").toUpperCase() : kill ? "KILL SHOT" : up ? "CRITICAL SUCCESS!" : "CRITICAL FAILURE!";
+document.getElementById("h").textContent = dbl ? "FOOLED YOU!" : spell ? "✦ " + (q.get("spn") || "SPELL").toUpperCase() : kill ? "KILL SHOT" : up ? "CRITICAL SUCCESS!" : "CRITICAL FAILURE!";
 const who = q.get("char") || q.get("who") || "", what = (q.get("label") || "").replace(/^⚡\s*/, "").replace(/\s*·.*$/, "");
-document.getElementById("s").innerHTML = spell ? `${esc(who)} <small>casts it${q.get("pp") ? " · ONE SIZE UP!" : ""}</small>` : kill ? `${esc(who)} <small>takes the shot</small>`
+document.getElementById("s").innerHTML = dbl ? `It hit ${esc(who)}'s illusion ${copy ? "copy" : "double"}! <small>Not a scratch</small>` : spell ? `${esc(who)} <small>casts it${q.get("pp") ? " · ONE SIZE UP!" : ""}</small>` : kill ? `${esc(who)} <small>takes the shot</small>`
   : `${esc(who)}${what ? ` <small>· ${esc(what)}</small>` : ""} <small>· on a roll of ${up ? "+, +, +, +" : "-, -, -, -"}</small>`;
-document.getElementById("nm").textContent = who;
+document.getElementById("nm").textContent = dbl ? "" : who;
+if (dbl) { const s = document.getElementById("s"); let z = 13; while (s.scrollWidth > s.clientWidth && z > 8) { z -= .5; s.style.fontSize = z + "px"; } }
 // fit the headline on narrow screens
-const h = document.getElementById("h"); let fs = spell ? 34 : kill ? 40 : 38; while (h.scrollWidth > b.clientWidth - 20 && fs > 18) { fs -= 2; h.style.fontSize = fs + "px"; }
+const h = document.getElementById("h"); let fs = spell ? 34 : kill ? 40 : 38; while (h.scrollWidth > b.clientWidth - (dbl ? 200 : 20) && fs > 18) { fs -= 2; h.style.fontSize = fs + "px"; }
 // stays ~6 s (longer while the mouse is on it), then fades and closes itself
 let hover = false; b.onmouseenter = () => hover = true; b.onmouseleave = () => hover = false;
 const close = () => { if (hover) return setTimeout(close, 800); b.classList.add("out"); setTimeout(() => { if (OBR.isAvailable) OBR.popover.close(q.get("id")).catch(() => {}); }, kill || spell ? 900 : 500); };
