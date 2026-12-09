@@ -927,6 +927,27 @@
   .coal .coa.on { box-shadow:0 0 0 2px #ff4d5e, 0 0 12px rgba(255,77,94,.65); } .coal { padding:2px; }
   .coal .coa.foe.on { background:#6b2638; border-color:#ff8fa0; color:#fff; } .coal .coa.pal.on { background:#216460; border-color:#7de5dc; color:#fff; }
   .coal .tsec { flex-basis:100%; font:800 10px system-ui; letter-spacing:.8px; color:#8a82a8; margin-top:2px; }
+  /* The Stasis Chamber (Dec 8): pods to pick, frosted when picked */
+  .chamber { position:fixed; inset:0; z-index:90; background:rgba(6,5,16,.78); display:flex; justify-content:center; padding:8px; box-sizing:border-box; animation:chin .2s ease-out; }
+  @keyframes chin { from { opacity:0 } }
+  .chwin { --c:#8fc7ff; width:100%; max-width:640px; height:100%; box-sizing:border-box; padding:10px 12px 12px; display:flex; flex-direction:column; gap:8px; border-radius:14px; border:1px solid #4b5f9a; color:#e4e6fa;
+    background:radial-gradient(ellipse at 50% 0, rgba(90,150,230,.2), transparent 55%), linear-gradient(180deg, #171a38, #120e26); }
+  .chwin.del { --c:#d58fd0; border-color:#7d4a80; background:radial-gradient(ellipse at 50% 0, rgba(190,80,180,.17), transparent 55%), linear-gradient(180deg, #23142f, #120e26); }
+  .chhd { display:flex; justify-content:space-between; align-items:center; font:900 16px system-ui; letter-spacing:3px; color:var(--c); } .chwin button { cursor:pointer; } .chwin button:disabled { cursor:default; }
+  .chx { width:28px; height:28px; border-radius:7px; border:1px solid #4a4466; background:transparent; color:#b9b0dc; }
+  .chtabs { display:flex; gap:6px; } .chtab { flex:1; padding:8px; border-radius:9px; border:1px solid #3a3d62; background:transparent; color:#9aa0c4; font:800 12px system-ui; letter-spacing:1px; } .chtab b { margin-left:7px; opacity:.75; } .chtab.on { background:#2b2750; border-color:var(--c); color:#fff; }
+  .chrow { display:flex; gap:6px; align-items:center; } .chrow button { flex:none; padding:4px 9px; border-radius:7px; border:1px solid #4a4466; background:#231d40; color:#cfc6ee; font:800 10.5px system-ui; } .chrow small { color:#8f8bb0; font-size:10.5px; line-height:1.2; }
+  .chgrid { flex:1; min-height:0; overflow-y:auto; display:grid; grid-template-columns:repeat(auto-fill, minmax(96px, 1fr)); gap:8px; align-content:start; padding:3px; }
+  .chempty { grid-column:1 / -1; text-align:center; color:#8f8bb0; padding:30px 0; }
+  .pod { display:flex; flex-direction:column; align-items:center; gap:5px; padding:8px 5px; border-radius:14px; border:1.5px solid #353659; background:#1a1833; color:#cdcbe6; font-family:system-ui; transition:border-color .15s, background .15s; }
+  .pod b { font-size:11.5px; line-height:1.15; overflow-wrap:anywhere; min-height:2.3em; }
+  .pp { position:relative; width:62px; height:76px; border-radius:31px; overflow:hidden; border:1px solid #474a78; background:linear-gradient(180deg, #2b2d55, #191733); display:flex; align-items:center; justify-content:center; }
+  .pp img { width:100%; height:100%; object-fit:cover; object-position:50% 15%; } .pp i { font:800 26px system-ui; color:#777aac; }
+  .pp em { position:absolute; inset:auto 0 0 0; height:0; background:linear-gradient(0deg, var(--c), transparent 160%); opacity:.5; transition:height .35s ease-out; }
+  .pod.on { border-color:var(--c); background:#292750; color:#fff; } .pod.on .pp { border-color:var(--c); box-shadow:0 0 10px -2px var(--c); } .pod.on .pp em { height:38%; }
+  .pod.busy .pp em { height:100%; transition:height 4s linear; } .pod.ok .pp em { height:100%; opacity:.85; } .pod.ok { opacity:.35; transition:opacity .6s; } .pod.bad { border-style:dashed; border-color:#e0b36a; }
+  .chmsg { font:700 12px system-ui; color:#d8d2f2; max-height:70px; overflow-y:auto; } .chmsg:empty { display:none; }
+  .chgo { flex:none; padding:12px; border-radius:10px; border:1px solid var(--c); background:#2e2858; color:#fff; font:900 14px system-ui; letter-spacing:.6px; } .chgo:disabled { opacity:.5; } .chgo.arm { background:#4a3a7c; }
   .cowrap { display:flex; flex-wrap:wrap; gap:4px 10px; align-items:flex-start; } .cowrap .copl { flex:0 1 auto; }
   .codesc { flex:1 1 150px; min-width:0; border-left:3px solid #5b3f9e; border-radius:6px; background:rgba(60,38,110,.45); color:#ddd5f3; padding:4px 6px 6px 9px; font-size:12px; line-height:1.35; white-space:normal; }
   .codesc .gpn { display:flex; align-items:center; font-size:13px; color:#bb99ff; } .codesc div { white-space:normal; }
@@ -1134,6 +1155,7 @@ import { cwFreshBox, cwFor, cwBySid, cwIsCorpse, cwHit, cwToggle, cwEnded, cwByC
 import { levelOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTable, canLower, slotChoices, openSlot, skillTotal, isEmptySkillRow, xpTakeBack, xpOver } from "./logic/sheet.js";
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
 import { tapTwice } from "./logic/confirm.js";
+import { bulkRun, bulkSettle, slowTwice } from "./logic/bulk.js";
 import { xpRows, xpAward, attendFrom, groupOk, sessionSheet } from "./logic/xp.js";
 import { isBag, isHeel, heelOn, inHeel, hideInHeel, LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, gearProblems, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, isHealItem, healItemSteps, healItemOk} from "./logic/gear.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow } from "./logic/turns.js";
@@ -4650,16 +4672,8 @@ function msgLogHtml() {
 function stasisBox() {
   // the campaign dropdown sits down here, between the monsters and Clean Up, since it's rarely changed
   return `<div style="margin-top:18px" id="campWrap">${campaignPicker()}</div><div id="stBox"><div class="sec">CLEAN UP CHARACTERS</div>
-    <div class="help">Moves a character sheet (and its PDF) into "New Scolos Stasis", a private folder in your own My Drive. Only you can see it: players lose all access and the extension can't change it. To bring one back, drag it into New Scolos → Characters in Google Drive. Empty it by hand when you're ready.</div>
-    <div class="encpick"><small>CHARACTER</small><select id="stSel"><option value="">Pick a character…</option>${
-      stList.map(c => `<option value="${esc2(c.id)}">${esc2(c.name)}</option>`).join("")}</select></div>
-    <button id="stGo" class="sbtn" style="width:100%">MOVE TO STASIS</button>
-    <div id="stMsg" class="help" hidden></div>
-    <div class="sec" style="margin-top:14px">DELETE A CHARACTER</div>
-    <div class="help">Only characters already in the Stasis Chamber. Deletes the sheet, its PDF, its portraits and its pog (they go to Google Drive's trash, which empties itself after 30 days).</div>
-    <div class="encpick"><small>IN STASIS</small><select id="delSel"><option value="">Tap to load the Stasis Chamber…</option></select></div>
-    <button id="delGo" class="sbtn" style="width:100%" disabled>🗑 DELETE CHARACTER…</button>
-    <div id="delAsk" hidden></div><div id="delMsg" class="help" hidden></div></div>
+    <div class="help">Pick as many characters as you like and move them to Stasis together, or delete the ones already there.</div>
+    <button id="chOpen" class="sbtn" style="width:100%">❄ OPEN THE STASIS CHAMBER</button></div>
     <div id="nukeSet"><div class="sec" style="margin-top:18px">NUKE SCREEN</div>
     <div class="help">Wipes the board of characters: every character, monster and mount token comes off this map, with its condition labels. Nothing else is touched: the map, props, drawings and notes all stay.</div>
     <button id="nukeGo" class="sbtn" style="width:100%">☢ NUKE SCREEN</button><div id="nukeMsg" class="help" hidden></div>
@@ -4736,61 +4750,81 @@ async function refreshStList() {
   const fresh = r.sheets.filter(f => !/master/i.test(f.name)).map(f => ({ id: f.id, name: f.name })).sort((a, b) => a.name.localeCompare(b.name));
   if (JSON.stringify(fresh) === JSON.stringify(stList)) return;
   stList = fresh; cache.set(ck("stList"), stList);
-  const sel = $("stSel"); if (!sel) return;
-  const keep = sel.value;
-  sel.innerHTML = `<option value="">Pick a character…</option>` + stList.map(c => `<option value="${esc2(c.id)}">${esc2(c.name)}</option>`).join("");
-  if (stList.some(c => c.id === keep)) sel.value = keep;
+  if ($("chamber") && !CH.busy) chDraw();
 }
-// Dec 6 (Jake): delete a character for good, Stasis Chamber only, after an are-you-sure.
-let delList = null;
-function bindDelete() {
-  const sel = $("delSel"), go = $("delGo"), ask = $("delAsk"), msg = $("delMsg"); if (!sel) return;
-  const say = (t) => { msg.hidden = !t; msg.textContent = t || ""; };
-  const fill = () => { sel.innerHTML = `<option value="">${delList.length ? "Pick a character…" : "The Stasis Chamber is empty"}</option>` + delList.map(c => `<option value="${esc2(c.id)}">${esc2(c.name)}</option>`).join(""); };
-  const load = async () => { if (delList) return; sel.innerHTML = `<option value="">Loading…</option>`;
-    const r = await bridgeGet({ list: "stasis" }).catch(e => ({ ok: false, error: e.message }));
-    if (!r?.ok || !Array.isArray(r.sheets)) { sel.innerHTML = `<option value="">Couldn't load</option>`; return say("The Sheet Bridge needs updating to list the Stasis Chamber (redeploy it)."); }
-    delList = r.sheets; fill(); };
-  if (delList) fill(); sel.onfocus = load; sel.onmousedown = load;
-  sel.onchange = () => { go.disabled = !sel.value; ask.hidden = true; say(""); };
-  go.onclick = () => { const c = (delList || []).find(x => x.id === sel.value); if (!c) return;
-    ask.hidden = false;
-    ask.innerHTML = `<div class="err" style="margin:6px 0">Delete <b>${esc2(c.name)}</b> for good? This removes the character sheet, its PDF, all its portraits and its pog. Players and Danger Room clones can't use them after this.</div>
-      <div class="mrow"><button id="delNo" class="sbtn" style="flex:1">CANCEL</button><button id="delYes" class="sbtn armred" style="flex:1">YES, DELETE ${esc2(c.name.toUpperCase())}</button></div>`;
-    $("delNo").onclick = () => { ask.hidden = true; };
-    $("delYes").onclick = async () => { $("delYes").disabled = true; $("delYes").textContent = "DELETING…"; sync(1);
-      const r = await bridgePost({ deleteChar: 1, id: c.id }).catch(e => ({ ok: false, error: e.message }));
-      sync(-1); ask.hidden = true;
-      if (!r?.ok) return say(`Didn't delete ${c.name}: ${r?.error === "Nothing to change." ? "the Sheet Bridge needs updating first (redeploy it)." : r?.error || "unknown error"}`);
-      delList = delList.filter(x => x.id !== c.id); fill(); go.disabled = true;
-      ptMem.delete(c.id); cache.set("pt." + c.id, null); cache.set("pogid." + c.id, null);
-      say(`Deleted ${r.name || c.name}: the sheet${r.pdfs ? ", its PDF" : ""}${r.pics ? `, ${r.pics} portrait${r.pics > 1 ? "s" : ""}` : ""}${r.pogs ? `, ${r.pogs > 1 ? r.pogs + " pogs" : "its pog"}` : ""}. (In Google Drive's trash for 30 days if you change your mind.)`); };
-  };
+// ---- THE STASIS CHAMBER (Jake, Dec 8): pick many characters, move them to Stasis or delete them together. GM only. ----
+// A window over the panel (the GM tab redraws itself, which would drop the picks). Uses the bridge's one-at-a-time
+// move / delete, two at once. Delete: Stasis Chamber only, tap twice (not a double-click); Drive keeps it 30 days.
+let delList = null, delErr = "";
+const CH = { tab: "act", sel: new Set(), st: new Map(), busy: false, armedAt: 0, msg: "" };
+const chList = () => CH.tab === "act" ? stList : delList || [];
+const chKey = (e) => { if (e.key === "Escape") chClose(); };
+function chClose() { $("chamber")?.remove(); document.removeEventListener("keydown", chKey); if (!CH.busy) { CH.sel.clear(); CH.st.clear(); CH.msg = ""; } CH.armedAt = 0; }
+function chToggle() {
+  if ($("chamber")) return chClose();
+  const d = document.createElement("div"); d.id = "chamber"; d.className = "chamber"; document.body.appendChild(d); document.addEventListener("keydown", chKey);
+  if (!CH.busy) CH.tab = "act"; chDraw(); if (!CH.busy) { refreshStList().catch(() => {}); chLoadStasis(); }
+}
+async function chLoadStasis() {
+  delErr = ""; const g = await bridgeGet({ list: "stasis" }).catch(e => ({ ok: false, error: e.message }));
+  if (g?.ok && Array.isArray(g.sheets)) delList = g.sheets; else delErr = `Couldn't load the Stasis Chamber: ${g?.error || "no answer"}`;
+  if ($("chamber") && !CH.busy) chDraw();
+  return g?.ok ? g.sheets : null;
+}
+function chDraw() {
+  const d = $("chamber"); if (!d) return; const del = CH.tab === "sta", L = chList(), y = d.querySelector(".chgrid")?.scrollTop || 0;
+  CH.sel.forEach(id => { if (!L.some(c => c.id === id)) CH.sel.delete(id); });
+  const pic = (c) => { const u = cache.get("pt." + c.id)?.url; return u ? `<img src="${esc2(u)}" alt="">` : `<i>${esc2((c.name || "?").trim()[0] || "?")}</i>`; };
+  const tab = (k, t, n) => `<button class="chtab ${CH.tab === k ? "on" : ""}" data-tab="${k}" ${CH.busy ? "disabled" : ""}>${t}<b>${n}</b></button>`;
+  const empty = del && !delList ? delErr || "Opening the chamber" : del ? "The Stasis Chamber is empty." : "No characters in this campaign.";
+  d.innerHTML = `<div class="chwin ${del ? "del" : ""}"><div class="chhd"><span>STASIS CHAMBER</span><button class="chx" title="Close">✕</button></div>
+    <div class="chtabs">${tab("act", "ACTIVE", stList.length)}${tab("sta", "IN STASIS", delList ? delList.length : "·")}</div>
+    <div class="chrow"><button class="chall" ${CH.busy ? "disabled" : ""}>SELECT ALL</button><button class="chnone" ${CH.busy ? "disabled" : ""}>CLEAR</button><small>${del ? "Delete sends the sheet, PDF, portraits and pog to Google's trash (30 days)" : "Moves the sheet to your private Stasis folder"}</small></div>
+    <div class="chgrid">${L.map(c => `<button class="pod ${CH.sel.has(c.id) ? "on" : ""} ${CH.st.get(c.id) || ""}" data-id="${esc2(c.id)}" ${CH.busy ? "disabled" : ""}><span class="pp">${pic(c)}<em></em></span><b>${esc2(c.name)}</b></button>`).join("") || `<div class="chempty">${esc2(empty)}</div>`}</div>
+    <div class="chmsg">${esc2(CH.msg)}</div><button class="chgo"></button></div>`;
+  d.querySelector(".chgrid").scrollTop = y; chFoot();
+  d.onclick = (e) => { if (e.target === d) chClose(); };
+  d.querySelector(".chx").onclick = chClose;
+  d.querySelectorAll(".chtab").forEach(b => b.onclick = () => { CH.tab = b.dataset.tab; CH.sel.clear(); CH.st.clear(); CH.msg = ""; CH.armedAt = 0; chDraw(); if (CH.tab === "sta" && !delList) chLoadStasis(); });
+  const mark = () => { CH.armedAt = 0; CH.msg = ""; d.querySelector(".chmsg").textContent = ""; d.querySelectorAll(".pod").forEach(p => p.classList.toggle("on", CH.sel.has(p.dataset.id))); chFoot(); };
+  d.querySelector(".chall").onclick = () => { chList().forEach(c => CH.sel.add(c.id)); mark(); };
+  d.querySelector(".chnone").onclick = () => { CH.sel.clear(); mark(); };
+  d.querySelectorAll(".pod").forEach(p => p.onclick = () => { const id = p.dataset.id; CH.sel.has(id) ? CH.sel.delete(id) : CH.sel.add(id); mark(); });
+  d.querySelector(".chgo").onclick = () => { const now = Date.now(); if (!CH.sel.size || CH.busy) return;
+    if (slowTwice(CH.armedAt, now)) { CH.armedAt = 0; return chRun(); }
+    if (CH.armedAt && now - CH.armedAt < 600) return; // a double-click isn't a yes
+    CH.armedAt = now; chFoot(); setTimeout(() => { if (CH.armedAt === now) { CH.armedAt = 0; chFoot(); } }, 5000); };
+}
+function chFoot(done = 0, all = 0) {
+  const b = document.querySelector("#chamber .chgo"); if (!b) return; const n = CH.sel.size, del = CH.tab === "sta", what = `${n} CHARACTER${n === 1 ? "" : "S"}`;
+  b.disabled = !n || CH.busy; b.classList.toggle("arm", !!CH.armedAt);
+  b.textContent = CH.busy ? `${del ? "DELETING" : "FREEZING"} ${done} / ${all || n}` : !n ? "Tap the characters you want" : CH.armedAt ? `Sure? Tap again to ${del ? "delete" : "move"} ${n}` : del ? `🗑 DELETE ${what}` : `❄ MOVE ${what} TO STASIS`;
+}
+async function chRun() {
+  const del = CH.tab === "sta", items = chList().filter(c => CH.sel.has(c.id)); if (!items.length) return;
+  CH.busy = true; CH.st.clear(); CH.msg = ""; sync(1); let done = 0; chDraw(); chFoot(0, items.length);
+  const step = (c, st) => { CH.st.set(c.id, st); if (st !== "busy") done++;
+    const p = [...document.querySelectorAll("#chamber .pod")].find(x => x.dataset.id === c.id); if (p) { p.classList.remove("busy", "ok", "bad"); p.classList.add(st); } chFoot(done, items.length); };
+  try {
+    let res = await bulkRun(items, (c) => bridgePost(del ? { deleteChar: 1, id: c.id } : { stasis: 1, id: c.id }), { max: 2, step });
+    const list = await bridgeGet({ list: del ? "stasis" : 1 }).catch(() => null);
+    res = bulkSettle(res, list?.ok ? list.sheets : null);
+    const gone = new Set(res.ok.map(c => c.id));
+    for (const c of res.ok) {
+      if (del) { ptMem.delete(c.id); cache.set("pt." + c.id, null); cache.set("pogid." + c.id, null); }
+      else { $("pick")?.querySelector(`option[value="${CSS.escape(c.id)}"]`)?.remove(); if (sheetId() === c.id) setSheetId(""); } }
+    if (del) delList = (delList || []).filter(x => !gone.has(x.id));
+    else { stList = stList.filter(x => !gone.has(x.id)); cache.set(ck("stList"), stList); cache.set(ck("chars"), (cache.get(ck("chars")) || []).filter(x => !gone.has(x.id)));
+      if (delList) delList = [...delList, ...res.ok].filter((x, i, a) => a.findIndex(z => z.id === x.id) === i).sort((a, b) => a.name.localeCompare(b.name)); }
+    CH.sel = new Set(res.bad.map(b => b.item.id)); // the ones that didn't go stay picked, to try again
+    CH.st.clear(); res.bad.forEach(b => CH.st.set(b.item.id, "bad"));
+    CH.msg = `✓ ${res.ok.length} ${del ? "deleted" : "moved to Stasis"}.${res.bad.length ? " Didn't go: " + res.bad.map(b => `${b.item.name} (${b.error})`).join("; ") : ""}`;
+  } catch (e) { CH.msg = "Something went wrong: " + (e?.message || e); }
+  finally { CH.busy = false; sync(-1); if ($("chamber")) chDraw(); else { gmNote(CH.msg, "INFO"); CH.sel.clear(); CH.st.clear(); CH.msg = ""; } }
 }
 function bindStasis() {
-  bindDelete();
   if ($("msgClr")) $("msgClr").onclick = () => { try { localStorage.removeItem(MSGLOG); } catch {} const d = $("msgClr").closest("details"); if (d) d.remove(); };
-  const go = $("stGo"); if (!go) return;
-  const msg = $("stMsg"), say = (t) => { msg.hidden = false; msg.textContent = t; };
-  $("stSel").onchange = () => { msg.hidden = true; if (go.dataset.armed === "1") { armed(go); go.innerHTML = "MOVE TO STASIS"; } };
-  go.onclick = async () => {
-    const id = $("stSel").value, c = stList.find(x => x.id === id);
-    if (!c) return say("Pick a character first.");
-    msg.hidden = true;
-    if (!armed(go, `Sure? Tap again to move ${c.name}`)) return;
-    {
-      go.disabled = true; say(`Moving ${c.name}…`); sync(1);
-      const r = await bridgePost({ stasis: 1, id }).catch(e => ({ ok: false, error: e.message }));
-      sync(-1); go.disabled = false;
-      if (!r.ok) return say(`Didn't move ${c.name}: ${/failed to fetch/i.test(r.error || "") ? "the Sheet Bridge didn't answer. It may need redeploying (see the project notes)." : r.error === "Nothing to change." ? "the Sheet Bridge needs redeploying first (see the project notes)." : r.error}`);
-      stList = stList.filter(x => x.id !== id); cache.set(ck("stList"), stList); delList = null; // the Stasis list for DELETE reloads
-      cache.set(ck("chars"), (cache.get(ck("chars")) || []).filter(x => x.id !== id));
-      $("stSel").querySelector(`option[value="${CSS.escape(id)}"]`)?.remove(); $("stSel").value = "";
-      $("pick")?.querySelector(`option[value="${CSS.escape(id)}"]`)?.remove();
-      if (sheetId() === id) setSheetId("");
-      say(`Moved ${r.name || c.name} to Stasis${r.pdfs ? " (with its PDF)" : ""}.`);
-    };
-  };
+  if ($("chOpen")) $("chOpen").onclick = chToggle;
 }
 // New Day / Fill COP / Empty COP for every character in this room's campaign. Tap once, then tap again to confirm.
 // Jake, Nov 25: COP is 0 at the start of each day; a fight starting (CALL FOR INITIATIVE) fills everyone to full;
