@@ -813,7 +813,6 @@
   .gmsg.gearnote { position:fixed; left:12px; right:12px; bottom:12px; z-index:50; margin:0; padding:8px 11px; border-color:#7a5cc8; background:rgba(30,24,48,.97);
     box-shadow:0 6px 20px rgba(0,0,0,.6), 0 0 12px rgba(122,92,200,.3); display:flex; align-items:center; gap:8px; animation:gnIn .18s ease; }
   .gmsg.gearnote .gbtn { margin-left:auto; flex:none; } @keyframes gnIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
-  .gearup { width:100%; margin:6px 0; }
   .lootbox { margin:6px 0; padding:8px; border-radius:10px; border:1px solid #6a5a2a; background:linear-gradient(180deg, #1e1a0c, #12121c); }
   .lootbox .shophd b { color:#ffd76a; font-size:14px; }
   .ltake { min-width:58px; padding:4px 6px; border-radius:6px; border:1px solid #8a7a3a; background:#262010; color:#ffe9a8; font:800 12px system-ui; cursor:pointer; } .ltake:disabled { opacity:.4; }
@@ -1157,7 +1156,7 @@ import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needs
 import { tapTwice } from "./logic/confirm.js";
 import { bulkRun, bulkSettle, slowTwice } from "./logic/bulk.js";
 import { xpRows, xpAward, attendFrom, groupOk, sessionSheet } from "./logic/xp.js";
-import { isBag, isHeel, heelOn, inHeel, hideInHeel, LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, gearProblems, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, isHealItem, healItemSteps, healItemOk} from "./logic/gear.js";
+import { isBag, isHeel, heelOn, inHeel, hideInHeel, LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, isHealItem, healItemSteps, healItemOk} from "./logic/gear.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow } from "./logic/turns.js";
 import { isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList , swapPlan} from "./logic/tokens.js";
 
@@ -1921,7 +1920,7 @@ function drawSheet() {
     ${trained.h ? `<div class="stabrow"><span><div class="stab">SKILLS</div><button class="sref" data-k="tab:Skill List" title="Open the Skill List beside the map">${REF_SVG}Skill List</button></span>${nbChips("p")}</div>${trained.h}` : ""}
     ${untrained.h ? `<div class="stab">UNTRAINED SKILLS</div><button class="sref" data-k="tab:Skill List" title="Open the Skill List beside the map">${REF_SVG}Skill List</button>${untrained.h}` : ""}
     ${Array.isArray(gearNow()) ? `<div id="gearsec">${gearHtml()}</div>` : `${eq.length ? `<div class="stab">EQUIPPED</div><div class="lbox">${lines(eq)}</div>` : ""}
-    ${inv.length ? `<div class="stab">INVENTORY</div><div class="lbox">${lines(inv)}</div>` : ""}${!Array.isArray(gearNow()) ? newShopHtml() + lootHtml() + (shopOn ? `<div id="shopbox" class="shopbox"><div class="empty">Loading Flicker Surplus…</div></div>` : "") : ""}${gearNow() === undefined && isGM ? `<div class="gmsg">Loadout and the shop need the new Sheet Bridge version (redeploy it), then reload.</div>` : ""}${gearNow() === null && !(newShopper() && lvl0()) ? `<button id="gearUp" class="sbtn gearup" title="Sort what you own into Armor, hands, Loadout (8 points) and Stash House">⬆ UPGRADE TO LOADOUT <small>(do this with your GM)</small></button>` : ""}`}
+    ${inv.length ? `<div class="stab">INVENTORY</div><div class="lbox">${lines(inv)}</div>` : ""}${!Array.isArray(gearNow()) ? newShopHtml() + lootHtml() + (shopOn ? `<div id="shopbox" class="shopbox"><div class="empty">Loading Flicker Surplus…</div></div>` : "") : ""}${gearNow() === undefined && isGM ? `<div class="gmsg">Loadout and the shop need the new Sheet Bridge version (redeploy it), then reload.</div>` : ""}`}
     <div class="drs">
     ${drawer("notes", "NOTES", "", notes.length ? `<div class="lbox">${lines(notes)}</div>` : "")}
     </div>
@@ -2204,8 +2203,8 @@ async function cgShopDraw() {
 // ---------------- GEAR: Loadout, Stash House, Flicker Surplus & Salvage (Jake, Dec 6) ----------------
 // The character's "Gear" tab (read with the sheet). Armor and the two hands are their own slots; the Loadout is what you
 // carry (8 points: S 1, M 2, L 4; can't go over); the Stash House is everything else you own (ship, locker, safehouse).
-// Old sheets (no Gear tab yet) get ⬆ UPGRADE TO LOADOUT: a walkthrough that sorts their Equipped and Inventory lists.
-const gearState = new Map(); let gearBusy = "", gearOpen = -1, gearUpD = null, shopOn = false, shopV = null, gearMsg = "";
+// (Dec 8: the UPGRADE TO LOADOUT button is gone; the Origins characters were moved over by hand.)
+const gearState = new Map(); let gearBusy = "", gearOpen = -1, shopOn = false, shopV = null, gearMsg = "";
 const gearNow = () => { const id = sheetId(); const g = gearState.has(id) ? gearState.get(id) : cache.get("gear." + id);
   return g ? shopSizes(g, shopV || cache.get("shop.|")?.v || []) : g; }; // Dec 7: the shop sets the size of what it sells
 const newShopHtml = () => gearEdit() && newShopper() && !shopOn ? `<div class="newshop"><button id="newShopGo" class="newshopb">🛒 NEW CHARACTER: GO SHOPPING<small>${(num(V("F7")) ?? 0).toLocaleString()} credits at ${esc2(shopTitle())}. Your armor and weapons are already free.</small></button><button id="newShopX" class="shopx" title="Done shopping">✕</button></div>` : "";
@@ -2475,11 +2474,6 @@ function bindGear() {
   // Dec 7 (Jake): a gear note ("Bought …", "No room …") shows for a few seconds, then goes away by itself
   clearTimeout(gearMsgT); if (gearMsg) { const was = gearMsg; gearMsgT = setTimeout(() => { if (gearMsg !== was) return; gearMsg = "";
     document.querySelectorAll("#shbody .gearnote").forEach(x => { x.style.transition = "opacity .4s"; x.style.opacity = "0"; setTimeout(() => x.remove(), 450); }); }, /no room|over|can.t|large|threw/i.test(was) ? 7000 : 4000); }
-  if (gearUpD && $("gearUp")) return gearUpDraw();
-  if ($("gearUp")) $("gearUp").onclick = async (e) => { e.stopPropagation(); $("gearUp").disabled = true; $("gearUp").textContent = "Opening…";
-    const shop = await shopLoad().catch(() => []), L = layout(), eq = [], inv = [];
-    for (let i = L.inv[0]; i <= L.inv[1]; i++) { if (V("E" + i)) eq.push(V("E" + i)); const t = [V("B" + i), V("C" + i), V("D" + i)].filter(Boolean).join(" - "); if (t) inv.push(t); }
-    gearUpD = upgradeFrom(eq, inv, shop); gearUpDraw(); };
   // Dec 7 (Jake: "moving things back and forth is way too difficult"): tap something in a hand or the Stash House and it
   // goes straight into the Loadout; tap something in the Loadout (or Armor) for its moves; or drag anything onto a slot.
   // a hand or Armor that's taken: what's there swaps out (into the Loadout, or the Stash House if it won't fit)
@@ -2606,31 +2600,6 @@ async function shopDraw() {
     gearMsg = `Bought ${it.n} (${it.price.toLocaleString()} credits): ${r.where === "Stash House" ? "no room in the Loadout, so it's in the Stash House" : r.where === "Armor" ? "you're wearing it" : "it's in your Loadout"}.`;
     if (await saveGear(r.items, r.credits)) announceCop(null, null, `🛒 ${myChar() || "Someone"} bought ${it.n}`, `${shopTitle()} · ${it.price.toLocaleString()} credits`, true); });
 }
-// ⬆ UPGRADE TO LOADOUT (old characters): every Equipped / Inventory line, its size (from the shop when the name matches,
-// Small otherwise; the GM can change it) and where it goes. SAVE makes the Gear tab; the old lists stay on the Main Sheet.
-function gearUpDraw() {
-  const box = $("gearUp")?.parentElement; if (!box || !gearUpD) return;
-  const d = gearUpD, pr = gearProblems(d);
-  const html = `<div class="gupbox" id="gupbox"><div class="shophd"><b>UPGRADE TO LOADOUT</b><button class="shopx" title="Cancel">✕</button></div>
-    <div class="gmsg"><b>Do this with your GM.</b> They check the sizes and what you really have on you.</div><div class="shopsub">Armor is worn, a weapon in each hand. Everything else you take into the field is your <b>Loadout</b>: ${LOAD_MAX} points (S 1, M 2, L 4: two Large). The rest goes to the <b>Stash House</b> (the ship, a locker, a safehouse).</div>
-    <div class="ldp ${loadPts(d) > LOAD_MAX ? "over" : ""}" style="margin:6px 0">LOADOUT ${loadPts(d)} / ${LOAD_MAX}</div>
-    ${d.map((it, i) => `<div class="gupr"><input data-un="${i}" value="${esc2(it.n)}"><select data-uw="${i}">${WHERE.map(w => `<option ${it.where === w ? "selected" : ""}>${w}</option>`).join("")}</select><select data-uz="${i}" title="Size">${GSIZES.map(z => `<option value="${z}" ${it.size === z ? "selected" : ""}>${SIZE_NAME[z]}</option>`).join("")}</select><input data-uq="${i}" value="${it.qty || 1}" inputmode="numeric" title="How many" style="width:3em"><button class="gbtn" data-ux="${i}" title="Drop this line">✕</button></div>`).join("")}
-    <button class="gbtn" id="gupAdd">+ Add a line</button>
-    ${pr.length ? `<div class="gmsg">${pr.map(esc2).join("<br>")}</div>` : ""}
-    <button id="gupGo" class="sbtn" style="width:100%;margin-top:6px" ${pr.length ? "disabled" : ""}>SAVE GEAR</button></div>`;
-  $("gupbox")?.remove(); $("gearUp").insertAdjacentHTML("afterend", html); $("gearUp").hidden = true;
-  const B = $("gupbox"), up = () => { gearUpDraw(); };
-  B.querySelector(".shopx").onclick = () => { gearUpD = null; drawSheet(); };
-  B.querySelectorAll("[data-un]").forEach(x => x.onchange = () => { d[+x.dataset.un].n = x.value.trim().slice(0, 120) || d[+x.dataset.un].n; });
-  B.querySelectorAll("[data-uw]").forEach(x => x.onchange = () => { d[+x.dataset.uw].where = x.value; up(); });
-  B.querySelectorAll("[data-uz]").forEach(x => x.onchange = () => { d[+x.dataset.uz].size = x.value; up(); });
-  B.querySelectorAll("[data-uq]").forEach(x => x.onchange = () => { d[+x.dataset.uq].qty = Math.max(1, Math.min(99, Math.round(+x.value) || 1)); up(); });
-  B.querySelectorAll("[data-ux]").forEach(x => x.onclick = () => { d.splice(+x.dataset.ux, 1); up(); });
-  $("gupAdd").onclick = () => { d.push({ n: "New item", where: "Stash House", size: "S", qty: 1, note: "" }); up(); };
-  $("gupGo").onclick = async () => { if (gearProblems(d).length) return; $("gupGo").disabled = true; $("gupGo").textContent = "SAVING…";
-    const items = d.filter(x => x.n.trim()); gearUpD = null; gearMsg = "Gear saved. Tap any item for moves; 🛒 Shop opens Flicker Surplus."; await saveGear(items); };
-}
-
 // LOOT (Jake, Dec 6): an encounter's "Loot" column lists what each monster carries, with sizes ("Shock Baton (M);
 // Frag Grenade x2; 300 credits"). Once it's dead, the GM taps 💰 DROP LOOT on its card: the items land on the ground for
 // the whole table (room metadata). Players see 💰 LOOT ON THE GROUND on their sheet and TAKE what they want: into the
