@@ -641,8 +641,13 @@
   .healpick { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; padding:6px; border:1px solid #4a4466; border-radius:8px; background:#1e1830; }
   .healpick[hidden] { display:none; }
   .healpick button i { font-style:normal; font-size:10px; color:#a99fd0; margin-left:3px; }
-  .hichip { float:right; padding:1px 7px; border-radius:9px; border:1px solid #5a4a8a; background:#221d38; color:#cbbff0; font:800 10px system-ui; letter-spacing:.03em; }
-  .hichip.full { border-color:#b77cff; color:#f0e2ff; background:#3a2466; }
+  /* healing items used on this character today: boxes by the Vitality Track, tap to fix a mistake */
+  .vthd { display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap-reverse; gap:0 6px; }
+  .hichip { display:inline-flex; align-items:center; gap:4px; margin:0 0 3px auto; color:var(--dim); font:800 10px system-ui; letter-spacing:.03em; white-space:nowrap; }
+  .hichip button { width:17px; height:17px; padding:0; border:1.5px solid #6b5aa0; border-radius:4px; background:transparent; color:#f0e2ff; font:900 11px/1 system-ui; cursor:pointer; }
+  .hichip button.x { background:#5a3d9a; border-color:#b77cff; }
+  .hichip small { font:800 8.5px/9px system-ui; letter-spacing:0; text-align:right; color:inherit; }
+  .hichip.full { color:#cfa8ff; }
   /* GM tab layout (Nov 29) */
   #mo .glay { margin:0 0 12px; } #mo .gsec { font:800 12px system-ui; letter-spacing:1.2px; color:#a99be0; margin:4px 0 6px; padding-bottom:4px; border-bottom:1px solid #2f3350; cursor:default;  display:flex; align-items:center; }
   #mo .gscrbtn { margin-left:auto; font:500 11px system-ui; letter-spacing:.3px; color:#8b84a8; background:transparent; border:1px solid #3a3d58; border-radius:6px; padding:2px 8px; cursor:pointer; } #mo .gscrbtn.on { color:#d9d2f5; border-color:#6b5aa0; background:#2a2440; } #mo .gscrbtn:hover { color:#c9c0f0; border-color:#5b4f9a; background:#24223a; }
@@ -1156,7 +1161,7 @@ import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needs
 import { tapTwice } from "./logic/confirm.js";
 import { bulkRun, bulkSettle, slowTwice } from "./logic/bulk.js";
 import { xpRows, xpAward, attendFrom, groupOk, sessionSheet } from "./logic/xp.js";
-import { isBag, isHeel, heelOn, inHeel, hideInHeel, LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, isHealItem, healItemSteps, healItemOk} from "./logic/gear.js";
+import { isBag, isHeel, heelOn, inHeel, hideInHeel, LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, healItemTap, isHealItem, healItemSteps, healItemOk} from "./logic/gear.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow } from "./logic/turns.js";
 import { isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList , swapPlan} from "./logic/tokens.js";
 
@@ -1903,7 +1908,7 @@ function drawSheet() {
       <!-- Easter egg: the 9+ DEAD box marked turns Dmg Pen. into a skull and crossbones -->
       <div class="att dp ${sheetPen() ? "on" : ""}"><small class="inft" data-inf="dp" data-sec="attr">Dmg Pen.</small>${V("H16") ? `<b class="egg ${skullPop()}" title="Dead"><svg class="skull" viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M32 4C17 4 7 14.5 7 28.5c0 8 3.8 13.6 9 16.8V52c0 3 2 5 5 5h22c3 0 5-2 5-5v-6.7c5.2-3.2 9-8.8 9-16.8C57 14.5 47 4 32 4Z M14.5 30.5c0-4.6 3.6-7.5 8-7.5s7.5 3.3 7 7.5c-.4 3.9-3.6 6.5-7.5 6.5s-7.5-2.4-7.5-6.5Z M34.5 30.5c-.5-4.2 2.6-7.5 7-7.5s8 2.9 8 7.5c0 4.1-3.6 6.5-7.5 6.5s-7.1-2.6-7.5-6.5Z M32 38.5l-4 7h8Z M24.5 50h2.6v7h-2.6Z M30.7 50h2.6v7h-2.6Z M36.9 50h2.6v7h-2.6Z"/></svg></b>` : `<b>${esc2(V("C12"))}</b>`}${sheetPen() ? `<em>all rolls</em>` : ""}</div></div>
     <div class="infp gpow" data-for="attr" hidden></div>
-    <div class="stab">VITALITY TRACK</div><button id="heal" class="healb" title="Heal one step: every wound moves one box left; the leftmost Light Wound goes away. Dead stays until you uncheck it." ${"BCDEFG".split("").some(c => V(c + "16")) ? "" : "disabled"}>✚ HEAL 1 STEP</button><span class="healn"><button id="healGo" class="healb" title="Heal that many steps: every wound moves that many boxes left. Dead stays until you uncheck it." ${"BCDEFG".split("").some(c => V(c + "16")) ? "" : "disabled"}>✚ HEAL STEPS</button><button id="healDn" class="healb hstep" title="One less step" ${"BCDEFG".split("").some(c => V(c + "16")) ? "" : "disabled"}>−</button><input id="healN" type="number" min="1" max="6" inputmode="numeric" placeholder="#" value="${esc2(healNVal)}" title="How many steps to heal" ${"BCDEFG".split("").some(c => V(c + "16")) ? "" : "disabled"}><button id="healUp" class="healb hstep" title="One more step" ${"BCDEFG".split("").some(c => V(c + "16")) ? "" : "disabled"}>+</button></span>${(healUndo.get(sheetId()) || []).length ? `<button id="healUndo" class="healb undo" title="Put the vitality track back the way it was before the last heal">↶ UNDO (${healUndo.get(sheetId()).length})</button>` : ""}${"BCDEFGH".split("").some(c => V(c + "16")) ? `<button id="healClr" class="healb clr" title="Full heal: clear every wound on the vitality track, Dead too. Tap twice to confirm.">✚ FULL HEAL</button>` : ""}
+    <div class="vthd"><span class="vtl"><div class="stab">VITALITY TRACK</div><button id="heal" class="healb" title="Heal one step: every wound moves one box left; the leftmost Light Wound goes away. Dead stays until you uncheck it." ${"BCDEFG".split("").some(c => V(c + "16")) ? "" : "disabled"}>✚ HEAL 1 STEP</button><span class="healn"><button id="healGo" class="healb" title="Heal that many steps: every wound moves that many boxes left. Dead stays until you uncheck it." ${"BCDEFG".split("").some(c => V(c + "16")) ? "" : "disabled"}>✚ HEAL STEPS</button><button id="healDn" class="healb hstep" title="One less step" ${"BCDEFG".split("").some(c => V(c + "16")) ? "" : "disabled"}>−</button><input id="healN" type="number" min="1" max="6" inputmode="numeric" placeholder="#" value="${esc2(healNVal)}" title="How many steps to heal" ${"BCDEFG".split("").some(c => V(c + "16")) ? "" : "disabled"}><button id="healUp" class="healb hstep" title="One more step" ${"BCDEFG".split("").some(c => V(c + "16")) ? "" : "disabled"}>+</button></span>${(healUndo.get(sheetId()) || []).length ? `<button id="healUndo" class="healb undo" title="Put the vitality track back the way it was before the last heal">↶ UNDO (${healUndo.get(sheetId()).length})</button>` : ""}${"BCDEFGH".split("").some(c => V(c + "16")) ? `<button id="healClr" class="healb clr" title="Full heal: clear every wound on the vitality track, Dead too. Tap twice to confirm.">✚ FULL HEAL</button>` : ""}</span>${hiChip()}</div>
     <div class="vit">${["B", "C", "D", "E", "F", "G", "H"].map((c, i) => { const t = V(c + "15"); const m = t.match(/^(\S+)\s+(.*)$/) || [, t, ""]; return `<button class="box ${V(c + "16") ? "x" : ""}" data-w="${i}"><b>${esc2(m[1])}</b>${esc2(m[2])}<span class="chk ${V(c + "16") ? "x" : ""}">${V(c + "16") ? "✕" : ""}</span></button>`; }).join("")}</div>${cwTrackHtml()}
     <div class="g2b ${ptInEP() ? "g2p" : ""}"><div class="fld"><div class="epl"><div class="ephd"><small>Extraordinary Power</small>${typeRefBtn()}</div><div id="pwname">${esc2(V("C5"))}</div><div id="pwlist" class="pwl"></div>${/^priest$/i.test(V("C4").trim()) ? `<button id="smite" class="pwroll" ${(parseInt(V("F13")) || 0) < 2 ? "disabled" : ""} title="${(parseInt(V("F13")) || 0) < 2 ? "Smite costs 2 invocations: not enough left" : "Prayer against the target's Adroitness. Damage = Success Delta + 4. Takes 2 invocations off by itself"}">⚔<span>Smite: roll Prayer (2 inv.)</span></button><button id="healb" class="pwroll pwsoft" ${(parseInt(V("F13")) || 0) < 1 ? "disabled" : ""} title="${(parseInt(V("F13")) || 0) < 1 ? "Heal costs 1 invocation: none left" : "Pick who to heal: 1 wound off (every box slides left). Takes 1 invocation off by itself"}">✚<span>Heal: pick who (1 inv.)</span></button><button id="mhealb" class="pwroll pwsoft" ${(parseInt(V("F13")) || 0) < 2 ? "disabled" : ""} title="${(parseInt(V("F13")) || 0) < 2 ? "Major Healing costs 2 invocations: not enough left" : "Pick who: 2 wounds off, then roll Prayer (difficulty +2): success 1 more, success by 3+ 2 more. Takes 2 invocations off by itself"}">✚✚<span>Major Heal: pick who (2 inv.)</span></button><button id="divb" class="pwroll pwsoft" ${(parseInt(V("F13")) || 0) < 3 ? "disabled" : ""} title="${(parseInt(V("F13")) || 0) < 3 ? "Divine Intervention costs 3 invocations: not enough left" : "Ask your god to act in the world: pick the tier, then roll Prayer at that difficulty. Takes 3 invocations off by itself. Never heals"}">✦<span>Divine Intervention (3 inv.)</span></button><div id="divpick" class="healpick" hidden></div><div id="healpick" class="healpick" hidden></div>` : /^mage$/i.test(V("C4").trim()) ? `<button id="castsp" class="pwroll pwsoft" title="Open the spell window: pick a school, a size and a spell">✦<span>Cast a spell (Spellcasting)</span></button><button id="splist" class="pwroll pwsoft" title="Every spell your schools know, with what each one does">📖<span>My spell list</span></button><div id="splistbox" class="splistbox" hidden></div>` : ""}</div></div>
       <div class="fld c"><small>Used Today</small>${hasUtility() ? `<div class="uses"><span>Combat</span><button id="pw" class="chk ${used ? "x" : ""}" title="Combat use spent today">${used ? "✕" : ""}</button><span>Utility</span><button id="pwu" class="chk ${usedU ? "x" : ""}" title="Utility use spent today">${usedU ? "✕" : ""}</button></div>` : `<button id="pw" class="chk ${used ? "x" : ""}">${used ? "✕" : ""}</button>`}</div>${ptInEP() ? `
@@ -2397,7 +2402,7 @@ function gearHtml() {
     ${gearMsg ? `<div class="gmsg gearnote">${esc2(gearMsg)}${gearUndo ? ` <button class="gbtn" id="gearUndo">↩ Undo</button>` : ""}</div>` : ""}
     ${newShopHtml()}${lootHtml()}
     <div class="gearb"><div class="g3h">${slot("ARMOR", ["Armor"])}${slot("LEFT HAND", ["Left hand"])}${slot("RIGHT HAND", ["Right hand"])}</div>
-      <div class="gearslot" data-drop="Loadout"><small>LOADOUT <b class="ldleft ${pts > LOAD_MAX ? "over" : pts === LOAD_MAX ? "full" : ""}">${pts} / ${LOAD_MAX}${pts > LOAD_MAX ? " · over: stash something" : pts === LOAD_MAX ? " · full, can't take more" : ` · ${LOAD_MAX - pts} left`}</b> <span class="dimn">(S 1 · M 2 · L 4)</span>${hiChip()}</small>${ldGrid()}<div id="itempick" class="healpick" hidden></div></div>
+      <div class="gearslot" data-drop="Loadout"><small>LOADOUT <b class="ldleft ${pts > LOAD_MAX ? "over" : pts === LOAD_MAX ? "full" : ""}">${pts} / ${LOAD_MAX}${pts > LOAD_MAX ? " · over: stash something" : pts === LOAD_MAX ? " · full, can't take more" : ` · ${LOAD_MAX - pts} left`}</b> <span class="dimn">(S 1 · M 2 · L 4)</span></small>${ldGrid()}<div id="itempick" class="healpick" hidden></div></div>
       <details class="dr gstash" data-k="stash" data-drop="Stash House" ${drawOpen.stash ? "open" : ""}><summary>STASH HOUSE <small>${stash.length}</small></summary><div class="drb">${stash.map(([it, i]) => row(it, i)).join("") || `<div class="gemp">empty</div>`}</div>${edit && stash.length ? (() => { const h = ginfoInner(["Stash House"]); return `<div class="ginfo ${h ? "on" : ""}" data-areas="Stash House">${h}</div>`; })() : ""}</details>
       ${edit && gearTrash && g[gearTrash.i]?.n === gearTrash.n ? `<div class="gtrashask" id="gTrashYes" title="Tap again to throw it away. Tap anything else to keep it"><em>🗑 Throw away ${(g[gearTrash.i].qty || 1) > 1 ? "one " : ""}<b>${esc2(gearTrash.n)}</b>? <u>Sure? Tap again</u></em></div>` // Dec 7 (Jake): right where the Trash is
       : edit ? `<div class="gtrash" data-drop="Trash" title="Drag something here (or pick it up and tap here) to throw it away. One at a time; Undo brings it back">🗑 Trash <small>drop or tap</small></div>` : ""}</div>
@@ -2440,24 +2445,31 @@ function bindSizes() {
 let gDrag = null, gDragSuppress = 0;
 function gDragStart(e, el) {
   if (e.button !== 0 || !gearEdit() || e.target.closest(".gquick, .gmsz")) return;
+  gDragStop(); // anything left from an earlier drag goes away first
   const r = el.getBoundingClientRect(), cw = ($("ldgrid")?.getBoundingClientRect().width || 400) / 4, rh = r.height / Math.max(1, Math.round(r.height / 78));
-  gDrag = { el, i: +el.dataset.gt, k: el.dataset.gk || "", x0: e.clientX, y0: e.clientY, on: false, ghost: null, over: null,
+  gDrag = { el, pid: e.pointerId, i: +el.dataset.gt, n: (gearNow() || [])[+el.dataset.gt]?.n, k: el.dataset.gk || "", x0: e.clientX, y0: e.clientY, on: false, ghost: null, over: null,
     off: el.classList.contains("ldtile") ? [Math.floor((e.clientX - r.left) / cw), Math.floor((e.clientY - r.top) / rh)] : [0, 0] };
-  try { el.setPointerCapture(e.pointerId); } catch {}
-  el.onpointermove = gDragMove; el.onpointerup = gDragEnd; el.onpointercancel = () => gDragStop();
+  // Dec 8 (Jake: a Frag Grenade got stuck mid-drag): listen on the window, not the item. The sheet can redraw while you drag,
+  // which throws the item away, and then nothing heard you let go.
+  addEventListener("pointermove", gDragMove); addEventListener("pointerup", gDragEnd); addEventListener("pointercancel", gDragStop);
+  addEventListener("blur", gDragStop); document.body.addEventListener("lostpointercapture", gDragStop);
 }
-function gDragMove(e) { const d = gDrag; if (!d) return;
+function gDragMove(e) { const d = gDrag; if (!d || e.pointerId !== d.pid) return;
+  if (!e.buttons) return gDragStop(); // let go somewhere we couldn't hear it
   if (!d.on) { if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 6) return;
-    d.on = true; document.body.classList.add("gdragging"); const g = d.el.cloneNode(true); g.className += " gghost"; g.style.width = d.el.offsetWidth + "px"; document.body.appendChild(g); d.ghost = g; }
+    d.on = true; document.body.classList.add("gdragging"); const g = d.el.cloneNode(true); g.className += " gghost"; g.style.width = d.el.offsetWidth + "px"; document.body.appendChild(g); d.ghost = g;
+    try { document.body.setPointerCapture(d.pid); } catch {} }
   d.ghost.style.transform = `translate(${e.clientX + 6}px, ${e.clientY + 6}px)`;
   d.ghost.hidden = true; const t = document.elementFromPoint(e.clientX, e.clientY); d.ghost.hidden = false;
   const z = t?.closest("[data-drop]"); if (z !== d.over) { d.over?.classList.remove("gdrop"); z?.classList.add("gdrop"); d.over = z; } }
-function gDragStop() { const d = gDrag; gDrag = null; if (!d) return null; d.el.onpointermove = d.el.onpointerup = d.el.onpointercancel = null;
+function gDragStop() { const d = gDrag; gDrag = null; if (!d) return null;
+  removeEventListener("pointermove", gDragMove); removeEventListener("pointerup", gDragEnd); removeEventListener("pointercancel", gDragStop);
+  removeEventListener("blur", gDragStop); document.body.removeEventListener("lostpointercapture", gDragStop);
   d.ghost?.remove(); d.over?.classList.remove("gdrop"); document.body.classList.remove("gdragging"); return d; }
-function gDragEnd(e) { if (gDrag?.ghost) gDrag.ghost.hidden = true; const t = gDrag?.on ? document.elementFromPoint(e.clientX, e.clientY) : null; // before the Trash slides away
+function gDragEnd(e) { if (gDrag && e.pointerId !== gDrag.pid) return; if (gDrag?.ghost) gDrag.ghost.hidden = true; const t = gDrag?.on ? document.elementFromPoint(e.clientX, e.clientY) : null; // before the Trash slides away
   const d = gDragStop(); if (!d || !d.on) return; gDragSuppress = Date.now(); // a drag isn't a tap
   const z = t?.closest("[data-drop]"); if (!z) return;
-  const g = gearNow() || [], it = g[d.i]; if (!it) return; const G = $("ldgrid");
+  const g = gearNow() || [], it = g[d.i]; if (!it || it.n !== d.n) return; const G = $("ldgrid"); // the list changed mid-drag: leave it alone
   if (z.dataset.drop === "Loadout" && G && G.contains(t)) { // onto a Loadout box: exactly there
     const r = G.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / (r.width / 4)) - d.off[0], y = Math.floor((e.clientY - r.top) / (r.height / 2)) - d.off[1];
     ldPinSet(d.k || `${it.n}|0`, x, y); if (it.where === "Loadout") { gearOpen = -1; return gearRedraw(); } }
@@ -4856,7 +4868,7 @@ function bindGmTools() {
   // and everyone's COP goes to 0 (H29 spent = H28 max) until the next fight starts (Jake, Nov 25)
   if ($("gmXp")) $("gmXp").onclick = () => { xpOpen = !xpOpen; $("gmXp").classList.toggle("on", xpOpen); xpDraw(); };
   if (xpOpen) { $("gmXp")?.classList.add("on"); setTimeout(() => xpDraw(), 0); }
-  arm($("gmDay"), "☀ NEW DAY", () => { usesReset(); OBR.room.setMetadata({ [HEALIT]: {} }).catch(() => {}); return newDayAll(); }); // limited monster attacks back too (#43)
+  arm($("gmDay"), "☀ NEW DAY", () => { usesReset(); return newDayAll(); }); // limited monster attacks back too (#43)
   arm($("gmCop"), "⚡ FILL COP", () => fillAllCop());
   arm($("gmCop0"), "○ EMPTY COP", () => gmAll("Empty COP", copEmpty, (v, b) => { v[28] = v[28] || []; v[28][7] = String(b.copSpent); }));
 }
@@ -4864,7 +4876,8 @@ function bindGmTools() {
 const fillAllCop = (label = "Fill COP") => gmAll(label, (v) => (parseInt(String(v[28]?.[7] ?? "")) || 0) === 0 ? null : { copSpent: 0 },
   (v, b) => { v[28] = v[28] || []; v[28][7] = String(b.copSpent); });
 // New Day for everyone in the campaign (GM tab and the Party view's test mode)
-const newDayAll = () => gmAll("New day", newDayChanges, (v, b) => { for (const one of b) { if (one.power === false) v[5][5] = "FALSE"; if (one.utility === false) { v[7] = v[7] || []; v[7][5] = "FALSE"; } if (one.points != null) { v[12] = v[12] || []; v[12][5] = String(one.points); } if (one.copSpent != null) { v[28] = v[28] || []; v[28][7] = String(one.copSpent); } } });
+const newDayAll = () => { if (!standalone) OBR.room.setMetadata({ [HEALIT]: {} }).catch(() => {}); if (lastMd) lastMd = { ...lastMd, [HEALIT]: {} }; hiSync(); // healing items back too (every New Day, Reset for Battle's as well)
+  return gmAll("New day", newDayChanges, (v, b) => { for (const one of b) { if (one.power === false) v[5][5] = "FALSE"; if (one.utility === false) { v[7] = v[7] || []; v[7][5] = "FALSE"; } if (one.points != null) { v[12] = v[12] || []; v[12][5] = String(one.points); } if (one.copSpent != null) { v[28] = v[28] || []; v[28][7] = String(one.copSpent); } } }); };
 async function gmAll(label, change, local) {
   const msg = $("gmMsg"); const say = (t) => { if (msg) { msg.hidden = false; msg.textContent = t; } const tm = $("tmsg"); if (tm) { tm.hidden = false; tm.textContent = t; } };
   say(`${label}: checking characters…`); sync(1);
@@ -7735,8 +7748,15 @@ let healMajor = false;
 // HEAL_ITEMS_MAX healing items a day: the count is kept on the one healed (room metadata) and the GM's New Day clears it.
 const HEALIT = "com.newscolos/healitems"; // room: { "<name>": n used on them today }
 const hiUsed = (name) => Number((lastMd?.[HEALIT] || {})[nm(name)]) || 0;
-const hiChip = () => { const n = hiUsed(V("C3") || ""); return `<span class="hichip ${n >= HEAL_ITEMS_MAX ? "full" : ""}" title="Healing items used on this character today (${HEAL_ITEMS_MAX} a day, back at New Day)">✚ HEAL ITEMS TODAY ${n} / ${HEAL_ITEMS_MAX}</span>`; };
+// Dec 8 (Jake): by the Vitality Track, one box per use. Tap an empty box to mark one, a marked one to take it back.
+const hiChip = () => { const who = V("C3") || "", n = hiUsed(who);
+  return `<span class="hichip ${n >= HEAL_ITEMS_MAX ? "full" : ""}" title="Healing items used on this character today (${HEAL_ITEMS_MAX} a day). Tap a box to fix a mistake. New Day clears them."><small>HEAL ITEMS<br>USED TODAY</small>${Array.from({ length: HEAL_ITEMS_MAX }, (_, k) => `<button data-hi="${k}" class="${k < n ? "x" : ""}" aria-label="Healing item ${k + 1} of ${HEAL_ITEMS_MAX}${k < n ? ", used: tap to take it back" : ": tap to mark it used"}">${k < n ? "✕" : ""}</button>`).join("")}</span>`; };
 const hiSync = () => document.querySelectorAll(".hichip").forEach(el => { el.outerHTML = hiChip(); });
+async function hiTap(k) { const who = nm(V("C3") || ""); if (!who || !gearEdit()) return;
+  const md = standalone ? lastMd : await OBR.room.getMetadata(), cur = md?.[HEALIT] || {}, next = { ...cur, [who]: healItemTap(cur[who], k) };
+  if (!standalone) await OBR.room.setMetadata({ [HEALIT]: next });
+  lastMd = { ...(md || {}), [HEALIT]: next }; hiSync(); }
+document.addEventListener("click", (e) => { const b = e.target.closest?.(".hichip [data-hi]"); if (b) hiTap(+b.dataset.hi).catch(() => hiSync()); });
 async function itemHealPick(i) {
   const box = $("itempick"), it = (gearNow() || [])[i]; if (!box || !it) return;
   if (!box.hidden && box.dataset.i === String(i)) { box.hidden = true; return; } box.dataset.i = String(i);

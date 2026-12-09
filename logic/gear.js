@@ -237,6 +237,8 @@ export function healItemOk(usedToday, who, it, inCombat) {
   if ((Number(usedToday) || 0) >= HEAL_ITEMS_MAX) return { ok: false, why: `${who} has already had ${HEAL_ITEMS_MAX} healing items today. More won't help until a New Day.` };
   return { ok: true };
 }
+// Tapping box k (0, 1) of the count by the Vitality Track: a marked box takes one use back, an empty one adds one.
+export function healItemTap(used, k) { const n = Math.max(0, Math.min(HEAL_ITEMS_MAX, Number(used) || 0)); return k < n ? n - 1 : Math.min(HEAL_ITEMS_MAX, n + 1); }
 // Smuggler's Hollow Boot Heel (Jake, Dec 8): Small. While it's in your Loadout you pick ONE of your Tiny things to hide in
 // it ("Hidden in boot heel." in its notes). The hidden thing still counts as one of your 8 Tiny: no extra room.
 export const HEEL_NOTE = "Hidden in boot heel.";
