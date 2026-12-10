@@ -1172,6 +1172,7 @@ import { bulkRun, bulkSettle, slowTwice } from "./logic/bulk.js";
 import { xpRows, xpAward, attendFrom, groupOk, sessionSheet } from "./logic/xp.js";
 import { isBag, isHeel, heelOn, inHeel, hideInHeel, LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, CREDITS_MAX, keepPins, healItemTap, isHealItem, healItemSteps, healItemOk, ZERO_SHOP, isSpareSec, SPARE_NOTE, shopSections } from "./logic/gear.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow } from "./logic/turns.js";
+import { withinFt, untilNextTurn } from "./logic/area.js";
 import { isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList , swapPlan} from "./logic/tokens.js";
 
 const $ = (id) => document.getElementById(id);
@@ -1408,6 +1409,8 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
   if (!whoName) {
     const ab = num(V("H25")); if (ab != null) r.ab = ab + (proxy ? (ACTIVE[partyAct.find(p => sameName(p.name, proxy.name))?.n]?.armor || 0) : actDef()?.armor || 0);
     const cwE = cwFor(cwMd, proxy ? proxy.name : myChar()); if (cwE) r.ab = num(String(cwE.armor)) ?? 0; // inside a corpse: the corpse's armor counts
+    if (r.ab != null && /adroitness/i.test(r.label)) { const au = await auraArmor(proxy ? proxy.name : myChar()); // Dec 9: inside a Bullet Stop ring
+      if (au) { r.ab += au.n; r.nt = [...(r.nt || []), `Bullet Stop: +${au.n} Armor (inside ${au.from}'s 10 ft)`].slice(0, 3); } }
     // Meltdown's shockwave is rolled against Adroitness too (an Expanded Shockwave hits several people)
     const melt = /^⚡\s*meltdown/i.test(r.label) && !/·\s*surge\b/i.test(r.label); // Dec 9: Surge is a feat, not an attack
     const pf = parseFeel(r.label); // Mind Touch, Plant a Feeling (Dec 9): Insight vs the target's Intellect, no damage
@@ -4153,9 +4156,9 @@ const ACT_MD = NS + "/active";
 let actPub = "";
 function publishActive() {
   if (standalone || sheetOverride) return; // a window showing someone else's sheet never speaks for this player (Nov 30: Faded blinked on two pogs)
-  const a = actGet(), who = a ? a.who || ownName() : "", v = a && who ? { name: who, n: a.n } : null, j = JSON.stringify(v);
+  const a = actGet(), who = a ? a.who || ownName() : "", v = a && who ? { name: who, n: a.n, ...(a.bat ? { bat: a.bat } : {}) } : null, j = JSON.stringify(v);
   if (a && !who) return; // sheet not loaded yet: don't publish a nameless power
-  if (j === actPub) return; actPub = j; OBR.player.setMetadata({ [ACT_MD]: v }).catch(() => {}); setTimeout(fadeSync, 0); // the Faded label on/off
+  if (j === actPub) return; actPub = j; OBR.player.setMetadata({ [ACT_MD]: v }).catch(() => {}); setTimeout(fadeSync, 0); auraSoon(); // the Faded label on/off
 }
 let partyAct = []; // [{name, n}] from the other players
 const FADED = "Faded 🌫️", VANISHED = "Vanished 🌑"; // Vanished: Disappear Completely (Jake, Dec 2: "something to show no one can see him")
@@ -4196,6 +4199,44 @@ async function fadeSync() {
     }
     fadeKey = JSON.stringify(all);
   } catch {} finally { fadeBusy = false; if (fadeAgain) { fadeAgain = false; setTimeout(fadeSync, 300); } }
+}
+// ---- AREAS (Dec 9, Jake): a glowing ring around a token for anything with a range, starting with Bullet Stop (10 ft) ----
+// Each screen draws its own rings (Owlbear local items: nobody needs permission, nothing is saved in the scene). The ring is
+// stuck to the token, so it moves with it. Allies inside it get Bullet Stop's +2 automatically on their defense rolls.
+const AURA_MD = "com.newscolos.aura";
+const AURAS = { "bullet stop": { ft: 10, color: "#b38cff" } };
+const auraUsers = () => { const me2 = actGet(), list = me2 ? [...partyAct, { name: me2.who || ownName(), n: me2.n, bat: me2.bat }] : partyAct.slice();
+  const seen = new Set(); return list.filter(x => x?.name && AURAS[x.n] && !seen.has(nm(x.name)) && seen.add(nm(x.name))); };
+async function gridFt() { let mult = 5; try { const sc = await OBR.scene.grid.getScale(); if (sc?.parsed?.multiplier) mult = sc.parsed.multiplier; } catch {} return { dpi: await OBR.scene.grid.getDpi().catch(() => 150), mult }; }
+let auraT = 0, auraBusy = false, auraAgain = false;
+const auraSoon = () => { if (standalone || UPLINK) return; clearTimeout(auraT); auraT = setTimeout(auraSync, 250); };
+async function auraSync() {
+  if (auraBusy) { auraAgain = true; return; } auraBusy = true;
+  try { if (!(await OBR.scene.isReady())) return;
+    const users = auraUsers(), toks = await OBR.scene.items.getItems(isToken), have = await OBR.scene.local.getItems(i => !!i.metadata?.[AURA_MD]);
+    const { dpi, mult } = await gridFt(), want = [];
+    for (const u of users) { const t = toks.find(x => tokIs(x, u.name) && x.visible !== false); if (!t) continue;
+      const b = await OBR.scene.items.getItemBounds([t.id]).catch(() => null); if (!b) continue;
+      const d = b.width + 2 * AURAS[u.n].ft / mult * dpi, key = `${t.id}|${u.n}|${Math.round(d)}`; want.push(key);
+      if (have.some(h => h.metadata[AURA_MD].k === key)) continue;
+      await OBR.scene.local.addItems([buildShape().shapeType("CIRCLE").width(d).height(d).position(b.center).attachedTo(t.id).layer("DRAWING")
+        .fillColor(AURAS[u.n].color).fillOpacity(0.08).strokeColor(AURAS[u.n].color).strokeOpacity(0.85).strokeWidth(Math.max(3, dpi / 25)).strokeDash([dpi / 6, dpi / 10])
+        .locked(true).disableHit(true).disableAttachmentBehavior(["ROTATION", "SCALE"]).name(`${u.n} ${AURAS[u.n].ft} ft`).metadata({ [AURA_MD]: { k: key, n: u.name } }).build()]); }
+    const gone = have.filter(h => !want.includes(h.metadata[AURA_MD].k)).map(h => h.id); if (gone.length) await OBR.scene.local.deleteItems(gone);
+  } catch {} finally { auraBusy = false; if (auraAgain) { auraAgain = false; auraSoon(); } }
+}
+// Bullet Stop's +2 for an ally standing inside someone else's ring, until that Subject Zero's next turn
+async function auraArmor(who) {
+  if (standalone || !who) return null;
+  try { const users = auraUsers().filter(u => u.n === "bullet stop" && !sameName(u.name, who)); if (!users.length || !(await OBR.scene.isReady())) return null;
+    const md = actMd || lastMd || await OBR.room.getMetadata(), st = md?.[INIT], cur = turnNames(md).cur;
+    const toks = await OBR.scene.items.getItems(isToken), mine = toks.find(x => tokIs(x, who)); if (!mine) return null;
+    const { dpi, mult } = await gridFt(), mb = await OBR.scene.items.getItemBounds([mine.id]);
+    for (const u of users) { if (!untilNextTurn(u.bat, st, cur, u.name, sameName)) continue;
+      const t = toks.find(x => tokIs(x, u.name)); if (!t) continue; const tb = await OBR.scene.items.getItemBounds([t.id]);
+      const dist = await OBR.scene.grid.getDistance(mb.center, tb.center);
+      if (withinFt(dist, 10, tb.width / dpi, mb.width / dpi, mult)) return { n: 2, from: u.name }; }
+  } catch {} return null;
 }
 const actBadge = (name) => { const me2 = actGet(), list = me2 ? [...partyAct, { name: me2.who || ownName(), n: me2.n }] : partyAct;
   const f = list.find(x => x.name && x.name.toLowerCase() === String(name).trim().toLowerCase() && ACTIVE[x.n]); if (!f) return "";
@@ -4414,7 +4455,7 @@ async function fillPowers() {
       box.querySelectorAll(".bsaura").forEach(b => b.onclick = (e) => { e.stopPropagation();
         if (actGet()?.n === "bullet stop") return endActive();
         if (powerUsed(kd)) return;
-        markPowerUsed(kd); startActive("bullet stop"); drawSheet(); });
+        { const st = (actMd || lastMd)?.[INIT]; markPowerUsed(kd); startActive("bullet stop", { bat: { sid: st?.open ? st.sid : "", r: st?.round || 1 } }); } drawSheet(); });
       box.querySelectorAll(".pwuse").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (powerUsed(kd) || pwUseBusy) return;
         // Dec 2 bug check: a double tap used to open two pickers (two Corpse Walks); one at a time now
         pwUseBusy = true; setTimeout(() => { pwUseBusy = false; }, 1500); try {
@@ -8196,11 +8237,11 @@ if (standalone) {
     updateInitBanner(); actSync(await OBR.room.getMetadata()); try { cwSync(await OBR.room.getMetadata()); } catch {} try { fxSync(await OBR.room.getMetadata()); tipsRoom = (await OBR.room.getMetadata())[TIPS_MD] || []; } catch {} adMeta(await OBR.room.getMetadata(), true);
     if (!FULLSHEET) window.addEventListener("storage", (e) => { if (e.key === "ns.sd:" + OBR.room.id) { autoDamage(); taserTick(); } }); // the panel does it, not the full-screen copy
     if (isGM && !UPLINK && !FULLSHEET) { const beat = () => store.set("ns.adAlive:" + OBR.room.id, String(Date.now())); beat(); setInterval(beat, 2000); }
-    const readAct = (ps) => { partyAct = ps.map(p => p.metadata?.[ACT_MD]).filter(Boolean); fadeSync(); if (partyOn && lastParty && $("shbody")) drawParty($("shbody"), lastParty); };
+    const readAct = (ps) => { partyAct = ps.map(p => p.metadata?.[ACT_MD]).filter(Boolean); fadeSync(); auraSoon(); if (partyOn && lastParty && $("shbody")) drawParty($("shbody"), lastParty); };
     readAct(await OBR.party.getPlayers()); OBR.party.onChange(readAct);
     const readSelf = (md) => { const v = md?.[ACT_MD] || null; if (JSON.stringify(v) !== JSON.stringify(selfAct)) { selfAct = v; fadeSync(); } };
     readSelf(await OBR.player.getMetadata()); OBR.player.onChange((p) => readSelf(p.metadata));
-    if (!UPLINK) { let fT = 0; OBR.scene.items.onChange(() => { pogQuickSoon(); if (isGM) ptyDropSoon(); partyPogSoon(); clearTimeout(fT); fT = setTimeout(fadeSync, 800); markHealSoon(); }); /* a Wraith's token put on the map gets its label */ OBR.scene.onReadyChange(() => { pogQuickSoon(); partyPogSoon(); }); }
+    if (!UPLINK) { let fT = 0; OBR.scene.items.onChange(() => { pogQuickSoon(); auraSoon(); if (isGM) ptyDropSoon(); partyPogSoon(); clearTimeout(fT); fT = setTimeout(fadeSync, 800); markHealSoon(); }); /* a Wraith's token put on the map gets its label */ OBR.scene.onReadyChange(() => { pogQuickSoon(); partyPogSoon(); }); }
     if (isGM && !FULLSHEET) OBR.broadcast.onMessage("com.newscolos.respec", ({ data }) => { try { const n = String(data?.name || "A character").slice(0, 60), l = (Array.isArray(data?.lines) ? data.lines : []).map(String).slice(0, 12);
       OBR.notification.show(`↺ ${n} respecced${l.length ? ": " + l.join(" · ") : ""}`, "INFO"); } catch {} });
     if (isGM) OBR.broadcast.onMessage("com.newscolos.sheetv", ({ data }) => {
