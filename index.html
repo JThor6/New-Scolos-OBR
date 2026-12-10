@@ -95,6 +95,9 @@
   #ru { padding:8px 12px; }
   details.rs { border:2px solid #444a66; border-radius:8px; background:var(--paper); margin:6px 0; }
   .rgh { margin:12px 2px 3px; font-size:10px; font-weight:800; letter-spacing:1px; color:var(--dim); } .rgh:first-child { margin-top:2px; }
+  .rgh.rgh1 { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .refpty { display:flex; align-items:center; gap:5px; padding:4px 9px; font:800 10px system-ui, sans-serif; letter-spacing:.5px; color:#d9ccff; background:rgba(60,38,110,.55); border:1px solid #5b3f9e; border-radius:6px; cursor:pointer; transition:background .15s; }
+  .refpty:hover { background:rgba(76,48,140,.7); }
   .pop { float:right; background:transparent; border:none; color:var(--dim); cursor:pointer; padding:0 2px; }
   .pop:hover { color:var(--accent); }
   details.rs summary { font-family:'Bangers', Impact, sans-serif; font-size:17px; letter-spacing:1px; padding:6px 8px; cursor:pointer; color:var(--accent); }
@@ -6971,7 +6974,6 @@ function spotClear(keep) {
 }
 const refFull = () => { if (!standalone) spotApply(OBR, 0); }; // a pane just closed: the ones left go back to their own heights
 async function popOut(k) {
-  if (k === "__party") return popParty(); // REFERENCE → Party: the Party pop-out, not a rules page
   // Same button again while that section is showing: close the pop-out instead
   let open = ""; try { open = localStorage.getItem("ns.popOpen") || ""; } catch {}
   if (open === k && !standalone) { try { localStorage.removeItem("ns.popOpen"); } catch {} refFull(); return OBR.popover.close("com.newscolos.rules").catch(() => {}); }
@@ -6997,12 +6999,15 @@ function showRules() {
   if (!store.get("ns.code")) { $("ru").innerHTML = `<div class="empty">Open the CHARACTER SHEET tab and enter the table code first.</div>`; return; }
   if ($("ru").dataset.ready) return;
   $("ru").dataset.ready = "1";
-  const title = (k) => k === "__rolls" ? "Roll History" : k === "__sdh" ? "Success Delta History" : k === "__party" ? "Party" : (SECTIONS.find(x => x[1] === k) || [k])[0];
+  const title = (k) => k === "__rolls" ? "Roll History" : k === "__sdh" ? "Success Delta History" : (SECTIONS.find(x => x[1] === k) || [k])[0];
   const item = (k) => `<details class="rs" data-k="${k}"><summary>${esc2(title(k).toUpperCase())}<button class="pop" data-k="${k}" title="Pop out">${POP_ICON}</button></summary><div class="rb" ${k === "__rolls" ? 'id="refRolls"' : k === "__sdh" ? 'id="refSdh"' : ""}></div></details>`;
-  $("ru").innerHTML = REF_GROUPS.map(([g, keys]) => `<div class="rgh">${esc2(g.toUpperCase())}</div>` + keys.filter(k => k === "__rolls" || k === "__sdh" || k === "__party" || SECTIONS.some(x => x[1] === k)).map(item).join("")).join("");
+  $("ru").innerHTML = REF_GROUPS.map(([g, keys]) => `<div class="rgh">${esc2(g.toUpperCase())}</div>` + keys.filter(k => k === "__rolls" || k === "__sdh" || SECTIONS.some(x => x[1] === k)).map(item).join("")).join("");
   document.querySelectorAll(".pop").forEach(b => b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); popOut(b.dataset.k); });
-  // PARTY (Jake, Dec 10): players and the GM pop the Party overview out from here; tapping the row pops it out too
-  const pq = document.querySelector('details.rs[data-k="__party"] > summary'); if (pq) pq.onclick = (e) => { e.preventDefault(); popParty(); };
+  // POP OUT PARTY (Jake, Dec 10): a small button on the right of the first heading, above Roll History. Everyone gets
+  // it; the pop-out shows each person their own Party view (players: the player version, the GM: the GM version)
+  const g0 = $("ru").querySelector(".rgh"); if (g0) { g0.classList.add("rgh1");
+    g0.insertAdjacentHTML("beforeend", `<button id="refPty" class="refpty" title="Pop the Party overview out beside the map">${PTY_POP_ICON} POP OUT PARTY</button>`);
+    $("refPty").onclick = () => popParty(); }
   document.querySelectorAll("details.rs").forEach(d => d.addEventListener("toggle", async () => {
     const body = d.querySelector(".rb");
     if (d.dataset.k === "__rolls") return render(lastRolls);
