@@ -1155,7 +1155,7 @@ import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml, rulesLines } from "./
 import { num, sgn, nm, tc, pCell , encSplit, encFix, fitFont, errText } from "./logic/util.js";
 import { BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, monWoundBox, isLightMook, undoPick, monSnap, monSnapDiff, pcMarksToRestore, withPending, woundSaid, trackOf, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF, monMarkState, marksToRestore } from "./logic/wounds.js";
 import { SPELL_SIZES, castOdds, schoolsFromNotes, spellMath, spellFx, holdOf, holdLabel, HOLD_MARK, saveOf, saveLabel, SAVE_MARK } from "./logic/spells.js";
-import { coKey, coDef, copLeftOf, copLadder, copMaxOf, W_MEL, W_RNG, KS_ATTACK, ksWeapon, kindOfName, defAttr, canDefend, monRowOf, partyMatch, pickToggle, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monLineFor, SAY, deathBurstWound, fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, heroTargets, encounterWith, turnSkipTags, attackKind, pickerExtras, coPick } from "./logic/combat.js";
+import { coKey, coDef, copLeftOf, copLadder, copMaxOf, W_MEL, W_RNG, KS_ATTACK, ksWeapon, tierRoll, kindOfName, defAttr, canDefend, monRowOf, partyMatch, pickToggle, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monLineFor, SAY, deathBurstWound, fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, heroTargets, encounterWith, turnSkipTags, attackKind, pickerExtras, coPick } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct, fxStack, holdFree, saveDone, saveTurnClears } from "./logic/effects.js";
 import { attrStartCost, attrFixCells, skillFixCells, xpFixCells } from "./logic/fix.js";
 import { checkSkills, checkAttrs, guessStarts, respecSummary, START_SLOTS, setOf, applySet, swapInSet, specSplit, specName, specErrors } from "./logic/respec.js";
@@ -1391,6 +1391,11 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
   if (real) label = (String(label || "Roll").slice(0, 46) + " · analog").trim(); // rolled with physical dice, typed in
   const who = whoName || (standalone ? "Test" : await OBR.player.getName());
   const r = { id: crypto.randomUUID().slice(0, 8), pid: me || "local", who, label: String(label || "").slice(0, 60), dice, mod: m, total: dice.reduce((a, b) => a + b, 0) + m, ts: Date.now() };
+  { const tr = tierRoll(r.label, dice, r.total); // Dec 9: Surge / big feat tiers say if it made it
+    if (tr) { r.label = (r.label.slice(0, 46) + (tr.disaster ? " · DISASTER" : tr.made ? " · MADE IT" : " · MISSED")).slice(0, 60);
+      if (!tr.made && !standalone && /·\s*surge/i.test(label)) obrNote(tr.disaster ? "DISASTER: the surge hits everyone within 30 ft, you included: 6 damage minus Armor Bonus. Then you pass out."
+        : tr.dc <= 2 ? "Missed. Nothing happens and the power is spent. Nosebleed." : tr.dc <= 4 ? "Missed. The surge goes wild and the GM aims it. -2 to all rolls for the rest of the scene. Nosebleed."
+        : "Missed. The surge goes wild and the GM aims it, then you pass out for the rest of the scene. Wake with -1 until you rest. Nosebleed.", "WARNING"); } }
   if (pen) r.pen = pen; if (nb) r.nb = nb; if (pb) r.pb = pb; if (nt.length) r.nt = nt.slice(0, 3); // shown separately on the Success Delta breakdown (Nov 29)
   // a hidden monster's non-attack roll (Sneak, Perception...) is for the GM's eyes only (Jake, Nov 29 #46)
   if (whoName && isGM && isHidden(hidList(), whoName) && !/attack|spell|smite/i.test(label) && !sdWait()) r.gmo = 1;
@@ -4297,10 +4302,11 @@ const POWER_ROLLS = {
   // alt: another way to start the power, under its own prompt line (rolling it uses the power, same as act)
   // Jake, Nov 25: Subject Zero rolls its core skill, Telekinesis (difficulty +2 / +4 / +6 / +8 by size)
   // Dec 9 (Jake): one combat power, pick one when you use it: Surge, Shockwave or Bullet Stop (Subject Zero tab)
-  "meltdown": { pick: true, act: [{ k: "Telekinesis", t: "Surge: roll Telekinesis", l: "Surge (Telekinesis)" }],
+  // Dec 9 (Jake): the player asks the GM, the GM calls the tier, the player taps that tier and rolls Telekinesis
+  "meltdown": { pick: true, act: [{ k: "Telekinesis", t: "+2 Within limits", l: "Surge +2 (Telekinesis)" }, { k: "Telekinesis", t: "+4 Pushing it", l: "Surge +4 (Telekinesis)" }, { k: "Telekinesis", t: "+6 Way beyond", l: "Surge +6 (Telekinesis)" }, { k: "Telekinesis", t: "+8 Past all limits", l: "Surge +8 (Telekinesis)" }],
     an: "Shockwave: an attack against their Adroitness, Damage = Delta + 4.", alt: [{ k: "Telekinesis", t: "Shockwave: roll Telekinesis", l: "Shockwave (Telekinesis)" }, { k: "Telekinesis", x: -2, t: "Shockwave on everyone within 10 ft (pushing it)", l: "Shockwave, everyone within 10 ft" }] },
-  "mind over matter": { fn: "Something big, like flying the whole crew or tearing a wall open?", fl: "Big feat", follow: [{ k: "Telekinesis", t: "Big feat: roll Telekinesis" }] },
-  "steady hold": { fn: "Something huge, like a building section or a docked ship?", fl: "Big feat", follow: [{ k: "Telekinesis", t: "Big feat: roll Telekinesis" }] },
+  "mind over matter": { fn: "Something big, like flying the whole crew or tearing a wall open? Ask the GM for the tier, then tap it.", follow: [{ k: "Telekinesis", t: "Big feat +2 (within limits)", l: "Big feat +2 (Telekinesis)" }, { k: "Telekinesis", t: "Big feat +4 (pushing it)", l: "Big feat +4 (Telekinesis)" }, { k: "Telekinesis", t: "Big feat +6 (way beyond)", l: "Big feat +6 (Telekinesis)" }, { k: "Telekinesis", t: "Big feat +8 (past all limits)", l: "Big feat +8 (Telekinesis)" }] },
+  "steady hold": { fn: "Something huge, like a building section or a docked ship? Ask the GM for the tier, then tap it.", follow: [{ k: "Telekinesis", t: "Big feat +2 (within limits)", l: "Big feat +2 (Telekinesis)" }, { k: "Telekinesis", t: "Big feat +4 (pushing it)", l: "Big feat +4 (Telekinesis)" }, { k: "Telekinesis", t: "Big feat +6 (way beyond)", l: "Big feat +6 (Telekinesis)" }, { k: "Telekinesis", t: "Big feat +8 (past all limits)", l: "Big feat +8 (Telekinesis)" }] },
   // Hacker's combat power: pick one. Burn their gear / Take the sentry roll Hacking; Overclock the crew is a Use (no roll)
   "hijack": { act: [{ k: "Hacking", t: "Burn their gear: roll Hacking (vs their Intellect)", l: "Burn their gear (Hacking)" }, { k: "Hacking", t: "Take the sentry: roll Hacking", l: "Take the sentry (Hacking)" }], use: "Or, no roll:", ut: "Overclock the crew: +2 Damage Bonus for one round" },
   "disappear completely": { fn: "Near enemies, or they're searching?", fl: "Stay quiet", follow: [{ k: "Sneak", t: "Stay quiet: roll Sneak" }] },
@@ -4368,7 +4374,7 @@ function powerRollBtns(name) {
   if (e.pick) { // Meltdown (Dec 9): pick one of three, each spends the combat use
     const bs = (myDaily || []).some(n => /^bullet stop$/i.test(n)) ? "" : (() => { const a = actGet()?.n === "bullet stop";
       return `<div class="pwtn"><b>Bullet Stop:</b> +2 Armor Bonus for the rest of this combat (allies within 10 ft +2 until your next turn). Doesn't take your action.</div><button class="pwroll bsaura ${a ? "on" : ""}" ${on && !a ? "disabled" : ""}>⚡<span>${a ? "Bullet Stop is on: +2 Armor Bonus. Tap to end it" : on ? "Used Today" : "Bullet Stop: +2 Armor Bonus until the combat ends"}</span></button>`; })();
-    return `<div class="pwrolls">${usedNote}<div class="pwtn"><b>Pick one.</b> Surge, Shockwave or Bullet Stop: any of them spends today's combat use.</div><div class="pwtn"><b>Surge:</b> one big act. The GM sets the difficulty (+2 / +4 / +6 / +8).</div>${start}<div class="pwtn"><b>${esc2(e.an)}</b></div>${e.alt.map(r => btn(r, "", on)).join("")}${bs}</div>`; }
+    return `<div class="pwrolls">${usedNote}<div class="pwtn"><b>Pick one.</b> Surge, Shockwave or Bullet Stop: any of them spends today's combat use.</div><div class="pwtn"><b>Surge:</b> one big act. Tell the GM what you\'re doing, the GM calls the tier, then tap that tier to roll.</div>${start}<div class="pwtn"><b>${esc2(e.an)}</b></div>${e.alt.map(r => btn(r, "", on)).join("")}${bs}</div>`; }
   return `<div class="pwrolls">${usedNote}${start}${alt}${follow}</div>`;
 }
 let pwOpen = ""; // which power's rules are open under the Extraordinary Power box (kept across refreshes)

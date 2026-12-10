@@ -39,6 +39,14 @@ export const copMaxOf = (cell, lvl) => { const m = parseInt(cell); return isNaN(
 export const W_MEL = /melee|martial|\b(sword|knife|knives|blade|axe|club|spear|hammer|staff|brawl|boxing|kung fu|cqc|unarmed)/i;
 export const W_RNG = /ranged|unconventional|\b(rifle|pistol|gun|blaster|laser|bow|shotgun|sniper|grenade|thrown)/i;
 export const KS_ATTACK = /ranged weapon|melee weapon|martial art|unconventional weapon|\b(sword|knife|knives|blade|axe|club|spear|hammer|brawl|boxing|kung fu|cqc|unarmed|rifle|pistol|gun|blaster|laser|bow|shotgun|sniper|grenade|thrown)/i;
+// Tier rolls (Dec 9, Jake): the GM calls the tier, the player picks it (+2 / +4 / +6 / +8) and rolls. Label "... · Surge +4 (...)"
+// or "... · Big feat +6 (...)". All + always makes it, all − always misses; all − on Meltdown is the Disaster. null: not a tier roll.
+export function tierRoll(label, dice, total) {
+  const m = /·\s*(surge|big feat)\s*\+(\d)/i.exec(String(label || "")); if (!m) return null;
+  const dc = +m[2], allP = (dice || []).every(d => d > 0), allM = (dice || []).every(d => d < 0);
+  const made = allP ? true : allM ? false : total >= dc;
+  return { dc, made, disaster: allM && /meltdown/i.test(label) };
+}
 // Kill Shot (Dec 9, Jake): weapon attacks only, never Unconventional Weapons (no grenades or thrown things)
 export const ksWeapon = (label) => KS_ATTACK.test(String(label || "")) && !/unconventional|grenade|thrown/i.test(String(label || ""));
 // A daily power's kind when its type tab doesn't say: these are combat, the rest utility
