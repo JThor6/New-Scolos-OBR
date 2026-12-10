@@ -404,8 +404,10 @@ export function guardRoom(OBR, warn) {
         const f = roomFit(md, patch);
         await orig(f.patch);
         if (f.full && warn && Date.now() - fullT > 20e3) try { fullT = Date.now(); // Dec 9: once every 20 s, naming the biggest users (worked out here, not in room.js)
-          const m = { ...md, ...f.patch }, big = Object.entries(m).filter(([, v]) => v != null).map(([k, v]) => [k.replace(/^com\.newscolos[./]/, ""), JSON.stringify(v).length]).sort((a, b) => b[1] - a[1]).slice(0, 5);
-          warn(`Owlbear's room storage is full (${Math.round(f.size / 1000)} kB). Some changes may not save. Biggest: ${big.map(([k, b]) => `${k} ${(b / 1000).toFixed(1)} kB`).join(", ")}.`); } catch {}
+          const g = new Map(); // grouped by kind (Dec 9). Inline, not imported: an older cached room.js must not break this page
+          for (const [k, v] of Object.entries({ ...md, ...f.patch })) { if (v == null) continue; const kind = k.replace(/^com\.newscolos[./]/, "").replace(/\/[^/]*$/, ""), x = g.get(kind) || [kind, 0, 0]; x[1] += JSON.stringify(v).length; x[2] += 1; g.set(kind, x); }
+          const big = [...g.values()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+          warn(`Owlbear's room storage is full (${Math.round(f.size / 1000)} kB). Some changes may not save. Biggest: ${big.map(([k, b, n]) => `${k}${n > 1 ? ` ×${n}` : ""} ${(b / 1000).toFixed(1)} kB`).join(", ")}.`); } catch {}
       });
       q = run.catch(() => {}); return run;
     };

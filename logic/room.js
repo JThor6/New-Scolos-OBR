@@ -11,6 +11,11 @@ const merged = (md, patch) => { const m = { ...(md || {}) }; for (const [k, v] o
 // Returns { patch, size, trimmed, full }: the patch to write instead (it keeps everything asked for, plus the trims),
 // the size after, whether anything was trimmed, and whether it still doesn't fit.
 // what's taking the room: the 3 biggest keys (name, bytes), for the warning (Dec 9)
+// keys grouped by kind (everything before the last "/"), biggest first: [kind, bytes, count] (Dec 9)
+export function roomGroups(m, n = 5) { const g = new Map();
+  for (const [k, v] of Object.entries(m || {})) { if (v == null) continue; const kind = k.replace(/^com\.newscolos[./]/, "").replace(/\/[^/]*$/, ""), b = bytesOf(v);
+    const x = g.get(kind) || [kind, 0, 0]; x[1] += b; x[2] += 1; g.set(kind, x); }
+  return [...g.values()].sort((a, b) => b[1] - a[1]).slice(0, n); }
 export const roomBig = (m, n = 3) => Object.entries(m || {}).map(([k, v]) => [k.replace(/^com\.newscolos[./]/, ""), bytesOf(v)]).sort((a, b) => b[1] - a[1]).slice(0, n);
 const LOOTDONE = "com.newscolos/lootDone", XPLOG = "com.newscolos/xplog", LIVE = "com.newscolos.live/", COFX = "com.newscolos.cofx";
 export function roomFit(md, patch, limit = ROOM_LIMIT, now = Date.now()) {
@@ -22,6 +27,10 @@ export function roomFit(md, patch, limit = ROOM_LIMIT, now = Date.now()) {
     for (const [k, v] of Object.entries(m)) if (k.startsWith(ROLLS) && Array.isArray(v) && v.length > keep) { p[k] = v.slice(0, keep); trimmed = true; }
     size = bytesOf(merged(md, p)); if (size <= limit) return done();
   }
+  // Dec 9: roll lists nobody has added to for 10 minutes (every screen keeps its own Roll History; the room only passes
+  // new rolls around)
+  for (const [k, v] of Object.entries(merged(md, p))) if (k.startsWith(ROLLS) && !(k in (patch || {})) && Array.isArray(v) && Math.max(0, ...v.map(r => r?.ts || 0)) < now - 600e3) { p[k] = null; trimmed = true; }
+  size = bytesOf(merged(md, p)); if (size <= limit) return done();
   for (const k of DROPPABLE) if (k in merged(md, p) && !(k in (patch || {}))) { p[k] = null; trimmed = true; }
   size = bytesOf(merged(md, p)); if (size <= limit) return done();
   // Dec 9: "this monster's loot was already dropped" markers: the newest 30, then 10 (older fights are long over)

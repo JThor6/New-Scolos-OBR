@@ -63,3 +63,16 @@ test("roomFit: old loot-dropped markers give way", () => {
   assert.equal(r.full, false);
   const d = r.patch["com.newscolos/lootDone"]; assert.ok(d.length <= 30 && d[d.length - 1].startsWith("Riot Robot 199"));
 });
+
+// Dec 9 (Jake's warning: 15 kB full, but the 5 biggest keys only add up to 4 kB): lots of small keys. Roll lists nobody
+// has added to for 10 minutes go (every screen keeps its own Roll History), and the warning groups keys by kind.
+import { roomGroups } from "../logic/room.js";
+test("roomFit: quiet players' roll lists go; the warning groups many small keys", () => {
+  const now = Date.now(), md = {};
+  for (let i = 0; i < 60; i++) md["com.newscolos.dice/rolls/p" + i] = [{ id: "r" + i, ts: now - 3600e3, label: "x".repeat(200) }];
+  md["com.newscolos.dice/rolls/me"] = [{ id: "new", ts: now, label: "fresh" }];
+  const r = roomFit(md, { k: 1 }, 14000, now);
+  assert.equal(r.full, false);
+  assert.ok(!("com.newscolos.dice/rolls/me" in r.patch) || r.patch["com.newscolos.dice/rolls/me"]?.length);
+  const g = roomGroups(md); assert.equal(g[0][0], "dice/rolls"); assert.equal(g[0][2], 61);
+});
