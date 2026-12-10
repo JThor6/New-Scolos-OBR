@@ -240,8 +240,9 @@ export const tinyCount = (items) => (items || []).filter(it => it.where === "Loa
 // Healing items (Jake, Dec 8: Medkit gets a USE on someone). Anything whose text says it heals. One character can be
 // helped by HEAL_ITEMS_MAX healing items a day (counted on the one healed, back at New Day). Steps come from the text
 // ("heals 1 step", "heals two steps"), 1 if it doesn't say. Text that says not in combat: refused while combat is on.
-// Used up only if its text says so ("1 use"), like any other item.
+// Dec 9 (Jake): a healing item is gone once it's used (one off the stack). Only text saying "reusable" keeps it.
 export const HEAL_ITEMS_MAX = 2;
+export const healUsedUp = (it) => isHealItem(it) && !/\breusable\b/i.test(String(it?.note || ""));
 export const isHealItem = (it) => !!it && !isWeapon(it) && /\bheals?\b/i.test(`${it.note || ""}`);
 const WORDN = { one: 1, two: 2, three: 3, four: 4 };
 export function healItemSteps(it) { const m = String(it?.note || "").match(/\bheals?\s+(\d+|one|two|three|four)\s+steps?\b/i);

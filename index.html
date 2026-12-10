@@ -1170,7 +1170,7 @@ import { tapTwice } from "./logic/confirm.js";
 import { FITS, feelMod, feelLabel, feelBanner, parseFeel, cleanFeel, FEEL_MAX } from "./logic/feeling.js";
 import { bulkRun, bulkSettle, slowTwice } from "./logic/bulk.js";
 import { xpRows, xpAward, attendFrom, groupOk, sessionSheet } from "./logic/xp.js";
-import { isBag, isHeel, heelOn, inHeel, hideInHeel, LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, CREDITS_MAX, keepPins, healItemTap, isHealItem, healItemSteps, healItemOk, ZERO_SHOP, isSpareSec, SPARE_NOTE, shopSections } from "./logic/gear.js";
+import { isBag, isHeel, heelOn, inHeel, hideInHeel, LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, CREDITS_MAX, keepPins, healItemTap, isHealItem, healItemSteps, healItemOk, healUsedUp, ZERO_SHOP, isSpareSec, SPARE_NOTE, shopSections } from "./logic/gear.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow } from "./logic/turns.js";
 import { withinFt, untilNextTurn } from "./logic/area.js";
 import { isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList , swapPlan} from "./logic/tokens.js";
@@ -8011,7 +8011,7 @@ async function itemHeal(i, who) {
     lastMd = { ...(lastMd || {}), [HEALIT]: { ...cur, [nm(who)]: now } }; }
   try { applyCond(name, h.track[5], h.track[6], h.track[4] || h.track[5]); } catch {}
   announceCop(null, null, `✚ ${V("C3") || myChar() || "Someone"} uses ${it.n} on ${name}`, `${n} wound${n > 1 ? "s" : ""} healed · healing items today ${now}/${HEAL_ITEMS_MAX}`, true);
-  if (consumable(it)) await saveGear(useOne(gearNow() || [], i)); else hiSync();
+  if (consumable(it) || healUsedUp(it)) await saveGear(useOne(gearNow() || [], i)); else hiSync(); // Dec 9: a Medkit is gone once used
   return `✓ ${it.n}: ${name} healed ${n} step${n > 1 ? "s" : ""} (${now}/${HEAL_ITEMS_MAX} healing items today).`;
 }
 async function healPicker(major = false) {

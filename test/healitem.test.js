@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { isHealItem, healItemSteps, healItemNoCombat, healItemOk, healItemTap, HEAL_ITEMS_MAX, consumable } from "../logic/gear.js";
 
 const medkit = { n: "Medkit", size: "M", note: "Cannot be applied in combat, used outside of combat and heals 1 step to the left, maximum 2 can cand be used per day on one character" };
-test("Medkit is a healing item, 1 step, not in combat, and not used up", () => {
+test("Medkit is a healing item, 1 step, not in combat", () => {
   assert.ok(isHealItem(medkit)); assert.equal(healItemSteps(medkit), 1); assert.ok(healItemNoCombat(medkit)); assert.ok(!consumable(medkit));
   assert.ok(!isHealItem({ n: "Rope (100 ft)", note: "Rope." }));
   assert.ok(!isHealItem({ n: "Combat Knife", note: "Melee: Damage Bonus +1." }));
@@ -25,4 +25,14 @@ test("tapping the healing item boxes: an empty one adds a use, a marked one take
   assert.equal(healItemTap(1, 1), 2); assert.equal(healItemTap(1, 0), 0);
   assert.equal(healItemTap(2, 0), 1); assert.equal(healItemTap(2, 1), 1);
   assert.equal(healItemTap(undefined, 0), 1); assert.equal(healItemTap(5, 1), 1); // junk and over-the-limit counts come back into range
+});
+
+// Dec 9 (Jake): a Medkit is gone once it's used (one off the stack if you carry several)
+import { healUsedUp, useOne } from "../logic/gear.js";
+test("healing items are used up when used", () => {
+  const medkit = { n: "Medkit", note: "Heals 1 step. Cannot be applied in combat.", size: "M", where: "Loadout" };
+  assert.ok(healUsedUp(medkit));
+  assert.deepEqual(useOne([medkit], 0), []);
+  assert.equal(useOne([{ ...medkit, qty: 2 }], 0)[0].qty, 1);
+  assert.ok(!healUsedUp({ n: "Rope", note: "Void-steel rope" }));
 });
