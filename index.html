@@ -718,7 +718,7 @@
   .sdh.hit .sdl b { color:#e6dcff; }
   /* Player target buttons (Nov 29 #31): quiet, deep purple when picked */
   .ptgt { display:flex; flex-wrap:wrap; gap:4px; align-items:center; margin:4px 0 2px; }
-  .ptgt:empty { display:none; }
+  .ptgt:empty, .ptgt[hidden] { display:none; }
   .ptgt small { color:#8a82a8; font:800 10px system-ui; letter-spacing:.8px; margin-right:2px; }
   .ptgt .pt { padding:3px 8px; border-radius:6px; border:1px solid #3a3d55; background:transparent; color:#b8bdd6; font:700 11.5px system-ui; cursor:pointer; }
   .ptgt .pt.pal { color:#8f96b3; border-style:dashed; }
@@ -1956,7 +1956,7 @@ function drawSheet() {
       <div class="fld c epp"><small>${esc2(V("E13"))}${ptMaxV() ? ` <span>/ ${esc2(ptMaxV())}</span>` : ""}</small>${ptCtl()}${/^priest$/i.test(V("C4").trim()) ? `<button class="sref epref" data-k="gods" title="Open The Gods beside the map">${REF_SVG}The Gods</button>` : /^mage$/i.test(V("C4").trim()) ? `<button class="sref epref" data-k="schools" title="Open Schools of Magic beside the map">${REF_SVG}Schools</button><button class="sref epref" data-k="spellbook" title="Open the Spell Book beside the map">${REF_SVG}Spell Book</button>` : ""}${ptMaxV() ? `<button id="ptfill" class="ptfill" title="Fill back up to ${esc2(ptMaxV())} (after a long rest). Asks first">↻ refill</button>` : ""}</div>` : ""}</div>
     <div id="pwd" class="gpow pwd" hidden></div>
     ${V("E13") && !ptInEP() ? `<div class="g2">${ptMaxV() ? F(esc2(/\d/.test(V("G13")) || !V("G13") ? "Max " + V("E13") : V("G13")), ptMaxV()) : ""}<div class="fld"><small>${esc2(V("E13"))}</small>${ptCtl()}</div></div>` : ""}
-    <div class="stabrow"><div class="stab">COMBAT</div><span class="stabbtns">${pUse() ? ptBtn() : ""}${camBtn()}${isGM ? tgtBtn() : ""}</span></div>${pUse() ? `<div id="ptgt" class="ptgt">${pTgtHtml}</div>` : ""}
+    <div class="stabrow"><div class="stab">COMBAT</div><span class="stabbtns">${pUse() ? ptBtn() : ""}${camBtn()}${isGM ? tgtBtn() : ""}</span></div>${pUse() ? `<div id="ptgt" class="ptgt" ${pTgtOn() && pTgtHtml ? "" : "hidden"}>${pTgtOn() ? pTgtHtml : ""}</div>` : ""}
     <div class="gcb3">${F("Melee Damage Bonus", V("H23"), "c", "cb:Melee Damage Bonus")}${F("Ranged Damage Bonus", V("H24"), "c", "cb:Ranged Damage Bonus")}${actDef()?.armor ? `<div class="fld c actarm ${actDef().c}"><small class="inft" data-inf="cb:Armor Bonus" data-sec="combat">Armor Bonus</small><div>${esc2(V("H25"))}<span class="actp ${actDef().c}" title="${esc2(actDef().t)}">+${actDef().armor}</span><button class="actarmx" title="Turn the +${actDef().armor} off (combat's over)">✕</button></div><em class="actnote">${esc2(POWER_CARDS[actGet().n]?.n || actDef().t)}: add +${actDef().armor}</em></div>` : F("Armor Bonus", V("H25"), "c", "cb:Armor Bonus")}</div>
     <div class="gcop"><div class="fld"><small>Combat Options</small><div class="cowrap"><div class="copl">${opts.length ? opts.map(o => `<button class="cob" data-inf="co:${esc2(o)}" data-sec="combat">${esc2(tc(o))}</button>`).join("<br>") : `<span class="dimn2">None yet</span>`}</div><div class="codesc" hidden></div></div></div>
       <div class="fld c"><small class="inft" data-inf="cop" data-sec="combat">COP${copMaxT !== "" ? ` <span class="dimn">/ ${esc2(copMaxT)}</span>` : ""}</small><div class="ctl"><button id="copm" title="Use a point">−</button><b id="copv" title="Points left this combat">${esc2((m => isNaN(m) ? (V("H29") || "0") : String(Math.max(0, m - (parseInt(V("H29")) || 0))))(parseInt(copMaxT)))}</b><button id="copp" title="Give a point back">+</button></div></div></div>
@@ -8099,7 +8099,9 @@ window.addEventListener("storage", (e) => { if (e.key === "ns.manDefReq") manDef
 async function pTgtDraw() {
   const box = $("ptgt"); if (!box || !pUse()) return;
   if (!pTgtSub) { pTgtSub = true; OBR.scene.items.onChange(() => { clearTimeout(pTgtT); pTgtT = setTimeout(pTgtDraw, 400); }); }
-  if (!pTgtOn()) { tgtGlow([]); box.innerHTML = ""; return; } // switched off with TARGETS: OFF by CAMERA FOLLOW
+  // Dec 10 (Jake): TARGETS ON / OFF slides the row open and shut (it was popping in and out and shoving everything
+  // below it). Hidden, not emptied, so the slide-shut has something to fold away (SLIDE has #ptgt).
+  if (!pTgtOn()) { tgtGlow([]); box.hidden = true; return; } // switched off with TARGETS: OFF by CAMERA FOLLOW
   const partyL = [...(partyNow() || []).map(c => pCell(c.values || [], "C3")), ...initEntries(actMd || lastMd || {}).filter(e => e.pc).map(e => e.name)];
   const ents = targetList(enemyNames(await pTgtNames(), partyL), partyL, tgtState); // Dec 3: enemies only; Dec 6: no dead, downed flagged
   const foes = ents.map(x => x.n), downN = new Set(ents.filter(x => x.down).map(x => x.n));
@@ -8108,7 +8110,8 @@ async function pTgtDraw() {
   const names = [...foes, ...allies];
   pTgt = pTgt.filter(n => names.includes(n)); // a token that left the map (or got hidden) isn't a target any more
   tgtGlow(pTgt); // picked targets glow red on the map (Dec 6)
-  if (!names.length) { box.innerHTML = ""; return; }
+  if (!names.length) { box.hidden = true; pTgtHtml = ""; return; } // nothing to aim at: no stale row on the next redraw
+  box.hidden = false;
   box.innerHTML = `<small>TARGET</small>${foes.map(n => `<button class="pt foe ${pTgt.includes(n) ? "on" : ""}" data-n="${esc2(n)}" title="${pTgt.includes(n) ? "Picked: tap to un-pick" : "Tap to aim your next attack at " + esc2(n)}${downN.has(n) ? " (down: any hit will kill)" : ""}">◎ ${esc2(n)}${downN.has(n) ? ` <span class="kill">· ANY HIT KILLS</span>` : ""}</button>`).join("")}${allies.length && foes.length ? `<span class="ptsep"></span>` : ""}${allies.map(n => `<button class="pt ally ${pTgt.includes(n) ? "on" : ""}" data-n="${esc2(n)}" title="${pTgt.includes(n) ? "Picked: tap to un-pick" : "Tap to aim a heal or help at " + esc2(n)}">✚ ${esc2(n)}${sameName(n, me) ? " (you)" : ""}</button>`).join("")}`;
   pTgtHtml = box.innerHTML;
   box.querySelectorAll(".pt").forEach(b => b.onclick = (e) => { e.stopPropagation(); const n = b.dataset.n;
@@ -8420,7 +8423,7 @@ if (standalone) {
 // changes, and slide shut. Closing: the code hides the panel at once (and often empties it), so a look-alike copy of how
 // it last looked takes its place and folds away. A redraw that puts back a panel that was already open doesn't animate
 // (no bouncing). Fold-out sections (<details>: Stash House, drawers, XP OTHER…) open and close the same way.
-const SLIDE = ".infp, .codesc, #pwd, #divpick, #healpick, #itempick, #xpBox, .prl";
+const SLIDE = ".infp, .codesc, #pwd, #divpick, #healpick, #itempick, #xpBox, .prl, #ptgt"; // #ptgt: the TARGET row (Dec 10)
 const SLIDE_MS = 240, SLIDE_EASE = "cubic-bezier(.22,.61,.36,1)";
 const slideSeen = new Map(); // key -> { h, t, gone, snap }
 const slideGhosts = new Map(); // key -> the folding copy
