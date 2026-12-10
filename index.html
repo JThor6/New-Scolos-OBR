@@ -13,6 +13,8 @@
   header { background:rgba(0,0,0,.6); padding:8px 12px; display:flex; flex-wrap:wrap; row-gap:4px; justify-content:space-between; align-items:center; }
   /* Nov 30 night #3: the header (NEW SCOLOS + tabs) stays at the top for everyone while the page scrolls */
   body > header { position:sticky; top:0; z-index:30; backdrop-filter:blur(6px); background:rgba(0,0,0,.78); }
+  /* Dec 9 (Jake): anything scrolled "to the top" (the monster whose turn it is, etc.) lands below the sticky header, not under it */
+  html { scroll-padding-top:calc(var(--hdrH, 0px) + 4px); }
   header h1 { font-family:'Bangers', Impact, sans-serif; font-weight:400; letter-spacing:1px; margin:0; font-size:22px; white-space:nowrap; }
   header span { font-family:'Bangers', Impact, sans-serif; font-size:16px; color:var(--dim); }
   main { padding:10px 12px; }
@@ -1652,6 +1654,9 @@ async function npcFlip(id) {
 const esc2 = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const V = (a1) => { const m = a1.match(/^([A-L])(\d+)$/); const row = curVals()?.[+m[2] - 1] || []; return String(row[m[1].charCodeAt(0) - 65] ?? "").trim(); };
 
+{ const hd = document.querySelector("body > header"); // Dec 9: the sticky header's height, for scroll-padding-top
+  const setH = () => document.documentElement.style.setProperty("--hdrH", (hd?.offsetHeight || 0) + "px");
+  if (hd) { setH(); try { new ResizeObserver(setH).observe(hd); } catch {} } }
 document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
   setTimeout(() => { try { gmTurnBan(); } catch {} }, 0);
   document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === b));
