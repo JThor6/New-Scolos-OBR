@@ -1161,6 +1161,7 @@ import { fxAlive, fxMine, fxPlan, fxAct, fxStack, holdFree, saveDone, saveTurnCl
 import { attrStartCost, attrFixCells, skillFixCells, xpFixCells } from "./logic/fix.js";
 import { checkSkills, checkAttrs, guessStarts, respecSummary, START_SLOTS, setOf, applySet, swapInSet, specSplit, specName, specErrors } from "./logic/respec.js";
 import { cellQueue, withTimeout, limiter } from "./logic/queue.js";
+import { roomClean, bytesOf } from "./logic/room.js";
 import { liveOf, liveApply, liveDiff, liveFresh, isLiveBody, liveWins } from "./logic/live.js";
 import { NPC, npcList, npcToggle, forPlayer, mustRepick } from "./logic/npc.js";
 const BL = limiter(3); // Sheet Bridge: 3 calls at a time from this window, saves first (Nov 30)
@@ -4946,6 +4947,7 @@ function gmTools() {
     <button id="gmCam" class="sbtn" style="width:100%;margin-bottom:4px" title="On: during a fight, your map moves to whoever's turn it is (monster or character). Just for you; each player has their own switch on their sheet.">CAMERA FOLLOW: …</button>
     <button id="gmRespec" class="sbtn" style="width:100%;margin-bottom:4px" title="On: players can RESPEC their characters (rebuild attributes and skills) in Manage Character. Off: only you can. NPCs can always be respecced. For everyone in this room.">PLAYER RESPEC: …</button>
     <button id="gmXp" class="sbtn" title="Send XP to characters, and see everyone's running total">⭐ AWARD XP</button><div id="xpBox" class="xpbox" hidden></div>
+    <button id="gmRoom" class="sbtn" style="width:100%;margin-top:4px" title="Owlbear gives every extension in a room about 16 kB together. This clears what the room only holds for a moment: saved rolls (every screen keeps its own Roll History), old requests, old XP log lines, wounds already saved to Google. The fight, marks, settings and loot stay.">🧹 FREE ROOM STORAGE</button>
     <div id="gmMsg" class="help" hidden></div><div id="gmFx" class="cofxbar" hidden></div>`
 }
 // 🎯 Targets (room setting, off by default): when on, an attack roll takes the tokens its roller has selected as its targets,
@@ -4995,6 +4997,13 @@ function bindGmTools() {
   // New Day: combat and utility uses back, Priests / Mages get their invocations / spell points refilled to max,
   // and everyone's COP goes to 0 (H29 spent = H28 max) until the next fight starts (Jake, Nov 25)
   if ($("gmXp")) $("gmXp").onclick = () => { xpOpen = !xpOpen; $("gmXp").classList.toggle("on", xpOpen); xpDraw(); };
+  if ($("gmRoom")) $("gmRoom").onclick = async () => { const b = $("gmRoom"); if (standalone || b.disabled) return; b.disabled = true; b.textContent = "CLEARING…";
+    try { const md = await OBR.room.getMetadata(), before = bytesOf(md), p = roomClean(md);
+      if (Object.keys(p).length) await OBR.room.setMetadata(p);
+      const after = bytesOf(await OBR.room.getMetadata());
+      gmNote(`Room storage: ${(before / 1000).toFixed(1)} kB → ${(after / 1000).toFixed(1)} kB (Owlbear's limit is about 16 kB for every extension together).`, "INFO");
+    } catch (x) { gmNote("Couldn't clear room storage: " + (x?.message || x), "ERROR"); }
+    finally { if ($("gmRoom")) { $("gmRoom").disabled = false; $("gmRoom").textContent = "🧹 FREE ROOM STORAGE"; } } };
   if (xpOpen) { $("gmXp")?.classList.add("on"); setTimeout(() => xpDraw(), 0); }
   arm($("gmDay"), "☀ NEW DAY", () => { usesReset(); return newDayAll(); }); // limited monster attacks back too (#43)
   arm($("gmCop"), "⚡ FILL COP", () => fillAllCop());

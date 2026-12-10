@@ -47,3 +47,16 @@ export function roomFit(md, patch, limit = ROOM_LIMIT, now = Date.now()) {
   size = bytesOf(merged(md, p));
   return done();
 }
+// GM tab 🧹 FREE ROOM STORAGE (Dec 9, Jake): a patch that clears what the room only holds for a moment. Kept: the fight,
+// marks, settings, unclaimed loot, wounds not yet saved to Google, and every other extension's keys.
+const PASSING = ["com.newscolos.dice/applied", "com.newscolos/lootDone", "com.newscolos.kill", "com.newscolos.sheetping", "com.newscolos/swapreq",
+  "com.newscolos.dice/rrreq", "com.newscolos.dice/cwreq", "com.newscolos.dice/sdcancel", "com.newscolos.dice/sdn", "com.newscolos.dice/toast", "com.newscolos.bossdown"];
+export function roomClean(md, now = Date.now()) {
+  const p = {};
+  for (const [k, v] of Object.entries(md || {})) {
+    if (k.startsWith(ROLLS) || k.startsWith("com.newscolos.cond/") || PASSING.includes(k)) p[k] = null;
+    else if (k.startsWith(LIVE) && v?.saved && now - (v.st || v.t || 0) > 60e3) p[k] = null;
+  }
+  const x = md?.[XPLOG]; if (Array.isArray(x) && x.length > 3) p[XPLOG] = x.slice(0, 3);
+  return p;
+}

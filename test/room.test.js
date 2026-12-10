@@ -76,3 +76,18 @@ test("roomFit: quiet players' roll lists go; the warning groups many small keys"
   assert.ok(!("com.newscolos.dice/rolls/me" in r.patch) || r.patch["com.newscolos.dice/rolls/me"]?.length);
   const g = roomGroups(md); assert.equal(g[0][0], "dice/rolls"); assert.equal(g[0][2], 61);
 });
+
+// Dec 9 (Jake): a GM button that clears what the room only needs for a moment, keeping the fight and the settings
+import { roomClean } from "../logic/room.js";
+test("roomClean: clears passing-through stuff, keeps the fight, settings and unsaved wounds", () => {
+  const now = Date.now(), md = {
+    "com.newscolos.dice/rolls/a": [{ ts: now }], "com.newscolos.dice/rolls/b~sd": [{ ts: now }],
+    "com.newscolos/xplog": Array.from({ length: 10 }, (_, i) => ({ ts: i })), "com.newscolos/lootDone": ["x"],
+    "com.newscolos.dice/applied": [1], "com.newscolos.kill": { id: 1 }, "com.newscolos.sheetping": { id: 1 },
+    "com.newscolos.cond/p1": { ts: 1 }, "com.newscolos.live/saved": { saved: 1, st: now - 9e5 }, "com.newscolos.live/busy": { saved: 0, t: now },
+    "com.newscolos.init": { open: true }, "com.newscolos.campaign": "Origins", "com.newscolos.offtable": ["z"], "other.ext/key": 1 };
+  const p = roomClean(md, now);
+  for (const k of ["com.newscolos.dice/rolls/a", "com.newscolos.dice/rolls/b~sd", "com.newscolos/lootDone", "com.newscolos.dice/applied", "com.newscolos.kill", "com.newscolos.sheetping", "com.newscolos.cond/p1", "com.newscolos.live/saved"]) assert.equal(p[k], null, k);
+  assert.equal(p["com.newscolos/xplog"].length, 3);
+  for (const k of ["com.newscolos.live/busy", "com.newscolos.init", "com.newscolos.campaign", "com.newscolos.offtable", "other.ext/key"]) assert.ok(!(k in p), k);
+});
