@@ -43,3 +43,5 @@ export function attendFrom(values, names) {
 export const groupOk = (n) => Number.isInteger(n) && n >= 1 && n <= 5;
 // the encounter picker holds "<sheet id>#<encounter tab>": the Attendance & XP tab lives on that sheet (Dec 7 bug)
 export const sessionSheet = (encId) => { const s = String(encId || ""), k = s.indexOf("#"); return k < 0 ? s : s.slice(0, k); };
+// Dec 9 (Jake): attendance goes to the ticks as they are when SEND is tapped (live picks win over the ones drawn)
+export const attendWho = (pcs, livePick, drawnPick) => (pcs || []).filter(p => (livePick || drawnPick || new Set()).has(p.id));

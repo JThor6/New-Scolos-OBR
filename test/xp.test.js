@@ -11,3 +11,12 @@ test("awarding XP adds to XP to spend; taking back can't go below 0", () => {
   assert.match(xpAward("20", -30).err, /Only 20/);
   assert.match(xpAward("20", 0).err, /1 to 1000/);
 });
+
+// Dec 9 (Jake): ticking who came by hand, then +1 XP, only blinked. The send read the ticks from when the box was drawn
+// (none), not the ticks made after. It sends to the ticks as they are now.
+import { attendWho } from "../logic/xp.js";
+test("attendance goes to who's ticked now", () => {
+  const pcs = [{ id: "a", name: "Raxx" }, { id: "b", name: "Mort" }];
+  assert.deepEqual(attendWho(pcs, new Set(["b"]), new Set()).map(p => p.name), ["Mort"]);   // ticked after the draw
+  assert.deepEqual(attendWho(pcs, null, new Set(["a"])).map(p => p.name), ["Raxx"]);       // untouched: the drawn picks
+});

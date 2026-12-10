@@ -849,6 +849,7 @@
   .xpsec { margin-top:8px; padding-top:6px; border-top:1px solid #2e2a48; } .xpst { font:900 12px system-ui; letter-spacing:.8px; color:#c9b8ff; } .xpst span { font-weight:600; letter-spacing:0; color:var(--dim); margin-left:4px; }
   .xpses { font-size:11px; color:var(--dim); margin:3px 0; } .xpnote { color:#c9b8ff; font-weight:700; } .xpses b { color:#e8eaf5; }
   .xpchips { display:flex; flex-wrap:wrap; gap:4px; margin:4px 0; } .xpc { padding:2px 8px; border-radius:6px; border:1px solid #3a3d55; background:transparent; color:#b9bdd6; font:700 11px system-ui; cursor:pointer; } .xpc.on { background:#3d2a6e; border-color:#7a5cff; color:#fff; }
+  .xpmsg { margin:4px 0 6px; padding:6px 8px; border-radius:6px; background:#2a2236; color:#e8c8ff; font-size:12px; font-weight:700; } .xpmsg.ok { background:#1f2e26; color:#bff5d2; }
   .xpbox #xpGWhy { width:100%; margin:2px 0 6px; padding:4px 6px; border-radius:6px; border:1px solid #3a3d55; background:#141626; color:#e8eaf5; font-size:12px; } .xpbox #xpAttGo, .xpbox #xpGGo { width:100%; }
   .xpoth summary { cursor:pointer; font:800 11px system-ui; letter-spacing:.6px; color:var(--dim); } .xpoth .xpamt input#xpWhy { flex:1; width:auto; margin:0; }
   .xplog { margin-top:8px; font-size:11px; color:var(--dim); } .xplog small { display:block; font-weight:800; letter-spacing:.6px; } .xplog i { color:#8a82a8; }
@@ -1169,7 +1170,7 @@ import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, bestPlacement, ch
 import { tapTwice } from "./logic/confirm.js";
 import { FITS, feelMod, feelLabel, feelBanner, parseFeel, cleanFeel, FEEL_MAX } from "./logic/feeling.js";
 import { bulkRun, bulkSettle, slowTwice } from "./logic/bulk.js";
-import { xpRows, xpAward, attendFrom, groupOk, sessionSheet } from "./logic/xp.js";
+import { xpRows, xpAward, attendFrom, groupOk, sessionSheet, attendWho } from "./logic/xp.js";
 import { isBag, isHeel, heelOn, inHeel, hideInHeel, LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, CREDITS_MAX, keepPins, healItemTap, isHealItem, healItemSteps, healItemOk, healUsedUp, ZERO_SHOP, isSpareSec, SPARE_NOTE, shopSections } from "./logic/gear.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow } from "./logic/turns.js";
 import { withinFt, untilNextTurn } from "./logic/area.js";
@@ -2315,7 +2316,7 @@ async function gShopBarDraw(force) {
 // (XP to spend + XP spent) as a bar, level beside it. Tick who gets it (or ALL), pick or type the amount, add a reason,
 // SEND: it goes on each sheet's XP to spend, their sheet reloads, the table sees it. Recent awards listed underneath.
 const XPLOG = "com.newscolos/xplog";
-let xpOpen = false, xpPick = new Set(), xpAmt = 25, xpWhy = "", xpBusy = false;
+let xpOpen = false, xpPick = new Set(), xpAmt = 25, xpWhy = "", xpBusy = false, xpMsg = ""; // xpMsg: what the last SEND did (Dec 9)
 // Dec 7 (Jake): XP comes two ways. 1) ATTENDANCE: +1 to each character whose player came last session, once per session
 // (ticks start from the session sheet's "Attendance & XP" tab, rightmost session column with names). 2) GROUP XP: 1-5 that
 // everyone gets for what the group got done, with what for. OTHER (any amount, pick who) stays for fixing mistakes.
@@ -2334,6 +2335,7 @@ async function xpSend(rows, amt, why, kind = "", ses = "", sid = "", prog = () =
   let retry = []; const queue = [...rows];
   await Promise.all([0, 1, 2].map(async () => { while (queue.length) { const r = queue.shift(); if (!(await one(r, false))) retry.push(r); } }));
   if (retry.length) { await new Promise(x => setTimeout(x, 2000)); for (const r of retry) await one(r, true); }
+  xpMsg = done.length ? `✓ +${amt} XP sent to ${done.map(r => r.name).join(", ")}.${bad.length ? ` Didn't go through: ${bad.map(r => r.name).join(", ")}.` : ""}` : bad.length ? `XP didn't go through for ${bad.map(r => r.name).join(", ")}.` : "";
   if (done.length) { const md = await OBR.room.getMetadata().catch(() => ({}));
     await OBR.room.setMetadata({ [XPLOG]: [{ who: done.map(r => r.name).join(", "), n: amt, why, kind, ses, sid, ts: Date.now() }, ...(md[XPLOG] || [])].slice(0, 10) }).catch(() => {});
     announceCop(null, null, `⭐ ${amt > 0 ? "+" : ""}${amt} XP: ${done.length > 1 && kind === "group" ? "everyone" : done.map(r => r.name).join(", ")}`, why || "Spend it in Manage Character", true, true); }
@@ -2355,7 +2357,7 @@ async function xpDraw(fresh) {
   const att = xpAtt?.a, ses = att?.session || "";
   if (!xpAttPick && att) xpAttPick = new Set(pcs.filter(p => att.here.includes(p.name)).map(p => p.id));
   const aPick = xpAttPick || new Set(), attSent = ses && log.some(l => l.kind === "att" && l.ses === ses && l.sid === sid);
-  box.innerHTML = `<div class="xphd"><b>⭐ XP</b><button class="gbtn" id="xpRe" title="Read everyone's sheet and the Attendance tab again">↻</button></div>
+  box.innerHTML = `<div class="xphd"><b>⭐ XP</b><button class="gbtn" id="xpRe" title="Read everyone's sheet and the Attendance tab again">↻</button></div>${xpMsg ? `<div class="xpmsg ${/^✓/.test(xpMsg) ? "ok" : ""}">${esc2(xpMsg)}</div>` : ""}
     ${rows.map(r => `<div class="xpr"><span></span><span class="xpn">${esc2(r.name)}${npcs.includes(r.id) ? ` <span class="npct">NPC</span>` : ""}<small>Lv ${r.level} · ${r.now} to spend</small></span><span class="xpbar"><i style="width:${Math.round(100 * r.total / max)}%"></i></span><b class="xpt">${r.total}</b></div>`).join("") || `<div class="empty">No characters in this campaign.</div>`}
     <div class="xpsec"><div class="xpst">1 · ATTENDANCE <span>+1 XP for coming last session</span></div>
       <div class="xpses">${xpAtt?.busy ? "Reading the session sheet's Attendance & XP tab…" : ses ? `Last session: <b>${esc2(ses)}</b>` : `<span class="xpnote">${esc2(xpAtt?.err || "Pick this session's sheet above first.")}</span> Tick who came.`}</div>
@@ -2383,8 +2385,9 @@ async function xpDraw(fresh) {
   $("xpN").onchange = () => { xpAmt = Math.round(Number($("xpN").value)) || 0; xpDraw(); };
   $("xpWhy").oninput = () => { xpWhy = $("xpWhy").value.slice(0, 80); };
   const go = async (btn, fn) => { if (xpBusy) return; xpBusy = true; box.querySelectorAll("#xpAttGo, #xpGGo, #xpGo").forEach(x => x.disabled = true); btn.textContent = "SENDING…";
-    const prog = (d, n) => { btn.textContent = `SENDING… ${d} / ${n}`; }; try { await fn(prog); } finally { xpBusy = false; xpDraw(); } };
-  $("xpAttGo").onclick = () => go($("xpAttGo"), async (prog) => { const who = pcs.filter(p => aPick.has(p.id));
+    const prog = (d, n) => { btn.textContent = `SENDING… ${d} / ${n}`; }; try { await fn(prog); } catch (x) { xpMsg = "XP didn't go through: " + (x?.message || x); } finally { xpBusy = false; xpDraw(); } };
+  $("xpAttGo").onclick = () => go($("xpAttGo"), async (prog) => { const who = attendWho(pcs, xpAttPick, aPick); // Dec 9: the ticks as they are now
+    if (!who.length) { xpMsg = "Nobody is ticked. Tick who came, then send."; return; }
     const r = await xpSend(who, 1, ses ? "Came to " + ses : "Came last session", "att", ses, sid, prog);
     xpAttPick = new Set(r.bad.map(x => x.id)); });
   $("xpGGo").onclick = () => go($("xpGGo"), async (prog) => { if (!groupOk(xpGrp)) return;
