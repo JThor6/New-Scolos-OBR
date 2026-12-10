@@ -1151,7 +1151,7 @@
 </main>
 <script type="module">
 import OBR, { buildImage, buildImageUpload, buildLabel, buildShape } from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
-import { NS, KEEP, looseName, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, CWSTATE, CWNO, askReroll, POWER_CARDS, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, memOf, HIDDEN, guardRoom, SPOT_KEYS, spotOpened, spotWant, spotApply, spotStartH } from "./shared.js";
+import { NS, KEEP, looseName, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, CWSTATE, CWNO, askReroll, POWER_CARDS, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, memOf, HIDDEN, guardRoom, SPOT_KEYS, spotOpened, spotWant, spotApply, spotStartH, spotHideUnder } from "./shared.js";
 guardRoom(OBR, (t) => OBR.player.getRole().then(r => { if (r === "GM") OBR.notification.show(t, "ERROR"); }).catch(() => {}));
 // Dec 6 (Jake: orange messages vanish too fast to read): every orange (WARNING) / red (ERROR) notice is also kept, newest
 // first, in this browser (last 20). The GM tab shows them under RECENT WARNINGS at the bottom.
@@ -6984,6 +6984,9 @@ async function popOut(k) {
   // the Analog Dice Uplink needs room (Jake, Nov 30: "much taller"): most of the screen's height, whatever else is up
   const hgt = k === "__uplink" ? Math.max(420, vh - 150) : spotStartH("rules", Math.max(300, Math.round(vh * 0.5)));
   spotOpened("rules", k === "__uplink" ? 380 : 340); if (k === "__uplink") spotWant(OBR, "rules", hgt);
+  // already open with another section: close it first so it opens fresh on top of the corner (the panes under the
+  // top one are hidden, so the newest one really has to be the one on top)
+  if (open) await OBR.popover.close("com.newscolos.rules").catch(() => {});
   OBR.popover.open({ id: "com.newscolos.rules", url: u.href, width: k === "__uplink" ? 380 : 340, height: hgt,
     anchorReference: "POSITION", anchorPosition: { left: vw - 70, top: 70 },
     anchorOrigin: { horizontal: "RIGHT", vertical: "TOP" }, transformOrigin: { horizontal: "RIGHT", vertical: "TOP" },
@@ -8318,6 +8321,7 @@ if (!standalone && PARTYPOP) OBR.onReady(async () => { try { ptyMaxH = Math.max(
   let t = 0; new ResizeObserver(() => { clearTimeout(t); t = setTimeout(ptyFit, 80); }).observe(document.body); ptyFit(); });
 if (PARTYPOP) {
   document.body.classList.add("pty");
+  if (!standalone) spotHideUnder("party"); // Roll History opened on top of it: hidden until that closes (Dec 10)
   window.addEventListener("pagehide", () => { store.set("ns.partyPop", ""); refFull(); });
   $("ptyx").onclick = () => { store.set("ns.partyPop", ""); refFull(); standalone ? window.close() : OBR.popover.close(PARTY_POP).catch(() => {}); };
 }
@@ -8348,6 +8352,7 @@ if (UPLINK) {
   $("hand").hidden = false;
   drawHand();
   try { localStorage.setItem("ns.popOpen", "__uplink"); } catch {}
+  if (!standalone) spotHideUnder("rules"); // the Party pop-out or initiative list opened on top: hidden until it closes
   window.addEventListener("pagehide", () => { try { if (localStorage.getItem("ns.popOpen") === "__uplink") localStorage.removeItem("ns.popOpen"); } catch {} });
   $("uplx").onclick = () => { try { localStorage.removeItem("ns.popOpen"); } catch {} refFull(); standalone ? window.close() : OBR.popover.close("com.newscolos.rules").catch(() => {}); };
 }

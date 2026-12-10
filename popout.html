@@ -55,7 +55,7 @@
 <script type="module">
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
 import { SECTIONS, REF_GROUPS, sectionHtml, esc2 } from "./rules.js";
-import { allRolls, rollLine, ROLL_CSS, rollLog, LOG_MAX, clearBtn, bindClear, CLEAR_CSS, bindReroll, replacedIds, askReroll, spotWant, spotApply } from "./shared.js";
+import { allRolls, rollLine, ROLL_CSS, rollLog, LOG_MAX, clearBtn, bindClear, CLEAR_CSS, bindReroll, replacedIds, askReroll, spotWant, spotApply, spotHideUnder } from "./shared.js";
 document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}</style>`);
 let gm = false; // the GM gets a CLEAR HISTORY button
 // Roll History is one of the choices here too (live: new rolls show up as they happen)
@@ -104,7 +104,8 @@ async function fit() {
 window.addEventListener("resize", fit);
 if (OBR.isAvailable) OBR.onReady(() => { fit(); try { OBR.viewport.onChange?.(fit); } catch {} });
 new ResizeObserver(fit).observe(document.getElementById("m"));
-const mark = (k) => { try { k ? localStorage.setItem("ns.popOpen", k) : localStorage.removeItem("ns.popOpen"); } catch {} };
+const mark = (k) => { try { k ? localStorage.setItem("ns.popOpen", k) : localStorage.removeItem("ns.popOpen"); } catch {} hideCheck(); };
+const hideCheck = OBR.isAvailable ? spotHideUnder("rules") : () => {}; // under the Party pop-out or initiative list: hidden
 window.addEventListener("pagehide", () => mark(""));
 // another pane in the corner opened, closed or resized: the shared heights may have changed
 window.addEventListener("storage", (e) => { if (OBR.isAvailable && e.key && /^ns\.(partyPop|initList|spotAt\.|spotWant\.)/.test(e.key)) spotApply(OBR); });

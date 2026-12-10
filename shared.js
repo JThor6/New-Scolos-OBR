@@ -1,4 +1,4 @@
-import { spotPlan } from "./logic/spot.js";
+import { spotPlan, spotTop } from "./logic/spot.js";
 import { feelResult } from "./logic/feeling.js";
 import { roomFit } from "./logic/room.js";
 // Shared roll storage: each player keeps their own last rolls in room metadata.
@@ -441,6 +441,17 @@ export function spotStartH(pane, fallback) {
   const s = spotState(); delete s[pane];
   const p = spotPlan(s), h = Object.values(p)[0]?.h;
   return h > 0 ? h : fallback;
+}
+// Panes underneath the top one go invisible (Jake, Dec 10): REFERENCE / Roll History is see-through, so the Party
+// pop-out under it showed through and the two read as one jumbled mess. They stay open, just hidden, and come back
+// the moment the pane on top closes. Call once per pane page; it keeps itself up to date.
+export function spotHideUnder(pane) {
+  if (!document.getElementById("spotUnderCss")) document.head.insertAdjacentHTML("beforeend",
+    `<style id="spotUnderCss">html.spotunder { opacity:0 !important; pointer-events:none !important; transition:none !important; }</style>`);
+  const check = () => { const s = spotState(), under = s[pane]?.open && spotTop(s) !== pane; document.documentElement.classList.toggle("spotunder", !!under); };
+  window.addEventListener("storage", (e) => { if (e.key && SPOT_KEYS.test(e.key)) check(); });
+  check(); setTimeout(check, 300); // again once this page has marked itself open
+  return check;
 }
 let spotT = 0;
 export function spotApply(OBR, wait = 40) {

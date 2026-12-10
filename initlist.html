@@ -22,7 +22,7 @@
 <div id="list"><div class="empty">Loading…</div></div>
 <script type="module">
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
-import { INIT, initEntries, HIDDEN, spotWant, spotApply, SPOT_KEYS } from "./shared.js";
+import { INIT, initEntries, HIDDEN, spotWant, spotApply, SPOT_KEYS, spotHideUnder } from "./shared.js";
 import { visibleBar } from "./logic/turns.js";
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const fmt = (n) => (n > 0 ? "+" : "") + n;
@@ -47,6 +47,7 @@ function fit() {
 }
 const refFull = () => spotApply(OBR, 0); // closing: the panes left go back to their own heights
 window.addEventListener("storage", (e) => { if (e.key && SPOT_KEYS.test(e.key)) spotApply(OBR); });
+spotHideUnder("init"); // something opened on top of it: hidden until that closes
 document.getElementById("x").onclick = () => { try { localStorage.setItem("ns.initList", ""); } catch {} refFull(); OBR.popover.close("com.newscolos.initlist").catch(() => {}); };
 let isGm = false;
 OBR.onReady(async () => { try { isGm = (await OBR.player.getRole()) === "GM"; } catch {} try { maxH = Math.max(300, Math.round((await OBR.viewport.getHeight()) * 0.5)); } catch {}
