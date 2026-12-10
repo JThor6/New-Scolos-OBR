@@ -6971,6 +6971,7 @@ function spotClear(keep) {
 }
 const refFull = () => { if (!standalone) spotApply(OBR, 0); }; // a pane just closed: the ones left go back to their own heights
 async function popOut(k) {
+  if (k === "__party") return popParty(); // REFERENCE → Party: the Party pop-out, not a rules page
   // Same button again while that section is showing: close the pop-out instead
   let open = ""; try { open = localStorage.getItem("ns.popOpen") || ""; } catch {}
   if (open === k && !standalone) { try { localStorage.removeItem("ns.popOpen"); } catch {} refFull(); return OBR.popover.close("com.newscolos.rules").catch(() => {}); }
@@ -6996,10 +6997,12 @@ function showRules() {
   if (!store.get("ns.code")) { $("ru").innerHTML = `<div class="empty">Open the CHARACTER SHEET tab and enter the table code first.</div>`; return; }
   if ($("ru").dataset.ready) return;
   $("ru").dataset.ready = "1";
-  const title = (k) => k === "__rolls" ? "Roll History" : k === "__sdh" ? "Success Delta History" : (SECTIONS.find(x => x[1] === k) || [k])[0];
+  const title = (k) => k === "__rolls" ? "Roll History" : k === "__sdh" ? "Success Delta History" : k === "__party" ? "Party" : (SECTIONS.find(x => x[1] === k) || [k])[0];
   const item = (k) => `<details class="rs" data-k="${k}"><summary>${esc2(title(k).toUpperCase())}<button class="pop" data-k="${k}" title="Pop out">${POP_ICON}</button></summary><div class="rb" ${k === "__rolls" ? 'id="refRolls"' : k === "__sdh" ? 'id="refSdh"' : ""}></div></details>`;
-  $("ru").innerHTML = REF_GROUPS.map(([g, keys]) => `<div class="rgh">${esc2(g.toUpperCase())}</div>` + keys.filter(k => k === "__rolls" || k === "__sdh" || SECTIONS.some(x => x[1] === k)).map(item).join("")).join("");
+  $("ru").innerHTML = REF_GROUPS.map(([g, keys]) => `<div class="rgh">${esc2(g.toUpperCase())}</div>` + keys.filter(k => k === "__rolls" || k === "__sdh" || k === "__party" || SECTIONS.some(x => x[1] === k)).map(item).join("")).join("");
   document.querySelectorAll(".pop").forEach(b => b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); popOut(b.dataset.k); });
+  // PARTY (Jake, Dec 10): players and the GM pop the Party overview out from here; tapping the row pops it out too
+  const pq = document.querySelector('details.rs[data-k="__party"] > summary'); if (pq) pq.onclick = (e) => { e.preventDefault(); popParty(); };
   document.querySelectorAll("details.rs").forEach(d => d.addEventListener("toggle", async () => {
     const body = d.querySelector(".rb");
     if (d.dataset.k === "__rolls") return render(lastRolls);
@@ -8376,7 +8379,7 @@ if (standalone) {
     });
     $("monTab").hidden = !isGM;
     if (isGM) $("monTab").parentElement.prepend($("monTab")); // the GM's own tab comes first for the GM (Jake, Nov 25)
-    if (PARTYPOP) { $("sh").innerHTML = ""; if (isGM) showParty(); else $("sh").innerHTML = `<div class="empty">The Party pop-out is for the GM.</div>`; }
+    if (PARTYPOP) { $("sh").innerHTML = ""; showParty(); } // Dec 10: players too (from REFERENCE → Party); they see what their Party view shows
     else document.querySelector(isGM && !UPLINK && !FULLSHEET ? '.tab[data-t="mon"]' : '.tab[data-t="sheet"]').click(); // open the first tab once the role is known: GM for the GM, Character Sheet for players
     if (isGM && !PARTYPOP && !UPLINK && !FULLSHEET) { const h = hidList(), now = (await OBR.room.getMetadata())[HIDDEN];
       if (JSON.stringify(now || []) !== JSON.stringify(h.slice(0, 60))) OBR.room.setMetadata({ [HIDDEN]: h.slice(0, 60) }).catch(() => {}); } // share the hidden list (#41)
