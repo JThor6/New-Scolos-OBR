@@ -1163,7 +1163,7 @@ import { NPC, npcList, npcToggle, forPlayer, mustRepick } from "./logic/npc.js";
 const BL = limiter(3); // Sheet Bridge: 3 calls at a time from this window, saves first (Nov 30)
 import { cwFreshBox, cwFor, cwBySid, cwIsCorpse, cwHit, cwToggle, cwEnded, cwByCorpse, cwRedirect, cwNewlyDead, cwBurstHere, cwActive } from "./logic/corpse.js";
 import { levelOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTable, canLower, slotChoices, openSlot, skillTotal, isEmptySkillRow, xpTakeBack, xpOver } from "./logic/sheet.js";
-import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
+import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, bestPlacement, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
 import { tapTwice } from "./logic/confirm.js";
 import { FITS, feelMod, feelLabel, feelBanner, parseFeel, cleanFeel, FEEL_MAX } from "./logic/feeling.js";
 import { bulkRun, bulkSettle, slowTwice } from "./logic/bulk.js";
@@ -3516,9 +3516,9 @@ async function showGen() {
             return (must.length ? `<span class="gadp">${esc2(must.join(" and "))} roll${must.length === 1 ? "s" : ""} ${a}.</span>` : "") +
               (may.length ? `<span class="gadp">${esc2(may.join(" and "))} can roll ${a}.</span>` : "") +
               n.via.map(v => `<span class="gadp">${esc2(v.power)} rolls ${esc2(v.skill)}.</span>`).join(""); })()}${n.skills.length ? `<span><i>Skills:</i> ${esc2(n.skills.join(", "))}</span>` : ""}<span><i>Good for:</i> ${ATTR_DOES[a]}</span></div>`; }).join("")}
-        ${cg.preset != null ? `<button id="gBest" class="sbtn gbest">★ Put my best values where a ${esc2(cg.type)} needs them</button>` : ""}</div>` : "";
+        ${cg.preset != null ? `<button id="gBest" class="sbtn gbest">★ Reset to the best spots for a ${esc2(cg.type)}</button>` : ""}</div>` : "";
       const table = cg.preset != null
-        ? `<div class="gnote">Using <b>Set ${cg.preset + 1}</b>. Pick which value goes on each attribute. Changing one swaps it with the attribute that had that value.</div>
+        ? `<div class="gnote">Using <b>Set ${cg.preset + 1}</b>. Your best values start where a ${esc2(cg.type || "character")} needs them most. Change any one to swap it with the attribute that had that value.</div>
            <table class="mtab">${ATTRS.map(a => `<tr><td>${a}</td><td></td><td><select class="gsel" data-pa="${a}">${[...new Set(ATTR_SETS[cg.preset])].sort((x, y) => y - x).map(v => `<option value="${v}" ${v === cg.attrs[a] ? "selected" : ""}>${sgn(v)}</option>`).join("")}</select></td></tr>`).join("")}</table>`
         : cg.custom
         ? `<div class="gnote">Every attribute starts at -3 and you have 42 points. Costs come from the Starting Attribute Calculator.</div>
@@ -3540,10 +3540,11 @@ async function showGen() {
       document.querySelectorAll("[data-pa]").forEach(s => s.onchange = () => { // swap values so the set stays whole
         const a = s.dataset.pa, v = +s.value, old = cg.attrs[a], other = ATTRS.find(x => x !== a && cg.attrs[x] === v);
         cg.attrs[a] = v; if (other) cg.attrs[other] = old; cgSave(); showGen(); });
-      if ($("gBest")) $("gBest").onclick = () => { const vals = ATTR_SETS[cg.preset].slice().sort((x, y) => y - x); order.forEach((a, i) => cg.attrs[a] = vals[i]); cgSave(); showGen(); };
+      if ($("gBest")) $("gBest").onclick = () => { Object.assign(cg.attrs, bestPlacement(order, ATTR_SETS[cg.preset])); cgSave(); showGen(); };
       if ($("gCustom")) $("gCustom").onclick = () => { cg.preset = null; cg.custom = true; cgSave(); showGen(); };
       document.querySelectorAll("[data-ga]").forEach(b => b.onclick = () => { const a = b.dataset.ga; cg.attrs[a] = Math.max(-3, Math.min(3, cg.attrs[a] + +b.dataset.d)); cgSave(); showGen(); });
-      document.querySelectorAll("[data-set]").forEach(b => b.onclick = () => { cg.preset = +b.dataset.set; cg.custom = false; ATTR_SETS[cg.preset].forEach((v, i) => cg.attrs[ATTRS[i]] = v); cgSave(); showGen(); });
+      // Dec 9 (Jake): a set lands with its best values already where this type needs them; adjust from there
+      document.querySelectorAll("[data-set]").forEach(b => b.onclick = () => { cg.preset = +b.dataset.set; cg.custom = false; Object.assign(cg.attrs, bestPlacement(order, ATTR_SETS[cg.preset])); cgSave(); showGen(); });
       return bind();
     }
     // ---- 3. SKILLS: compact slot tray pinned on top, skill list grouped by attribute below ----
