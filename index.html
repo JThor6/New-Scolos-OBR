@@ -3693,11 +3693,8 @@ async function showGen() {
         <div class="g3">${`<div class="fld"><small>Melee Dmg Bonus</small><div>${sgn(melee)}</div></div><div class="fld"><small>Ranged Dmg Bonus</small><div>${sgn(ranged)}</div></div><div class="fld"><small>Armor Bonus</small><div>${sgn(armor)}</div></div>`}</div>
         <div class="gnote">Melee = Offense Rating + Raw Str (min 0). Ranged = Offense Rating only. Armor = Defense Rating + Raw Str (min +1 in armor, 0 without).</div>
         <div class="sec">PORTRAIT</div>${picBlock(1)}
-        <div class="sec">OTHER THINGS YOU BRING <small>(one per line; they go in your Stash House and the GM checks them)</small></div>
-        <textarea id="gGear" rows="3" placeholder="Grandma's locket&#10;A battered holo-deck">${esc2(cg.gear)}</textarea>
         ${nav(stepWhy(3))}`);
       for (const k of ["armor", "melee", "ranged"]) $("ge_" + k).onchange = () => { e[k] = $("ge_" + k).value.trim().slice(0, 60); cgSave(); showGen(); };
-      $("gGear").oninput = () => { cg.gear = $("gGear").value; cgSave(); };
       bindPic();
       return bind();
     }
@@ -3739,7 +3736,7 @@ async function showGen() {
       const body = { create: { name: cg.name.trim(), type: cg.type, power: cg.power || "", attrs: cg.attrs, email: cg.email, xp: cg.xpOn ? cg.xp : 0,
         skills: cg.skills.map(s => ({ name: s.name.trim(), attr: s.attr, level: s.level })),
         gmOk: (cg.gmOk || []).filter(n => cg.skills.some(k => baseShort(k.base) === n)), // other types' skills the GM said yes to
-        equip: cg.equip, spent: 0, buy: (cg.cart || []).map(c => ({ n: c.n, qty: c.qty || 1 })), gear: cg.gear.split("\n").map(s => s.trim()).filter(Boolean), notes } };
+        equip: cg.equip, spent: 0, buy: (cg.cart || []).map(c => ({ n: c.n, qty: c.qty || 1 })), gear: [], notes } };
       const r = await bfetch({ method: "POST", body: JSON.stringify({ code: store.get("ns.code"), campaign, ...body }) }).then(x => x.json()).catch(e => ({ ok: false, error: e.message }));
       sync(-1);
       if (!r.ok) { $("gerr").classList.remove("ginfo"); $("gerr").textContent = "Didn't create the sheet: " + (r.error || "unknown error"); $("gMake").disabled = false; $("gMake").textContent = "CREATE CHARACTER"; return; }
