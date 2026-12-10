@@ -1,7 +1,8 @@
 // Character Creator rules: attribute costs, skill slots, "Choose One" skills. Pure.
 export const ATTRS = ["Adroitness", "Raw Strength", "Intellect", "Charm"];
 export const ATTR_COST = { "-3": 0, "-2": 1, "-1": 3, "0": 7, "1": 14, "2": 25, "3": 41 }; // from the Starting Attribute Calculator
-export const ATTR_SETS = [[1, 1, 0, 0], [2, -1, 0, 0], [3, -2, -3, -3], [1, 1, 1, -3], [2, 1, -1, -3]]; // its preset arrays (42 each)
+// its preset arrays (42 each), least to most dramatic (Dec 9, Jake): the 3 / -2 / -3 / -3 set is last
+export const ATTR_SETS = [[1, 1, 0, 0], [2, -1, 0, 0], [1, 1, 1, -3], [2, 1, -1, -3], [3, -2, -3, -3]];
 export const LEVEL_SLOTS = [["+1", 1, 1], ["0", 0, 3], ["-2", -2, 2], ["-3", -3, 2]]; // label, level, how many
 // Dec 9 (Jake): tapping a set places its values best-first along the attributes the type needs most (order = most needed first)
 export const bestPlacement = (order, set) => { const vals = set.slice().sort((x, y) => y - x), out = {}; order.forEach((a, i) => { out[a] = vals[i]; }); return out; };

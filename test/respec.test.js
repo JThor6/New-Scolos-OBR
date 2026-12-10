@@ -78,7 +78,7 @@ test("respecSummary lists only what changed", () => {
 
 test("sets: find, apply and swap inside a set (raises ride along)", () => {
   assert.equal(setOf({ Adroitness: 0, "Raw Strength": 1, Intellect: 1, Charm: 0 }), 0);
-  assert.equal(setOf({ Adroitness: -3, "Raw Strength": 3, Intellect: -3, Charm: -2 }), 2);
+  assert.equal(setOf({ Adroitness: -3, "Raw Strength": 3, Intellect: -3, Charm: -2 }), 4); // Set 5 since Dec 9
   assert.equal(setOf({ Adroitness: 1, "Raw Strength": 1, Intellect: 1, Charm: 1 }), null);
   const rows = [{ a: "Adroitness", start: 1, final: 2 }, { a: "Raw Strength", start: 1, final: 1 }, { a: "Intellect", start: 0, final: 0 }, { a: "Charm", start: 0, final: 0 }];
   assert.deepEqual(applySet(rows, [2, -1, 0, 0]).map(r => [r.start, r.final]), [[2, 3], [-1, -1], [0, 0], [0, 0]]);

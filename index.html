@@ -3270,6 +3270,7 @@ const cgNew = () => ({ step: 0, type: "", god: "", major: "", minor: "", attrs: 
   skills: [], equip: { armor: "", melee: "", ranged: "" }, gear: "", name: "", email: store.get("ns.email"), xpOn: false, xp: 0, preset: null, custom: false });
 if (!cg) cg = cgNew();
 if (cg.custom === undefined) cg.custom = cg.preset == null && ATTRS.some(a => cg.attrs[a] !== -3); // drafts saved before sets came first
+if (cg.preset != null) { const k = setOf(cg.attrs); if (k != null) cg.preset = k; } // Dec 9: sets were reordered; a saved draft keeps its own numbers
 const cgSave = () => { try { localStorage.setItem("ns.cgDraft", JSON.stringify(cg)); } catch {} };
 const attrCost = () => attrCostOf(cg.attrs);
 const rows = (v) => (v || []).map(r => [String(r[1] ?? "").trim(), String(r[2] ?? "").trim(), String(r[3] ?? "").trim()]);
