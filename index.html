@@ -1404,7 +1404,7 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
     const ab = num(V("H25")); if (ab != null) r.ab = ab + (proxy ? (ACTIVE[partyAct.find(p => sameName(p.name, proxy.name))?.n]?.armor || 0) : actDef()?.armor || 0);
     const cwE = cwFor(cwMd, proxy ? proxy.name : myChar()); if (cwE) r.ab = num(String(cwE.armor)) ?? 0; // inside a corpse: the corpse's armor counts
     // Meltdown's shockwave is rolled against Adroitness too (an Expanded Shockwave hits several people)
-    const melt = /^⚡\s*meltdown/i.test(r.label);
+    const melt = /^⚡\s*meltdown/i.test(r.label) && !/·\s*surge\b/i.test(r.label); // Dec 9: Surge is a feat, not an attack
     const pf = parseFeel(r.label); // Mind Touch, Plant a Feeling (Dec 9): Insight vs the target's Intellect, no damage
     if (pf) { r.atk = 1; r.dfa = "Intellect"; r.fl = pf.feel; if (pf.room) r.flr = 1; }
     else if (/\btaser\b/i.test(r.label)) { r.atk = 1; r.stn = 1; } // a taser (Dec 6): a hit stuns, no wounds
@@ -4296,7 +4296,9 @@ const POWER_ROLLS = {
   "corpse walk": { fn: "Corpse past 100 yards? (+2 past 100 yd, +4 past 200, +6 past 300, +8 past 400)", fl: "Tether", follow: [{ k: "Spirit Tether", t: "Tether: roll Spirit Tether" }] },
   // alt: another way to start the power, under its own prompt line (rolling it uses the power, same as act)
   // Jake, Nov 25: Subject Zero rolls its core skill, Telekinesis (difficulty +2 / +4 / +6 / +8 by size)
-  "meltdown": { act: [{ k: "Telekinesis", t: "Meltdown: roll Telekinesis" }], an: "Shockwave hitting everyone within 10 ft? That's pushing it:", alt: [{ k: "Telekinesis", x: -2, t: "Expanded Shockwave: roll Telekinesis", l: "Expanded Shockwave (10 ft)" }] },
+  // Dec 9 (Jake): one combat power, pick one when you use it: Surge, Shockwave or Bullet Stop (Subject Zero tab)
+  "meltdown": { pick: true, act: [{ k: "Telekinesis", t: "Surge: roll Telekinesis", l: "Surge (Telekinesis)" }],
+    an: "Shockwave: an attack against their Adroitness, Damage = Delta + 4.", alt: [{ k: "Telekinesis", t: "Shockwave: roll Telekinesis", l: "Shockwave (Telekinesis)" }, { k: "Telekinesis", x: -2, t: "Shockwave on everyone within 10 ft (pushing it)", l: "Shockwave, everyone within 10 ft" }] },
   "mind over matter": { fn: "Something big, like flying the whole crew or tearing a wall open?", fl: "Big feat", follow: [{ k: "Telekinesis", t: "Big feat: roll Telekinesis" }] },
   "steady hold": { fn: "Something huge, like a building section or a docked ship?", fl: "Big feat", follow: [{ k: "Telekinesis", t: "Big feat: roll Telekinesis" }] },
   // Hacker's combat power: pick one. Burn their gear / Take the sentry roll Hacking; Overclock the crew is a Use (no roll)
@@ -4363,6 +4365,10 @@ function powerRollBtns(name) {
   const start = e.act ? e.act.map(r => btn(r, "", on)).join("") + (e.use ? `<div class="pwtn">${esc2(e.use)}</div>` + useBtn(esc2(e.ut)) : "") : useBtn();
   const alt = e.alt ? `<div class="pwtn">${esc2(e.an)}</div>` + e.alt.map(r => btn(r, "", on)).join("") : "";
   const follow = e.follow ? `<div class="pwtn">${esc2(e.fn)} ${on ? "Roll it here:" : "These rolls unlock once you use it."}</div>` + e.follow.map(r => btn(r, r.feel ? "pwtether pwfeel" : "pwtether", !on, e.fl)).join("") : "";
+  if (e.pick) { // Meltdown (Dec 9): pick one of three, each spends the combat use
+    const bs = (myDaily || []).some(n => /^bullet stop$/i.test(n)) ? "" : (() => { const a = actGet()?.n === "bullet stop";
+      return `<div class="pwtn"><b>Bullet Stop:</b> +2 Armor Bonus for the rest of this combat (allies within 10 ft +2 until your next turn). Doesn't take your action.</div><button class="pwroll bsaura ${a ? "on" : ""}" ${on && !a ? "disabled" : ""}>⚡<span>${a ? "Bullet Stop is on: +2 Armor Bonus. Tap to end it" : on ? "Used Today" : "Bullet Stop: +2 Armor Bonus until the combat ends"}</span></button>`; })();
+    return `<div class="pwrolls">${usedNote}<div class="pwtn"><b>Pick one.</b> Surge, Shockwave or Bullet Stop: any of them spends today's combat use.</div><div class="pwtn"><b>Surge:</b> one big act. The GM sets the difficulty (+2 / +4 / +6 / +8).</div>${start}<div class="pwtn"><b>${esc2(e.an)}</b></div>${e.alt.map(r => btn(r, "", on)).join("")}${bs}</div>`; }
   return `<div class="pwrolls">${usedNote}${start}${alt}${follow}</div>`;
 }
 let pwOpen = ""; // which power's rules are open under the Extraordinary Power box (kept across refreshes)
