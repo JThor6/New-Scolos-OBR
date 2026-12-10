@@ -4125,7 +4125,7 @@ const ACTIVE = {
   "avatar": { t: "AVATAR", x: "You are your major school until the scene ends: +1 Armor Bonus and +1 Spellcasting (added to your Spellcasting rolls).", until: "manual", armor: 1, skill: [/spellcasting/i, 1] },
   // Jake, Nov 25 (final): in combat, one reroll every round until the fight ends; out of combat, three rerolls for the scene.
   // Any roll: your own, an ally's, or force an enemy to reroll. The new roll stands.
-  "flash forward": { t: "FLASH FORWARD", x: "You see a few seconds ahead. After any roll (yours, an ally's or an enemy's), force a reroll. The new roll stands. In combat: one reroll every round until the fight ends. Out of combat: three rerolls for the scene.", until: "manual", reroll: true, scene: 3 },
+  "flash forward": { t: "FLASH FORWARD", x: "You see a few seconds ahead. After any roll (yours, an ally's or an enemy's), force a reroll. On an attack you pick: the attacker rerolls, the defender rerolls, or both roll again. The new roll stands. In combat: one reroll every round until the fight ends. Out of combat: three rerolls for the scene.", until: "manual", reroll: true, scene: 3 },
   "disappear completely": { t: "VANISHED", x: "Gone from eyes and cameras. Sound, smell and touch still give you away. Your next attack from the sheet gets +1 (unseen) and brings you back. Taking damage brings you back too.", until: "combat", strike: 1, hurt: true },
   "mind over matter": { t: "MIND OVER MATTER", x: "Holding it: you can't attack or use skills. Willing allies and loose objects only. Big feats need a Telekinesis roll (in the power box).", until: "manual", hold: true },
   "steady hold": { t: "STEADY HOLD", x: "Holding something big still for the scene. Anything huge needs a Telekinesis roll (in the power box).", until: "manual" },
@@ -4251,7 +4251,15 @@ function updateActive() {
       setTimeout(() => { if (cb.isConnected) { delete cb.dataset.arm; cb.innerHTML = "💥 ACTIVATE DEATH BURST <small>(takes your action)</small>"; cb.classList.remove("arm"); } }, 4000); return; }
     cwBurst(myChar(), a.corpse, true); };
   const rb = bar.querySelector(".actrr:not(.actun)");
-  if (rb) rb.onclick = () => { if (outC) { if (!sceneLeft) return; setActive(a.n, { ...a, sl: (a.sl || 0) + 1 }); } else setActive(a.n, { ...a, fr: rr ? "" : rnd }); updateActive(); };
+  const spend = () => { if (outC) { if (!sceneLeft) return false; setActive(a.n, { ...a, sl: (a.sl || 0) + 1 }); } else setActive(a.n, { ...a, fr: rr ? "" : rnd }); updateActive(); return true; };
+  if (rb) rb.onclick = () => { spend(); };
+  // Dec 9 (Jake): on the last attack, pick who rerolls: the attacker, the defender, or both (Success Delta re-roll, done by the GM's window)
+  const canRr = d.reroll && (outC ? sceneLeft > 0 : !rr), gone = replacedIds(lastRolls || []), last = canRr ? (lastRolls || []).find(r => r.sd && r.att && r.ar && r.dr && !gone.has(r.id)) : null;
+  if (last && rb) { rb.insertAdjacentHTML("afterend", `<div class="ffrr"><small>Last attack: ${esc2(last.att)} ▸ ${esc2(last.def)}</small><br><button class="actrr" data-ffs="a">↻ Attacker (${esc2(last.att)})</button> <button class="actrr" data-ffs="d">↻ Defender (${esc2(last.def)})</button> <button class="actrr" data-ffs="b">↻ Both</button></div>`);
+    bar.querySelectorAll("[data-ffs]").forEach(b => b.onclick = async () => { bar.querySelectorAll("[data-ffs]").forEach(x => x.disabled = true);
+      const by = `${myChar() || "Someone"} · Flash Forward`, side = b.dataset.ffs;
+      try { if (isGM) await sdReroll(last.id, side, by); else await askReroll(OBR, last.id, side, by); spend(); }
+      catch (e) { obrNote("Reroll didn't go through: " + (e?.message || e), "ERROR"); updateActive(); } }); }
   const ub = bar.querySelector(".actun"); if (ub) ub.onclick = () => { setActive(a.n, { ...a, sl: Math.max(0, (a.sl || 0) - 1) }); updateActive(); };
 }
 function actSync(md) {
