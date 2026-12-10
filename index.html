@@ -1656,6 +1656,7 @@ document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
   setTimeout(() => { try { gmTurnBan(); } catch {} }, 0);
   document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === b));
   for (const t of ["dice", "sheet", "rules", "mon", "gen"]) $(t).hidden = b.dataset.t !== t;
+  if (b.dataset.t !== "gen") shopPopClose("cg");
   if (b.dataset.t === "gen") showGen();
   if (b.dataset.t === "mon") showMonsters();
   if (b.dataset.t === "sheet") showSheetTab();
@@ -2201,20 +2202,37 @@ function applySpell(r, sp) {
 const cgSpent = () => { const shop = shopV || cache.get("shop.|")?.v; return shop ? cartTotal(cg?.cart || [], shop) : Math.max(0, +cg?.spent || 0); };
 // Dec 7 (Jake): while shopping, credits and Loadout ride along at the bottom of the screen (sticky), big and easy to see
 const walletBar = (cr, pts) => `<div class="walletbar"><span class="wb-cr" title="Credits you can spend">💳 <b>${Number(cr || 0).toLocaleString()}</b> credits</span><span class="wb-ld ${pts > LOAD_MAX ? "over" : pts === LOAD_MAX ? "full" : ""}" title="Loadout points used (S 1 · M 2 · L 4). What doesn't fit goes to the Stash House">🎒 Loadout <b>${pts} / ${LOAD_MAX}</b>${pts >= LOAD_MAX ? (pts > LOAD_MAX ? " · over" : " · full") : ` · ${LOAD_MAX - pts} left`}</span></div>`;
+let cgShopShut = false; // Finish step: the player closed the slide-out (reopens with the button)
 async function cgShopDraw() {
   const box = $("cgShop"); if (!box) return; cg.cart = cg.cart || [];
   let shop; try { shop = starterShop(await shopLoad()); } catch (e) { box.innerHTML = `<div class="err">${esc2(e.message)}</div>`; return; }
   if (!$("cgShop")) return;
   const sim = starterGear(cg.equip, cg.cart, shop), spent = cartTotal(cg.cart, shop), left = 1000 - spent, items = sim.items || [];
-  const secs = shopSections(shop), inCart = (n) => cg.cart.find(c => c.n === n)?.qty || 0;
-  box.innerHTML = `<div class="shophd"><b class="flick">${ZERO_SHOP.toUpperCase()}<small class="shopwhere">Flicker Surplus &amp; Salvage · 1,000 credits or less</small></b></div>
+  const secs = shopSections(shop), inCart = (n) => cg.cart.find(c => c.n === n)?.qty || 0, pop = !standalone && OBR.isAvailable;
+  const html = `<div class="shophd"><b class="flick">${ZERO_SHOP.toUpperCase()}<small class="shopwhere">Flicker Surplus &amp; Salvage · 1,000 credits or less</small></b>${pop ? `<button class="shopx" title="Close the shop">✕</button>` : ""}</div>
     <div class="shoprem">✔ You already have your armor, melee weapon and ranged weapon free.</div>
     <div class="shopsub">Credits left <b>${left.toLocaleString()}</b> of 1,000 · Loadout <b>${loadPts(items)} / ${LOAD_MAX}</b>${items.some(x => x.where === "Stash House" && cg.cart.some(c => c.n === x.n)) ? " · some of it won't fit in your Loadout and goes to the Stash House" : ""}</div>
     ${cg.cart.length ? `<div class="shopsec">YOUR BAG</div>` + cg.cart.map(c => `<div class="shopi"><span class="shn2"><b>${esc2(c.n)}${c.qty > 1 ? ` ×${c.qty}` : ""}</b></span><button class="gbtn" data-cm="${esc2(c.n)}" title="Take one out">−</button></div>`).join("") : ""}
     ${secs.map(sec => shopSecHd(sec) + shop.filter(x => x.sec === sec).map(x => `<div class="shopi"><span class="gsz s${x.size}" title="${SZ_TIP[x.size] || ""}">${x.size === "Worn" ? "W" : x.size === "Free" ? "·" : x.size}</span><span class="shn2"><b>${esc2(x.n)}${inCart(x.n) ? ` <span class="gq">×${inCart(x.n)}</span>` : ""}</b><small>${esc2(x.note)}</small></span>
       ${x.price == null ? `<span class="shprice">ask GM</span>` : `<button class="shbuy" data-cp="${esc2(x.n)}" ${x.price > left ? "disabled" : ""}>${x.price.toLocaleString()}</button>`}</div>`).join("")).join("")}${walletBar(left, loadPts(items))}`;
-  box.querySelectorAll("[data-cp]").forEach(b => b.onclick = () => { const c = cg.cart.find(x => x.n === b.dataset.cp); if (c) c.qty = (c.qty || 1) + 1; else cg.cart.push({ n: b.dataset.cp, qty: 1 }); cgSave(); cgShopDraw(); });
-  box.querySelectorAll("[data-cm]").forEach(b => b.onclick = () => { const c = cg.cart.find(x => x.n === b.dataset.cm); if (!c) return; c.qty = (c.qty || 1) - 1; if (c.qty < 1) cg.cart = cg.cart.filter(x => x !== c); cgSave(); cgShopDraw(); });
+  if (pop) { // Dec 9 (Jake): in Owlbear the Zero Level Shop slides out beside the panel, like the sheet's shop
+    const bag = cg.cart.length ? cg.cart.map(c => esc2(c.n) + (c.qty > 1 ? ` ×${c.qty}` : "")).join(", ") : "nothing yet";
+    box.innerHTML = `<div class="shopsub">Credits left <b>${left.toLocaleString()}</b> of 1,000 · Loadout <b>${loadPts(items)} / ${LOAD_MAX}</b><br>Your bag: ${bag}</div>
+      <button id="cgShopB" class="gshopb ${cgShopShut ? "neon" : "closing"}">${cgShopShut ? "🛒 Open the shop" : "✕ Close shop"}</button>`;
+    $("cgShopB").onclick = () => { cgShopShut = !cgShopShut; if (cgShopShut) shopPopClose("cg"); cgShopDraw(); };
+    if (!cgShopShut) { shopOn = false; shopPopShow(html, "cg"); }
+    return; }
+  box.innerHTML = html;
+  box.querySelectorAll("[data-cp]").forEach(b => b.onclick = () => cgShopReq({ act: "cgAdd", n: b.dataset.cp }));
+  box.querySelectorAll("[data-cm]").forEach(b => b.onclick = () => cgShopReq({ act: "cgRem", n: b.dataset.cm }));
+}
+// a tap in the Creator's shop (here, or in the slide-out via shop.html)
+function cgShopReq(q) {
+  if (!$("cgShop") || cg?.step !== 4) return;
+  if (q.act === "cgClose") { cgShopShut = true; shopPopClose("cg"); return cgShopDraw(); }
+  if (q.act === "cgAdd") { const c = cg.cart.find(x => x.n === q.n); if (c) c.qty = (c.qty || 1) + 1; else cg.cart.push({ n: q.n, qty: 1 }); }
+  if (q.act === "cgRem") { const c = cg.cart.find(x => x.n === q.n); if (!c) return; c.qty = (c.qty || 1) - 1; if (c.qty < 1) cg.cart = cg.cart.filter(x => x !== c); }
+  cgSave(); cgShopDraw(); genRecheck?.();
 }
 // ---------------- GEAR: Loadout, Stash House, Flicker Surplus & Salvage (Jake, Dec 6) ----------------
 // The character's "Gear" tab (read with the sheet). Armor and the two hands are their own slots; the Loadout is what you
@@ -2582,8 +2600,10 @@ function bindGear() {
 // ---- Dec 7 (Jake): the shop slides out to the RIGHT of the extension panel (shop.html, an Owlbear popover) ----
 // This panel still builds the shop and does the buying; shop.html shows it and sends taps back (localStorage).
 const SHOP_POP = "com.newscolos.shop", SHOP_VIEW = "ns.shopView", SHOP_REQ = "ns.shopReq";
-let shopPopOn = false, shopList = [], shopFlash = "", shopNote = null;
-async function shopPopShow(html) {
+let shopPopOn = false, shopList = [], shopFlash = "", shopNote = null, shopPopOwner = "";
+// owner: "sheet" (the 🛒 Shop button) or "cg" (Character Creator → Finish, Dec 9). A close only closes its own owner's shop.
+async function shopPopShow(html, owner = "sheet") {
+  shopPopOwner = owner;
   try { localStorage.setItem(SHOP_VIEW, JSON.stringify({ html, ts: Date.now(), flash: shopFlash, ...(shopNote || {}) })); } catch {}
   shopFlash = "";
   if (shopPopOn || standalone || !OBR.isAvailable) return;
@@ -2598,7 +2618,7 @@ async function shopPopShow(html) {
       disableClickAway: true, hidePaper: true });
   } catch { shopPopOn = false; }
 }
-function shopPopClose() { if (!shopPopOn) return; shopPopOn = false; setTimeout(() => OBR.popover.close(SHOP_POP).catch(() => {}), 200); } // after the slide-out
+function shopPopClose(owner = "sheet") { if (!shopPopOn || (owner !== "any" && owner !== shopPopOwner)) return; shopPopOn = false; setTimeout(() => OBR.popover.close(SHOP_POP).catch(() => {}), 200); } // after the slide-out
 async function shopBuy(n) {
   const it = shopList.find(x => x.n === n); if (!it) return;
   const r = gearBuy(gearBase(), num(V("F7")) ?? 0, it);
@@ -2608,6 +2628,7 @@ async function shopBuy(n) {
   if (await saveGear(r.items, r.credits)) announceCop(null, null, `🛒 ${myChar() || "Someone"} bought ${it.n}`, `${shopTitle()} · ${it.price.toLocaleString()} credits`, true);
 }
 window.addEventListener("storage", (e) => { if (e.key !== SHOP_REQ || !e.newValue) return; let q = null; try { q = JSON.parse(e.newValue); } catch {} if (!q) return;
+  if (q.act === "cgAdd" || q.act === "cgRem" || q.act === "cgClose") return cgShopReq(q);
   if (q.act === "buy") shopBuy(q.n);
   else if (q.act === "close") { shopOn = false; shopPopClose(); drawSheet(); }
   else if (q.act === "done") { store.set("ns.shopDone:" + sheetId(), "1"); shopOn = false; shopPopClose(); drawSheet(); } });
@@ -3243,7 +3264,7 @@ function drawManager() {
 
 // ---------------- CHARACTER GENERATOR ----------------
 // Walks a player through type, attributes, skills and gear, then the bridge copies the Master into a new character sheet.
-const GSTEPS = ["Type", "Attributes", "Skills", "Equipment", "Finish"];
+const GSTEPS = ["Type", "Attributes", "Skills", "Gear & Portrait", "Finish"]; // Dec 9 (Jake): portrait moved up next to gear; the shop slides out at Finish
 let cg = (() => { try { return JSON.parse(localStorage.getItem("ns.cgDraft") || "null"); } catch { return null; } })();
 const cgNew = () => ({ step: 0, type: "", god: "", major: "", minor: "", attrs: { Adroitness: -3, "Raw Strength": -3, Intellect: -3, Charm: -3 },
   skills: [], equip: { armor: "", melee: "", ranged: "" }, gear: "", name: "", email: store.get("ns.email"), xpOn: false, xp: 0, preset: null, custom: false });
@@ -3328,7 +3349,7 @@ function stepWhy(i) {
     const seen = new Set(); for (const s of cg.skills) { const k = s.base + "|" + (s.spec || "").toLowerCase(); if (seen.has(k)) return `You have ${s.name} twice. Pick a different option for one.`; seen.add(k); }
     return cg.skills.every(s => s.name.trim()) ? "" : "Every skill needs a name.";
   }
-  if (i === 3) return cgSpent() > 1000 ? "You only have 1,000 credits to spend." : "";
+  if (i === 3) return "";
   return "";
 }
 // skills like "Pilot (Choose One: Spacecraft, Watercraft, Land craft)" need a specialty picked
@@ -3380,6 +3401,7 @@ let genQ = "", genMove = null, genTarget = null, genInfo = "", genAsk = ""; // g
 
 async function showGen() {
   const box = $("cg");
+  if (cg?.step !== 4) { shopPopClose("cg"); cgShopShut = false; }
   if (!store.get("ns.code")) { box.innerHTML = `<div class="empty">Open the CHARACTER SHEET tab and enter the table code first.</div>`; return; }
   const bar = `<div class="gsteps">${GSTEPS.map((s, i) => `<button class="gstep ${i === cg.step ? "on" : i < cg.step ? "done" : ""}" data-go="${i}" ${i === cg.step || canReach(i) ? "" : "disabled"} title="Step ${i + 1}: ${s}">${s}</button>`).join("")}</div>
     <input id="gNameTop" class="gname" value="${esc2(cg.name)}" maxlength="60" placeholder="Character name (fill in any time)">`;
@@ -3390,6 +3412,52 @@ async function showGen() {
     ${cg.step < 4 ? summary() : ""}<button id="gReset" class="greset">START OVER</button>
     ${helpHidden() ? `<button id="gHelpT" class="ghelpt" title="Show the FIRST TIME? boxes again">Show first-time help</button>` : ""}`;
   const go = (d) => { cg.step = Math.max(0, Math.min(4, cg.step + d)); cgSave(); showGen(); };
+  // Dec 9 (Jake): the picture is picked on the Gear & Portrait step (it was on Finish)
+  const picBlock = (n) => `
+      <div class="gbig ${genPic ? "ok" : ""}"><div class="gbn">${n}</div><div class="gbb"><b>ADD A PICTURE</b> <small>optional, you can skip it. Use a JPG or PNG so it shows up on your PDF sheet.</small>
+        <div id="gPt" class="gptz"><input type="file" id="gPtF" accept="image/*" hidden>${genPic
+        ? `<div class="gcirc"><div class="ptedc" id="gCirc"><img src="${genPic.url}" alt=""></div>
+             <div class="gcircr"><div class="gneed" style="margin-top:0"><b>Frame your face in the circle.</b> Drag the picture to move it, zoom with the slider${matchMedia("(pointer:fine)").matches ? " or mouse wheel" : ""}.</div>
+             <div class="ptzoom"><button class="sbtn" data-gz="-1" title="Zoom out">−</button><input type="range" id="gZoom" min="1" max="5" step="0.01" value="${genPic.f.z}"><button class="sbtn" data-gz="1" title="Zoom in">+</button></div>
+             <div class="gpogrow"><img id="gPogPv" src="${genPic.pog}" alt=""><small>Your pog (token) for the map</small></div>
+             <div class="ptbtns"><button id="gPtPick" class="sbtn">CHANGE PICTURE</button><button id="gPtSkip" class="sbtn">SKIP FOR NOW</button></div></div></div>`
+        : `<b>Drop a picture of your character here</b>, or <button id="gPtPick" class="sbtn">PICK A PICTURE</button><br><small>It becomes your portrait on the sheet and your pog (token) for the map. No picture yet? Skip it and add one later in Manage Character.</small>`}</div></div></div>`;
+  const bindPic = () => {
+    { // picture (Jake, Nov 26): kept in this browser tab only (too big for the draft). Picking one opens the circle right away.
+      const take = async (file) => { if (!file) return; if (!/^image\//.test(file.type)) { $("gerr").textContent = "That isn't a picture. Use a JPG or PNG."; return; }
+        try { const url = URL.createObjectURL(file), img = await loadImg(url), f = { z: 1, x: 50, y: 50 };
+          if (genPic?.url) URL.revokeObjectURL(genPic.url);
+          genPic = { file, url, img, f, pog: drawPog(img, f, POG_STYLE, 256).toDataURL("image/png") }; await showGen();
+          document.querySelector(".gcirc")?.scrollIntoView({ behavior: "smooth", block: "center" }); }
+        catch { $("gerr").textContent = "Chrome can't open that picture. Save it as a JPG or PNG and try again."; } };
+      $("gPtPick").onclick = (e) => { e.stopPropagation(); $("gPtF").click(); };
+      $("gPtF").onchange = () => take($("gPtF").files[0]);
+      if ($("gPtSkip")) $("gPtSkip").onclick = () => { if (genPic?.url) URL.revokeObjectURL(genPic.url); genPic = null; showGen(); };
+      const z = $("gPt");
+      z.ondragover = (e) => { e.preventDefault(); z.classList.add("over"); }; z.ondragleave = () => z.classList.remove("over");
+      z.ondrop = (e) => { e.preventDefault(); z.classList.remove("over"); take(e.dataTransfer.files[0]); };
+      const c = $("gCirc");
+      if (c && genPic) { // the circle editor, same feel as Manage Character → ADJUST CIRCLE
+        const im = c.querySelector("img"), f = genPic.f, rng = $("gZoom");
+        let pt = 0; const pog = () => { clearTimeout(pt); pt = setTimeout(() => { genPic.pog = drawPog(genPic.img, f, POG_STYLE, 256).toDataURL("image/png"); if ($("gPogPv")) $("gPogPv").src = genPic.pog; }, 120); };
+        const draw = () => { rng.value = f.z; ptPlace(im, f); };
+        const zoom = (v) => { f.z = Math.min(5, Math.max(1, Math.round(v * 100) / 100)); draw(); pog(); };
+        draw();
+        rng.oninput = () => zoom(+rng.value);
+        document.querySelectorAll("[data-gz]").forEach(b => b.onclick = () => zoom(f.z * (+b.dataset.gz > 0 ? 1.15 : 1 / 1.15)));
+        c.addEventListener("wheel", (e) => { e.preventDefault(); zoom(f.z * (e.deltaY < 0 ? 1.08 : 1 / 1.08)); }, { passive: false });
+        let drag = null;
+        c.onpointerdown = (e) => { drag = { x: e.clientX, y: e.clientY }; c.setPointerCapture(e.pointerId); };
+        c.onpointermove = (e) => { if (!drag) return;
+          const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag = { x: e.clientX, y: e.clientY };
+          const C = c.clientWidth, W = im.offsetWidth, H = im.offsetHeight; let moved = false;
+          if (W > C + 0.5 && dx) { f.x = Math.min(100, Math.max(0, f.x + dx / (C - W) * 100)); moved = true; }
+          if (H > C + 0.5 && dy) { f.y = Math.min(100, Math.max(0, f.y + dy / (C - H) * 100)); moved = true; }
+          if (moved) draw(); };
+        c.onpointerup = c.onpointercancel = () => { if (drag) pog(); drag = null; };
+      }
+    }
+  };
   const bind = () => {
     bindFirstTime();
     if ($("gHelpT")) $("gHelpT").onclick = () => { store.set("ns.genHelpHide", ""); store.set("ns.genHelpOff", ""); showGen(); };
@@ -3617,37 +3685,33 @@ async function showGen() {
           Melee ideas: "Las. sword", "Stun baton", "Rusty pipe", "Grandpa's machete", "Vibro-knife".<br>
           Ranged ideas: "Pistol", "Laser rifle", "Sawed-off scattergun", "Precinct-issue sidearm", "Homemade rail pistol".</p>
           <p>Armor adds +2 to your Defense Rating, a melee weapon +2 to Offense, and a ranged weapon +4 to Offense. The bonus boxes update as you type.</p>
-          <p>Your armor and both weapons are <b>free</b>. You also have <b>1,000 credits</b> to spend at Flicker Surplus &amp; Salvage below. What you buy goes in your <b>Loadout</b> (what you carry: 8 points, Small 1, Medium 2, Large 4) while it fits, the rest in your <b>Stash House</b> (the ship, a locker, a safehouse).</p>`) + `<div class="sec">STARTING EQUIPMENT</div>
+          <p>Your armor and both weapons are <b>free</b>. You'll spend your <b>1,000 credits</b> at the Zero Level Shop on the last step.</p>
+          <p>Add a picture if you have one and frame your face in the circle: that's your portrait and your pog for the map. No picture yet? Skip it and add one later in Manage Character.</p>`) + `<div class="sec">STARTING EQUIPMENT</div>
         ${item("armor", "Armor", "+2 Defense Rating")}${item("melee", "Melee weapon", "+2 Offense Rating")}${item("ranged", "Ranged weapon", "+4 Offense Rating")}
         <div class="g3">${`<div class="fld"><small>Melee Dmg Bonus</small><div>${sgn(melee)}</div></div><div class="fld"><small>Ranged Dmg Bonus</small><div>${sgn(ranged)}</div></div><div class="fld"><small>Armor Bonus</small><div>${sgn(armor)}</div></div>`}</div>
         <div class="gnote">Melee = Offense Rating + Raw Str (min 0). Ranged = Offense Rating only. Armor = Defense Rating + Raw Str (min +1 in armor, 0 without).</div>
-        <div id="cgShop" class="shopbox"><div class="empty">Loading Flicker Surplus…</div></div>
+        <div class="sec">PORTRAIT</div>${picBlock(1)}
         <div class="sec">OTHER THINGS YOU BRING <small>(one per line; they go in your Stash House and the GM checks them)</small></div>
         <textarea id="gGear" rows="3" placeholder="Grandma's locket&#10;A battered holo-deck">${esc2(cg.gear)}</textarea>
         ${nav(stepWhy(3))}`);
       for (const k of ["armor", "melee", "ranged"]) $("ge_" + k).onchange = () => { e[k] = $("ge_" + k).value.trim().slice(0, 60); cgSave(); showGen(); };
       $("gGear").oninput = () => { cg.gear = $("gGear").value; cgSave(); };
-      cgShopDraw();
+      bindPic();
       return bind();
     }
     // ---- 5. FINISH ----
     if (!cg.email && store.get("ns.email")) { cg.email = store.get("ns.email"); cgSave(); }
     const finishWhy = () => { for (let j = 0; j < 4; j++) { const w = stepWhy(j); if (w) return `Step ${j + 1} (${GSTEPS[j]}) isn't done: ${w}`; }
+      if (cgSpent() > 1000) return "You only have 1,000 credits to spend at the shop.";
       if (cg.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cg.email)) return "That email doesn't look right.";
       return cg.name.trim() ? "" : "Give your character a name (step 1 above)."; };
     const xpBtns = [-10, -1, 1, 10].map(d => `<button class="sbtn" data-xp="${d}">${d > 0 ? "+" : ""}${d}</button>`).join("");
-    put(bar + firstTime("Last step", `<p><b>1.</b> Name your character. <b>2.</b> Add a picture if you have one, and frame your face in the circle: that's your portrait and your pog for the map. <b>3.</b> Extras are optional (your Google email lets you view the sheet in Google Drive).</p>
+    put(bar + firstTime("Last step", `<p><b>1.</b> Name your character. <b>2.</b> Shop: the Zero Level Shop slides out beside this panel, with 1,000 credits to spend. <b>3.</b> Extras are optional (your Google email lets you view the sheet in Google Drive).</p>
           <p>Leave "Start with XP" off unless your GM tells you to start at a higher level. Check the preview, then tap <b>CREATE CHARACTER</b>. After that, pick your character on the CHARACTER SHEET tab.</p>`) + `<div class="sec">FINISH</div>
       <div class="gbig ${cg.name.trim() ? "ok" : "need"}" id="gStepName"><div class="gbn">1</div><div class="gbb"><b>NAME YOUR CHARACTER</b>
         <input id="gNameBig" class="gnamebig" value="${esc2(cg.name)}" maxlength="60" placeholder="Type your character's name"></div></div>
-      <div class="gbig ${genPic ? "ok" : ""}"><div class="gbn">2</div><div class="gbb"><b>ADD A PICTURE</b> <small>optional, you can skip it. Use a JPG or PNG so it shows up on your PDF sheet.</small>
-        <div id="gPt" class="gptz"><input type="file" id="gPtF" accept="image/*" hidden>${genPic
-        ? `<div class="gcirc"><div class="ptedc" id="gCirc"><img src="${genPic.url}" alt=""></div>
-             <div class="gcircr"><div class="gneed" style="margin-top:0"><b>Frame your face in the circle.</b> Drag the picture to move it, zoom with the slider${matchMedia("(pointer:fine)").matches ? " or mouse wheel" : ""}.</div>
-             <div class="ptzoom"><button class="sbtn" data-gz="-1" title="Zoom out">−</button><input type="range" id="gZoom" min="1" max="5" step="0.01" value="${genPic.f.z}"><button class="sbtn" data-gz="1" title="Zoom in">+</button></div>
-             <div class="gpogrow"><img id="gPogPv" src="${genPic.pog}" alt=""><small>Your pog (token) for the map</small></div>
-             <div class="ptbtns"><button id="gPtPick" class="sbtn">CHANGE PICTURE</button><button id="gPtSkip" class="sbtn">SKIP FOR NOW</button></div></div></div>`
-        : `<b>Drop a picture of your character here</b>, or <button id="gPtPick" class="sbtn">PICK A PICTURE</button><br><small>It becomes your portrait on the sheet and your pog (token) for the map. No picture yet? Skip it and add one later in Manage Character.</small>`}</div></div></div>
+      <div class="gbig"><div class="gbn">2</div><div class="gbb"><b>ZERO LEVEL SHOP</b> <small>optional: 1,000 credits to spend. What you buy goes in your Loadout while it fits, the rest in your Stash House.</small>
+        <div id="cgShop" class="shopbox"><div class="empty">Opening the shop…</div></div></div></div>
       <div class="gbig"><div class="gbn">3</div><div class="gbb"><b>EXTRAS</b> <small>optional</small>
         <label class="gl">Your Google email <small>(lets you view the sheet in Google Drive)</small><input id="gEmail" value="${esc2(cg.email)}" placeholder="you@gmail.com" inputmode="email"></label>
         <label class="gchk"><input type="checkbox" id="gXpOn" ${cg.xpOn ? "checked" : ""}> Start with XP (only if your GM says so)</label>
@@ -3660,48 +3724,15 @@ async function showGen() {
       nb.oninput = () => { cg.name = nb.value; cgSave(); if ($("gNameTop")) $("gNameTop").value = nb.value; $("gStepName").className = "gbig " + (cg.name.trim() ? "ok" : "need"); genRecheck?.(); };
       if (!cg.name.trim() && !genPic) setTimeout(() => nb.focus({ preventScroll: true }), 50);
     }
-    { // picture (Jake, Nov 26): kept in this browser tab only (too big for the draft). Picking one opens the circle right away.
-      const take = async (file) => { if (!file) return; if (!/^image\//.test(file.type)) { $("gerr").textContent = "That isn't a picture. Use a JPG or PNG."; return; }
-        try { const url = URL.createObjectURL(file), img = await loadImg(url), f = { z: 1, x: 50, y: 50 };
-          if (genPic?.url) URL.revokeObjectURL(genPic.url);
-          genPic = { file, url, img, f, pog: drawPog(img, f, POG_STYLE, 256).toDataURL("image/png") }; await showGen();
-          document.querySelector(".gcirc")?.scrollIntoView({ behavior: "smooth", block: "center" }); }
-        catch { $("gerr").textContent = "Chrome can't open that picture. Save it as a JPG or PNG and try again."; } };
-      $("gPtPick").onclick = (e) => { e.stopPropagation(); $("gPtF").click(); };
-      $("gPtF").onchange = () => take($("gPtF").files[0]);
-      if ($("gPtSkip")) $("gPtSkip").onclick = () => { if (genPic?.url) URL.revokeObjectURL(genPic.url); genPic = null; showGen(); };
-      const z = $("gPt");
-      z.ondragover = (e) => { e.preventDefault(); z.classList.add("over"); }; z.ondragleave = () => z.classList.remove("over");
-      z.ondrop = (e) => { e.preventDefault(); z.classList.remove("over"); take(e.dataTransfer.files[0]); };
-      const c = $("gCirc");
-      if (c && genPic) { // the circle editor, same feel as Manage Character → ADJUST CIRCLE
-        const im = c.querySelector("img"), f = genPic.f, rng = $("gZoom");
-        let pt = 0; const pog = () => { clearTimeout(pt); pt = setTimeout(() => { genPic.pog = drawPog(genPic.img, f, POG_STYLE, 256).toDataURL("image/png"); if ($("gPogPv")) $("gPogPv").src = genPic.pog; }, 120); };
-        const draw = () => { rng.value = f.z; ptPlace(im, f); };
-        const zoom = (v) => { f.z = Math.min(5, Math.max(1, Math.round(v * 100) / 100)); draw(); pog(); };
-        draw();
-        rng.oninput = () => zoom(+rng.value);
-        document.querySelectorAll("[data-gz]").forEach(b => b.onclick = () => zoom(f.z * (+b.dataset.gz > 0 ? 1.15 : 1 / 1.15)));
-        c.addEventListener("wheel", (e) => { e.preventDefault(); zoom(f.z * (e.deltaY < 0 ? 1.08 : 1 / 1.08)); }, { passive: false });
-        let drag = null;
-        c.onpointerdown = (e) => { drag = { x: e.clientX, y: e.clientY }; c.setPointerCapture(e.pointerId); };
-        c.onpointermove = (e) => { if (!drag) return;
-          const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag = { x: e.clientX, y: e.clientY };
-          const C = c.clientWidth, W = im.offsetWidth, H = im.offsetHeight; let moved = false;
-          if (W > C + 0.5 && dx) { f.x = Math.min(100, Math.max(0, f.x + dx / (C - W) * 100)); moved = true; }
-          if (H > C + 0.5 && dy) { f.y = Math.min(100, Math.max(0, f.y + dy / (C - H) * 100)); moved = true; }
-          if (moved) draw(); };
-        c.onpointerup = c.onpointercancel = () => { if (drag) pog(); drag = null; };
-      }
-    }
     const recheck = () => { const w = finishWhy(); $("gerr").textContent = w; $("gMake").disabled = !!w; $("gNameTop").classList.toggle("need", !cg.name.trim()); };
     genRecheck = recheck; recheck();
+    cgShopDraw();
     $("gEmail").oninput = () => { cg.email = $("gEmail").value.trim(); cgSave(); recheck(); };
     $("gXpOn").onchange = () => { cg.xpOn = $("gXpOn").checked; if (!cg.xpOn) cg.xp = 0; cgSave(); showGen(); };
     document.querySelectorAll("[data-xp]").forEach(b => b.onclick = () => { cg.xp = Math.max(0, Math.min(1000, cg.xp + +b.dataset.xp)); cgSave(); showGen(); });
     $("gMake").onclick = async () => {
       if (!cg.name.trim() || finishWhy()) { recheck(); $("gNameTop").focus(); return; } // never create a sheet without a name
-      $("gMake").disabled = true; $("gMake").textContent = "CREATING…"; sync(1);
+      $("gMake").disabled = true; $("gMake").textContent = "CREATING…"; sync(1); shopPopClose("cg");
       const notes = cg.type === "Priest" ? [`God: ${cg.god}`] : cg.type === "Mage" ? [`Major school: ${cg.major}`, `Minor school: ${cg.minor}`] : [];
       const body = { create: { name: cg.name.trim(), type: cg.type, power: cg.power || "", attrs: cg.attrs, email: cg.email, xp: cg.xpOn ? cg.xp : 0,
         skills: cg.skills.map(s => ({ name: s.name.trim(), attr: s.attr, level: s.level })),

@@ -70,8 +70,10 @@
   document.addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b || b.disabled) return;
     if (b.dataset.sb) { b.disabled = true; ask({ act: "buy", n: b.dataset.sb }); }
+    else if (b.dataset.cp) ask({ act: "cgAdd", n: b.dataset.cp }); // Character Creator → Finish (Dec 9)
+    else if (b.dataset.cm) ask({ act: "cgRem", n: b.dataset.cm });
     else if (b.id === "shopDone") { $("wrap").className = "out"; ask({ act: "done" }); }
-    else if (b.classList.contains("shopx")) { $("wrap").className = "out"; ask({ act: "close" }); }
+    else if (b.classList.contains("shopx")) { $("wrap").className = "out"; ask({ act: $("shop").querySelector("[data-cp],[data-cm]") ? "cgClose" : "close" }); }
   });
   window.addEventListener("storage", (e) => { if (e.key === VIEW) render(); });
   render(); requestAnimationFrame(() => requestAnimationFrame(() => $("wrap").className = "in"));
