@@ -10,15 +10,28 @@ export const bytesOf = (o) => { try { return new TextEncoder().encode(JSON.strin
 const merged = (md, patch) => { const m = { ...(md || {}) }; for (const [k, v] of Object.entries(patch || {})) { if (v == null) delete m[k]; else m[k] = v; } return m; };
 // Returns { patch, size, trimmed, full }: the patch to write instead (it keeps everything asked for, plus the trims),
 // the size after, whether anything was trimmed, and whether it still doesn't fit.
-export function roomFit(md, patch, limit = ROOM_LIMIT) {
+// what's taking the room: the 3 biggest keys (name, bytes), for the warning (Dec 9)
+export const roomBig = (m, n = 3) => Object.entries(m || {}).map(([k, v]) => [k.replace(/^com\.newscolos[./]/, ""), bytesOf(v)]).sort((a, b) => b[1] - a[1]).slice(0, n);
+const XPLOG = "com.newscolos/xplog", LIVE = "com.newscolos.live/", COFX = "com.newscolos.cofx";
+export function roomFit(md, patch, limit = ROOM_LIMIT, now = Date.now()) {
   let p = { ...(patch || {}) }, size = bytesOf(merged(md, p)), trimmed = false;
-  if (size <= limit) return { patch: p, size, trimmed, full: false };
+  const done = () => size > limit ? { patch: p, size, trimmed, full: true, big: roomBig(merged(md, p)) } : { patch: p, size, trimmed, full: false };
+  if (size <= limit) return done();
   for (const keep of [6, 3, 1]) {
     const m = merged(md, p);
     for (const [k, v] of Object.entries(m)) if (k.startsWith(ROLLS) && Array.isArray(v) && v.length > keep) { p[k] = v.slice(0, keep); trimmed = true; }
-    size = bytesOf(merged(md, p)); if (size <= limit) return { patch: p, size, trimmed, full: false };
+    size = bytesOf(merged(md, p)); if (size <= limit) return done();
   }
   for (const k of DROPPABLE) if (k in merged(md, p) && !(k in (patch || {}))) { p[k] = null; trimmed = true; }
+  size = bytesOf(merged(md, p)); if (size <= limit) return done();
+  // Dec 9: the XP log keeps its newest (the GM tab only shows a few); the Google sheets have the real XP
+  for (const keep of [10, 3]) { const x = merged(md, p)[XPLOG]; if (Array.isArray(x) && x.length > keep) { p[XPLOG] = x.slice(0, keep); trimmed = true; }
+    size = bytesOf(merged(md, p)); if (size <= limit) return done(); }
+  // live wounds already saved to Google a while ago (Google has them): oldest first. Unsaved ones are never touched.
+  const olds = Object.entries(merged(md, p)).filter(([k, e]) => k.startsWith(LIVE) && !(k in (patch || {})) && e?.saved && now - (e.st || e.t || 0) > 60e3).sort((a, b) => (a[1].st || 0) - (b[1].st || 0));
+  for (const [k] of olds) { p[k] = null; trimmed = true; size = bytesOf(merged(md, p)); if (size <= limit) return done(); }
+  // the effects list: its newest few
+  { const f = merged(md, p)[COFX]; if (Array.isArray(f) && f.length > 3 && !(COFX in (patch || {}))) { p[COFX] = f.slice(-3); trimmed = true; } }
   size = bytesOf(merged(md, p));
-  return { patch: p, size, trimmed, full: size > limit };
+  return done();
 }

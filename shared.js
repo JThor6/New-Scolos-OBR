@@ -403,7 +403,7 @@ export function guardRoom(OBR, warn) {
         let md = {}; try { md = await OBR.room.getMetadata(); } catch {}
         const f = roomFit(md, patch);
         await orig(f.patch);
-        if (f.full && warn) try { warn(`Owlbear's room storage is full (${Math.round(f.size / 1000)} kB). Some changes may not save. Clear Roll History or end the fight.`); } catch {}
+        if (f.full && warn) try { warn(`Owlbear's room storage is full (${Math.round(f.size / 1000)} kB). Some changes may not save. Biggest: ${(f.big || []).map(([k, b]) => `${k} ${(b / 1000).toFixed(1)} kB`).join(", ")}. Clear Roll History or end the fight.`); } catch {}
       });
       q = run.catch(() => {}); return run;
     };

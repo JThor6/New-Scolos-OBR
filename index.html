@@ -2335,7 +2335,7 @@ async function xpSend(rows, amt, why, kind = "", ses = "", sid = "", prog = () =
   await Promise.all([0, 1, 2].map(async () => { while (queue.length) { const r = queue.shift(); if (!(await one(r, false))) retry.push(r); } }));
   if (retry.length) { await new Promise(x => setTimeout(x, 2000)); for (const r of retry) await one(r, true); }
   if (done.length) { const md = await OBR.room.getMetadata().catch(() => ({}));
-    await OBR.room.setMetadata({ [XPLOG]: [{ who: done.map(r => r.name).join(", "), n: amt, why, kind, ses, sid, ts: Date.now() }, ...(md[XPLOG] || [])].slice(0, 30) }).catch(() => {});
+    await OBR.room.setMetadata({ [XPLOG]: [{ who: done.map(r => r.name).join(", "), n: amt, why, kind, ses, sid, ts: Date.now() }, ...(md[XPLOG] || [])].slice(0, 10) }).catch(() => {});
     announceCop(null, null, `⭐ ${amt > 0 ? "+" : ""}${amt} XP: ${done.length > 1 && kind === "group" ? "everyone" : done.map(r => r.name).join(", ")}`, why || "Spend it in Manage Character", true, true); }
   return { done, bad };
 }

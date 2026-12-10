@@ -38,3 +38,20 @@ import { fitFont } from "../logic/util.js";
 test("fitFont: shorter text bigger, long text smaller, never below 8 px", () => {
   assert.equal(fitFont(40), 11); assert.equal(fitFont(110), 10); assert.equal(fitFont(170), 9); assert.equal(fitFont(900), 8);
 });
+
+// Dec 9 (Jake): ⭐ AWARD XP said the room storage was full. Rolls were already trimmed; the XP log (30 awards with every
+// name), old saved live entries and the effects list were never trimmed. They give way too now, and the warning names
+// what's taking the room.
+test("roomFit: the XP log, old saved live entries and stale effects give way when rolls aren't enough", () => {
+  const md = { "com.newscolos.dice/rolls/gm": [roll(1, 50)] }, now = Date.now();
+  md["com.newscolos/xplog"] = Array.from({ length: 30 }, (_, i) => ({ who: "Raxx Veldt, Bellum Domino, Mort, Jeremy Moonsglow, Null Clone 2, Null Clone 3".repeat(3), n: 1, why: "Attendance", ts: i }));
+  for (let i = 0; i < 40; i++) md["com.newscolos.live/" + "x".repeat(40) + i] = { name: "Someone " + i, w: "0000000", c: false, u: false, p: "", s: "", t: now - 9e5, saved: 1, st: now - 9e5 };
+  md["com.newscolos.live/fresh"] = { name: "Busy", w: "1000000", t: now, saved: 0 };
+  assert.ok(bytesOf(md) > ROOM_LIMIT);
+  const r = roomFit(md, { "com.newscolos.sheetping": { id: "a", ts: now } }, ROOM_LIMIT, now);
+  assert.equal(r.full, false);
+  assert.ok(!("com.newscolos.live/fresh" in r.patch));                 // an unsaved live entry is never dropped
+  assert.ok((r.patch["com.newscolos/xplog"] || []).length <= 10);
+  const full = roomFit({ big: "x".repeat(20000) }, { k: 1 });
+  assert.ok(full.full && full.big[0][0] === "big");                    // what's taking the room, for the warning
+});
