@@ -55,3 +55,11 @@ test("roomFit: the XP log, old saved live entries and stale effects give way whe
   const full = roomFit({ big: "x".repeat(20000) }, { k: 1 });
   assert.ok(full.full && full.big[0][0] === "big");                    // what's taking the room, for the warning
 });
+
+// Dec 9: "already dropped" loot markers (up to 200 of them) give way, newest kept
+test("roomFit: old loot-dropped markers give way", () => {
+  const md = { "com.newscolos/lootDone": Array.from({ length: 200 }, (_, i) => `Riot Robot ${i}|Encounter: Test|Power Cell, Scrap Metal, Targeting Chip`) };
+  const r = roomFit(md, { k: 1 });
+  assert.equal(r.full, false);
+  const d = r.patch["com.newscolos/lootDone"]; assert.ok(d.length <= 30 && d[d.length - 1].startsWith("Riot Robot 199"));
+});

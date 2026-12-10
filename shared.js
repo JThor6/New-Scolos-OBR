@@ -397,13 +397,15 @@ export function rollLog(roomId, roomRolls) {
 export function guardRoom(OBR, warn) {
   try {
     if (!OBR?.room || OBR.room.__nsGuard) return;
-    const orig = OBR.room.setMetadata.bind(OBR.room); let q = Promise.resolve();
+    const orig = OBR.room.setMetadata.bind(OBR.room); let q = Promise.resolve(), fullT = 0;
     OBR.room.setMetadata = (patch) => {
       const run = q.then(async () => {
         let md = {}; try { md = await OBR.room.getMetadata(); } catch {}
         const f = roomFit(md, patch);
         await orig(f.patch);
-        if (f.full && warn) try { warn(`Owlbear's room storage is full (${Math.round(f.size / 1000)} kB). Some changes may not save. Biggest: ${(f.big || []).map(([k, b]) => `${k} ${(b / 1000).toFixed(1)} kB`).join(", ")}. Clear Roll History or end the fight.`); } catch {}
+        if (f.full && warn && Date.now() - fullT > 20e3) try { fullT = Date.now(); // Dec 9: once every 20 s, naming the biggest users (worked out here, not in room.js)
+          const m = { ...md, ...f.patch }, big = Object.entries(m).filter(([, v]) => v != null).map(([k, v]) => [k.replace(/^com\.newscolos[./]/, ""), JSON.stringify(v).length]).sort((a, b) => b[1] - a[1]).slice(0, 5);
+          warn(`Owlbear's room storage is full (${Math.round(f.size / 1000)} kB). Some changes may not save. Biggest: ${big.map(([k, b]) => `${k} ${(b / 1000).toFixed(1)} kB`).join(", ")}.`); } catch {}
       });
       q = run.catch(() => {}); return run;
     };

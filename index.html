@@ -2697,7 +2697,7 @@ function bindLootDrop() {
     const row = +b.dataset.lr, v = monVals || [], hdr = Math.max(0, v.findIndex(r => String(r?.[0] || "").trim().toLowerCase() === "name")), col = lootCol(v[hdr]);
     const items = parseLoot(String(v[row - 1]?.[col] ?? "")).map(it => ({ ...it, id: crypto.randomUUID().slice(0, 8), from: b.dataset.ln }));
     const md = await OBR.room.getMetadata();
-    await OBR.room.setMetadata({ [LOOT]: [...(md[LOOT] || []), ...items].slice(-60), [LOOT_DONE]: [...new Set([...(md[LOOT_DONE] || []), lootKey(row)])].slice(-200) }).catch(() => {});
+    await OBR.room.setMetadata({ [LOOT]: [...(md[LOOT] || []), ...items].slice(-60), [LOOT_DONE]: [...new Set([...(md[LOOT_DONE] || []), lootKey(row)])].slice(-40) }).catch(() => {});
     announceCop(null, null, `💰 ${b.dataset.ln} dropped loot`, items.map(it => it.cr != null ? `${it.cr} credits` : it.n + (it.qty > 1 ? ` ×${it.qty}` : "")).join(", ").slice(0, 90), true); });
 }
 function lootHtml() {

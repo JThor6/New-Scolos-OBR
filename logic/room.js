@@ -12,7 +12,7 @@ const merged = (md, patch) => { const m = { ...(md || {}) }; for (const [k, v] o
 // the size after, whether anything was trimmed, and whether it still doesn't fit.
 // what's taking the room: the 3 biggest keys (name, bytes), for the warning (Dec 9)
 export const roomBig = (m, n = 3) => Object.entries(m || {}).map(([k, v]) => [k.replace(/^com\.newscolos[./]/, ""), bytesOf(v)]).sort((a, b) => b[1] - a[1]).slice(0, n);
-const XPLOG = "com.newscolos/xplog", LIVE = "com.newscolos.live/", COFX = "com.newscolos.cofx";
+const LOOTDONE = "com.newscolos/lootDone", XPLOG = "com.newscolos/xplog", LIVE = "com.newscolos.live/", COFX = "com.newscolos.cofx";
 export function roomFit(md, patch, limit = ROOM_LIMIT, now = Date.now()) {
   let p = { ...(patch || {}) }, size = bytesOf(merged(md, p)), trimmed = false;
   const done = () => size > limit ? { patch: p, size, trimmed, full: true, big: roomBig(merged(md, p)) } : { patch: p, size, trimmed, full: false };
@@ -24,6 +24,9 @@ export function roomFit(md, patch, limit = ROOM_LIMIT, now = Date.now()) {
   }
   for (const k of DROPPABLE) if (k in merged(md, p) && !(k in (patch || {}))) { p[k] = null; trimmed = true; }
   size = bytesOf(merged(md, p)); if (size <= limit) return done();
+  // Dec 9: "this monster's loot was already dropped" markers: the newest 30, then 10 (older fights are long over)
+  for (const keep of [30, 10]) { const d = merged(md, p)[LOOTDONE]; if (Array.isArray(d) && d.length > keep && !(LOOTDONE in (patch || {}))) { p[LOOTDONE] = d.slice(-keep); trimmed = true; }
+    size = bytesOf(merged(md, p)); if (size <= limit) return done(); }
   // Dec 9: the XP log keeps its newest (the GM tab only shows a few); the Google sheets have the real XP
   for (const keep of [10, 3]) { const x = merged(md, p)[XPLOG]; if (Array.isArray(x) && x.length > keep) { p[XPLOG] = x.slice(0, keep); trimmed = true; }
     size = bytesOf(merged(md, p)); if (size <= limit) return done(); }
