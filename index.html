@@ -653,6 +653,16 @@
   /* GM tab layout (Nov 29) */
   #mo .glay { margin:0 0 12px; } #mo .gsec { font:800 12px system-ui; letter-spacing:1.2px; color:#a99be0; margin:4px 0 6px; padding-bottom:4px; border-bottom:1px solid #2f3350; cursor:default;  display:flex; align-items:center; }
   #mo .gscrbtn { margin-left:auto; font:500 11px system-ui; letter-spacing:.3px; color:#8b84a8; background:transparent; border:1px solid #3a3d58; border-radius:6px; padding:2px 8px; cursor:pointer; } #mo .gscrbtn.on { color:#d9d2f5; border-color:#6b5aa0; background:#2a2440; } #mo .gscrbtn:hover { color:#c9c0f0; border-color:#5b4f9a; background:#24223a; }
+  .mapdrop { display:flex; flex-direction:column; align-items:center; gap:4px; padding:22px 10px; border:2px dashed #4a4470; border-radius:10px; color:var(--ink); text-align:center; cursor:pointer; transition:border-color .2s, background .2s; }
+  .mapdrop small { color:var(--dim); font-size:11px; } .mapdrop.over, .mapdrop:hover { border-color:var(--accent); background:rgba(187,153,255,.07); }
+  .mapprev canvas { display:block; width:100%; border-radius:8px; border:1px solid #2f3350; }
+  .maphow { font-size:12px; color:var(--dim); margin:6px 0 4px; } .maphow.warn { color:#d9c27a; }
+  .maprow { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--ink); } .maprow span { flex:1; } .maprow .sbtn { width:34px; padding:4px 0; }
+  .maprow input { width:58px; text-align:center; background:#151827; color:var(--ink); border:1px solid #3a3f60; border-radius:6px; padding:4px; font:inherit; }
+  .mapsub { font-size:11px; color:var(--dim); margin:4px 0 6px; }
+  .mapname { width:100%; box-sizing:border-box; background:#151827; color:var(--ink); border:1px solid #3a3f60; border-radius:6px; padding:6px 8px; font:inherit; font-size:13px; margin-bottom:6px; }
+  .mapbtns .sbtn { font-size:12px; } .mapx { width:100%; margin-top:6px; font-size:11px; opacity:.75; }
+  .mapmsg { font-size:12px; color:var(--dim); margin-top:6px; min-height:0; } .mapmsg.err { color:#d9a0a0; }
   #mo details.glay > summary.gsec { cursor:pointer; list-style:none; } #mo details.glay > summary.gsec::before { content:"▸ "; } #mo details.glay[open] > summary.gsec::before { content:"▾ "; }
   #mo .grow { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:5px; } #mo .grow > * { flex:1 1 auto; }
   #mo .grow #gmHealW { display:contents !important; }
@@ -1163,6 +1173,7 @@ import { checkSkills, checkAttrs, guessStarts, respecSummary, START_SLOTS, setOf
 import { cellQueue, withTimeout, limiter } from "./logic/queue.js";
 import { roomClean, bytesOf } from "./logic/room.js";
 import { liveOf, liveApply, liveDiff, liveFresh, isLiveBody, liveWins } from "./logic/live.js";
+import { findGrid, guessSquares, withAcross, mapPlace, mapName } from "./logic/maps.js";
 import { NPC, npcList, npcToggle, forPlayer, mustRepick } from "./logic/npc.js";
 const BL = limiter(3); // Sheet Bridge: 3 calls at a time from this window, saves first (Nov 30)
 import { cwFreshBox, cwFor, cwBySid, cwIsCorpse, cwHit, cwToggle, cwEnded, cwByCorpse, cwRedirect, cwNewlyDead, cwBurstHere, cwActive } from "./logic/corpse.js";
@@ -1730,7 +1741,7 @@ async function bridgePost(body) {
 }
 async function bridgePost1(body) {
   return BL.run(() => { const ac = new AbortController();
-  return withTimeout(fetch(BRIDGE, { method: "POST", signal: ac.signal, body: JSON.stringify({ code: store.get("ns.code"), id: sheetId(), ...body }) }).then(res => res.json()), body.respec || body.respecUndo || body.gear || body.buyChar ? 70e3 : 25e3, "The Sheet Bridge").catch(e => { ac.abort(); throw e; }); }, true);
+  return withTimeout(fetch(BRIDGE, { method: "POST", signal: ac.signal, body: JSON.stringify({ code: store.get("ns.code"), id: sheetId(), ...body }) }).then(res => res.json()), body.map ? 120e3 : body.respec || body.respecUndo || body.gear || body.buyChar ? 70e3 : 25e3, "The Sheet Bridge").catch(e => { ac.abort(); throw e; }); }, true);
 }
 
 // Saved copies so the last thing you saw shows instantly, while a fresh copy loads in the background
@@ -5524,6 +5535,126 @@ async function hideApply(names, on) { // those monsters' tokens hidden or shown 
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-hide]"); if (!b) return; e.preventDefault(); e.stopPropagation();
   const n = b.dataset.hide, l = toggleHidden(hidList(), n); hidSave(l); hideDraw(); hideApply([n], isHidden(l, n)); }, true);
 window.addEventListener("storage", (e) => { if (e.key === HID) hideDraw(); });
+// ---------------- GM: MAPS (Jake, Dec 9 2026) ----------------
+// Drop a battle map in (or paste it, or pick a file). The add-on finds the map's grid, shows it over the picture so
+// the GM can check it, and puts the map on the open scene at one map square = one 5 ft Owlbear square, its grid
+// lined up with Owlbear's. PUT ON THE TABLE saves the picture in Drive (Game Assets -> Maps, shared by link) because
+// Owlbear loads a map from an address; SAVE TO MY OWLBEAR MAPS puts it in the GM's own Owlbear storage, already sized.
+const MAP_BRIDGE = "2026-12-10a"; // the Sheet Bridge version that saves maps
+const MAP = { open: false, f: null, busy: "", msg: "", err: false };
+function mapSect() {
+  const d = document.createElement("details"); d.className = "glay gmaps"; d.open = MAP.open;
+  d.innerHTML = `<summary class="gsec">🗺 MAPS</summary><div id="mapBox"></div>`;
+  d.ontoggle = () => { MAP.open = d.open; };
+  const files = (e) => [...(e.dataTransfer?.types || [])].includes("Files"); // drop on the folded heading too
+  d.ondragover = (e) => { if (!files(e)) return; e.preventDefault(); if (!d.open) { d.open = true; MAP.open = true; } };
+  d.ondrop = (e) => { if (!files(e)) return; e.preventDefault(); e.stopPropagation(); mapLoad([...e.dataTransfer.files].find(f => /^image\//.test(f.type))); };
+  setTimeout(mapDraw, 0); return d;
+}
+function mapDraw() {
+  const box = $("mapBox"); if (!box) return; const m = MAP.f;
+  const how = !m ? "" : m.how === "name" ? "Size from the file name" : m.how === "grid" ? "Found the grid in the picture" : "No grid found: set the squares across so the lines match the map";
+  box.innerHTML = !m ? `<label class="mapdrop" id="mapDrop"><b>Drop a map here</b><small>or paste it (Ctrl+V), or tap to pick a file. JPG, PNG or WebP.</small><input type="file" id="mapFile" accept="image/*" hidden></label>`
+    : `<div class="mapprev"><canvas id="mapCv"></canvas></div>
+      <div class="maphow ${m.how === "guess" ? "warn" : ""}">${how}</div>
+      <div class="maprow"><span>Squares across</span><button class="sbtn" data-mq="-1">−</button><input id="mapAcross" type="number" step="0.5" min="1" max="300" value="${m.across}"><button class="sbtn" data-mq="1">+</button></div>
+      <div class="mapsub">${m.across} × ${m.down} squares · ${Math.round(m.across * 5)} × ${Math.round(m.down * 5)} ft · ${Math.round(m.px * 10) / 10} px a square</div>
+      <input id="mapName" class="mapname" value="${esc2(m.name)}" maxlength="60" placeholder="Map name">
+      <div class="g2 mapbtns"><button class="sbtn on" id="mapTable" ${MAP.busy ? "disabled" : ""}>⬇ PUT ON THE TABLE</button><button class="sbtn" id="mapLib" ${MAP.busy ? "disabled" : ""} title="Keep it in your own Owlbear maps, sized to 5 ft squares">⬆ SAVE TO MY OWLBEAR MAPS</button></div>
+      <button class="sbtn mapx" id="mapClear">✕ CLEAR</button>`;
+  box.insertAdjacentHTML("beforeend", `<div class="mapmsg ${MAP.err ? "err" : ""}" id="mapMsg">${esc2(MAP.busy || MAP.msg)}</div>`);
+  if (!m) {
+    const z = $("mapDrop"), ok = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
+    z.ondragover = (e) => { if (!ok(e)) return; e.preventDefault(); e.stopPropagation(); z.classList.add("over"); };
+    z.ondragleave = () => z.classList.remove("over");
+    z.ondrop = (e) => { z.classList.remove("over"); if (!ok(e)) return; e.preventDefault(); e.stopPropagation(); mapLoad([...e.dataTransfer.files].find(f => /^image\//.test(f.type))); };
+    $("mapFile").onchange = (e) => mapLoad(e.target.files?.[0]);
+    return;
+  }
+  mapPaint();
+  const setAcross = (v) => { if (!(v >= 1)) return; Object.assign(m, withAcross(m.w, m.h, v, m.ox, m.oy)); MAP.msg = ""; mapDraw(); };
+  box.querySelectorAll("[data-mq]").forEach(b => b.onclick = () => setAcross(Math.round(m.across) + +b.dataset.mq));
+  $("mapAcross").onchange = (e) => setAcross(+e.target.value);
+  $("mapName").oninput = (e) => { m.name = e.target.value; };
+  $("mapClear").onclick = () => { MAP.f = null; MAP.msg = ""; MAP.err = false; mapDraw(); };
+  $("mapTable").onclick = () => mapGo("table");
+  $("mapLib").onclick = () => mapGo("lib");
+}
+// the picture with the grid the add-on will use drawn over it, so a wrong guess is easy to see
+function mapPaint() {
+  const m = MAP.f, cv = $("mapCv"); if (!m || !cv) return;
+  const W = Math.min(480, cv.parentElement.clientWidth || 460), k = W / m.w; cv.width = W; cv.height = Math.round(m.h * k);
+  const g = cv.getContext("2d"); g.drawImage(m.img, 0, 0, cv.width, cv.height);
+  if (m.px * k < 3) return; // too fine to draw
+  g.strokeStyle = "rgba(187,153,255,.85)"; g.lineWidth = 1; g.beginPath();
+  for (let x = m.ox; x <= m.w + 0.5; x += m.px) { const X = Math.round(x * k) + 0.5; g.moveTo(X, 0); g.lineTo(X, cv.height); }
+  for (let y = m.oy; y <= m.h + 0.5; y += m.px) { const Y = Math.round(y * k) + 0.5; g.moveTo(0, Y); g.lineTo(cv.width, Y); }
+  g.stroke();
+}
+async function mapLoad(file) {
+  if (!file) { MAP.msg = "That isn't a picture. Use a JPG, PNG or WebP."; MAP.err = true; return mapDraw(); }
+  MAP.open = true; MAP.busy = "Reading the map…"; MAP.err = false; mapDraw();
+  try {
+    const url = URL.createObjectURL(file), img = await loadImg(url), w = img.naturalWidth, h = img.naturalHeight;
+    if (!w || !h) throw new Error("couldn't open the picture");
+    // find the grid on a smaller copy (fast), then scale the answer back up
+    const s = Math.min(1, 1500 / Math.max(w, h)), sw = Math.max(1, Math.round(w * s)), sh = Math.max(1, Math.round(h * s));
+    const cv = document.createElement("canvas"); cv.width = sw; cv.height = sh; const g = cv.getContext("2d", { willReadFrequently: true });
+    g.drawImage(img, 0, 0, sw, sh); const d = g.getImageData(0, 0, sw, sh).data, lum = new Float32Array(sw * sh);
+    for (let i = 0, j = 0; i < lum.length; i++, j += 4) lum[i] = 0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2];
+    let grid = findGrid(lum, sw, sh); if (grid.found) grid = { ...grid, px: grid.px * w / sw, ox: grid.ox * w / sw, oy: grid.oy * h / sh };
+    const gs = guessSquares(w, h, file.name, grid);
+    MAP.f = { file, img, w, h, name: mapName(file.name), ...gs }; MAP.busy = ""; MAP.msg = "";
+  } catch (x) { MAP.busy = ""; MAP.msg = "Couldn't read that picture: " + (x?.message || x); MAP.err = true; }
+  mapDraw();
+}
+// the file to send: as it is, unless it's too big for the Sheet Bridge (then a high-quality JPG, at most 8192 px)
+async function mapBlob(m) {
+  const okType = /^image\/(jpeg|png|webp)$/.test(m.file.type);
+  if (okType && m.file.size <= 18 * 1024 * 1024 && Math.max(m.w, m.h) <= 8192) return { blob: m.file, mime: m.file.type, s: 1 };
+  const s = Math.min(1, 8192 / Math.max(m.w, m.h)), cv = document.createElement("canvas");
+  cv.width = Math.round(m.w * s); cv.height = Math.round(m.h * s); cv.getContext("2d").drawImage(m.img, 0, 0, cv.width, cv.height);
+  for (const q of [0.9, 0.8, 0.7]) { const b = await new Promise(r => cv.toBlob(r, "image/jpeg", q)); if (b && b.size <= 18 * 1024 * 1024) return { blob: b, mime: "image/jpeg", s }; }
+  throw new Error("the map is too big even squeezed down. Try a smaller copy of it.");
+}
+async function mapGo(where) {
+  const m = MAP.f; if (!m || MAP.busy) return;
+  const name = (m.name || "").trim() || "Map"; MAP.err = false;
+  const say = (t) => { MAP.busy = t; const e = $("mapMsg"); if (e) e.textContent = t; };
+  try {
+    if (!OBR.isReady) throw new Error("this only works inside Owlbear Rodeo");
+    MAP.busy = "Getting the map ready…"; mapDraw();
+    const { blob, mime, s } = await mapBlob(m), W = Math.round(m.w * s), H = Math.round(m.h * s), px = m.px * s, ox = m.ox * s, oy = m.oy * s;
+    if (where === "lib") {
+      say("Owlbear will ask you to confirm…");
+      await OBR.assets.uploadImages([buildImageUpload(blob).name(name).dpi(px).offset({ x: ox, y: oy }).build()], "MAP");
+      MAP.busy = ""; MAP.msg = `“${name}” is in your Owlbear maps, sized to 5 ft squares.`; return mapDraw();
+    }
+    if (!(await OBR.scene.isReady())) throw new Error("open a scene in Owlbear first");
+    const v = await withTimeout(fetch(BRIDGE + "?ver=1").then(r => r.json()), 20e3, "The Sheet Bridge").catch(() => null);
+    if (!v?.ver || v.ver < MAP_BRIDGE) throw new Error(`the Sheet Bridge needs a New deployment for maps (it's on ${v?.ver || "an older version"})`);
+    say("Saving the map to Drive (big maps take a little while)…");
+    const r = await bridgePost({ map: { name, mime, data: await blobB64(blob) } });
+    if (!r?.ok || !r.mapId) throw new Error(r?.error || "Drive didn't save it");
+    say("Putting it on the table…");
+    const [dpi, scale] = await Promise.all([OBR.scene.grid.getDpi().catch(() => 150), OBR.scene.grid.getScale().catch(() => null)]);
+    let note = "";
+    if (scale?.parsed && !(scale.parsed.multiplier === 5 && /^ft$/i.test(scale.parsed.unit || ""))) {
+      try { await OBR.scene.grid.setScale("5ft"); note = ` The scene's grid was ${scale.raw}; it's 5ft now.`; } catch {} }
+    const at = mapPlace(W, H, px, ox, oy, dpi, await viewCenter());
+    const item = buildImage({ url: `https://lh3.googleusercontent.com/d/${r.mapId}=w${W}`, mime, width: W, height: H }, { dpi: at.dpi, offset: at.offset })
+      .name(name).position(at.position).layer("MAP").locked(true).build();
+    await OBR.scene.items.addItems([item]);
+    MAP.busy = ""; MAP.msg = `“${name}” is on the table (locked: right-click it in Owlbear to unlock and move it). Saved in Drive: Game Assets → Maps.${note}`;
+  } catch (x) { MAP.busy = ""; MAP.msg = "Didn't work: " + (x?.message || x); MAP.err = true; }
+  mapDraw();
+}
+// paste a map (Ctrl+V) while the GM tab's MAPS section is open
+document.addEventListener("paste", (e) => {
+  const box = $("mapBox"); if (!box || !box.offsetParent || !box.closest("details")?.open) return;
+  const f = [...(e.clipboardData?.files || [])].find(f => /^image\//.test(f.type)); if (!f) return;
+  e.preventDefault(); mapLoad(new File([f], f.name && f.name !== "image.png" ? f.name : "Pasted map.png", { type: f.type }));
+});
 // GM tab layout (Jake picked "fight first", Nov 29): the same buttons, regrouped after drawing so every binding stays:
 // FIGHT (initiative), MONSTERS (encounter, table buttons, cards), PARTY & RESET, then SETTINGS and STASIS folded away.
 function gmLayout() {
@@ -5571,7 +5702,7 @@ function gmLayout() {
   take(mons, $("encBox")); take(mons, $("monAll")?.parentElement);
   const rest = [...mo.childNodes]; mons.append(...rest);
   const sb = document.createElement("div"); sb.id = "gShopBar"; sb.className = "gshopbar"; mo.prepend(sb);
-  mo.append(fight, mons, party, set, stas); gShopBarDraw();
+  mo.append(fight, mons, party, mapSect(), set, stas); gShopBarDraw();
   mo.querySelectorAll(".g3:empty, .grow:empty").forEach(e => e.remove());
 }
 // Monster tags shared with the room (Jake, Nov 30): players' windows don't have the encounter sheet, so the GM's says

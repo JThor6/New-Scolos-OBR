@@ -8,7 +8,7 @@
  */
 
 const TABLE_CODE = 'CHANGE-ME';                          // pick a code; players type it once in Owlbear
-const BRIDGE_VER = '2026-12-07a';                       // bumped with each bridge change; the extension checks it
+const BRIDGE_VER = '2026-12-10a';                       // bumped with each bridge change; the extension checks it
 const CHARACTER_FOLDER_ID = '1AGoMytVf6xI8DWzMewiEtZF65M9kie88';
 // Folders the bridge may open: characters, plus the GM's encounter sheets
 const ENCOUNTER_FOLDER_ID = '1UQ_Zq4skyRzjUcaly95g98C2figf6tQs'; // Game Master > <campaign> > session sheets (Jake's layout, Dec 6)
@@ -738,6 +738,23 @@ function getPog(id) {
   if (!f) return { ok: true, none: true };
   return { ok: true, name: f.getName(), mime: 'image/png', data: Utilities.base64Encode(f.getBlob().getBytes()) };
 }
+// ---------------- MAPS (GM, Dec 10 2026) ----------------
+// GM tab -> MAPS -> PUT ON THE TABLE: the map picture saved in Game Assets -> Maps as "<name>.<ext>", shared
+// "anyone with the link can view" like pogs, so Owlbear can load it from https://lh3.googleusercontent.com/d/<id>.
+// A map with the same name is not replaced (it may be on a scene already); Drive keeps both.
+const MAP_FOLDER = 'Maps';
+const MAP_EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+function saveMap(m) {
+  const mime = String(m && m.mime || '');
+  if (!MAP_EXT[mime]) throw new Error('That picture type will not work for a map. Use a JPG, PNG or WebP.');
+  const bytes = Utilities.base64Decode(String(m.data || ''));
+  if (!bytes.length) throw new Error('The map did not come through. Try again.');
+  if (bytes.length > 25 * 1024 * 1024) throw new Error('That map is too big (25 MB max).');
+  const name = (String(m.name || '').replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim() || 'Map').slice(0, 60);
+  const f = subFolder(DriveApp.getFolderById(GAME_ASSETS_ID), MAP_FOLDER).createFile(Utilities.newBlob(bytes, mime, name + '.' + MAP_EXT[mime]));
+  sharePog(f);
+  return { ok: true, mapId: f.getId(), name: f.getName() };
+}
 // ---------------- MONSTER ART (GM) ----------------
 // One picture per monster NAME (the add-on drops trailing numbers, so "Hive Runner 1" and "Hive Runner 3" share it,
 // in every encounter). Saved in Character Portraits -> Monster Art: "<Name> - Art", a small copy, and "<Name> - Pog.png"
@@ -1019,6 +1036,7 @@ function doPost(e) {
     if (b.deleteChar) return json(deleteCharacter(b.id));
     if (b.portrait) return json(savePortrait(b.id, b.portrait));
     if (b.pog) return json(savePog(b.id, b.pog));
+    if (b.map) return json(saveMap(b.map));
     if (b.monArt) return json(saveMonArt(b.monArt));
     if (b.monArtRemove) return json(removeMonArt(b.monArtRemove));
     if (b.monPog) return json(saveMonPog(b.monPog));
