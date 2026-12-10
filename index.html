@@ -1151,7 +1151,7 @@
 </main>
 <script type="module">
 import OBR, { buildImage, buildImageUpload, buildLabel, buildShape } from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
-import { NS, KEEP, looseName, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, CWSTATE, CWNO, askReroll, POWER_CARDS, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, memOf, HIDDEN, guardRoom } from "./shared.js";
+import { NS, KEEP, looseName, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, CWSTATE, CWNO, askReroll, POWER_CARDS, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, memOf, HIDDEN, guardRoom, SPOT_KEYS, spotOpened, spotWant, spotApply, spotStartH } from "./shared.js";
 guardRoom(OBR, (t) => OBR.player.getRole().then(r => { if (r === "GM") OBR.notification.show(t, "ERROR"); }).catch(() => {}));
 // Dec 6 (Jake: orange messages vanish too fast to read): every orange (WARNING) / red (ERROR) notice is also kept, newest
 // first, in this browser (last 20). The GM tab shows them under RECENT WARNINGS at the bottom.
@@ -6962,26 +6962,28 @@ const POP_ICON = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="t
 // The upper-right spot (Jake, Nov 26): the initiative list and the Party pop-out size themselves to what's in them, and
 // REFERENCE / Roll History, open behind them, takes the same height so it never peeks out underneath. Only one of the
 // two sizing panels is open at a time. All of them stop at half the screen (Jake, Nov 26), then scroll.
+// Dec 10 (Jake): whatever is on top sets the height and everything under it matches (shared.js spotWant / spotApply,
+// logic/spot.js). Each pane only says how tall it wants to be.
 function spotClear(keep) {
   if (standalone) return;
   const all = { party: [PARTY_POP, "ns.partyPop"], init: ["com.newscolos.initlist", "ns.initList"] };
   for (const [k, [id, flag]] of Object.entries(all)) if (k !== keep) { try { localStorage.removeItem(flag); } catch {} OBR.popover.close(id).catch(() => {}); }
 }
-const spotOpen = () => store.get("ns.partyPop") === "1" || store.get("ns.initList") === "1";
-async function refFull() { if (standalone) return; try { OBR.popover.setHeight("com.newscolos.rules", Math.max(300, Math.round((await OBR.viewport.getHeight()) * 0.5))).catch(() => {}); } catch {} }
+const refFull = () => { if (!standalone) spotApply(OBR, 0); }; // a pane just closed: the ones left go back to their own heights
 async function popOut(k) {
   // Same button again while that section is showing: close the pop-out instead
   let open = ""; try { open = localStorage.getItem("ns.popOpen") || ""; } catch {}
-  if (open === k && !standalone) { try { localStorage.removeItem("ns.popOpen"); } catch {} return OBR.popover.close("com.newscolos.rules").catch(() => {}); }
+  if (open === k && !standalone) { try { localStorage.removeItem("ns.popOpen"); } catch {} refFull(); return OBR.popover.close("com.newscolos.rules").catch(() => {}); }
   if (standalone) return window.open(k === "__uplink" ? "index.html?uplink=1" : "popout.html?k=" + encodeURIComponent(k));
   const u = new URL("go.html", location.href); u.searchParams.set("p", k === "__uplink" ? "index" : "popout");
   if (k === "__uplink") u.searchParams.set("uplink", "1");
   const ref = new URLSearchParams(location.search).get("obrref"); if (ref) u.searchParams.set("obrref", ref);
   u.searchParams.set("k", k);
   const vw = await OBR.viewport.getWidth(), vh = await OBR.viewport.getHeight();
-  const sh = spotOpen() ? parseInt(store.get("ns.spotH")) || 0 : 0; // the initiative list or Party pop-out is up: same height
+  // starts at the height of whatever's already in the corner (then sizes itself, and being on top, sets everyone's)
   // the Analog Dice Uplink needs room (Jake, Nov 30: "much taller"): most of the screen's height, whatever else is up
-  const hgt = k === "__uplink" ? Math.max(420, vh - 150) : sh || Math.max(300, Math.round(vh * 0.5));
+  const hgt = k === "__uplink" ? Math.max(420, vh - 150) : spotStartH("rules", Math.max(300, Math.round(vh * 0.5)));
+  spotOpened("rules", k === "__uplink" ? 380 : 340); if (k === "__uplink") spotWant(OBR, "rules", hgt);
   OBR.popover.open({ id: "com.newscolos.rules", url: u.href, width: k === "__uplink" ? 380 : 340, height: hgt,
     anchorReference: "POSITION", anchorPosition: { left: vw - 70, top: 70 },
     anchorOrigin: { horizontal: "RIGHT", vertical: "TOP" }, transformOrigin: { horizontal: "RIGHT", vertical: "TOP" },
@@ -8294,8 +8296,7 @@ function ptyFit() {
   // test mode pop-out: as tall as the screen allows (Jake, Nov 29 #33); otherwise it grows to fit, never truncated
   const want = Math.ceil(document.body.getBoundingClientRect().height) + 2, h = Math.max(120, Math.min(want, ptyMaxH));
   if (Math.abs(h - ptyLastH) < 3) return; ptyLastH = h;
-  OBR.popover.setHeight(PARTY_POP, h).catch(() => {});
-  store.set("ns.spotH", String(h)); OBR.popover.setHeight("com.newscolos.rules", h).catch(() => {}); // REFERENCE behind it matches
+  spotWant(OBR, "party", h); // Dec 10: the corner's top pane sets the height for everything there
 }
 async function popParty() {
   if (standalone) return window.open("index.html?party=1");
@@ -8303,15 +8304,17 @@ async function popParty() {
   const u = new URL("go.html", location.href); u.searchParams.set("p", "index"); u.searchParams.set("party", "1");
   const ref = new URLSearchParams(location.search).get("obrref"); if (ref) u.searchParams.set("obrref", ref);
   const vw = await OBR.viewport.getWidth(), vh = await OBR.viewport.getHeight();
-  spotClear("party"); store.set("ns.partyPop", "1");
-  OBR.popover.open({ id: PARTY_POP, url: u.href, width: 340, height: 240, /* grows to fit the party (ptyFit), up to half the screen */
+  spotClear("party"); store.set("ns.partyPop", "1"); spotOpened("party", 340);
+  OBR.popover.open({ id: PARTY_POP, url: u.href, width: 340, height: spotStartH("party", 240), /* grows to fit the party (ptyFit), up to half the screen */
     anchorReference: "POSITION", anchorPosition: { left: vw - 70, top: 70 },
     anchorOrigin: { horizontal: "RIGHT", vertical: "TOP" }, transformOrigin: { horizontal: "RIGHT", vertical: "TOP" },
     disableClickAway: true, hidePaper: true }).catch(() => {});
 }
 const PARTYPOP = new URLSearchParams(location.search).get("party") === "1";
+// a pane in the upper-right corner opened, closed or changed size: re-apply the shared heights (Dec 10)
+if (!standalone) window.addEventListener("storage", (e) => { if (e.key && SPOT_KEYS.test(e.key) && OBR.isReady) spotApply(OBR); });
 // Nov 29 #33: pop-outs grow to show everything (up to nearly the full screen), never cut off at half
-if (!standalone && PARTYPOP) OBR.onReady(async () => { try { ptyMaxH = Math.max(300, Math.round(await OBR.viewport.getHeight()) - 40); } catch {}
+if (!standalone && PARTYPOP) OBR.onReady(async () => { try { ptyMaxH = Math.max(300, Math.round(await OBR.viewport.getHeight()) - 100); } catch {} // Dec 10: was - 40, ran off the bottom (the corner starts 70 down); same as REFERENCE
   let t = 0; new ResizeObserver(() => { clearTimeout(t); t = setTimeout(ptyFit, 80); }).observe(document.body); ptyFit(); });
 if (PARTYPOP) {
   document.body.classList.add("pty");
@@ -8346,7 +8349,7 @@ if (UPLINK) {
   drawHand();
   try { localStorage.setItem("ns.popOpen", "__uplink"); } catch {}
   window.addEventListener("pagehide", () => { try { if (localStorage.getItem("ns.popOpen") === "__uplink") localStorage.removeItem("ns.popOpen"); } catch {} });
-  $("uplx").onclick = () => { try { localStorage.removeItem("ns.popOpen"); } catch {} standalone ? window.close() : OBR.popover.close("com.newscolos.rules").catch(() => {}); };
+  $("uplx").onclick = () => { try { localStorage.removeItem("ns.popOpen"); } catch {} refFull(); standalone ? window.close() : OBR.popover.close("com.newscolos.rules").catch(() => {}); };
 }
 $("handpop").onclick = () => popOut("__uplink");
 if (standalone) {

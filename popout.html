@@ -55,7 +55,7 @@
 <script type="module">
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
 import { SECTIONS, REF_GROUPS, sectionHtml, esc2 } from "./rules.js";
-import { allRolls, rollLine, ROLL_CSS, rollLog, LOG_MAX, clearBtn, bindClear, CLEAR_CSS, bindReroll, replacedIds, askReroll } from "./shared.js";
+import { allRolls, rollLine, ROLL_CSS, rollLog, LOG_MAX, clearBtn, bindClear, CLEAR_CSS, bindReroll, replacedIds, askReroll, spotWant, spotApply } from "./shared.js";
 document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}</style>`);
 let gm = false; // the GM gets a CLEAR HISTORY button
 // Roll History is one of the choices here too (live: new rolls show up as they happen)
@@ -96,7 +96,9 @@ async function fit() {
     try { vh = await OBR.viewport.getHeight(); } catch { if (!vh) return; }
     const hd = document.querySelector("header").getBoundingClientRect().height, mn = document.getElementById("m").getBoundingClientRect().height;
     const h = Math.round(Math.max(300, Math.min(hd + mn + 8, vh - 100)));
-    if (Math.abs(h - window.innerHeight) < 8) return; OBR.popover.setHeight("com.newscolos.rules", h).catch(() => {});
+    // Dec 10: it no longer sets its own height. It says what it wants; whatever is on top of the upper-right spot sets
+    // the height for everything there (shared.js spotWant), so a short Roll History never has a long pane under it
+    spotWant(OBR, "rules", h);
   }, 150);
 }
 window.addEventListener("resize", fit);
@@ -104,6 +106,8 @@ if (OBR.isAvailable) OBR.onReady(() => { fit(); try { OBR.viewport.onChange?.(fi
 new ResizeObserver(fit).observe(document.getElementById("m"));
 const mark = (k) => { try { k ? localStorage.setItem("ns.popOpen", k) : localStorage.removeItem("ns.popOpen"); } catch {} };
 window.addEventListener("pagehide", () => mark(""));
+// another pane in the corner opened, closed or resized: the shared heights may have changed
+window.addEventListener("storage", (e) => { if (OBR.isAvailable && e.key && /^ns\.(partyPop|initList|spotAt\.|spotWant\.)/.test(e.key)) spotApply(OBR); });
 async function show(k) {
   pick.value = k; cur = k; mark(k);
   document.getElementById("t").textContent = (ALL.find(s => s[1] === k)?.[0] || "Reference").toUpperCase();
@@ -118,6 +122,6 @@ pick.onchange = () => show(pick.value);
 const solid = (on) => { document.body.classList.toggle("solid", on); try { localStorage.setItem("ns.popSolid", on ? "1" : ""); } catch {} };
 try { solid(localStorage.getItem("ns.popSolid") === "1"); } catch {}
 document.getElementById("op").onclick = () => solid(!document.body.classList.contains("solid"));
-document.getElementById("x").onclick = () => mark("") || OBR.isAvailable ? OBR.popover.close("com.newscolos.rules") : window.close();
+document.getElementById("x").onclick = () => { mark(""); if (!OBR.isAvailable) return window.close(); spotApply(OBR, 0); OBR.popover.close("com.newscolos.rules"); };
 show(q.get("k") || SECTIONS[0][1]);
 </script></body></html>

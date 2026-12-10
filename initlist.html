@@ -22,7 +22,7 @@
 <div id="list"><div class="empty">Loading…</div></div>
 <script type="module">
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
-import { INIT, initEntries, HIDDEN } from "./shared.js";
+import { INIT, initEntries, HIDDEN, spotWant, spotApply, SPOT_KEYS } from "./shared.js";
 import { visibleBar } from "./logic/turns.js";
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const fmt = (n) => (n > 0 ? "+" : "") + n;
@@ -43,10 +43,10 @@ function fit() {
   const want = Math.ceil(document.body.getBoundingClientRect().height) + 2, h = Math.min(want, maxH);
   if (want > maxH) document.body.classList.add("full"); // a long fight: the panel stops growing and the list scrolls
   if (Math.abs(h - lastH) < 2) return; lastH = h;
-  OBR.popover.setHeight("com.newscolos.initlist", h).catch(() => {});
-  try { localStorage.setItem("ns.spotH", String(h)); } catch {} OBR.popover.setHeight("com.newscolos.rules", h).catch(() => {}); // REFERENCE behind it matches
+  spotWant(OBR, "init", h); // Dec 10: the corner's top pane sets the height for everything there (shared.js)
 }
-const refFull = () => OBR.popover.setHeight("com.newscolos.rules", maxH).catch(() => {}); // REFERENCE back to 75%
+const refFull = () => spotApply(OBR, 0); // closing: the panes left go back to their own heights
+window.addEventListener("storage", (e) => { if (e.key && SPOT_KEYS.test(e.key)) spotApply(OBR); });
 document.getElementById("x").onclick = () => { try { localStorage.setItem("ns.initList", ""); } catch {} refFull(); OBR.popover.close("com.newscolos.initlist").catch(() => {}); };
 let isGm = false;
 OBR.onReady(async () => { try { isGm = (await OBR.player.getRole()) === "GM"; } catch {} try { maxH = Math.max(300, Math.round((await OBR.viewport.getHeight()) * 0.5)); } catch {}

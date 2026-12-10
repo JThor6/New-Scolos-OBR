@@ -1,3 +1,4 @@
+import { spotPlan } from "./logic/spot.js";
 import { feelResult } from "./logic/feeling.js";
 import { roomFit } from "./logic/room.js";
 // Shared roll storage: each player keeps their own last rolls in room metadata.
@@ -413,4 +414,47 @@ export function guardRoom(OBR, warn) {
     };
     OBR.room.__nsGuard = 1;
   } catch {}
+}
+
+// ---------------- The upper-right spot (Jake, Dec 10 2026) ----------------
+// REFERENCE / Roll History ("rules"), the Party pop-out ("party") and the initiative list ("init") stack in the same
+// corner. Each pane says how tall it wants to be (spotWant); whatever is on top (opened last) sets the height and the
+// panes underneath take the same height (logic/spot.js). Kept in localStorage so every page of the add-on sees it;
+// the background page re-applies whenever any of it changes, so a pane closing still resizes the others.
+export const SPOT = {
+  rules: { id: "com.newscolos.rules", flag: (v) => !!v, key: "ns.popOpen" },
+  party: { id: "com.newscolos.party", flag: (v) => v === "1", key: "ns.partyPop" },
+  init: { id: "com.newscolos.initlist", flag: (v) => v === "1", key: "ns.initList" },
+};
+export const SPOT_KEYS = /^ns\.(popOpen|partyPop|initList|spotAt\.|spotWant\.|spotW\.)/;
+const sget = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+const sset = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, String(v)); } catch {} };
+export function spotState() {
+  const out = {};
+  for (const [k, p] of Object.entries(SPOT)) out[k] = { open: p.flag(sget(p.key)), at: +sget("ns.spotAt." + k) || 0, want: +sget("ns.spotWant." + k) || 0, w: +sget("ns.spotW." + k) || 0 };
+  return out;
+}
+// call when a pane is opened (it goes on top; its old height is forgotten until it measures itself again)
+export function spotOpened(pane, w) { sset("ns.spotAt." + pane, Date.now()); sset("ns.spotWant." + pane, null); sset("ns.spotW." + pane, w || null); }
+// the height an opening pane should start at so nothing jumps: the height of what's already there, if anything
+export function spotStartH(pane, fallback) {
+  const s = spotState(); delete s[pane];
+  const p = spotPlan(s), h = Object.values(p)[0]?.h;
+  return h > 0 ? h : fallback;
+}
+let spotT = 0;
+export function spotApply(OBR, wait = 40) {
+  clearTimeout(spotT);
+  const go = () => {
+    let plan; try { plan = spotPlan(spotState()); } catch { return; }
+    for (const [k, { h, w }] of Object.entries(plan)) {
+      try { OBR.popover.setHeight(SPOT[k].id, h).catch(() => {}); if (w) OBR.popover.setWidth(SPOT[k].id, w).catch(() => {}); } catch {} }
+  };
+  if (!wait) return go(); // a pane closing itself: right now, before its page goes away
+  spotT = setTimeout(go, wait);
+}
+export function spotWant(OBR, pane, h) {
+  h = Math.round(h); if (!(h > 0)) return;
+  if (+sget("ns.spotWant." + pane) !== h) sset("ns.spotWant." + pane, h);
+  spotApply(OBR);
 }
