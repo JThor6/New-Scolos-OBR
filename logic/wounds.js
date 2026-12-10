@@ -1,5 +1,6 @@
 // The Vitality Track: 7 boxes (3 Light, Medium, Critical, Down & KO'ed, Dead). Pure.
 import { tokFor } from "./tokens.js";
+import { liveApply, liveWins } from "./live.js";
 export const BOX_START = [0, 0, 3, 4, 5, 6];             // wound level 1..5 -> its first box
 export const BOX_NAME = ["Light Wound", "Light Wound", "Light Wound", "Medium Wound", "Critical Wound", "Down & KO'ed", "Dead"];
 export const WOUNDS = ["LW", "LW", "LW", "MW", "CW", "KO", "D"];
@@ -32,6 +33,9 @@ export const monDeadCell = (r) => /^(true|x|yes|dead)$/i.test(String(r?.[19] ?? 
 // Down (KO'd or Dead): no defense roll for them (Jake, Nov 27). A mook's KO box comes pre-marked, so only Dead counts there.
 const onCell = (x) => !!String(x ?? "").trim() && !/^false$/i.test(String(x).trim());
 export const pcDown = (v) => { const t = trackOf(v); return t[5] || t[6]; };
+// Dec 9 (Jake): down / dead with the room's live wounds on top (a player KO'd in this fight hasn't reached the sheet yet)
+export const liveTrack = (v, e, now = Date.now()) => trackOf(liveWins(e, now, 0) ? liveApply(v, e) : v);
+export const downNow = (v, e, now) => { const t = liveTrack(v, e, now); return !!(t[5] || t[6]); };
 export const monDown = (r) => monDeadCell(r) || onCell(r?.[18]) || (!isMook(r) && onCell(r?.[17]));
 // Reset for Battle (Nov 27): every Vitality Track box off, Dead included. null when the track is already clean.
 export const battleReset = (v) => trackOf(v).some(Boolean) ? { track: Array(7).fill(false) } : null;

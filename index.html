@@ -1153,7 +1153,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}</s
 import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml, rulesLines } from "./rules.js";
 // Pure game logic, unit tested in test/ (npm test)
 import { num, sgn, nm, tc, pCell , encSplit, encFix, fitFont, errText } from "./logic/util.js";
-import { BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, monWoundBox, isLightMook, undoPick, monSnap, monSnapDiff, pcMarksToRestore, withPending, woundSaid, trackOf, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF, monMarkState, marksToRestore } from "./logic/wounds.js";
+import { downNow, liveTrack, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, monWoundBox, isLightMook, undoPick, monSnap, monSnapDiff, pcMarksToRestore, withPending, woundSaid, trackOf, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF, monMarkState, marksToRestore } from "./logic/wounds.js";
 import { SPELL_SIZES, castOdds, schoolsFromNotes, spellMath, spellFx, holdOf, holdLabel, HOLD_MARK, saveOf, saveLabel, SAVE_MARK } from "./logic/spells.js";
 import { coKey, coDef, copLeftOf, copLadder, copMaxOf, W_MEL, W_RNG, KS_ATTACK, ksWeapon, tierRoll, kindOfName, defAttr, canDefend, monRowOf, partyMatch, pickToggle, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monLineFor, SAY, deathBurstWound, fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, heroTargets, encounterWith, turnSkipTags, attackKind, pickerExtras, coPick } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct, fxStack, holdFree, saveDone, saveTurnClears } from "./logic/effects.js";
@@ -6523,7 +6523,7 @@ function afterGmAll() { if (partyOn) showParty();
 const partyNow = () => partyAtTable(cache.get(ck("chars")), lastParty, offList());
 const partyLoad = async () => { if (!partyNow().length) { const ch = await characterSheets().catch(() => null); if (Array.isArray(ch) && ch.length && !partyNow().length) return partyAtTable(ch, lastParty, offList()); } return partyNow(); };
 // down / dead for anyone: the party (live state), this window's encounter, or the GM's shared monster list (players)
-const deadAny = (n) => { const c = partyMatch(partyNow(), n); if (c) return trackOf(c.values)[6];
+const deadAny = (n) => { const c = partyMatch(partyNow(), n); if (c) return liveTrack(c.values, liveMd[c.id])[6];
   const v = monVals || [], row = monRowOf(v, n); if (row > 0) return monDeadCell(v[row]) || /^(x|true|yes)$/i.test(String(v[row][18] ?? "").trim());
   return (montags?.dead || []).some(x => sameName(x, n)); };
 const downAny = (n) => tgtDown(n) || (montags?.dead || []).concat(montags?.down || []).some(x => sameName(x, n));
@@ -6549,7 +6549,7 @@ async function killTarget(n) {
   obrNote(`Coup de grâce: couldn't find ${n} on the encounter or in the party. Mark them Dead by hand.`, "WARNING"); return false;
 }
 function tgtDown(n) {
-  const c = partyMatch(partyNow(), n); if (c) return pcDown(c.values);
+  const c = partyMatch(partyNow(), n); if (c) return downNow(c.values, liveMd[c.id]); // Dec 9: the live wounds (a KO this fight)
   const v = monVals || [], row = monRowOf(v, n); return row > 0 && monDown(v[row]);
 }
 const nap = (ms) => new Promise(r => setTimeout(r, ms));
