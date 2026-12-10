@@ -1,4 +1,5 @@
 import { powerTimings } from "./logic/combat.js";
+import { jumpHtml, jumpKey, skillAttrs, ATTRS } from "./logic/jump.js";
 // Shared by the RULES tab and the pop-out rules panel.
 // Everything is read live from the Master character file, in Jake's own words.
 const BRIDGE = "https://script.google.com/macros/s/AKfycbx5cjtXVGyFeoQx0EzJ-47gk4uXT6mXdgs90zaBmUB-zctUFm6OxD8fyWZWWuUQT0ua/exec";
@@ -11,11 +12,11 @@ async function bridgeGet(params) {
 export const MASTER = "1_cnTDLNHIsaVMAOkOKSKK0YawUHt38ZewW1o5-yWbhU";
 export const TYPES = ["Mercenary", "Hacker", "Revenant", "Subject Zero", "Wraith", "Mentalist", "Mage", "Priest"]; // easiest to hardest; the picker and REFERENCE list follow this order
 export const SECTIONS = [["Your Turn & Movement", "turn"], ["Power Timing: Action or Not", "timing"], ["Attacking & Damage", "attack"], ["Combat Options", "tab:Combat Options"],
-  ["Skill List", "tab:Skill List"], ["Dice Odds", "odds"], ["Setting the Difficulty", "difficulty"], ["The Gods", "gods"], ["Schools of Magic", "schools"], ["Spell Book", "spellbook"], ...TYPES.map(t => [t.trim(), "tab:" + t]), ["New Scolos Rules Work in Progress", "wip"]];
+  ["Skill List", "tab:Skill List"], ["Dice Odds", "odds"], ["Setting the Difficulty", "difficulty"], ["The Gods", "gods"], ["Planets", "planets"], ["Schools of Magic", "schools"], ["Spell Book", "spellbook"], ...TYPES.map(t => [t.trim(), "tab:" + t]), ["New Scolos Rules Work in Progress", "wip"]];
 // REFERENCE is shown in these groups (tab and pop-out dropdown). "__rolls" is Roll History.
 export const REF_GROUPS = [
   ["Playing", ["__rolls", "__sdh", "turn", "timing", "attack", "tab:Combat Options", "odds", "difficulty"]],
-  ["Lists", ["tab:Skill List", "gods", "schools", "spellbook"]],
+  ["Lists", ["tab:Skill List", "gods", "planets", "schools", "spellbook"]],
   ["Character Types", TYPES.map(t => "tab:" + t)],
   ["Draft Rules WIP", ["wip"]],
 ];
@@ -61,16 +62,20 @@ function rowsHtml(values) {
 }
 // One card per school: bright name, what it is, verbs, then one line per size (Trick ... Huge) with its cost tag.
 // Header row h holds the column names (Suggested verbs, Small (2 SP, diff +2), ...); schools run until a blank row.
-function schoolCards(v, h) {
-  const t = (r, i) => String(r?.[i] ?? "").trim(); let html = "";
-  for (let r = h + 1; r < v.length && t(v[r], 1); r++) {
+function schoolCards(v, h) { return schoolList(v, h).map(x => x.html).join(""); }
+function schoolList(v, h) {
+  const t = (r, i) => String(r?.[i] ?? "").trim(), out = [];
+  for (let r = h + 1; r < v.length && t(v[r], 1); r++) { let html = "";
     const sizes = [...Array(Math.max(0, (v[h]?.length || 0) - 4)).keys()].map(i => i + 4).filter(i => t(v[h], i) && t(v[r], i)).map(i => { const m = t(v[h], i).match(/^(\w+)\s*\((.*)\)$/) || [, t(v[h], i), ""];
       return `<div class="sz"><b>${esc2(m[1])}</b>${m[2] ? `<span class="cost">${esc2(m[2])}</span>` : ""} ${esc2(t(v[r], i))}</div>`; }).join("");
     html += `<div class="rr school"><b class="sn">${esc2(t(v[r], 1))}</b><div class="sw">${esc2(t(v[r], 2))}</div>` +
       (t(v[r], 3) ? `<div class="sv"><span>Verbs:</span> ${esc2(t(v[r], 3))}</div>` : "") + sizes + `</div>`;
+    out.push({ name: t(v[r], 1), html });
   }
-  return html;
+  return out;
 }
+// Dec 9: jump chips over a list of named cards ([{name, html}]), intro shown under every chip
+const jumpCards = (cards, intro = "") => jumpHtml(cards.map(c => [jumpKey(c.name), c.name]), [...(intro ? [{ keys: "*", html: intro }] : []), ...cards.map(c => ({ keys: [jumpKey(c.name)], html: c.html }))], esc2);
 // Column K on the Main Sheet is an outline: the first line after a blank row (and any line ending in ":") is a heading,
 // everything else is a bullet. Keeps every line the same size instead of guessing from length.
 function outlineHtml(lines) {
@@ -123,28 +128,40 @@ export async function sectionHtml(key) {
       if (h >= 0) { let e = h + 1; while (e < v.length && t(v[e], 1)) e++;
         return rowsHtml(v.slice(0, h)) + `<div class="rh">Schools of Magic</div>` + schoolCards(v, h) + rowsHtml(v.slice(e)); }
     }
+    if (/^tab:skill list$/i.test(key)) { // Dec 9: chips by attribute; the intro rows stay under every chip
+      const t = (r, i) => String(r?.[i] ?? "").trim(), h = v.findIndex(r => /^skill list$/i.test(t(r, 1)));
+      if (h >= 0) { const blocks = [{ keys: "*", html: rowsHtml(v.slice(0, h + 1)) }];
+        for (const r of v.slice(h + 1)) { const a = skillAttrs(t(r, 3)); blocks.push({ keys: a.length ? a.map(jumpKey) : ATTRS.map(jumpKey), html: rowsHtml([r]) }); }
+        return jumpHtml(ATTRS.map(a => [jumpKey(a), a]), blocks, esc2); }
+    }
     if (key.includes("Priest")) { const g = v.findIndex(r => r.join("").trim() === "THE GODS"); return rowsHtml(g > 0 ? v.slice(0, g) : v); }
     return rowsHtml(v);
   }
   if (key === "schools") { // the chart on the Mage tab: one school per row (name, what it is, suggested verbs), ends at a blank row
     const v = await getTab("Mage"), t = (r, i) => String(r?.[i] ?? "").trim(), h = v.findIndex(r => /^schools of magic$/i.test(t(r, 1)));
     if (h < 0) return "<div class='rr'>No schools list found on the Mage tab.</div>";
-    return "<div class='rr'>Mages pick a Major school (every size) and a Minor school (Tricks, Small and Medium only). Full spells are in the Spell Book.</div>" + schoolCards(v, h);
+    return jumpCards(schoolList(v, h), "<div class='rr'>Mages pick a Major school (every size) and a Minor school (Tricks, Small and Medium only). Full spells are in the Spell Book.</div>");
   }
   if (key === "spellbook") { // Spell Book tab: School / Size / Spell / What it does / Cost-Difficulty, one card per school
     const v = await getTab("Spell Book"), t = (r, i) => String(r?.[i] ?? "").trim(), rows = (v || []).slice(1).filter(r => t(r, 0) && t(r, 2));
     if (!rows.length) return "<div class='rr'>The Spell Book tab is empty.</div>";
-    let html = "<div class='rr'>Pick a spell, pay its Spell Points and roll Spellcasting at its difficulty. On a Mage's sheet, tap Spellcasting to cast from this list.</div>";
+    const intro = "<div class='rr'>Pick a spell, pay its Spell Points and roll Spellcasting at its difficulty. On a Mage's sheet, tap Spellcasting to cast from this list.</div>", cards = [];
     for (const sc of [...new Set(rows.map(r => t(r, 0)))]) {
-      html += `<div class="rr school"><b class="sn">${esc2(sc)}</b>`;
+      let html = `<div class="rr school"><b class="sn">${esc2(sc)}</b>`;
       for (const sz of [...new Set(rows.filter(r => t(r, 0) === sc).map(r => t(r, 1)))]) {
         const list = rows.filter(r => t(r, 0) === sc && t(r, 1) === sz);
         html += `<div class="sz"><b>${esc2(sz)}</b>${t(list[0], 4) ? `<span class="cost">${esc2(t(list[0], 4))}</span>` : ""}</div>` +
           list.map(r => `<div class="sw"><b>${esc2(t(r, 2))}:</b> ${esc2(t(r, 3))}</div>`).join("");
       }
-      html += `</div>`;
+      html += `</div>`; cards.push({ name: sc, html });
     }
-    return html;
+    return jumpCards(cards, intro);
+  }
+  if (key === "planets") { // Dec 9: the rules file's Planets tab: Planet / What it's like / Places / Notes, one card each
+    const v = await getTab("Planets"), t = (r, i) => String(r?.[i] ?? "").trim(), rows = (v || []).slice(1).filter(r => t(r, 0));
+    if (!rows.length) return "<div class='rr'>The Planets tab is empty.</div>";
+    return jumpCards(rows.map(r => ({ name: t(r, 0), html: `<div class="rr school"><b class="sn">${esc2(t(r, 0))}</b><div class="sw">${esc2(t(r, 1))}</div>` +
+      (t(r, 2) ? `<div class="sv"><span>Places:</span> ${esc2(t(r, 2))}</div>` : "") + (t(r, 3) ? `<div class="sv"><span>Notes:</span> ${esc2(t(r, 3))}</div>` : "") + `</div>` })));
   }
   if (key === "timing") { // Jake, Nov 29: which powers take your action, read from every type tab's Timing lines
     let html = "<div class='rr'>Your turn: move 30 ft and take one action. Powers marked <b>no action</b> are used on top of that; <b>any time</b> works even on someone else's turn.</div>";
@@ -154,7 +171,10 @@ export async function sectionHtml(key) {
         return `<div class="sw"><b>${esc2(x.power)}</b> <span class="cost">${/any time/i.test(x.text) ? "any time" : free ? "no action" : "action"}</span> ${esc2(x.text)}</div>`; }).join("") + `</div>`; }
     return html;
   }
-  if (key === "gods") { const v = await getTab("Priest"); const g = v.findIndex(r => r.join("").trim() === "THE GODS"); return g > 0 ? rowsHtml(v.slice(g + 1)) : "<div class='rr'>No gods list found.</div>"; }
+  if (key === "gods") { const v = await getTab("Priest"); const g = v.findIndex(r => r.join("").trim() === "THE GODS");
+    if (g <= 0) return "<div class='rr'>No gods list found.</div>";
+    const rows = v.slice(g + 1).filter(r => r.some(c => String(c).trim())), nm = (r) => r.map(c => String(c).trim()).filter(Boolean)[0];
+    return jumpCards(rows.map(r => ({ name: nm(r), html: rowsHtml([r]) }))); }
   const K = await rulesLines(), m = [];
   // Dec 6: the "Combat Rules" tab of the rules file (column A): During Your Turn, then Combat Rules onward
   const turn = K.indexOf("During Your Turn"), combat = K.indexOf("Combat Rules");
@@ -190,7 +210,7 @@ if (typeof document !== "undefined" && !document.getElementById("wipcss")) {
   document.addEventListener("click", (e) => {
     const chip = e.target.closest(".wipchip"); if (!chip) return;
     e.preventDefault();
-    const box = chip.closest(".wip"), want = chip.dataset.s;
+    const box = chip.closest(".jmp") || chip.closest(".wip"), want = chip.dataset.s;
     box.querySelectorAll(".wipchip").forEach(c => c.classList.toggle("on", c === chip));
     box.querySelectorAll(".wipsec").forEach(sec => { sec.hidden = want !== "all" && !sec.dataset.s.split(" ").includes(want); });
   });
