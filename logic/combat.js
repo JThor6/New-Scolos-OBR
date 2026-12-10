@@ -39,6 +39,8 @@ export const copMaxOf = (cell, lvl) => { const m = parseInt(cell); return isNaN(
 export const W_MEL = /melee|martial|\b(sword|knife|knives|blade|axe|club|spear|hammer|staff|brawl|boxing|kung fu|cqc|unarmed)/i;
 export const W_RNG = /ranged|unconventional|\b(rifle|pistol|gun|blaster|laser|bow|shotgun|sniper|grenade|thrown)/i;
 export const KS_ATTACK = /ranged weapon|melee weapon|martial art|unconventional weapon|\b(sword|knife|knives|blade|axe|club|spear|hammer|brawl|boxing|kung fu|cqc|unarmed|rifle|pistol|gun|blaster|laser|bow|shotgun|sniper|grenade|thrown)/i;
+// Kill Shot (Dec 9, Jake): weapon attacks only, never Unconventional Weapons (no grenades or thrown things)
+export const ksWeapon = (label) => KS_ATTACK.test(String(label || "")) && !/unconventional|grenade|thrown/i.test(String(label || ""));
 // A daily power's kind when its type tab doesn't say: these are combat, the rest utility
 export const kindOfName = (name, kinds = {}) => kinds[String(name || "").toLowerCase().trim()] || (/^(kill shot|hit and fade|death mark|flash forward|corpse walk|meltdown|bullet stop|hijack|avatar|commune)$/i.test(String(name || "").trim()) ? "combat" : "utility");
 // An encounter card's Attack and Offense cells ("Claw +2; Bite +1") -> [{ name, val, off }]

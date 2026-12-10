@@ -1153,7 +1153,7 @@ import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml, rulesLines } from "./
 import { num, sgn, nm, tc, pCell , encSplit, encFix, fitFont, errText } from "./logic/util.js";
 import { BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, monWoundBox, isLightMook, undoPick, monSnap, monSnapDiff, pcMarksToRestore, withPending, woundSaid, trackOf, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF, monMarkState, marksToRestore } from "./logic/wounds.js";
 import { SPELL_SIZES, castOdds, schoolsFromNotes, spellMath, spellFx, holdOf, holdLabel, HOLD_MARK, saveOf, saveLabel, SAVE_MARK } from "./logic/spells.js";
-import { coKey, coDef, copLeftOf, copLadder, copMaxOf, W_MEL, W_RNG, KS_ATTACK, kindOfName, defAttr, canDefend, monRowOf, partyMatch, pickToggle, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monLineFor, SAY, deathBurstWound, fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, heroTargets, encounterWith, turnSkipTags, attackKind, pickerExtras, coPick } from "./logic/combat.js";
+import { coKey, coDef, copLeftOf, copLadder, copMaxOf, W_MEL, W_RNG, KS_ATTACK, ksWeapon, kindOfName, defAttr, canDefend, monRowOf, partyMatch, pickToggle, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monLineFor, SAY, deathBurstWound, fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, heroTargets, encounterWith, turnSkipTags, attackKind, pickerExtras, coPick } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct, fxStack, holdFree, saveDone, saveTurnClears } from "./logic/effects.js";
 import { attrStartCost, attrFixCells, skillFixCells, xpFixCells } from "./logic/fix.js";
 import { checkSkills, checkAttrs, guessStarts, respecSummary, START_SLOTS, setOf, applySet, swapInSet, specSplit, specName, specErrors } from "./logic/respec.js";
@@ -1365,7 +1365,7 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
       if (st?.open && md0[`${INIT}/p/pc-${ip.id}`]?.sid !== st.sid && !initEntries(md0).some(e => e.pc && sameName(e.name, ip.name))) { initSid = st.sid; label = "Adroitness · Initiative"; } }
     else if (!isGM && st?.open && store.get("ns.initDone") !== st.sid) { initSid = st.sid; label = "Adroitness · Initiative"; } // the GM never goes on the bar as themselves
   }
-  const ks = !whoName && !proxy && ksArmed() && KS_ATTACK.test(String(label || ""));
+  const ks = !whoName && !proxy && ksArmed() && ksWeapon(label); // Dec 9: not Unconventional Weapons / grenades
   if (ks) { label = "KILL SHOT · " + label; setKS(false); fillPowers(); setTimeout(() => markPowerUsed("combat"), 0); }
   // A power that's on can change the roll: Avatar's +1 Spellcasting, the Wraith's unseen first strike (+1, then they reappear)
   const pxAct = proxy ? partyAct.find(p => sameName(p.name, proxy.name)) : null; // the GM rolling for a Faded Wraith (Nov 30)
@@ -4097,7 +4097,7 @@ function fxSync(md) {
   if (isGM && Array.isArray(md?.[COFX]) && md[COFX].length !== fxList(md).length) fxWrite(l => l).catch(() => {});
 }
 // Kill Shot (Mercenary): armed from the power's description; the next attack roll from the sheet
-// (Ranged Weapons, Melee Weapon Fighting, Martial Arts, Unconventional Weapons) comes up +, +, +, + and shows in red.
+// (Ranged Weapons, Melee Weapon Fighting, Martial Arts; not Unconventional Weapons since Dec 9) comes up +, +, +, + and shows in red.
 // Nov 26: also skills players named after their weapon ("rifle", "laser pistol", "knife"), so those count as attacks too
 // per character (Nov 26 fix): the GM in test mode opens many sheets, and Kill Shot armed on one must not fire on another
 const ksKey = () => ck("ns.killShot") + (isGM ? ":" + (sheetId() || "") : "");
@@ -4106,9 +4106,9 @@ function setKS(on) { store.set(ksKey(), on ? "1" : ""); updateKS(); }
 function updateKS() {
   const on = ksArmed(), bar = $("ksbar"); if (!bar) return;
   bar.hidden = !on;
-  bar.innerHTML = on ? `<span><b>KILL SHOT ARMED</b><br>Your next attack roll counts as +, +, +, +. Roll Ranged Weapons, Melee Weapon Fighting, Martial Arts or Unconventional Weapons.</span><button id="ksx" title="Cancel Kill Shot">✕</button>` : "";
+  bar.innerHTML = on ? `<span><b>KILL SHOT ARMED</b><br>Your next attack roll counts as +, +, +, +. Roll Ranged Weapons, Melee Weapon Fighting or Martial Arts. Not Unconventional Weapons (no grenades).</span><button id="ksx" title="Cancel Kill Shot">✕</button>` : "";
   if (on) $("ksx").onclick = () => { setKS(false); fillPowers(); };
-  document.querySelectorAll("#shbody .skc").forEach(b => { const l = b.querySelector(".rd")?.dataset.l || ""; b.classList.toggle("ksatk", on && KS_ATTACK.test(l)); });
+  document.querySelectorAll("#shbody .skc").forEach(b => { const l = b.querySelector(".rd")?.dataset.l || ""; b.classList.toggle("ksatk", on && ksWeapon(l)); });
 }
 // Powers that stay on for a while: a bar on the sheet, a card for the whole table (POWER_CARDS in shared.js), and their effects.
 // until "combat": ends when the GM ends the combat it was used in (or the next one called right after). "manual": ends with the bar's ✕.
@@ -4193,7 +4193,7 @@ const actBadge = (name) => { const me2 = actGet(), list = me2 ? [...partyAct, { 
 let actMd = null; // the last room metadata seen (the combat and its round)
 // A power that's used on the next attack (Kill Shot, Vanish, Corpse Walk, Death Mark; Avatar: Spellcasting) scrolls the
 // sheet to the skills that use it and gives them a soft glow, so the next tap is right there (Jake, Nov 29)
-const GO_SKILLS = { "kill shot": KS_ATTACK, "hit and fade": KS_ATTACK, "disappear completely": KS_ATTACK, "corpse walk": KS_ATTACK, "death mark": KS_ATTACK, "avatar": /spellcast/i };
+const GO_SKILLS = { "kill shot": { test: ksWeapon }, "hit and fade": KS_ATTACK, "disappear completely": KS_ATTACK, "corpse walk": KS_ATTACK, "death mark": KS_ATTACK, "avatar": /spellcast/i };
 function goSkills(n) {
   const re = GO_SKILLS[n]; if (!re) return;
   setTimeout(() => {
