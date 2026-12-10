@@ -5248,7 +5248,7 @@ async function partyDrop(only) {
         if (s2?.ok && s2.pogId) { pogs[c.id] = s2.pogId; cache.set("pogid." + c.id, s2.pogId); } } catch {}
     }
     const want = off.filter(c => pogs[c.id]), none = off.filter(c => !pogs[c.id]).map(c => c.name);
-    if (!want.length) return note(`No picture yet for ${none.join(", ")}, so there's no pog to put down. Add a portrait in Manage Character → Portrait (or the Creator's last step).`, "WARNING");
+    if (!want.length) return note(`No picture yet for ${none.join(", ")}, so there's no pog to put down. Add a portrait in Manage Character → Portrait (or the Creator's Gear &amp; Portrait step).`, "WARNING");
     const dpi = await OBR.scene.grid.getDpi();
     const c = await viewCenter();
     // Dec 1 (still "undefined"): one pog at a time worked, the whole party didn't. Each pog now goes down on its own,
@@ -6143,6 +6143,7 @@ const pogSrc = (id) => `https://lh3.googleusercontent.com/d/${id}`;
 // token with their name is on the map. Gone as soon as one is there. The pog id is asked for once and kept.
 let pogQT = 0; const pogAsked = new Set(); // "no pog" is checked again once per session, in case one was made on another device
 // GM (Nov 26): on the Party cards, ⬇ PUT POG ON THE TABLE shows only for characters with no token on the map
+// (Dec 9, Jake: for every character off the map, not only ones whose portrait this device already knows)
 async function partyPogVis() {
   const bs = [...document.querySelectorAll(".pogt")]; if (!bs.length || standalone) return;
   let names = null; try { if (await OBR.scene.isReady()) names = new Set((await OBR.scene.items.getItems(i => i.layer === "CHARACTER" || i.layer === "MOUNT")).map(i => nm(i.name))); } catch {}
@@ -6682,7 +6683,7 @@ function drawParty(body, chars) {
       const isOff = off.includes(c.id);
       return `<div class="pcard ${isGM ? "gmc-on" : ""} ${ptyOpen === c.id ? "open" : ""} ${isOff ? "offt" : ""}" data-cid="${esc2(c.id)}">
         <div class="ptop">${ptIcon(c.id, cname)}<div class="ptn"><b>${esc2(cname)}${isGM && npcs.includes(c.id) ? ` <span class="npct" title="NPC: the GM plays this character">NPC</span>` : ""}</b><small>${esc2(cell(v, "C4"))}${isGM ? ` <button class="offb ${isOff ? "isoff" : ""}" data-off="${esc2(c.id)}" title="${isOff ? "Off the table today: tap to bring them back" : "Tap if this player isn't here today"}">${isOff ? "OFF TABLE" : "ON TABLE"}</button><button class="offb npcb ${npcs.includes(c.id) ? "isnpc" : ""}" data-npc="${esc2(c.id)}" title="${npcs.includes(c.id) ? "NPC: players can't pick or see this character. Tap to let players pick them again" : "Tap to make this an NPC: players can't pick, open or see them"}">NPC</button>` : ""}</small></div><div class="ppws">${hasU ? `<span class="ppw ${used ? "u" : ""}">${used ? "COMBAT USED" : "COMBAT READY"}</span><span class="ppw ${usedU ? "u" : ""}">${usedU ? "UTILITY USED" : "UTILITY READY"}</span>` : `<span class="ppw ${used ? "u" : ""}">${used ? "POWER USED" : "POWER READY"}</span>`}</div></div>
-        ${isGM && ptT(c.id) ? `<div class="ptbtns"><button class="pogb" data-pog="${esc2(c.id)}" data-n="${esc2(cell(v, "C3"))}" title="Add this character's pog to your Owlbear characters">◎ POG</button><button class="pogb pogt" data-pt="${esc2(c.id)}" data-n="${esc2(cell(v, "C3"))}" hidden title="Put this character's pog on the map (middle of your screen). Only shows while they aren't on the map.">⬇ PUT POG ON THE TABLE</button><button class="pogb pogp" hidden title="Every character with a pog who isn't on the map yet, in the middle of your screen">⬇ PUT PARTY ON THE TABLE</button></div>` : ""}
+        ${isGM ? `<div class="ptbtns">${ptT(c.id) ? `<button class="pogb" data-pog="${esc2(c.id)}" data-n="${esc2(cell(v, "C3"))}" title="Add this character's pog to your Owlbear characters">◎ POG</button>` : ""}<button class="pogb pogt" data-pt="${esc2(c.id)}" data-n="${esc2(cell(v, "C3"))}" hidden title="Put this character's pog on the map (middle of your screen). Only shows while they aren't on the map.">⬇ PUT POG ON THE TABLE</button><button class="pogb pogp" hidden title="Every character with a pog who isn't on the map yet, in the middle of your screen">⬇ PUT PARTY ON THE TABLE</button></div>` : ""}
         ${isGM ? gmStrip(v, cell) : ""}${actBadge(cell(v, "C3"))}<div class="pvit">${marks.map((m, i) => `<i><small>${["LW", "LW", "LW", "MW", "CW", "KO", "D"][i]}</small><span class="${m ? "x" : ""}"></span></i>`).join("")}<em class="${worst >= 4 ? "bad" : ""}">${esc2(status)}</em></div>
         ${isGM ? `<div class="pstrip" data-ps="${esc2(c.id)}"></div><div class="prl" data-pr="${esc2(c.id)}" ${ptyOpen === c.id ? "" : "hidden"}>${ptyOpen === c.id ? partyRollsHtml(c) : ""}</div>` : ""}
       </div>`;
