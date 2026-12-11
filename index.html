@@ -1230,7 +1230,7 @@ try { const show0 = OBR.notification.show.bind(OBR.notification);
 const noteMs = (k, ms) => (k === "WARNING" || k === "ERROR") ? 12000 : ms; // orange / red notices stay up 12 s (others as before)
 document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}${MSG_HIST_CSS}${NOTES_CSS}</style>`);
 import { GM_VIEWS, gmViewOf, gmViewForDrag } from "./logic/gmview.js";
-import { encSheets, encSheetOf, encFirstOn } from "./logic/encpick.js";
+import { encSheets, encSheetOf, encFirstOn, encRenamed } from "./logic/encpick.js";
 import { NOTES_TABS, notesFrom, notesHtml, NOTES_CSS, sessionsFromEnc } from "./logic/notes.js";
 import { msgText, msgAdd, msgsFor, msgPinned, msgTargetOk } from "./logic/msgs.js";
 import { giftOf, giveItem, bagEntry, bagAdd, bagTake, agoText, encounterLoot, creditsOf, parseNotesLoot } from "./logic/items.js";
@@ -5055,6 +5055,7 @@ async function monFresh(ms = 4000) {
   if (JSON.stringify(rv) !== JSON.stringify(monVals)) { monVals = rv; try { keepScroll(drawMonsters); } catch {} }
   return true;
 }
+let encFollowed = ""; // the encounter we already tried to follow to its renamed tab (once each)
 async function showMonsters() {
   const box = $("mo");
   if (!store.get("ns.code")) { box.innerHTML = `<div class="empty">Open the CHARACTER SHEET tab and enter the table code first.</div>`; return; }
@@ -5070,6 +5071,11 @@ async function showMonsters() {
   // Dec 7: Google sometimes answers with an error page for a moment: try twice more before falling back to the saved copy
   for (const wait of [1500, 4000]) { if (r?.ok || !/failed to fetch|didn't answer|took too long/i.test(r?.error || "")) break; await new Promise(x => setTimeout(x, wait)); r = await bridgeGet(encSplit(monId())).catch(e => ({ ok: false, error: e.message })); }
   sync(-1);
+  if (!r.ok && /no tab named/i.test(r.error || "") && encFollowed !== monId()) { // Dec 11 (Jake): the tab was renamed in the sheet
+    encFollowed = monId(); const c = fightCampNow(), old = encListFor(c);
+    const l = await bridgeGet({ list: "encounters", fresh: 1, ...(c && c !== campaign ? { campaign: c } : {}) }).catch(() => null);
+    if (l?.ok && Array.isArray(l.sheets)) { if (!c || c === campaign) { encList = l.sheets; cache.set(ck("encList"), encList); } else cache.set("encList@@" + c, l.sheets);
+      const nx = encRenamed(monId(), old, l.sheets); if (nx && nx !== monId()) { store.set(ck("ns.encounter"), nx); monVals = null; return showMonsters(); } } }
   if (!r.ok) { if (!saved) box.innerHTML = `${pickers()}<div class="err">Couldn't load monsters: ${esc2(r.error)}</div>` + stasisBox(); gmLayout(); bindPicker(); bindStasis(); bindNuke(); if (saved && !standalone) gmNote(`Couldn't reload the encounter from Google (${/failed to fetch/i.test(r.error || "") ? "Google was busy" : r.error || "no answer"}), so the GM tab shows the copy saved in this browser (it may be old). Pick the encounter again before the fight.`, "WARNING"); return; }
   const rv = monRead(r.values); cache.set("mon." + monId(), rv);
   if (JSON.stringify(rv) !== JSON.stringify(monVals)) { monVals = rv; drawMonsters(); }
@@ -5111,6 +5117,7 @@ async function refreshFightCamp() { // another campaign's encounter list (the ro
   if (!r?.ok || !Array.isArray(r.sheets)) return;
   const old = cache.get("encList@@" + c); cache.set("encList@@" + c, r.sheets);
   if (c !== fightCampNow()) return;
+  { const nx = monId().includes("#") ? encRenamed(monId(), old, r.sheets) : ""; if (nx && nx !== monId()) return encPick(nx); } // a renamed tab
   if (!encSheetOf(encSheets(r.sheets), monId()) && r.sheets[0]) return encPick(r.sheets[0].id); // just switched: newest sheet's first fight
   if (JSON.stringify(old) !== JSON.stringify(r.sheets)) { const box = $("encBox"); if (box) { box.outerHTML = encounterPicker(); bindPicker(); } }
 }
@@ -5472,8 +5479,9 @@ async function refreshCampList() {
 async function refreshEncList() {
   const r = await bridgeGet({ list: "encounters" }).catch(() => null);
   if (!r?.ok || JSON.stringify(r.sheets) === JSON.stringify(encList)) return;
-  encList = r.sheets; cache.set(ck("encList"), encList);
-  { const cur = store.get(ck("ns.encounter")), fx = encFix(cur, encList); if (fx !== cur) { store.set(ck("ns.encounter"), fx); monVals = null; showMonsters(); return; } }
+  const oldList = encList; encList = r.sheets; cache.set(ck("encList"), encList);
+  { const cur0 = store.get(ck("ns.encounter")), cur = fightCampNow() === campaign && cur0 && cur0.includes("#") ? (encRenamed(cur0, oldList, encList) || cur0) : cur0, fx = encFix(cur, encList);
+    if (fx !== cur0) { store.set(ck("ns.encounter"), fx); monVals = null; showMonsters(); return; } }
   const box = $("encBox"); if (box) { box.outerHTML = encounterPicker(); bindPicker(); }
   if (campaign && !store.get(ck("ns.encounter")) && !monVals && encList.length) showMonsters(); // first encounter of a new campaign
 }

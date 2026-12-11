@@ -8,7 +8,7 @@
  */
 
 const TABLE_CODE = 'CHANGE-ME';                          // pick a code; players type it once in Owlbear
-const BRIDGE_VER = '2026-12-10d';                       // bumped with each bridge change; the extension checks it
+const BRIDGE_VER = '2026-12-11a';                       // bumped with each bridge change; the extension checks it
 const CHARACTER_FOLDER_ID = '1AGoMytVf6xI8DWzMewiEtZF65M9kie88';
 // Folders the bridge may open: characters, plus the GM's encounter sheets
 const ENCOUNTER_FOLDER_ID = '1UQ_Zq4skyRzjUcaly95g98C2figf6tQs'; // Game Master > <campaign> > session sheets (Jake's layout, Dec 6)
@@ -1022,6 +1022,7 @@ function doGet(e) {
       return json({ ok: true, sheets: out });
     }
     if (p.list === 'encounters') { // every encounter in this campaign's Game Master folder (see campaignEncounters), newest edited first
+      if (p.fresh) CacheService.getScriptCache().remove('enc3:' + (p.campaign || '')); // Dec 11: a renamed tab shows right away
       const out = campaignEncounters(p.campaign);
       out.sort(function (a, b) { return b.t - a.t; });
       return json({ ok: true, sheets: out });

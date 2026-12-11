@@ -20,3 +20,14 @@ export function encSheets(list) {
 export const encSheetOf = (sheets, cur) => (sheets.find(s => s.id === sheetOf(cur))?.id) || "";
 // Picking a sheet: start on its first encounter
 export const encFirstOn = (sheets, sid) => sheets.find(s => s.id === sid)?.encs[0]?.id || "";
+// Jake, Dec 11: renaming an "Encounter: …" tab in the sheet changes the encounter's id, so the picked one is gone
+// ("No tab named Encounter: Test"). Follow it: the encounter at the same spot on the same sheet in the new list, else
+// that sheet's first, else "" (the sheet itself isn't listed).
+export function encRenamed(cur, oldList, newList) {
+  const c = String(cur || ""), nl = Array.isArray(newList) ? newList : [];
+  if (nl.some(e => e.id === c)) return c;
+  const sid = sheetOf(c), on = (l) => (Array.isArray(l) ? l : []).filter(e => sheetOf(e.id) === sid);
+  const now = on(nl); if (!now.length) return "";
+  const k = on(oldList).findIndex(e => e.id === c);
+  return (now[k] || now[0]).id;
+}
