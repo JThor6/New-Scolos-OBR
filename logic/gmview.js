@@ -16,7 +16,7 @@ export const GM_PLACE = {
   // PARTY, folded at the bottom: settings and clean-up
   campWrap: "party", gmTgt: "party", gmSkipKo: "party", gmCam: "party", adWrap: "party",
   flipGo: "party", flipKoGo: "party", flipMsg: "party", cwResetGo: "party", cwResetMsg: "party",
-  gmRoom: "party", nukeSet: "party", stBox: "party",
+  gmRoom: "party", nukeSet: "party", stBox: "party", msgLogBox: "party",
   // SHOPS & MAPS
   gShopBar: "prep",
 };

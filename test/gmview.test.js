@@ -14,7 +14,7 @@ test("saved view is kept; nothing or junk saved opens RUN", () => {
   assert.equal(gmViewOf(undefined), "run");
 });
 test("party and settings go to PARTY, shops to SHOPS & MAPS, the rest stays with the fight", () => {
-  for (const id of ["gmGive", "giveBox", "dropBox", "gmXp", "xpBox", "gmDay", "gmCop", "gmCop0", "offChips", "pcAll", "gmRespec", "campWrap", "gmRoom", "nukeSet", "stBox", "adWrap", "gmCam"]) assert.equal(gmPlace(id), "party", id);
+  for (const id of ["gmGive", "giveBox", "dropBox", "gmXp", "xpBox", "gmDay", "gmCop", "gmCop0", "offChips", "pcAll", "gmRespec", "campWrap", "gmRoom", "nukeSet", "stBox", "adWrap", "gmCam", "msgLogBox"]) assert.equal(gmPlace(id), "party", id);
   assert.equal(gmPlace("gShopBar"), "prep");
   for (const id of ["encBox", "mlist", "gmFx", "gmClr", "gmHealW", "monAll", "gmReset", "testBtn", "monRe"]) assert.equal(gmPlace(id), "run", id);
 });

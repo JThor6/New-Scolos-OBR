@@ -5029,7 +5029,7 @@ let stList = cache.get(ck("stList")) || [];
 function msgLogHtml() {
   const l = msgLog(); if (!l.length) return "";
   const when = (t) => new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-  return `<details style="margin-top:18px"><summary class="sec" style="cursor:pointer">RECENT MESSAGES (${l.length})</summary>
+  return `<details id="msgLogBox" style="margin-top:18px"><summary class="sec" style="cursor:pointer">RECENT MESSAGES (${l.length})</summary>
     <div class="help">Every message the extension showed, newest first, so you can read the ones that vanished.</div>
     ${l.map(x => `<div class="help" style="margin-top:6px"><b>${esc2(when(x.t))}</b> ${x.k === "ERROR" ? "(red)" : x.k === "WARNING" ? "(orange)" : x.k === "SUCCESS" ? "(green)" : "(grey)"}: ${esc2(x.m)}</div>`).join("")}
     <button id="msgClr" class="sbtn" style="width:100%;margin-top:8px">CLEAR THIS LIST</button></details>`;
@@ -5989,7 +5989,10 @@ function gmLayout() {
   sw.querySelectorAll(".gvbtn").forEach(b => { b.onclick = () => gmViewSet(b.dataset.v);
     b.ondragover = (e) => { const k = gmViewForDrag(b.dataset.v, [...(e.dataTransfer?.types || [])].includes("Files")); if (k) { e.preventDefault(); gmViewSet(k); } }; });
   const view = (k, ...secs) => { const d = document.createElement("div"); d.className = "gview"; d.dataset.v = k; d.hidden = k !== gmView; d.append(...secs); return d; };
-  mo.append(sw, view("run", fight, mons), view("party", ...[camp].filter(Boolean), tbl, day, xp, clean, stas, set), view("prep", shops, mapSect()));
+  // Dec 10 (Jake): PARTY in order of use: XP & items, New Day & COP, campaign, the party, clean-up, Stasis, Settings,
+  // then RECENT MESSAGES (the extension's own warnings: a debug list, moved off the fight view)
+  const log = $("msgLogBox");
+  mo.append(sw, view("run", fight, mons), view("party", xp, day, ...[camp].filter(Boolean), tbl, clean, stas, set, ...[log].filter(Boolean)), view("prep", shops, mapSect()));
   gShopBarDraw(); gmSwTop(); offChipsDraw(); dropDraw(); if (giveOpen) giveDraw();
   mo.querySelectorAll(".g3:empty, .grow:empty").forEach(e => e.remove());
 }
