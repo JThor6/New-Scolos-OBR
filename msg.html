@@ -17,12 +17,8 @@
   .hd { display:flex; align-items:center; gap:8px; flex:none; margin-bottom:4px; }
   .tag { font:800 10.5px system-ui; letter-spacing:1.2px; color:var(--ac); }
   .priv .tag { color:#8fe3f0; }
-  .dots { margin-left:auto; display:flex; gap:5px; align-items:center; opacity:.55; transition:opacity .15s; } .card:hover .dots { opacity:1; }
-  .dot { width:12px; height:12px; padding:0; border-radius:50%; border:1.5px solid rgba(255,255,255,.35); cursor:pointer; }
-  .dot.on { border-color:#fff; box-shadow:0 0 0 1.5px rgba(255,255,255,.35); }
-  .dots + .x { margin-left:6px; }
   .tag b { display:inline-block; padding:1px 6px; margin-right:6px; border-radius:5px; background:#4fb3c4; color:#06161a; letter-spacing:.8px; }
-  .x { flex:none; width:24px; height:22px; padding:0; background:transparent; color:#a9a3c4; border:1px solid #3a3d58; border-radius:6px; font:700 12px system-ui; cursor:pointer; }
+  .x { margin-left:auto; flex:none; width:24px; height:22px; padding:0; background:transparent; color:#a9a3c4; border:1px solid #3a3d58; border-radius:6px; font:700 12px system-ui; cursor:pointer; }
   .x:hover { color:#fff; border-color:#6b5aa0; }
   .x.arm { color:#efe9ff; border-color:#8a6bc9; background:#2c2548; }
   .tx { flex:1; min-height:0; overflow:hidden; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.32; font-size:16px; }
@@ -30,7 +26,7 @@
   @keyframes in { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:none; } }
   .out { opacity:0; transition:opacity .3s; }
 </style></head>
-<body><div class="card" id="c"><div class="hd"><span class="tag" id="tag"></span><span class="dots" id="dots"></span><button class="x" id="x"></button></div><div class="tx" id="tx"></div></div>
+<body><div class="card" id="c"><div class="hd"><span class="tag" id="tag"></span><button class="x" id="x"></button></div><div class="tx" id="tx"></div></div>
 <script type="module">
   import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
   // One message on the map (Jake, Dec 10). ?id= popover id · kind= all | priv · from= · text= · mid= message id ·
@@ -38,12 +34,8 @@
   const q = new URLSearchParams(location.search), id = q.get("id"), kind = q.get("kind"), gm = q.get("gm") === "1", fade = +q.get("fade") || 0, mid = q.get("mid") || "";
   const c = document.getElementById("c"), tx = document.getElementById("tx"), x = document.getElementById("x");
   if (kind === "priv") c.classList.add("priv");
-  // colour dots: gray (default), purple, blue, green, amber, black. Saved per browser; every open card changes with it
-  const THEMES = [["gray", "#3a3f52"], ["purple", "#6b5aa0"], ["blue", "#3f6ea8"], ["green", "#3f8a66"], ["amber", "#a07a3a"], ["black", "#0b0b10"]];
-  const theme = () => { try { return localStorage.getItem("ns.msgTheme") || "gray"; } catch { return "gray"; } };
-  const paint = () => { const t = theme(); document.body.className = "t-" + t; document.querySelectorAll(".dot").forEach(d => d.classList.toggle("on", d.dataset.t === t)); };
-  document.getElementById("dots").innerHTML = THEMES.map(([t, col]) => `<button class="dot" data-t="${t}" title="${t[0].toUpperCase() + t.slice(1)} messages (just for you)" style="background:${col}"></button>`).join("");
-  document.querySelectorAll(".dot").forEach(d => d.onclick = () => { try { localStorage.setItem("ns.msgTheme", d.dataset.t); } catch {} paint(); });
+  // colour (Jake, Dec 10): picked in the panel's Messages header, saved per browser; open cards change with it
+  const paint = () => { let t = "gray"; try { t = localStorage.getItem("ns.msgTheme") || "gray"; } catch {} document.body.className = "t-" + t; };
   window.addEventListener("storage", (e) => { if (e.key === "ns.msgTheme") paint(); });
   paint();
   document.getElementById("tag").innerHTML = kind === "priv" ? `<b>PRIVATE</b>${esc(q.get("from") || "")}` : esc(q.get("from") || "THE GM");

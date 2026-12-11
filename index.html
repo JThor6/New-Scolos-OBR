@@ -683,7 +683,10 @@
   /* MESSAGES (Dec 10) */
   #msgBtn { position:relative; display:inline-flex; align-items:center; } #msgBtn.on { color:#e4dcff; border-color:#6b5aa0; }
   .msgdot { position:absolute; top:0; right:1px; width:8px; height:8px; border-radius:50%; background:#8a6bc9; box-shadow:0 0 0 2px rgba(0,0,0,.7); }
-  .msgpane { position:fixed; left:0; right:0; top:var(--hdrH, 64px); z-index:40; max-height:calc(100vh - var(--hdrH, 64px) - 10px); overflow-y:auto; box-sizing:border-box; padding:10px 12px 12px; background:rgba(16,14,26,.97); border-bottom:1px solid #3a3560; box-shadow:0 10px 24px rgba(0,0,0,.5); }
+  .msgshade { position:fixed; left:0; right:0; top:var(--hdrH, 64px); bottom:0; z-index:39; background:rgba(4,4,8,.78); backdrop-filter:blur(2px); cursor:pointer; }
+  .mdots { margin-left:auto; display:flex; gap:5px; align-items:center; } .mdot { width:11px; height:11px; padding:0; border-radius:50%; border:1.5px solid rgba(255,255,255,.28); cursor:pointer; }
+  .mdot.on { border-color:#fff; box-shadow:0 0 0 1.5px rgba(255,255,255,.3); } .msgpane .mhd .mdots + .gbtn { margin-left:8px; }
+  .msgpane { position:fixed; left:0; right:0; top:var(--hdrH, 64px); z-index:40; max-height:calc(100vh - var(--hdrH, 64px) - 10px); overflow-y:auto; box-sizing:border-box; padding:10px 12px 12px; background:#15131f; border-bottom:1px solid #3a3560; box-shadow:0 10px 24px rgba(0,0,0,.5); }
   .msgpane .mhd { display:flex; align-items:center; gap:8px; margin-bottom:8px; } .msgpane .mhd b { font:800 12px system-ui; letter-spacing:1.2px; color:#a99be0; } .msgpane .mhd .gbtn { margin-left:auto; }
   .msgpane textarea { width:100%; box-sizing:border-box; min-height:74px; resize:vertical; padding:7px 8px; border-radius:8px; border:1px solid #3a3d55; background:#141626; color:#e8eaf5; font:13px system-ui; }
   .msgpane .mto { display:flex; flex-wrap:wrap; gap:4px; margin:6px 0; align-items:center; } .msgpane .mto small { font:800 10px system-ui; letter-spacing:.8px; color:var(--dim); margin-right:2px; }
@@ -1180,7 +1183,7 @@
 <section id="rules" hidden><div id="ru"></div></section>
 <section id="gen" hidden><div id="cg"></div></section>
 <section id="mon" hidden><div id="mo"></div></section>
-<div id="msgPane" class="msgpane" hidden></div>
+<div id="msgShade" class="msgshade" hidden></div><div id="msgPane" class="msgpane" hidden></div>
 <main id="dice" hidden>
   <label>Modifier</label>
   <div style="display:flex;gap:8px;align-items:stretch"><input id="modin" inputmode="numeric" placeholder="0" style="font-size:22px;font-weight:800;text-align:center;width:110px"><button id="modneg" class="negbtn" title="Flip to minus / plus">±</button></div>
@@ -2460,6 +2463,8 @@ async function xpDraw(fresh) {
 // player-to-player). History: everyone sees the table's messages and their own private ones; the GM sees all.
 // Kept in the room (logic/msgs.js); the background page puts them on the map.
 const MSGS = "com.newscolos/msgs", MSGDOWN = "com.newscolos/msgdown";
+// message card colours on the map (msg.html has the same names): gray is the default
+const MSG_THEMES = [["gray", "#3a3f52"], ["purple", "#6b5aa0"], ["blue", "#3f6ea8"], ["green", "#3f8a66"], ["amber", "#a07a3a"], ["black", "#0b0b10"]];
 let msgMd = {}, msgOpen = false, msgTo = new Set(["all"]), msgStay = store.get("ns.msgFade") !== "1", msgDraft = "", msgSay = "", msgErr = false, msgBusy = false, msgPlayers = [];
 const msgSeenKey = () => "ns.msgSeen:" + (OBR.room?.id || "");
 function msgSync(md) { const was = JSON.stringify([msgMd[MSGS], msgMd[MSGDOWN]]); msgMd = md || {}; if (JSON.stringify([msgMd[MSGS], msgMd[MSGDOWN]]) === was) return msgDotDraw();
@@ -2473,16 +2478,19 @@ function msgDotDraw() {
 }
 async function msgToggle() {
   msgOpen = !msgOpen; $("msgBtn").classList.toggle("on", msgOpen); const p = $("msgPane");
-  if (msgOpen) { store.set(msgSeenKey(), String(Date.now())); if (isGM) msgPlayers = (await OBR.party.getPlayers().catch(() => [])).filter(x => x.role !== "GM"); msgDraw(); p.hidden = false;
-    p.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], { duration: 160, easing: "ease-out" }); }
-  else p.hidden = true;
+  const sh = $("msgShade"); // Dec 10 (Jake): everything behind the open messages goes dark, so the eye isn't pulled two ways
+  if (msgOpen) { store.set(msgSeenKey(), String(Date.now())); if (isGM) msgPlayers = (await OBR.party.getPlayers().catch(() => [])).filter(x => x.role !== "GM"); msgDraw(); p.hidden = false; sh.hidden = false;
+    p.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], { duration: 160, easing: "ease-out" });
+    sh.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: "ease-out" }); }
+  else { p.hidden = true; sh.hidden = true; }
   msgDotDraw();
 }
 function msgDraw() {
   const p = $("msgPane"); if (!p) return;
   const list = msgsFor(msgMd[MSGS], me, isGM), pin = msgPinned(msgMd[MSGS], msgMd[MSGDOWN] || ""), hid = store.get("ns.msgHide");
   const all = msgTo.has("all"), max = isGM ? 1000 : 300;
-  p.innerHTML = `<div class="mhd"><b>MESSAGES</b><button class="gbtn" id="msgX" title="Close">✕</button></div>
+  const th = store.get("ns.msgTheme") || "gray";
+  p.innerHTML = `<div class="mhd"><b>MESSAGES</b><span class="mdots" title="How messages look on your map (just for you)">${MSG_THEMES.map(([t, col]) => `<button class="mdot ${th === t ? "on" : ""}" data-mth="${t}" title="${t[0].toUpperCase() + t.slice(1)}" style="background:${col}"></button>`).join("")}</span><button class="gbtn" id="msgX" title="Close">✕</button></div>
     <textarea id="msgTx" maxlength="${max}" placeholder="${isGM ? (all ? "To everyone: read-aloud text, an offer to remember…" : "Private: only who you pick sees it") : "Private to the GM: only the GM sees this"}">${esc2(msgDraft)}</textarea>
     ${isGM ? `<div class="mto"><small>TO</small><button class="xpc ${all ? "on" : ""}" data-mto="all">${all ? "✓ " : ""}Everyone</button>${msgPlayers.map(x => `<button class="xpc ${msgTo.has(x.id) ? "on" : ""}" data-mto="${esc2(x.id)}">${msgTo.has(x.id) ? "✓ " : ""}${esc2(x.name)}</button>`).join("")}${msgPlayers.length ? "" : `<span class="mcount">No players in the room right now</span>`}</div>
       ${all ? `<div class="mto"><small>ON THE MAP</small><button class="xpc ${msgStay ? "on" : ""}" data-mst="1">${msgStay ? "✓ " : ""}Stays up</button><button class="xpc ${msgStay ? "" : "on"}" data-mst="">${msgStay ? "" : "✓ "}Fades</button></div>` : ""}` : ""}
@@ -2491,6 +2499,7 @@ function msgDraw() {
     ${pin ? `<div class="mup"><span><b>Up on the map:</b> ${esc2(pin.text.length > 90 ? pin.text.slice(0, 90).trim() + " (more on the map)" : pin.text)}</span>${isGM ? `<button class="gbtn" id="msgDown" title="Take it down for everyone">✕</button>` : hid === pin.id ? `<button class="gbtn" id="msgShow">SHOW IT AGAIN</button>` : ""}</div>` : ""}
     <button class="sbtn mhbtn" id="msgHist" title="Every message you can see, newest first (REFERENCE → Playing → Message History)">MESSAGE HISTORY (${list.length})</button>`;
   $("msgX").onclick = msgToggle;
+  p.querySelectorAll("[data-mth]").forEach(b => b.onclick = () => { store.set("ns.msgTheme", b.dataset.mth); p.querySelectorAll("[data-mth]").forEach(x => x.classList.toggle("on", x === b)); });
   $("msgTx").oninput = () => { msgDraft = $("msgTx").value; $("msgN").textContent = `${msgDraft.length} / ${max}`; };
   p.querySelectorAll("[data-mto]").forEach(b => b.onclick = () => { const k = b.dataset.mto;
     if (k === "all") msgTo = new Set(["all"]); else { msgTo.delete("all"); msgTo.has(k) ? msgTo.delete(k) : msgTo.add(k); if (!msgTo.size) msgTo.add("all"); }
@@ -8648,14 +8657,14 @@ $("handpop").onclick = () => popOut("__uplink");
 if (standalone) {
   document.querySelector('.tab[data-t="sheet"]').click();
   document.querySelector("nav").insertAdjacentHTML("beforeend", `<span style="color:var(--dim);font-size:10px">TEST</span>`);
-  $("msgBtn").hidden = false; $("msgBtn").onclick = msgToggle; // the messages panel can be looked at in a plain browser too (nothing sends)
+  $("msgBtn").hidden = false; $("msgBtn").onclick = msgToggle; $("msgShade").onclick = msgToggle; // the messages panel can be looked at in a plain browser too (nothing sends)
 } else {
   OBR.onReady(async () => {
     me = await OBR.player.getId();
     isGM = (await OBR.player.getRole()) === "GM";
     campaign = String((await OBR.room.getMetadata())[CAMP] || "");
     try { const md0 = await OBR.room.getMetadata(); npcSync(md0); respecSync(md0); shopSync(md0); lootSync(md0); bagSync(md0); } catch {}
-    { const b = $("msgBtn"); b.hidden = PARTYPOP || UPLINK; b.onclick = msgToggle; try { msgSync(await OBR.room.getMetadata()); } catch {} }
+    { const b = $("msgBtn"); b.hidden = PARTYPOP || UPLINK; b.onclick = msgToggle; $("msgShade").onclick = msgToggle; try { msgSync(await OBR.room.getMetadata()); } catch {} }
     OBR.room.onMetadataChange((md) => { try { npcSync(md); } catch {} try { respecSync(md); } catch {} try { shopSync(md); } catch {} try { lootSync(md); } catch {} try { bagSync(md); } catch {} try { msgSync(md); } catch {} turnSnapTake(md).catch(() => {}); try { undoTurnHear(md); } catch {} });
     try { const m0 = await OBR.room.getMetadata(); undoSeen = m0[UNDOTURN]?.ts || 0; turnSnapTake(m0).catch(() => {}); } catch {}
     encList = cache.get(ck("encList")) || [];
