@@ -697,6 +697,13 @@
   .msgpane .mh.priv small { color:#8fe3f0; } .msgpane .mh div { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12.5px; line-height:1.3; }
   #msgBtn.on { background:#2c2548 !important; color:#e4dcff !important; border-color:#6b5aa0 !important; } .msgpane .mhbtn { width:100%; margin-top:10px; }
   .msgpane .msay { font-size:12px; color:#b9e8c9; margin:6px 0 0; } .msgpane .msay.err { color:#e6b3c9; }
+  /* Dec 11 (Jake: dead space): FIGHT's CAMPAIGN / SHEET / ENCOUNTER side by side, label above; text shrinks to fit (encFit) */
+  #mo .g4.monbtns { grid-template-columns:repeat(4,1fr); }
+  .encrow { display:grid; grid-template-columns:1fr 1.25fr 1.25fr; gap:6px; margin-bottom:6px; }
+  .encrow .encpick { flex-direction:column; align-items:stretch; gap:2px; margin:0; min-width:0; } .encrow .encpick small { font-size:10px; letter-spacing:.5px; }
+  .encrow .encpick select { padding:5px 4px; width:100%; }
+  .encrow.enc2 { grid-template-columns:1fr 1fr; } .encrow.enc2 .encpick:last-child { grid-column:1 / -1; }
+  .g4.monbtns { grid-template-columns:repeat(4,1fr); } .monbtns .sbtn { font-size:11px; padding:5px 3px; line-height:1.2; } .monbtns { gap:5px; }
   #mo .gnotes .encpick { margin-bottom:6px; } #mo .gnotes .encpick + .notesbox { margin-top:8px; }
   #mo .notesbox .wiptabs { position:sticky; top:0; z-index:2; background:#1b1830; margin:0 0 6px; padding:4px 0 6px; }
   #mo .notesbox { max-height:58vh; overflow-y:auto; padding-right:2px; } #mo .gnotes .gsec .gscrbtn + .gscrbtn { margin-left:6px; }
@@ -5061,15 +5068,24 @@ function encounterPicker() {
   const cur = monId(), fc = fightCampNow(), list = encListFor(fc), sheets = encSheets(list), sid = encSheetOf(sheets, cur);
   const names = [...new Set([campaign, ...campList].filter(Boolean))];
   const camp = names.length ? `<div class="encpick"><small>CAMPAIGN</small><select id="fightCamp" title="Which campaign's session sheets to list (the room stays on its own campaign)">${
-    names.map(n => `<option value="${esc2(n)}" ${n === fc ? "selected" : ""}>${esc2(n)}${n === campaign ? " (this room)" : ""}</option>`).join("")}</select></div>` : "";
+    names.map(n => `<option value="${esc2(n)}" ${n === fc ? "selected" : ""}>${esc2(n)}</option>`).join("")}</select></div>` : "";
   const sheetSel = `<div class="encpick"><small>SHEET</small><select id="fightSheet">${
     (sid ? "" : `<option value="" selected disabled>${!list.length ? (fc === campaign ? "No encounter sheets in this campaign yet" : "Loading this campaign's sheets…") : cur === DEFAULT_ENCOUNTER ? "Scratch Encounter Tracking Sheet" : "Pick a sheet…"}</option>`) +
     sheets.map(x => `<option value="${esc2(x.id)}" ${x.id === sid ? "selected" : ""}>${esc2(x.name)}</option>`).join("")}</select></div>`;
   const encs = sheets.find(x => x.id === sid)?.encs || [];
   const encSel = `<div class="encpick"><small>ENCOUNTER</small><select id="encSel" ${encs.length ? "" : "disabled"}>${
     encs.length ? encs.map(e => `<option value="${esc2(e.id)}" ${e.id === cur ? "selected" : ""}>${esc2(e.name)}</option>`).join("") : `<option value="">Pick a sheet first</option>`}</select></div>`;
-  return `<div id="encBox">${camp}${sheetSel}${encSel}</div>`;
+  return `<div id="encBox" class="encrow">${camp}${sheetSel}${encSel}</div>`;
 }
+function encFit() { // shrink each choice's text to fit (13px down to 10px); still too long: two rows (ENCOUNTER under the other two)
+  const box = $("encBox"); if (!box || !box.offsetWidth) return;
+  const c = encFit.c || (encFit.c = document.createElement("canvas").getContext("2d"));
+  const fit = () => { let ok = true; box.querySelectorAll("select").forEach(sel => { const t = sel.options[sel.selectedIndex]?.text || "", w = sel.clientWidth - 26;
+    let f = 13; for (; f > 10; f -= 0.5) { c.font = `600 ${f}px system-ui`; if (c.measureText(t).width <= w) break; }
+    c.font = `600 ${f}px system-ui`; if (c.measureText(t).width > w) ok = false; sel.style.fontSize = f + "px"; }); return ok; };
+  box.classList.remove("enc2"); if (!fit()) { box.classList.add("enc2"); fit(); }
+}
+addEventListener("resize", () => encFit());
 const encPick = (id) => { if (!id || id === monId()) return; store.set(ck("ns.encounter"), id); monVals = null; showMonsters(); };
 async function refreshFightCamp() { // another campaign's encounter list (the room's own comes in with refreshEncList)
   const c = fightCampNow(); if (!c || c === campaign || standalone) return;
@@ -5084,6 +5100,7 @@ function bindPicker() {
   bindGmTools(); bindStasis(); bindNuke(); bindAd(); bindFlip(); bindClone();
   if ($("campSel")) $("campSel").onchange = () => OBR.room.setMetadata({ [CAMP]: $("campSel").value }); // everyone in the room follows
   if (!$("encSel")) return;
+  requestAnimationFrame(encFit);
   $("encSel").onchange = () => encPick($("encSel").value);
   $("fightSheet").onchange = () => encPick(encFirstOn(encSheets(encListFor(fightCampNow())), $("fightSheet").value));
   if ($("fightCamp")) $("fightCamp").onchange = () => { const c = $("fightCamp").value; store.set(ck("ns.fightCamp"), c === campaign ? "" : c);
@@ -6046,7 +6063,7 @@ document.addEventListener("paste", (e) => {
 let gmView = gmViewOf(store.get("ns.gmView")); const gmScroll = {};
 function gmViewSet(k) {
   if (k === gmView) return; const el = $("mo") ? scrollParent($("mo")) : null;
-  if (el) gmScroll[gmView] = el.scrollTop; gmView = k; store.set("ns.gmView", k);
+  if (el) gmScroll[gmView] = el.scrollTop; gmView = k; store.set("ns.gmView", k); requestAnimationFrame(() => encFit());
   document.querySelectorAll("#mo .gview").forEach(v => { v.hidden = v.dataset.v !== k; });
   document.querySelectorAll("#mo .gvbtn").forEach(b => b.classList.toggle("on", b.dataset.v === k));
   const sc = el || ($("mo") ? scrollParent($("mo")) : null); if (sc) { const y = gmScroll[k] || 0; sc.scrollTop = y; requestAnimationFrame(() => { sc.scrollTop = y; }); }
@@ -6153,7 +6170,7 @@ function drawMonsters() {
     <div id="iStep" class="istep" hidden><button id="iPrev" class="sbtn" title="Previous turn">◀</button><span id="iRound"></span><button id="iNext" class="sbtn">NEXT TURN ▶</button></div>
     <div class="iadd"><input id="iName" placeholder="Add a name"><input id="iNum" placeholder="+0" inputmode="numeric"><button id="iNeg" class="sbtn negbtn" title="Flip to minus / plus">±</button><button id="iAdd" class="sbtn">ADD</button></div>
     <button id="iEnd" class="sbtn" style="width:100%;margin-top:5px">END COMBAT</button></div>
-    <div class="g2" style="margin-top:8px"><button id="monAll" class="sbtn" title="Every living monster with art that isn't on the map yet, in a grid in the middle of your screen">⬇ PUT ALL MONSTERS ON THE TABLE</button><button id="monHideAll" class="sbtn" title="Players won't see any monster tokens (you still see them, faded). Tokens put on the map later stay hidden too.">🙈 HIDE ALL</button><button id="monUnhideAll" class="sbtn" title="Every hidden monster becomes visible to the players again">👁 UNHIDE ALL</button><button id="pcAll" class="sbtn" title="Every character with a pog who isn't on the map yet">⬇ PUT PARTY ON THE TABLE</button><button id="monRe" class="sbtn">↻ RELOAD MONSTERS</button></div>`;
+    <div class="g4 monbtns" style="margin-top:8px"><button id="monAll" class="sbtn" title="Put all monsters on the table: every living monster with art that isn't on the map yet, in a grid in the middle of your screen">⬇ ALL ON TABLE</button><button id="monHideAll" class="sbtn" title="Players won't see any monster tokens (you still see them, faded). Tokens put on the map later stay hidden too.">🙈 HIDE ALL</button><button id="monUnhideAll" class="sbtn" title="Every hidden monster becomes visible to the players again">👁 UNHIDE ALL</button><button id="monRe" class="sbtn" title="Read the encounter from Google again">↻ RELOAD</button></div><button id="pcAll" class="sbtn" title="Every character with a pog who isn't on the map yet">⬇ PUT PARTY ON THE TABLE</button>`;
   const cards = [];
   const hdr = Math.max(0, v.findIndex(r => String(r?.[0] || "").trim().toLowerCase() === "name"));
   for (let row = hdr + 1; row < v.length; row++) {
