@@ -5408,7 +5408,7 @@ function bindGmTools() {
     d(); $("gmSkipKo").onclick = () => { store.set("ns.skipKo", skipKoOn() ? "0" : "1"); d(); }; }
   const arm = (b, label, run) => { if (!b) return; b.onclick = () => {
     if (b.dataset.armed) { delete b.dataset.armed; b.textContent = label; run(); return; }
-    b.dataset.armed = "1"; b.textContent = "TAP AGAIN TO CONFIRM";
+    b.style.minWidth = b.offsetWidth + "px"; b.dataset.armed = "1"; b.textContent = "Sure?"; // Dec 11 (Jake): short, so the button never changes size
     setTimeout(() => { if (b.dataset.armed) { delete b.dataset.armed; b.textContent = label; } }, 4000);
   }; };
   // New Day: combat and utility uses back, Priests / Mages get their invocations / spell points refilled to max,
