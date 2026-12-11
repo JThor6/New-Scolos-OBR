@@ -1212,6 +1212,7 @@ try { const show0 = OBR.notification.show.bind(OBR.notification);
 const noteMs = (k, ms) => (k === "WARNING" || k === "ERROR") ? 12000 : ms; // orange / red notices stay up 12 s (others as before)
 document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}${MSG_HIST_CSS}${NOTES_CSS}</style>`);
 import { GM_VIEWS, gmViewOf, gmViewForDrag } from "./logic/gmview.js";
+import { encSheets, encSheetOf, encFirstOn } from "./logic/encpick.js";
 import { NOTES_TABS, notesFrom, notesHtml, NOTES_CSS, sessionsFromEnc } from "./logic/notes.js";
 import { msgText, msgAdd, msgsFor, msgPinned, msgTargetOk } from "./logic/msgs.js";
 import { giftOf, giveItem, bagEntry, bagAdd, bagTake, agoText, encounterLoot, creditsOf, parseNotesLoot } from "./logic/items.js";
@@ -5034,6 +5035,7 @@ async function showMonsters() {
   if (!store.get("ns.code")) { box.innerHTML = `<div class="empty">Open the CHARACTER SHEET tab and enter the table code first.</div>`; return; }
   const saved = cache.get("mon." + monId());
   refreshEncList();
+  refreshFightCamp();
   refreshCampList();
   refreshStList();
   if (!monId()) { box.innerHTML = pickers() + `<div class="empty">No encounters in the "${esc2(campaign)}" campaign yet. Add "Encounter: …" tabs to a session sheet in Game Master → ${esc2(campaign)} (Archive folders are skipped), or put a sheet in Game Assets → Misc Encounters for every campaign.</div>` + stasisBox(); gmLayout(); bindPicker(); bindStasis(); bindNuke(); return; }
@@ -5051,17 +5053,43 @@ async function showMonsters() {
 }
 // Encounter dropdown: every sheet in the encounter folder (one sheet per encounter, each with an "Extension Tracker" tab)
 let encList = cache.get(ck("encList")) || [];
+// Dec 11 (Jake: "choose the sheet first and then the encounter on the sheet"): CAMPAIGN, SHEET, ENCOUNTER, like Session
+// Notes. The campaign here only picks whose sheets are listed (the room stays on its own campaign); it defaults to the room's.
+const fightCampNow = () => store.get(ck("ns.fightCamp")) || campaign || "";
+const encListFor = (c) => !c || c === campaign ? encList : (cache.get("encList@@" + c) || []);
 function encounterPicker() {
-  const cur = monId(), known = encList.some(e => e.id === cur);
-  return `<div class="encpick" id="encBox"><small>ENCOUNTER</small><select id="encSel">${
-    (known ? "" : `<option value="${esc2(cur)}">${cur === DEFAULT_ENCOUNTER ? "Scratch Encounter Tracking Sheet" : "Current sheet"}</option>`) +
-    encList.map(e => `<option value="${esc2(e.id)}" ${e.id === cur ? "selected" : ""}>${esc2(e.name)}</option>`).join("")}</select></div>`;
+  const cur = monId(), fc = fightCampNow(), list = encListFor(fc), sheets = encSheets(list), sid = encSheetOf(sheets, cur);
+  const names = [...new Set([campaign, ...campList].filter(Boolean))];
+  const camp = names.length ? `<div class="encpick"><small>CAMPAIGN</small><select id="fightCamp" title="Which campaign's session sheets to list (the room stays on its own campaign)">${
+    names.map(n => `<option value="${esc2(n)}" ${n === fc ? "selected" : ""}>${esc2(n)}${n === campaign ? " (this room)" : ""}</option>`).join("")}</select></div>` : "";
+  const sheetSel = `<div class="encpick"><small>SHEET</small><select id="fightSheet">${
+    (sid ? "" : `<option value="" selected disabled>${!list.length ? (fc === campaign ? "No encounter sheets in this campaign yet" : "Loading this campaign's sheets…") : cur === DEFAULT_ENCOUNTER ? "Scratch Encounter Tracking Sheet" : "Pick a sheet…"}</option>`) +
+    sheets.map(x => `<option value="${esc2(x.id)}" ${x.id === sid ? "selected" : ""}>${esc2(x.name)}</option>`).join("")}</select></div>`;
+  const encs = sheets.find(x => x.id === sid)?.encs || [];
+  const encSel = `<div class="encpick"><small>ENCOUNTER</small><select id="encSel" ${encs.length ? "" : "disabled"}>${
+    encs.length ? encs.map(e => `<option value="${esc2(e.id)}" ${e.id === cur ? "selected" : ""}>${esc2(e.name)}</option>`).join("") : `<option value="">Pick a sheet first</option>`}</select></div>`;
+  return `<div id="encBox">${camp}${sheetSel}${encSel}</div>`;
+}
+const encPick = (id) => { if (!id || id === monId()) return; store.set(ck("ns.encounter"), id); monVals = null; showMonsters(); };
+async function refreshFightCamp() { // another campaign's encounter list (the room's own comes in with refreshEncList)
+  const c = fightCampNow(); if (!c || c === campaign || standalone) return;
+  const r = await bridgeGet({ list: "encounters", campaign: c }).catch(() => null);
+  if (!r?.ok || !Array.isArray(r.sheets)) return;
+  const old = cache.get("encList@@" + c); cache.set("encList@@" + c, r.sheets);
+  if (c !== fightCampNow()) return;
+  if (!encSheetOf(encSheets(r.sheets), monId()) && r.sheets[0]) return encPick(r.sheets[0].id); // just switched: newest sheet's first fight
+  if (JSON.stringify(old) !== JSON.stringify(r.sheets)) { const box = $("encBox"); if (box) { box.outerHTML = encounterPicker(); bindPicker(); } }
 }
 function bindPicker() {
   bindGmTools(); bindStasis(); bindNuke(); bindAd(); bindFlip(); bindClone();
   if ($("campSel")) $("campSel").onchange = () => OBR.room.setMetadata({ [CAMP]: $("campSel").value }); // everyone in the room follows
   if (!$("encSel")) return;
-  $("encSel").onchange = () => { store.set(ck("ns.encounter"), $("encSel").value); monVals = null; showMonsters(); };
+  $("encSel").onchange = () => encPick($("encSel").value);
+  $("fightSheet").onchange = () => encPick(encFirstOn(encSheets(encListFor(fightCampNow())), $("fightSheet").value));
+  if ($("fightCamp")) $("fightCamp").onchange = () => { const c = $("fightCamp").value; store.set(ck("ns.fightCamp"), c === campaign ? "" : c);
+    const sh = encSheets(encListFor(c)); // that campaign's newest sheet, first fight (or wait for its list)
+    if (!encSheetOf(sh, monId()) && sh[0]) return encPick(sh[0].encs[0].id);
+    const box = $("encBox"); if (box) { box.outerHTML = encounterPicker(); bindPicker(); } refreshFightCamp(); };
 }
 // Campaign dropdown (GM): every campaign subfolder in New Scolos Characters. No "Main campaign" (Jake, Nov 29: the top
 // folder only holds the Master sheet); a room that has none set yet shows "Pick a campaign…"
