@@ -55,12 +55,13 @@
 <script type="module">
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
 import { SECTIONS, REF_GROUPS, sectionHtml, esc2 } from "./rules.js";
-import { allRolls, rollLine, ROLL_CSS, rollLog, LOG_MAX, clearBtn, bindClear, CLEAR_CSS, bindReroll, replacedIds, askReroll, spotWant, spotApply, spotHideUnder } from "./shared.js";
-document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}</style>`);
+import { allRolls, rollLine, ROLL_CSS, rollLog, LOG_MAX, clearBtn, bindClear, CLEAR_CSS, bindReroll, replacedIds, askReroll, spotWant, spotApply, spotHideUnder, msgHistHtml, MSG_HIST_CSS } from "./shared.js";
+document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}${MSG_HIST_CSS}</style>`);
 let gm = false; // the GM gets a CLEAR HISTORY button
 // Roll History is one of the choices here too (live: new rolls show up as they happen)
-const ALL = [["Roll History", "__rolls"], ["Success Delta History", "__sdh"], ...SECTIONS];
-let rolls = [], cur = "";
+const ALL = [["Roll History", "__rolls"], ["Success Delta History", "__sdh"], ["Message History", "__msgs"], ...SECTIONS];
+let rolls = [], cur = "", msgs = [], me = ""; // Message History (Dec 10): the room's messages; this player's id
+const drawMsgs = () => { if (cur === "__msgs") document.getElementById("m").innerHTML = msgHistHtml(msgs, me, gm); };
 const roomNow = () => { try { return OBR.isAvailable ? OBR.room.id || "" : ""; } catch { return ""; } }; // before Owlbear is ready there is no room yet
 const detail = () => { try { return localStorage.getItem("ns.histDetail") === "on"; } catch { return false; } };
 function drawRolls() {
@@ -78,8 +79,9 @@ if (OBR.isAvailable) OBR.onReady(async () => {
   gm = (await OBR.player.getRole()) === "GM";
   // re-roll (⚙ on a Success Delta line, anyone): the GM's New Scolos panel does the work (wounds, the room)
   bindReroll(document.getElementById("m"), (id, side) => askReroll(OBR, id, side, "").catch(() => {}));
-  rolls = rollLog(OBR.room.id, allRolls(await OBR.room.getMetadata())); drawRolls();
-  OBR.room.onMetadataChange((md) => { rolls = rollLog(OBR.room.id, allRolls(md)); drawRolls(); });
+  me = await OBR.player.getId();
+  { const md0 = await OBR.room.getMetadata(); rolls = rollLog(OBR.room.id, allRolls(md0)); msgs = md0["com.newscolos/msgs"] || []; } drawRolls(); drawMsgs();
+  OBR.room.onMetadataChange((md) => { rolls = rollLog(OBR.room.id, allRolls(md)); drawRolls(); const nm = md["com.newscolos/msgs"] || []; if (JSON.stringify(nm) !== JSON.stringify(msgs)) { msgs = nm; drawMsgs(); } });
 });
 const q = new URLSearchParams(location.search);
 const pick = document.getElementById("pick");
@@ -113,6 +115,7 @@ async function show(k) {
   pick.value = k; cur = k; mark(k);
   document.getElementById("t").textContent = (ALL.find(s => s[1] === k)?.[0] || "Reference").toUpperCase();
   if (k === "__rolls" || k === "__sdh") return drawRolls();
+  if (k === "__msgs") return drawMsgs();
   const m = document.getElementById("m");
   m.innerHTML = `<div class="rr">Loading…</div>`;
   try { m.innerHTML = await sectionHtml(k) || `<div class="rr">Nothing here yet.</div>`; }

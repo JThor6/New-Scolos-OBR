@@ -13,9 +13,10 @@ export const MASTER = "1_cnTDLNHIsaVMAOkOKSKK0YawUHt38ZewW1o5-yWbhU";
 export const TYPES = ["Mercenary", "Hacker", "Revenant", "Subject Zero", "Wraith", "Mentalist", "Mage", "Priest"]; // easiest to hardest; the picker and REFERENCE list follow this order
 export const SECTIONS = [["Your Turn & Movement", "turn"], ["Power Timing: Action or Not", "timing"], ["Attacking & Damage", "attack"], ["Combat Options", "tab:Combat Options"],
   ["Skill List", "tab:Skill List"], ["Dice Odds", "odds"], ["Setting the Difficulty", "difficulty"], ["The Gods", "gods"], ["Planets", "planets"], ["Schools of Magic", "schools"], ["Spell Book", "spellbook"], ...TYPES.map(t => [t.trim(), "tab:" + t]), ["New Scolos Rules Work in Progress", "wip"]];
-// REFERENCE is shown in these groups (tab and pop-out dropdown). "__rolls" is Roll History.
+// REFERENCE is shown in these groups (tab and pop-out dropdown). "__rolls" is Roll History, "__sdh" Success Delta
+// History, "__msgs" Message History (Dec 10).
 export const REF_GROUPS = [
-  ["Playing", ["__rolls", "__sdh", "turn", "attack", "timing", "tab:Combat Options", "odds", "difficulty"]],
+  ["Playing", ["__rolls", "__sdh", "__msgs", "turn", "attack", "timing", "tab:Combat Options", "odds", "difficulty"]],
   ["Lists", ["tab:Skill List", "gods", "planets", "schools", "spellbook"]],
   ["Character Types", TYPES.map(t => "tab:" + t)],
   ["Draft Rules WIP", ["wip"]],

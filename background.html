@@ -3,6 +3,7 @@
 import OBR, { buildShape } from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
 import { toHide, turnToken, swapPlan } from "./logic/tokens.js";
 import { cwTurnName } from "./logic/corpse.js";
+import { msgPopsFor, msgPinned } from "./logic/msgs.js";
 import { CWSTATE, allRolls, CLEARED, isCleared, INIT, initEntries, markList, rollLog, rollKey, KEEP, sameName, sdResult, turnNames, guardRoom, bannerKind, spotApply, SPOT_KEYS } from "./shared.js";
 guardRoom(OBR);
 // Runs all session, even when the dice panel is closed.
@@ -519,6 +520,35 @@ OBR.onReady(async () => {
     if (!isGM && st?.open && st.sid && !st.cur && md[`${INIT}/p/${me}`]?.sid !== st.sid) initPop(st.sid).catch(() => {});
     if (!isGM && st?.open && st.sid && st.cur && md[`${INIT}/p/${me}`]?.sid !== st.sid) note("⚔ Combat is on! Roll for initiative: your next Adroitness roll (on your CHARACTER SHEET tab) counts.", "INFO", 8000); }
   window.addEventListener("storage", async (e) => { if (e.key === "ns.barMin") initUpdate(await OBR.room.getMetadata()); });
+  // MESSAGES (Jake, Dec 10): the GM's table banner across the top (stays up until taken down, or fades), and PRIVATE
+  // cards (GM -> one player, player -> GM) just under it. logic/msgs.js decides who sees what.
+  const MSGS = "com.newscolos/msgs", MSGDOWN = "com.newscolos/msgdown", MB = "com.newscolos.msg", MF = "com.newscolos.msgf", MP = "com.newscolos.msgp";
+  const msgSeen = new Set(((await OBR.room.getMetadata())[MSGS] || []).map(m => m.id)); let msgPinOn = "";
+  const msgOpen = async (pid, m, kind, top, h, fade) => {
+    let vw = 1200; try { vw = await OBR.viewport.getWidth(); } catch {}
+    const room = Math.max(320, vw - LEFT - 110), w = Math.min(640, room), left = Math.round(LEFT + room / 2);
+    const url = new URL("go.html", location.href); url.searchParams.set("p", "msg");
+    const ref = new URLSearchParams(location.search).get("obrref"); if (ref) url.searchParams.set("obrref", ref);
+    Object.entries({ id: pid, kind, mid: m.id, text: m.text, gm: amGM ? "1" : "", fade: fade || "",
+      from: kind === "all" ? "THE GM" : m.from === "gm" ? "from the GM: only you see this" : `from ${m.fromName}: only you see this` }).forEach(([k, v]) => url.searchParams.set(k, v));
+    await OBR.popover.close(pid).catch(() => {});
+    await OBR.popover.open({ id: pid, url: url.href, width: w, height: h, anchorReference: "POSITION", anchorPosition: { left, top },
+      anchorOrigin: { horizontal: "CENTER", vertical: "TOP" }, transformOrigin: { horizontal: "CENTER", vertical: "TOP" }, disableClickAway: true, hidePaper: true }).catch(() => {});
+  };
+  const BTOP = 74, BH = 132;
+  async function msgUpdate(md) {
+    const list = Array.isArray(md[MSGS]) ? md[MSGS] : [], pin = msgPinned(list, md[MSGDOWN] || ""), hid = (() => { try { return localStorage.getItem("ns.msgHide") || ""; } catch { return ""; } })();
+    const want = pin && pin.id !== hid ? pin.id : "";
+    if (want !== msgPinOn) { msgPinOn = want; if (want) await msgOpen(MB, pin, "all", BTOP, BH); else await OBR.popover.close(MB).catch(() => {}); }
+    const below = BTOP + (msgPinOn ? BH + 8 : 0);
+    for (const m of [...list].reverse()) { if (msgSeen.has(m.id)) continue; msgSeen.add(m.id);
+      if (!msgPopsFor(m, me, amGM)) continue;
+      if (m.to === "all") { if (!m.stay) await msgOpen(MF, m, "all", below, 110, 12000); } // stays-up ones are the banner above
+      else await msgOpen(MP, m, "priv", below, 112); }
+  }
+  msgUpdate(await OBR.room.getMetadata()).catch(() => {});
+  OBR.room.onMetadataChange((md) => { msgUpdate(md).catch(() => {}); });
+  window.addEventListener("storage", async (e) => { if (e.key === "ns.msgHide" || e.key === "ns.msgShow") { if (e.key === "ns.msgShow") try { localStorage.removeItem("ns.msgHide"); } catch {} msgPinOn = "-"; msgUpdate(await OBR.room.getMetadata()).catch(() => {}); } });
   // other players' rolls
   // keep this browser's 100-roll log growing even while the panel is closed
   rollLog(OBR.room.id, allRolls(await OBR.room.getMetadata()));

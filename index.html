@@ -680,6 +680,20 @@
   #mo .grow.gquick [data-armed="1"], #mo .grow.gquick2 [data-armed="1"], #mo .grow.gquick .hstat { font-size:9.5px !important; }
   #mo .grow.gquick .hstat { border:1px solid #3a3d55; border-radius:7px; background:rgba(30,27,48,.9); font:800 9.5px system-ui; color:#a7acc4; }
   .mapgrid { width:100%; margin-top:6px; } .mapsug { display:flex; flex-wrap:wrap; gap:4px; margin:4px 0 6px; } .mapsug small { opacity:.7; font-weight:600; }
+  /* MESSAGES (Dec 10) */
+  #msgBtn { position:relative; display:inline-flex; align-items:center; } #msgBtn.on { color:#e4dcff; border-color:#6b5aa0; }
+  .msgdot { position:absolute; top:0; right:1px; width:8px; height:8px; border-radius:50%; background:#8a6bc9; box-shadow:0 0 0 2px rgba(0,0,0,.7); }
+  .msgpane { position:fixed; left:0; right:0; top:var(--hdrH, 64px); z-index:40; max-height:calc(100vh - var(--hdrH, 64px) - 10px); overflow-y:auto; box-sizing:border-box; padding:10px 12px 12px; background:rgba(16,14,26,.97); border-bottom:1px solid #3a3560; box-shadow:0 10px 24px rgba(0,0,0,.5); }
+  .msgpane .mhd { display:flex; align-items:center; gap:8px; margin-bottom:8px; } .msgpane .mhd b { font:800 12px system-ui; letter-spacing:1.2px; color:#a99be0; } .msgpane .mhd .gbtn { margin-left:auto; }
+  .msgpane textarea { width:100%; box-sizing:border-box; min-height:74px; resize:vertical; padding:7px 8px; border-radius:8px; border:1px solid #3a3d55; background:#141626; color:#e8eaf5; font:13px system-ui; }
+  .msgpane .mto { display:flex; flex-wrap:wrap; gap:4px; margin:6px 0; align-items:center; } .msgpane .mto small { font:800 10px system-ui; letter-spacing:.8px; color:var(--dim); margin-right:2px; }
+  .msgpane .mrowb { display:flex; gap:6px; align-items:center; } .msgpane .mrowb .sbtn { flex:1 1 0; } .msgpane .mcount { font-size:10.5px; color:var(--dim); }
+  .msgpane .mup { margin:8px 0; padding:7px 8px; border-radius:8px; border:1px solid #6b5aa0; background:#211c36; font-size:12px; display:flex; gap:8px; align-items:center; } .msgpane .mup span { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .msgpane .mhist { margin-top:10px; } .msgpane .mh { padding:6px 8px; margin-bottom:5px; border-radius:8px; border:1px solid #34304d; background:#1a1729; }
+  .msgpane .mh.priv { border-style:dashed; border-color:#3b7f8b; background:#10232a; } .msgpane .mh small { display:block; font:700 10px system-ui; letter-spacing:.5px; color:#9d97bb; margin-bottom:2px; }
+  .msgpane .mh.priv small { color:#8fe3f0; } .msgpane .mh div { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12.5px; line-height:1.3; }
+  #msgBtn.on { background:#2c2548 !important; color:#e4dcff !important; border-color:#6b5aa0 !important; } .msgpane .mhbtn { width:100%; margin-top:10px; }
+  .msgpane .msay { font-size:12px; color:#b9e8c9; margin:6px 0 0; } .msgpane .msay.err { color:#e6b3c9; }
   #mo .glay { margin:0 0 12px; } #mo .gsec { font:800 12px system-ui; letter-spacing:1.2px; color:#a99be0; margin:4px 0 6px; padding-bottom:4px; border-bottom:1px solid #2f3350; cursor:default;  display:flex; align-items:center; }
   #mo .gscrbtn { margin-left:auto; font:500 11px system-ui; letter-spacing:.3px; color:#8b84a8; background:transparent; border:1px solid #3a3d58; border-radius:6px; padding:2px 8px; cursor:pointer; } #mo .gscrbtn.on { color:#d9d2f5; border-color:#6b5aa0; background:#2a2440; } #mo .gscrbtn:hover { color:#c9c0f0; border-color:#5b4f9a; background:#24223a; }
   .mapdrop { display:flex; flex-direction:column; align-items:center; gap:4px; padding:22px 10px; border:2px dashed #4a4470; border-radius:10px; color:var(--ink); text-align:center; cursor:pointer; transition:border-color .2s, background .2s; }
@@ -1158,7 +1172,7 @@
 </style>
 </head>
 <body>
-<header><h1>NEW SCOLOS</h1><span class="hctl"><span id="syncdot" class="syncdot" hidden title="Syncing with Google Sheets">⟳</span><button id="solid" class="tab" title="See-through / solid">◐</button><button id="size" class="tab" title="Make the panel narrower"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M2 12h8M7 8l3 4-3 4M22 12h-8M17 8l-3 4 3 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span><nav><button class="tab on" data-t="sheet">CHARACTER SHEET</button><button class="tab" data-t="rules">REFERENCE</button><button class="tab" data-t="dice">DICE</button><button class="tab" data-t="gen">CHARACTER CREATOR</button><button class="tab" data-t="mon" id="monTab" hidden>GM</button></nav></header>
+<header><h1>NEW SCOLOS</h1><span class="hctl"><button id="msgBtn" class="tab" title="Messages: the table's messages, and a private line to the GM" hidden><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M3 6h18v12H3z M3 6l9 7 9-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg><i id="msgDot" class="msgdot" hidden></i></button><span id="syncdot" class="syncdot" hidden title="Syncing with Google Sheets">⟳</span><button id="solid" class="tab" title="See-through / solid">◐</button><button id="size" class="tab" title="Make the panel narrower"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M2 12h8M7 8l3 4-3 4M22 12h-8M17 8l-3 4 3 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span><nav><button class="tab on" data-t="sheet">CHARACTER SHEET</button><button class="tab" data-t="rules">REFERENCE</button><button class="tab" data-t="dice">DICE</button><button class="tab" data-t="gen">CHARACTER CREATOR</button><button class="tab" data-t="mon" id="monTab" hidden>GM</button></nav></header>
 <div id="defban" class="initban defban" hidden><span id="deft"></span><span id="defbtns" class="defbtns"></span><button id="defx" title="Hide">✕</button></div>
 <button id="turnban" class="turnban" hidden title="Done with your turn: pass to the next in order">END TURN ▶</button>
 <div id="initban" class="initban" hidden><span>⚔ Initiative! Your next Adroitness roll counts.</span><button id="initgo">ROLL</button><button id="initx" title="Hide">✕</button></div>
@@ -1166,6 +1180,7 @@
 <section id="rules" hidden><div id="ru"></div></section>
 <section id="gen" hidden><div id="cg"></div></section>
 <section id="mon" hidden><div id="mo"></div></section>
+<div id="msgPane" class="msgpane" hidden></div>
 <main id="dice" hidden>
   <label>Modifier</label>
   <div style="display:flex;gap:8px;align-items:stretch"><input id="modin" inputmode="numeric" placeholder="0" style="font-size:22px;font-weight:800;text-align:center;width:110px"><button id="modneg" class="negbtn" title="Flip to minus / plus">±</button></div>
@@ -1180,7 +1195,7 @@
 </main>
 <script type="module">
 import OBR, { buildImage, buildImageUpload, buildLabel, buildShape } from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
-import { NS, KEEP, looseName, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, CWSTATE, CWNO, askReroll, POWER_CARDS, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, memOf, HIDDEN, guardRoom, SPOT_KEYS, spotOpened, spotWant, spotApply, spotStartH, spotHideUnder } from "./shared.js";
+import { NS, KEEP, looseName, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, CWSTATE, CWNO, askReroll, POWER_CARDS, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, memOf, HIDDEN, guardRoom, SPOT_KEYS, spotOpened, spotWant, spotApply, spotStartH, spotHideUnder, msgHistHtml, MSG_HIST_CSS } from "./shared.js";
 guardRoom(OBR, (t) => OBR.player.getRole().then(r => { if (r === "GM") OBR.notification.show(t, "ERROR"); }).catch(() => {}));
 // Dec 6 (Jake: orange messages vanish too fast to read): every orange (WARNING) / red (ERROR) notice is also kept, newest
 // first, in this browser (last 20). The GM tab shows them under RECENT WARNINGS at the bottom.
@@ -1189,8 +1204,9 @@ const msgLog = () => { try { return JSON.parse(localStorage.getItem(MSGLOG) || "
 try { const show0 = OBR.notification.show.bind(OBR.notification);
   OBR.notification.show = (m, k) => { if (!/^⚔ (Your turn|On deck)/.test(String(m))) { try { const l = msgLog(); l.unshift({ t: Date.now(), k, m: String(m).slice(0, 800) }); localStorage.setItem(MSGLOG, JSON.stringify(l.slice(0, 20))); } catch {} } return show0(m, k); }; } catch {}
 const noteMs = (k, ms) => (k === "WARNING" || k === "ERROR") ? 12000 : ms; // orange / red notices stay up 12 s (others as before)
-document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}</style>`);
+document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}${MSG_HIST_CSS}</style>`);
 import { GM_VIEWS, gmViewOf, gmViewForDrag } from "./logic/gmview.js";
+import { msgText, msgAdd, msgsFor, msgPinned, msgTargetOk } from "./logic/msgs.js";
 import { giftOf, giveItem, bagEntry, bagAdd, bagTake, agoText, encounterLoot, creditsOf, parseNotesLoot } from "./logic/items.js";
 import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml, rulesLines } from "./rules.js";
 // Pure game logic, unit tested in test/ (npm test)
@@ -2437,6 +2453,68 @@ async function xpDraw(fresh) {
     const r = await xpSend(pcs, xpGrp, xpGrpWhy.trim(), "group", "", "", prog); if (!r.bad.length) { xpGrp = 0; xpGrpWhy = ""; } });
   $("xpGo").onclick = () => go($("xpGo"), async (prog) => { const r = await xpSend(rows.filter(x => xpPick.has(x.id)), xpAmt, xpWhy, "", "", "", prog);
     xpPick = new Set(r.bad.map(x => x.id)); if (!r.bad.length) xpWhy = ""; });
+}
+// ---------------- MESSAGES (Jake, Dec 10 2026) ----------------
+// The envelope in the header, on every tab, for everyone. GM: write to everyone (a banner across the top of the map that
+// stays up until taken down, or fades) or privately to one or more players. Players: privately to the GM only (no
+// player-to-player). History: everyone sees the table's messages and their own private ones; the GM sees all.
+// Kept in the room (logic/msgs.js); the background page puts them on the map.
+const MSGS = "com.newscolos/msgs", MSGDOWN = "com.newscolos/msgdown";
+let msgMd = {}, msgOpen = false, msgTo = new Set(["all"]), msgStay = store.get("ns.msgFade") !== "1", msgDraft = "", msgSay = "", msgErr = false, msgBusy = false, msgPlayers = [];
+const msgSeenKey = () => "ns.msgSeen:" + (OBR.room?.id || "");
+function msgSync(md) { const was = JSON.stringify([msgMd[MSGS], msgMd[MSGDOWN]]); msgMd = md || {}; if (JSON.stringify([msgMd[MSGS], msgMd[MSGDOWN]]) === was) return msgDotDraw();
+  msgDotDraw(); if (msgOpen) msgDraw(); msgHistDraw(); }
+// REFERENCE → Playing → Message History (the one history; the envelope panel links to it)
+function msgHistDraw() { const box = $("refMsgs"); if (!box || !box.closest("details")?.open) return; box.innerHTML = msgHistHtml(msgMd[MSGS], me, isGM); }
+function msgDotDraw() {
+  const d = $("msgDot"); if (!d) return; const mine = isGM ? "gm" : me;
+  const l = msgsFor(msgMd[MSGS], me, isGM).filter(m => m.from !== mine), seen = +store.get(msgSeenKey()) || 0;
+  d.hidden = msgOpen || !l.some(m => m.ts > seen);
+}
+async function msgToggle() {
+  msgOpen = !msgOpen; $("msgBtn").classList.toggle("on", msgOpen); const p = $("msgPane");
+  if (msgOpen) { store.set(msgSeenKey(), String(Date.now())); if (isGM) msgPlayers = (await OBR.party.getPlayers().catch(() => [])).filter(x => x.role !== "GM"); msgDraw(); p.hidden = false;
+    p.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], { duration: 160, easing: "ease-out" }); }
+  else p.hidden = true;
+  msgDotDraw();
+}
+function msgDraw() {
+  const p = $("msgPane"); if (!p) return;
+  const list = msgsFor(msgMd[MSGS], me, isGM), pin = msgPinned(msgMd[MSGS], msgMd[MSGDOWN] || ""), hid = store.get("ns.msgHide");
+  const all = msgTo.has("all"), max = isGM ? 1000 : 300;
+  p.innerHTML = `<div class="mhd"><b>MESSAGES</b><button class="gbtn" id="msgX" title="Close">✕</button></div>
+    <textarea id="msgTx" maxlength="${max}" placeholder="${isGM ? (all ? "To everyone: read-aloud text, an offer to remember…" : "Private: only who you pick sees it") : "Private to the GM: only the GM sees this"}">${esc2(msgDraft)}</textarea>
+    ${isGM ? `<div class="mto"><small>TO</small><button class="xpc ${all ? "on" : ""}" data-mto="all">${all ? "✓ " : ""}Everyone</button>${msgPlayers.map(x => `<button class="xpc ${msgTo.has(x.id) ? "on" : ""}" data-mto="${esc2(x.id)}">${msgTo.has(x.id) ? "✓ " : ""}${esc2(x.name)}</button>`).join("")}${msgPlayers.length ? "" : `<span class="mcount">No players in the room right now</span>`}</div>
+      ${all ? `<div class="mto"><small>ON THE MAP</small><button class="xpc ${msgStay ? "on" : ""}" data-mst="1">${msgStay ? "✓ " : ""}Stays up</button><button class="xpc ${msgStay ? "" : "on"}" data-mst="">${msgStay ? "" : "✓ "}Fades</button></div>` : ""}` : ""}
+    <div class="mrowb"><button class="sbtn" id="msgGo" ${msgBusy ? "disabled" : ""}>${isGM ? (all ? "SEND TO EVERYONE" : `SEND PRIVATELY (${[...msgTo].length})`) : "SEND TO THE GM"}</button><span class="mcount" id="msgN">${msgDraft.length} / ${max}</span></div>
+    ${msgSay ? `<div class="msay ${msgErr ? "err" : ""}">${esc2(msgSay)}</div>` : ""}
+    ${pin ? `<div class="mup"><span><b>Up on the map:</b> ${esc2(pin.text.length > 90 ? pin.text.slice(0, 90).trim() + " (more on the map)" : pin.text)}</span>${isGM ? `<button class="gbtn" id="msgDown" title="Take it down for everyone (tap twice)">TAKE DOWN</button>` : hid === pin.id ? `<button class="gbtn" id="msgShow">SHOW IT AGAIN</button>` : ""}</div>` : ""}
+    <button class="sbtn mhbtn" id="msgHist" title="Every message you can see, newest first (REFERENCE → Playing → Message History)">MESSAGE HISTORY (${list.length})</button>`;
+  $("msgX").onclick = msgToggle;
+  $("msgTx").oninput = () => { msgDraft = $("msgTx").value; $("msgN").textContent = `${msgDraft.length} / ${max}`; };
+  p.querySelectorAll("[data-mto]").forEach(b => b.onclick = () => { const k = b.dataset.mto;
+    if (k === "all") msgTo = new Set(["all"]); else { msgTo.delete("all"); msgTo.has(k) ? msgTo.delete(k) : msgTo.add(k); if (!msgTo.size) msgTo.add("all"); }
+    msgDraw(); });
+  p.querySelectorAll("[data-mst]").forEach(b => b.onclick = () => { msgStay = !!b.dataset.mst; store.set("ns.msgFade", msgStay ? "" : "1"); msgDraw(); });
+  $("msgGo").onclick = msgSend;
+  $("msgHist").onclick = () => { msgToggle(); popOut("__msgs"); };
+  if ($("msgShow")) $("msgShow").onclick = () => { store.set("ns.msgHide", ""); try { localStorage.setItem("ns.msgShow", String(Date.now())); } catch {} msgDraw(); };
+  if ($("msgDown")) $("msgDown").onclick = async () => { const b = $("msgDown");
+    if (!b.dataset.arm) { b.dataset.arm = "1"; b.textContent = "Sure?"; setTimeout(() => { if (b.isConnected) { delete b.dataset.arm; b.textContent = "TAKE DOWN"; } }, 3000); return; }
+    await OBR.room.setMetadata({ [MSGDOWN]: pin.id }).catch(() => {}); };
+}
+async function msgSend() {
+  const text = msgText(msgDraft, isGM); if (!text || msgBusy) return;
+  const targets = isGM ? [...msgTo] : ["gm"]; if (!targets.every(t => msgTargetOk(t, isGM))) return;
+  msgBusy = true; msgSay = ""; msgDraw();
+  try { const who = isGM ? "GM" : [myChar(), await OBR.player.getName().catch(() => "")].filter(Boolean).join(" · ") || "A player";
+    const md = await OBR.room.getMetadata(); let l = md[MSGS];
+    for (const to of targets) { const toName = to === "all" ? "everyone" : to === "gm" ? "GM" : msgPlayers.find(x => x.id === to)?.name || "a player";
+      l = msgAdd(l, { id: crypto.randomUUID().slice(0, 8), ts: Date.now(), from: isGM ? "gm" : me, fromName: who, to, toName, text, stay: to === "all" ? msgStay : true }); }
+    await OBR.room.setMetadata({ [MSGS]: l, ...(isGM && targets[0] === "all" && msgStay ? { [MSGDOWN]: "" } : {}) });
+    msgDraft = ""; msgErr = false; msgSay = isGM ? (targets[0] === "all" ? (msgStay ? "✓ Up on the map for everyone." : "✓ Sent to everyone (it fades).") : `✓ Sent privately to ${targets.length}.`) : "✓ Sent to the GM. Only the GM sees it.";
+  } catch (x) { msgErr = true; msgSay = "Didn't send: " + (x?.message || x); }
+  msgBusy = false; msgMd = await OBR.room.getMetadata().catch(() => msgMd); msgDraw();
 }
 // ---- GIVE ITEMS and DROPPED ITEMS (Jake, Dec 10 2026) ----
 // GIVE ITEMS: the GM types an item (name, size, how many), taps who gets it, and it's written straight onto each sheet's
@@ -7199,9 +7277,9 @@ function showRules() {
   if (!store.get("ns.code")) { $("ru").innerHTML = `<div class="empty">Open the CHARACTER SHEET tab and enter the table code first.</div>`; return; }
   if ($("ru").dataset.ready) return;
   $("ru").dataset.ready = "1";
-  const title = (k) => k === "__rolls" ? "Roll History" : k === "__sdh" ? "Success Delta History" : (SECTIONS.find(x => x[1] === k) || [k])[0];
-  const item = (k) => `<details class="rs" data-k="${k}"><summary>${esc2(title(k).toUpperCase())}<button class="pop" data-k="${k}" title="Pop out">${POP_ICON}</button></summary><div class="rb" ${k === "__rolls" ? 'id="refRolls"' : k === "__sdh" ? 'id="refSdh"' : ""}></div></details>`;
-  $("ru").innerHTML = REF_GROUPS.map(([g, keys]) => `<div class="rgh">${esc2(g.toUpperCase())}</div>` + keys.filter(k => k === "__rolls" || k === "__sdh" || SECTIONS.some(x => x[1] === k)).map(item).join("")).join("");
+  const title = (k) => k === "__rolls" ? "Roll History" : k === "__sdh" ? "Success Delta History" : k === "__msgs" ? "Message History" : (SECTIONS.find(x => x[1] === k) || [k])[0];
+  const item = (k) => `<details class="rs" data-k="${k}"><summary>${esc2(title(k).toUpperCase())}<button class="pop" data-k="${k}" title="Pop out">${POP_ICON}</button></summary><div class="rb" ${k === "__rolls" ? 'id="refRolls"' : k === "__sdh" ? 'id="refSdh"' : k === "__msgs" ? 'id="refMsgs"' : ""}></div></details>`;
+  $("ru").innerHTML = REF_GROUPS.map(([g, keys]) => `<div class="rgh">${esc2(g.toUpperCase())}</div>` + keys.filter(k => k === "__rolls" || k === "__sdh" || k === "__msgs" || SECTIONS.some(x => x[1] === k)).map(item).join("")).join("");
   document.querySelectorAll(".pop").forEach(b => b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); popOut(b.dataset.k); });
   // POP OUT PARTY (Jake, Dec 10): a small button on the right of the first heading, above Roll History. Everyone gets
   // it; the pop-out shows each person their own Party view (players: the player version, the GM: the GM version)
@@ -7212,6 +7290,7 @@ function showRules() {
     const body = d.querySelector(".rb");
     if (d.dataset.k === "__rolls") return render(lastRolls);
     if (d.dataset.k === "__sdh") return sdHistDraw();
+    if (d.dataset.k === "__msgs") return msgHistDraw();
     if (!d.open || body.dataset.done) return;
     body.innerHTML = `<div class="rr">Loading…</div>`;
     try { body.innerHTML = await sectionHtml(d.dataset.k) || "<div class='rr'>Nothing here yet.</div>"; if (d.dataset.k !== "wip") body.dataset.done = "1"; } // the rules draft re-reads every time it's opened
@@ -8571,13 +8650,15 @@ $("handpop").onclick = () => popOut("__uplink");
 if (standalone) {
   document.querySelector('.tab[data-t="sheet"]').click();
   document.querySelector("nav").insertAdjacentHTML("beforeend", `<span style="color:var(--dim);font-size:10px">TEST</span>`);
+  $("msgBtn").hidden = false; $("msgBtn").onclick = msgToggle; // the messages panel can be looked at in a plain browser too (nothing sends)
 } else {
   OBR.onReady(async () => {
     me = await OBR.player.getId();
     isGM = (await OBR.player.getRole()) === "GM";
     campaign = String((await OBR.room.getMetadata())[CAMP] || "");
     try { const md0 = await OBR.room.getMetadata(); npcSync(md0); respecSync(md0); shopSync(md0); lootSync(md0); bagSync(md0); } catch {}
-    OBR.room.onMetadataChange((md) => { try { npcSync(md); } catch {} try { respecSync(md); } catch {} try { shopSync(md); } catch {} try { lootSync(md); } catch {} try { bagSync(md); } catch {} turnSnapTake(md).catch(() => {}); try { undoTurnHear(md); } catch {} });
+    { const b = $("msgBtn"); b.hidden = PARTYPOP || UPLINK; b.onclick = msgToggle; try { msgSync(await OBR.room.getMetadata()); } catch {} }
+    OBR.room.onMetadataChange((md) => { try { npcSync(md); } catch {} try { respecSync(md); } catch {} try { shopSync(md); } catch {} try { lootSync(md); } catch {} try { bagSync(md); } catch {} try { msgSync(md); } catch {} turnSnapTake(md).catch(() => {}); try { undoTurnHear(md); } catch {} });
     try { const m0 = await OBR.room.getMetadata(); undoSeen = m0[UNDOTURN]?.ts || 0; turnSnapTake(m0).catch(() => {}); } catch {}
     encList = cache.get(ck("encList")) || [];
     OBR.room.onMetadataChange((md) => { // GM switched this room to another campaign: reload whatever tab is open

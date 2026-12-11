@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<style>
+  html, body { margin:0; height:100%; background:transparent; color:#f1f3f9; font-family:system-ui, sans-serif; overflow:hidden; }
+  .card { box-sizing:border-box; height:100vh; display:flex; flex-direction:column; padding:8px 12px 10px; border-radius:12px;
+    background:rgba(22,19,36,.94); border:1.5px solid #6b5aa0; box-shadow:0 8px 24px rgba(0,0,0,.55); animation:in .22s ease; }
+  /* PRIVATE (Jake: "they know it's not a message to everybody"): a different colour and a PRIVATE tag */
+  .card.priv { background:rgba(12,30,36,.95); border:1.5px dashed #4fb3c4; }
+  .hd { display:flex; align-items:center; gap:8px; flex:none; margin-bottom:4px; }
+  .tag { font:800 10.5px system-ui; letter-spacing:1.2px; color:#c9bdf5; }
+  .priv .tag { color:#8fe3f0; }
+  .tag b { display:inline-block; padding:1px 6px; margin-right:6px; border-radius:5px; background:#4fb3c4; color:#06161a; letter-spacing:.8px; }
+  .x { margin-left:auto; flex:none; background:transparent; color:#a9a3c4; border:1px solid #3a3d58; border-radius:6px; font:700 11px system-ui; padding:2px 8px; cursor:pointer; }
+  .x:hover { color:#fff; border-color:#6b5aa0; }
+  .x.arm { color:#efe9ff; border-color:#8a6bc9; background:#2c2548; }
+  .tx { flex:1; min-height:0; overflow:hidden; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.32; font-size:16px; }
+  .tx.scroll { overflow-y:auto; }
+  @keyframes in { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:none; } }
+  .out { opacity:0; transition:opacity .3s; }
+</style></head>
+<body><div class="card" id="c"><div class="hd"><span class="tag" id="tag"></span><button class="x" id="x"></button></div><div class="tx" id="tx"></div></div>
+<script type="module">
+  import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
+  // One message on the map (Jake, Dec 10). ?id= popover id · kind= all | priv · from= · text= · mid= message id ·
+  // gm=1 (this screen is the GM's) · fade=ms (a fading message; hover keeps it up)
+  const q = new URLSearchParams(location.search), id = q.get("id"), kind = q.get("kind"), gm = q.get("gm") === "1", fade = +q.get("fade") || 0, mid = q.get("mid") || "";
+  const c = document.getElementById("c"), tx = document.getElementById("tx"), x = document.getElementById("x");
+  if (kind === "priv") c.classList.add("priv");
+  document.getElementById("tag").innerHTML = kind === "priv" ? `<b>PRIVATE</b>${esc(q.get("from") || "")}` : esc(q.get("from") || "THE GM");
+  tx.textContent = q.get("text") || "";
+  function esc(s) { return String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch])); }
+  // never grow the card or cut the text off: shrink the font until it fits (scroll only past the smallest size)
+  for (let f = 16; f >= 11; f--) { tx.style.fontSize = f + "px"; if (tx.scrollHeight <= tx.clientHeight + 1) break; if (f === 11) tx.classList.add("scroll"); }
+  const ready = new Promise(r => OBR.isAvailable ? OBR.onReady(r) : r());
+  const close = () => { c.classList.add("out"); setTimeout(() => ready.then(() => OBR.isAvailable && OBR.popover.close(id).catch(() => {})), 280); };
+  // the table banner: the GM takes it down for everyone (tap twice); a player hides it on their own screen
+  const banner = kind === "all" && !fade;
+  x.textContent = banner && gm ? "Take down" : "✕"; x.title = banner && gm ? "Take it down for everyone (tap twice)" : banner ? "Hide it on your screen (it stays in Messages)" : "Close";
+  x.onclick = async () => {
+    if (banner && gm) {
+      if (!x.classList.contains("arm")) { x.classList.add("arm"); x.textContent = "Sure? Tap again"; setTimeout(() => { x.classList.remove("arm"); x.textContent = "Take down"; }, 3000); return; }
+      await ready; if (OBR.isAvailable) await OBR.room.setMetadata({ "com.newscolos/msgdown": mid }).catch(() => {});
+    } else if (banner) { try { localStorage.setItem("ns.msgHide", mid); } catch {} }
+    close();
+  };
+  if (fade) { let t = setTimeout(close, fade); c.onmouseenter = () => clearTimeout(t); c.onmouseleave = () => { t = setTimeout(close, 4000); }; }
+</script></body></html>
