@@ -2488,7 +2488,7 @@ function msgDraw() {
       ${all ? `<div class="mto"><small>ON THE MAP</small><button class="xpc ${msgStay ? "on" : ""}" data-mst="1">${msgStay ? "✓ " : ""}Stays up</button><button class="xpc ${msgStay ? "" : "on"}" data-mst="">${msgStay ? "" : "✓ "}Fades</button></div>` : ""}` : ""}
     <div class="mrowb"><button class="sbtn" id="msgGo" ${msgBusy ? "disabled" : ""}>${isGM ? (all ? "SEND TO EVERYONE" : `SEND PRIVATELY (${[...msgTo].length})`) : "SEND TO THE GM"}</button><span class="mcount" id="msgN">${msgDraft.length} / ${max}</span></div>
     ${msgSay ? `<div class="msay ${msgErr ? "err" : ""}">${esc2(msgSay)}</div>` : ""}
-    ${pin ? `<div class="mup"><span><b>Up on the map:</b> ${esc2(pin.text.length > 90 ? pin.text.slice(0, 90).trim() + " (more on the map)" : pin.text)}</span>${isGM ? `<button class="gbtn" id="msgDown" title="Take it down for everyone (tap twice)">TAKE DOWN</button>` : hid === pin.id ? `<button class="gbtn" id="msgShow">SHOW IT AGAIN</button>` : ""}</div>` : ""}
+    ${pin ? `<div class="mup"><span><b>Up on the map:</b> ${esc2(pin.text.length > 90 ? pin.text.slice(0, 90).trim() + " (more on the map)" : pin.text)}</span>${isGM ? `<button class="gbtn" id="msgDown" title="Take it down for everyone">✕</button>` : hid === pin.id ? `<button class="gbtn" id="msgShow">SHOW IT AGAIN</button>` : ""}</div>` : ""}
     <button class="sbtn mhbtn" id="msgHist" title="Every message you can see, newest first (REFERENCE → Playing → Message History)">MESSAGE HISTORY (${list.length})</button>`;
   $("msgX").onclick = msgToggle;
   $("msgTx").oninput = () => { msgDraft = $("msgTx").value; $("msgN").textContent = `${msgDraft.length} / ${max}`; };
@@ -2499,9 +2499,7 @@ function msgDraw() {
   $("msgGo").onclick = msgSend;
   $("msgHist").onclick = () => { msgToggle(); popOut("__msgs"); };
   if ($("msgShow")) $("msgShow").onclick = () => { store.set("ns.msgHide", ""); try { localStorage.setItem("ns.msgShow", String(Date.now())); } catch {} msgDraw(); };
-  if ($("msgDown")) $("msgDown").onclick = async () => { const b = $("msgDown");
-    if (!b.dataset.arm) { b.dataset.arm = "1"; b.textContent = "Sure?"; setTimeout(() => { if (b.isConnected) { delete b.dataset.arm; b.textContent = "TAKE DOWN"; } }, 3000); return; }
-    await OBR.room.setMetadata({ [MSGDOWN]: pin.id }).catch(() => {}); };
+  if ($("msgDown")) $("msgDown").onclick = async () => { await OBR.room.setMetadata({ [MSGDOWN]: pin.id }).catch(() => {}); };
 }
 async function msgSend() {
   const text = msgText(msgDraft, isGM); if (!text || msgBusy) return;

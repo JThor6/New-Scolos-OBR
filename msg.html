@@ -10,7 +10,7 @@
   .tag { font:800 10.5px system-ui; letter-spacing:1.2px; color:#c9bdf5; }
   .priv .tag { color:#8fe3f0; }
   .tag b { display:inline-block; padding:1px 6px; margin-right:6px; border-radius:5px; background:#4fb3c4; color:#06161a; letter-spacing:.8px; }
-  .x { margin-left:auto; flex:none; background:transparent; color:#a9a3c4; border:1px solid #3a3d58; border-radius:6px; font:700 11px system-ui; padding:2px 8px; cursor:pointer; }
+  .x { margin-left:auto; flex:none; width:24px; height:22px; padding:0; background:transparent; color:#a9a3c4; border:1px solid #3a3d58; border-radius:6px; font:700 12px system-ui; cursor:pointer; }
   .x:hover { color:#fff; border-color:#6b5aa0; }
   .x.arm { color:#efe9ff; border-color:#8a6bc9; background:#2c2548; }
   .tx { flex:1; min-height:0; overflow:hidden; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.32; font-size:16px; }
@@ -35,12 +35,12 @@
   const close = () => { c.classList.add("out"); setTimeout(() => ready.then(() => OBR.isAvailable && OBR.popover.close(id).catch(() => {})), 280); };
   // the table banner: the GM takes it down for everyone (tap twice); a player hides it on their own screen
   const banner = kind === "all" && !fade;
-  x.textContent = banner && gm ? "Take down" : "✕"; x.title = banner && gm ? "Take it down for everyone (tap twice)" : banner ? "Hide it on your screen (it stays in Messages)" : "Close";
+  // Dec 10 (Jake): a plain little ✕ box on every card. On the table banner the GM's ✕ takes it down for everyone; a
+  // player's ✕ hides it on their screen only (it stays in Message History).
+  x.textContent = "✕"; x.title = banner && gm ? "Take it down for everyone" : banner ? "Hide it on your screen (it stays in Message History)" : "Close";
   x.onclick = async () => {
-    if (banner && gm) {
-      if (!x.classList.contains("arm")) { x.classList.add("arm"); x.textContent = "Sure? Tap again"; setTimeout(() => { x.classList.remove("arm"); x.textContent = "Take down"; }, 3000); return; }
-      await ready; if (OBR.isAvailable) await OBR.room.setMetadata({ "com.newscolos/msgdown": mid }).catch(() => {});
-    } else if (banner) { try { localStorage.setItem("ns.msgHide", mid); } catch {} }
+    if (banner && gm) { await ready; if (OBR.isAvailable) await OBR.room.setMetadata({ "com.newscolos/msgdown": mid }).catch(() => {}); }
+    else if (banner) { try { localStorage.setItem("ns.msgHide", mid); } catch {} }
     close();
   };
   if (fade) { let t = setTimeout(close, fade); c.onmouseenter = () => clearTimeout(t); c.onmouseleave = () => { t = setTimeout(close, 4000); }; }
