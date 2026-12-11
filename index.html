@@ -1704,6 +1704,7 @@ function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch { 
 const store = { get: (k) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } }, set: (k, v) => { lsSet(k, v); } };
 const TIPS_ON = false; // Jake, Nov 26: first-time tips are off for now (they got in the way). true brings them and the switch back.
 let isGM = false, sheetVals = null, busy = false;
+const pogShown = new Map(); // sheet id -> the PUT POG ON THE TABLE button was showing (see pogQuick)
 // Campaigns: the GM sets this room's campaign (a subfolder name in Drive) on the GM tab. "" = main campaign.
 // Everything per-character or per-encounter is remembered per campaign, so one player can be in two games.
 const CAMP = "com.newscolos.campaign";
@@ -2014,7 +2015,7 @@ function drawSheet() {
   const trained = chips(...L.trained, "skills"), untrained = chips(...L.untrained, "untrained");
   const copMaxT = String(copMaxNow());
   $("shbody").innerHTML = `
-    ${V("H16") ? "" : (deadSeen.set(sheetId(), false), "")}<div class="shead">${ptHead()}<div class="shn"><b>${esc2(V("C3") || "Unnamed")}${isGM && npcs.includes(sheetId()) ? ` <span class="npct" title="NPC: the GM plays this character">NPC</span>` : ""}${V("H16") ? ` <span class="deadtag">(DEAD)</span>` : ""}</b><button id="pogQuick" class="sbtn pogq" hidden title="Put your pog in the middle of your screen">⬇ PUT POG ON THE TABLE</button><small>${[V("C4"), V("F5") !== "" ? "Level " + V("F5") : ""].filter(Boolean).map(esc2).join(" · ")}${xpOver(num(V("F3"))) ? `<span class="xpoverc" title="More XP spent than earned. Manage Character: lower skills until XP to spend is back to 0.">⚠ ${xpOver(num(V("F3")))} XP over budget</span>` : ""}${V("F7") !== "" ? `<span class="cred" title="Credits">¤ ${esc2((n => n == null ? V("F7") : n.toLocaleString("en-US"))(num(V("F7"))))} credits</span>` : ""}</small></div>
+    ${V("H16") ? "" : (deadSeen.set(sheetId(), false), "")}<div class="shead">${ptHead()}<div class="shn"><b>${esc2(V("C3") || "Unnamed")}${isGM && npcs.includes(sheetId()) ? ` <span class="npct" title="NPC: the GM plays this character">NPC</span>` : ""}${V("H16") ? ` <span class="deadtag">(DEAD)</span>` : ""}</b><button id="pogQuick" class="sbtn pogq" ${pogShown.get(sheetId()) ? "" : "hidden"} title="Put your pog in the middle of your screen">⬇ PUT POG ON THE TABLE</button><small>${[V("C4"), V("F5") !== "" ? "Level " + V("F5") : ""].filter(Boolean).map(esc2).join(" · ")}${xpOver(num(V("F3"))) ? `<span class="xpoverc" title="More XP spent than earned. Manage Character: lower skills until XP to spend is back to 0.">⚠ ${xpOver(num(V("F3")))} XP over budget</span>` : ""}${V("F7") !== "" ? `<span class="cred" title="Credits">¤ ${esc2((n => n == null ? V("F7") : n.toLocaleString("en-US"))(num(V("F7"))))} credits</span>` : ""}</small></div>
       <span class="shcol"><span class="shbtns"><button id="reload" class="ibtn" title="Reload from Google Sheet">↻</button><button id="mgr" class="ibtn mgrb" title="Manage character: XP, skills, gear, notes">⚙ Manage Character</button></span><button class="sref hist" data-k="__rolls" title="Open Roll History beside the map">${REF_SVG}Roll History</button></span></div>
     <div id="ksbar" class="ksbar" hidden></div><div id="actbar" class="actbar" hidden></div><div id="cofxbar" class="cofxbar" hidden></div>
     <div class="stabrow"><div class="stab">ATTRIBUTES</div>${nbChips("p")}</div>
@@ -6814,6 +6815,8 @@ async function partyPogVis() {
   for (const b of bs) { b.hidden = !names || names.has(nm(b.dataset.n)); const p = b.nextElementSibling; if (p?.classList.contains("pogp")) p.hidden = b.hidden; }
 }
 // your own sheet (players), or the sheet the GM has open: the button beside the name
+// Dec 11 (Jake: the sheet bounced on every wound tap when the pog wasn't on the map): every redraw drew the button hidden,
+// then this showed it again a moment later, so the header shrank and grew. A redraw now starts the way it was last shown.
 async function pogQuick() {
   const b = $("pogQuick"); if (!b || standalone || partyOn) return;
   const id = sheetId(), name = V("C3").trim(); if (!id || !name) return;
@@ -6822,9 +6825,9 @@ async function pogQuick() {
   if (ptP.id === id && ptP.pogId !== undefined && ptP.pogId !== pid) { pid = ptP.pogId || ""; cache.set("pogid." + id, pid); } // made or remade in Manage Character
   let on = false; try { if (await OBR.scene.isReady()) on = (await OBR.scene.items.getItems(i => (i.layer === "CHARACTER" || i.layer === "MOUNT") && nm(i.name) === nm(name))).length > 0; else on = true; } catch { on = true; }
   const b2 = $("pogQuick"); if (!b2 || sheetId() !== id) return;
-  b2.hidden = !pid || on;
+  b2.hidden = !pid || on; pogShown.set(id, !b2.hidden);
   b2.onclick = async () => { b2.disabled = true; b2.textContent = "PLACING…";
-    try { await pogDrop(pid, name); b2.hidden = true; } catch (e) { b2.textContent = "Didn't work: tap to retry"; b2.title = String(e?.message || e); }
+    try { await pogDrop(pid, name); b2.hidden = true; pogShown.set(id, false); } catch (e) { b2.textContent = "Didn't work: tap to retry"; b2.title = String(e?.message || e); }
     b2.disabled = false; setTimeout(() => { if (b2.isConnected && !b2.hidden) b2.textContent = "⬇ PUT POG ON THE TABLE"; }, 3000); };
 }
 const pogQuickSoon = () => { clearTimeout(pogQT); pogQT = setTimeout(pogQuick, 300); };
