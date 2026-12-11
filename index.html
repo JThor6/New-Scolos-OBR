@@ -1114,6 +1114,9 @@
   #sh .g2b > .fld.c .uses .chk { margin:0 0 3px; }
   .pwb.pwu { opacity:.55; }
   #sh .att.dp { display:flex; flex-direction:column; align-items:center; justify-content:flex-start; padding:4px 0 5px; border-width:3px; }
+  /* Dec 11 (Jake: the sheet bounced on Critical Wound): "ALL ROLLS" sits inside the card's bottom edge, so the card (and the
+     whole row under it) never grows when a wound penalty starts or ends */
+  #sh .att.dp { position:relative; } #sh .att.dp em { position:absolute; left:0; right:0; bottom:3px; text-align:center; line-height:1; pointer-events:none; }
   #sh .att.dp b.egg { display:flex; justify-content:center; line-height:1; color:#f1f3f9; }
   #sh .att.dp b.egg .skull { width:30px; height:30px; filter:drop-shadow(0 0 5px rgba(255,70,60,.75)) drop-shadow(0 1px 1px #000); }
   #sh .att.dp b.egg.pop .skull { animation:eggpop .45s ease-out both; }
