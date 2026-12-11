@@ -42,6 +42,17 @@ export function findPeriod(prof, minP = 12, maxP) {
     res.push({ p, phase: bph, score: best / (mean * 3) }); // a 3-pixel window: an even spread scores 1
   }
   if (!res.length) return null;
+  // Dec 10 (Jake's Tom Cartos map): a big spacing has only a few teeth, so a few boulder and cliff edges can score it
+  // higher than a faint real grid. The real grid is a SHARP peak (spacings a little either side score far lower) whose
+  // double scores about as well (a half-square's double would score much better). Take the smallest spacing like that.
+  const sharp = (r) => { const near = res.filter(o => o.p >= r.p * 0.8 && o.p <= r.p * 1.2 && Math.abs(o.p - r.p) > 1.5).map(o => o.score).sort((a, b) => a - b);
+    return near.length ? r.score / Math.max(1e-9, near[Math.floor(near.length / 2)]) : 0; };
+  // and on the real spacing most teeth land on a line; on a third of it only every third tooth does
+  // (Jake's map: the real 68 px lands on a line 96-100% of the time; half of it ~60%, a third ~40%)
+  const hp2 = [...hp].sort((a, b) => a - b), bar = hp2[Math.floor(n * 0.9)]; // the top 10% of edges count as a line
+  const hits = (r) => { let h = 0, c = 0; for (let x = r.phase; x < n; x += r.p) { const i = Math.round(x); if (i >= n) break; if (Math.max(hp[i], hp[i - 1] || 0, hp[i + 1] || 0) >= bar) h++; c++; } return c ? h / c : 0; };
+  const real = res.find(r => r.score >= 2.2 && sharp(r) >= 1.6 && hits(r) >= 0.8);
+  if (real) { const fine = refineP(hp, real.p); return { ...real, p: fine, phase: linePhase(hp, fine, real.phase * fine / real.p) }; }
   const top = res.reduce((a, b) => (b.score > a.score ? b : a));
   // the smallest spacing that does nearly as well as the best one, and divides it (not some unrelated spacing)
   const pick = res.find(r => r.score >= top.score * 0.8 && Math.abs(top.p / r.p - Math.round(top.p / r.p)) < 0.06) || top;

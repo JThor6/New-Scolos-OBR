@@ -70,3 +70,15 @@ test("mapPlace: the map's grid line lands on an Owlbear grid corner, near the ce
   const k = 150 / 70, midX = r.position.x + (1050 - 13) * k, midY = r.position.y + (700 - 40) * k;
   assert.ok(Math.abs(midX - 1000) <= 75 && Math.abs(midY - 800) <= 75);
 });
+
+// Jake's Tom Cartos map (Dec 10): faint white grid every 68 px at 1500 wide (140 px a square on the 3080 px map: 22 x 17
+// squares) under big boulders and cliffs. The finder used to pick 340 px across and 136 px down (5x and 2x), so the map
+// came in far too small and the two directions disagreed.
+import { readFileSync } from "node:fs";
+import { findPeriod } from "../logic/maps.js";
+test("findPeriod: Tom Cartos map, the real 68 px grid wins over big-shape multiples (both directions)", () => {
+  const f = JSON.parse(readFileSync(new URL("./fixture-tomcartos-grid.json", import.meta.url)));
+  const px = findPeriod(Float64Array.from(f.x), 12, f.w / 3), py = findPeriod(Float64Array.from(f.y), 12, f.h / 3);
+  assert.ok(Math.abs(px.p - 68.2) < 1, "across: " + px.p);
+  assert.ok(Math.abs(py.p - 68.2) < 1, "down: " + py.p);
+});
