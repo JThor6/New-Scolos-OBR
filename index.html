@@ -14,7 +14,7 @@
   /* Nov 30 night #3: the header (NEW SCOLOS + tabs) stays at the top for everyone while the page scrolls */
   body > header { position:sticky; top:0; z-index:30; backdrop-filter:blur(6px); background:rgba(0,0,0,.78); }
   /* Dec 9 (Jake): anything scrolled "to the top" (the monster whose turn it is, etc.) lands below the sticky header, not under it */
-  html { scroll-padding-top:calc(var(--hdrH, 0px) + 4px); }
+  html { scroll-padding-top:calc(var(--hdrH, 0px) + 4px); scrollbar-gutter:stable; } /* Dec 10 (Jake): the scrollbar coming and going made everything change width when switching GM views */
   header h1 { font-family:'Bangers', Impact, sans-serif; font-weight:400; letter-spacing:1px; margin:0; font-size:22px; white-space:nowrap; }
   header span { font-family:'Bangers', Impact, sans-serif; font-size:16px; color:var(--dim); }
   main { padding:10px 12px; }
@@ -672,6 +672,13 @@
   .dbrow .dbn { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; } .dbrow .dbn b { font-size:12px; overflow-wrap:anywhere; } .dbrow .dbn small { font-size:10px; color:var(--dim); }
   .dbrow .gbtn { padding:3px 9px; font-size:10.5px; flex:none; } .dbrow .dbx[data-arm] { border-color:#8a6bc9; color:#e4dcff; }
   #mo .gcamp { margin:0 0 12px; } #mo .gtbl .offchips small { flex-basis:100%; } #mo .gtbl .offchips .ofc { font-size:12px; padding:4px 10px; }
+  /* Dec 10 (Jake: "no buttons should be changing sizes"): the fight's quick buttons keep one height whatever they say
+     (Sure? Tap again…, Clearing…); longer words just get smaller */
+  #mo .grow.gquick, #mo .grow.gquick2 { grid-auto-rows:36px; }
+  #mo .grow.gquick > *, #mo .grow.gquick2 > *, #mo .grow.gquick .hstat { height:36px; box-sizing:border-box; overflow:hidden; margin:0; padding:2px 4px !important; line-height:1.1; white-space:normal; display:inline-flex; align-items:center; justify-content:center; text-align:center; min-width:0 !important; }
+  #mo .grow.gquick [data-armed="1"], #mo .grow.gquick2 [data-armed="1"], #mo .grow.gquick .hstat { font-size:9.5px !important; }
+  #mo .grow.gquick .hstat { border:1px solid #3a3d55; border-radius:7px; background:rgba(30,27,48,.9); font:800 9.5px system-ui; color:#a7acc4; }
+  .mapgrid { width:100%; margin-top:6px; }
   #mo .glay { margin:0 0 12px; } #mo .gsec { font:800 12px system-ui; letter-spacing:1.2px; color:#a99be0; margin:4px 0 6px; padding-bottom:4px; border-bottom:1px solid #2f3350; cursor:default;  display:flex; align-items:center; }
   #mo .gscrbtn { margin-left:auto; font:500 11px system-ui; letter-spacing:.3px; color:#8b84a8; background:transparent; border:1px solid #3a3d58; border-radius:6px; padding:2px 8px; cursor:pointer; } #mo .gscrbtn.on { color:#d9d2f5; border-color:#6b5aa0; background:#2a2440; } #mo .gscrbtn:hover { color:#c9c0f0; border-color:#5b4f9a; background:#24223a; }
   .mapdrop { display:flex; flex-direction:column; align-items:center; gap:4px; padding:22px 10px; border:2px dashed #4a4470; border-radius:10px; color:var(--ink); text-align:center; cursor:pointer; transition:border-color .2s, background .2s; }
@@ -5682,7 +5689,7 @@ function mapSect() {
 }
 function mapDraw() {
   const box = $("mapBox"); if (!box) return; const m = MAP.f;
-  const how = !m ? "" : m.how === "name" ? "Size from the file name" : m.how === "grid" ? "Found the grid in the picture" : "No grid found: set the squares across so the lines match the map";
+  const how = !m ? "" : m.how === "name" ? "Size from the file name" : m.how === "grid" ? "Found the grid in the picture (purple lines: preview only, nothing is drawn on your map)" : "No grid found: set the squares across so the lines match the map";
   box.innerHTML = !m ? `<label class="mapdrop" id="mapDrop"><b>Drop a map here</b><small>or paste it (Ctrl+V), or tap to pick a file. JPG, PNG or WebP.</small><input type="file" id="mapFile" accept="image/*" hidden></label>`
     : `<div class="mapprev"><canvas id="mapCv"></canvas></div>
       <div class="maphow ${m.how === "guess" ? "warn" : ""}">${how}</div>
@@ -5691,7 +5698,8 @@ function mapDraw() {
       <input id="mapName" class="mapname" value="${esc2(m.name)}" maxlength="60" placeholder="Map name">
       <div class="g2 mapbtns"><button class="sbtn on" id="mapTable" ${MAP.busy ? "disabled" : ""}>⬇ PUT ON THE TABLE</button><button class="sbtn" id="mapLib" ${MAP.busy ? "disabled" : ""} title="Keep it in your own Owlbear maps, sized to 5 ft squares">⬆ SAVE TO MY OWLBEAR MAPS</button></div>
       <button class="sbtn mapx" id="mapClear">✕ CLEAR</button>`;
-  box.insertAdjacentHTML("beforeend", `<div class="mapmsg ${MAP.err ? "err" : ""}" id="mapMsg">${esc2(MAP.busy || MAP.msg)}</div>`);
+  box.insertAdjacentHTML("beforeend", `<button class="sbtn mapgrid ${mapGridOn() ? "on" : ""}" id="mapGridBtn" title="Owlbear's own grid lines drawn over the map. Most maps have their grid printed on them already, so it's off unless you turn it on. Changes this scene right away.">OWLBEAR GRID LINES: ${mapGridOn() ? "ON" : "OFF"}</button><div class="mapmsg ${MAP.err ? "err" : ""}" id="mapMsg">${esc2(MAP.busy || MAP.msg)}</div>`);
+  $("mapGridBtn").onclick = async () => { store.set("ns.mapGrid", mapGridOn() ? "" : "1"); const b = $("mapGridBtn"); b.classList.toggle("on", mapGridOn()); b.textContent = `OWLBEAR GRID LINES: ${mapGridOn() ? "ON" : "OFF"}`; await mapGridApply(); };
   if (!m) {
     const z = $("mapDrop"), ok = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
     z.ondragover = (e) => { if (!ok(e)) return; e.preventDefault(); e.stopPropagation(); z.classList.add("over"); };
@@ -5708,6 +5716,15 @@ function mapDraw() {
   $("mapClear").onclick = () => { MAP.f = null; MAP.msg = ""; MAP.err = false; mapDraw(); };
   $("mapTable").onclick = () => mapGo("table");
   $("mapLib").onclick = () => mapGo("lib");
+}
+// Owlbear's grid lines (Jake, Dec 10): most of his maps have the grid printed on them, so Owlbear's lines are hidden
+// (opacity 0) unless he turns them on. The opacity he had before is kept, so ON brings back his own setting.
+const mapGridOn = () => store.get("ns.mapGrid") === "1";
+async function mapGridApply() {
+  if (standalone || !OBR.isReady) return; try { if (!(await OBR.scene.isReady())) return;
+    const now = await OBR.scene.grid.getOpacity().catch(() => null);
+    if (mapGridOn()) await OBR.scene.grid.setOpacity(Number(store.get("ns.mapGridOp")) || 0.5);
+    else { if (now > 0) store.set("ns.mapGridOp", String(now)); await OBR.scene.grid.setOpacity(0); } } catch {}
 }
 // the picture with the grid the add-on will use drawn over it, so a wrong guess is easy to see
 function mapPaint() {
@@ -5774,6 +5791,7 @@ async function mapGo(where) {
     const item = buildImage({ url: `https://lh3.googleusercontent.com/d/${r.mapId}=w${W}`, mime, width: W, height: H }, { dpi: at.dpi, offset: at.offset })
       .name(name).position(at.position).layer("MAP").locked(true).build();
     await OBR.scene.items.addItems([item]);
+    await mapGridApply(); // Owlbear's own grid lines off unless he turned them on
     MAP.busy = ""; MAP.msg = `“${name}” is on the table (locked: right-click it in Owlbear to unlock and move it). Saved in Drive: Game Assets → Maps.${note}`;
   } catch (x) { MAP.busy = ""; MAP.msg = "Didn't work: " + (x?.message || x); MAP.err = true; }
   mapDraw();
