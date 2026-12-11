@@ -654,6 +654,11 @@
   .hichip small { font:800 8.5px/9px system-ui; letter-spacing:0; text-align:right; color:inherit; }
   .hichip.full { color:#cfa8ff; }
   /* GM tab layout (Nov 29) */
+  #mo .gviews { position:sticky; top:0; z-index:20; display:flex; gap:5px; margin:-2px -2px 10px; padding:6px 2px; background:rgba(16,14,26,.94); backdrop-filter:blur(6px); }
+  #mo .gvbtn { flex:1 1 0; min-width:0; padding:9px 4px; border-radius:8px; border:1px solid #34304d; background:#1d1a2c; color:#8f88ad; font:800 12.5px system-ui; letter-spacing:1px; cursor:pointer; white-space:nowrap; transition:background .15s, color .15s, border-color .15s; }
+  #mo .gvbtn:hover { color:#cfc6f2; border-color:#4f4680; }
+  #mo .gvbtn.on { background:#2c2548; color:#e4dcff; border-color:#6b5aa0; box-shadow:inset 0 -2px 0 #7d6bc0; }
+  #mo .grow.gquick { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); } #mo .grow.gquick .sref.hist { padding:6px 4px; font-size:10.5px; line-height:1.15; text-align:center; } #mo .grow.gquick #gmHealW { display:contents !important; }
   #mo .glay { margin:0 0 12px; } #mo .gsec { font:800 12px system-ui; letter-spacing:1.2px; color:#a99be0; margin:4px 0 6px; padding-bottom:4px; border-bottom:1px solid #2f3350; cursor:default;  display:flex; align-items:center; }
   #mo .gscrbtn { margin-left:auto; font:500 11px system-ui; letter-spacing:.3px; color:#8b84a8; background:transparent; border:1px solid #3a3d58; border-radius:6px; padding:2px 8px; cursor:pointer; } #mo .gscrbtn.on { color:#d9d2f5; border-color:#6b5aa0; background:#2a2440; } #mo .gscrbtn:hover { color:#c9c0f0; border-color:#5b4f9a; background:#24223a; }
   .mapdrop { display:flex; flex-direction:column; align-items:center; gap:4px; padding:22px 10px; border:2px dashed #4a4470; border-radius:10px; color:var(--ink); text-align:center; cursor:pointer; transition:border-color .2s, background .2s; }
@@ -1164,6 +1169,7 @@ try { const show0 = OBR.notification.show.bind(OBR.notification);
   OBR.notification.show = (m, k) => { if (!/^⚔ (Your turn|On deck)/.test(String(m))) { try { const l = msgLog(); l.unshift({ t: Date.now(), k, m: String(m).slice(0, 800) }); localStorage.setItem(MSGLOG, JSON.stringify(l.slice(0, 20))); } catch {} } return show0(m, k); }; } catch {}
 const noteMs = (k, ms) => (k === "WARNING" || k === "ERROR") ? 12000 : ms; // orange / red notices stay up 12 s (others as before)
 document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}</style>`);
+import { GM_VIEWS, gmViewOf, gmViewForDrag } from "./logic/gmview.js";
 import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml, rulesLines } from "./rules.js";
 // Pure game logic, unit tested in test/ (npm test)
 import { num, sgn, nm, tc, pCell , encSplit, encFix, fitFont, errText } from "./logic/util.js";
@@ -5544,7 +5550,7 @@ window.addEventListener("storage", (e) => { if (e.key === HID) hideDraw(); });
 // lined up with Owlbear's. PUT ON THE TABLE saves the picture in Drive (Game Assets -> Maps, shared by link) because
 // Owlbear loads a map from an address; SAVE TO MY OWLBEAR MAPS puts it in the GM's own Owlbear storage, already sized.
 const MAP_BRIDGE = "2026-12-10a"; // the Sheet Bridge version that saves maps
-const MAP = { open: false, f: null, busy: "", msg: "", err: false };
+const MAP = { open: true, f: null, busy: "", msg: "", err: false };
 function mapSect() {
   const d = document.createElement("details"); d.className = "glay gmaps"; d.open = MAP.open;
   d.innerHTML = `<summary class="gsec">🗺 MAPS</summary><div id="mapBox"></div>`;
@@ -5658,54 +5664,68 @@ document.addEventListener("paste", (e) => {
   const f = [...(e.clipboardData?.files || [])].find(f => /^image\//.test(f.type)); if (!f) return;
   e.preventDefault(); mapLoad(new File([f], f.name && f.name !== "image.png" ? f.name : "Pasted map.png", { type: f.type }));
 });
-// GM tab layout (Jake picked "fight first", Nov 29): the same buttons, regrouped after drawing so every binding stays:
-// FIGHT (initiative), MONSTERS (encounter, table buttons, cards), PARTY & RESET, then SETTINGS and STASIS folded away.
+// GM tab layout (Jake, Dec 10 2026: "so much crap before you have the monsters"): three views picked with long buttons
+// across the top (logic/gmview.js). RUN: fight + monsters (Test mode on the MONSTERS heading). PARTY: XP, New Day, COP,
+// who's at the table. PREP: shops, maps, settings, clean-up. The same buttons, moved after drawing so every binding stays.
+let gmView = gmViewOf(store.get("ns.gmView")); const gmScroll = {};
+function gmViewSet(k) {
+  if (k === gmView) return; const el = $("mo") ? scrollParent($("mo")) : null;
+  if (el) gmScroll[gmView] = el.scrollTop; gmView = k; store.set("ns.gmView", k);
+  document.querySelectorAll("#mo .gview").forEach(v => { v.hidden = v.dataset.v !== k; });
+  document.querySelectorAll("#mo .gvbtn").forEach(b => b.classList.toggle("on", b.dataset.v === k));
+  const sc = el || ($("mo") ? scrollParent($("mo")) : null); if (sc) { const y = gmScroll[k] || 0; sc.scrollTop = y; requestAnimationFrame(() => { sc.scrollTop = y; }); }
+}
+function gmSwTop() { const sw = document.querySelector("#mo .gviews"), h = document.querySelector("body > header"); if (sw && h) sw.style.top = h.offsetHeight + "px"; }
+window.addEventListener("resize", gmSwTop);
 function gmLayout() {
-  const mo = $("mo"); if (!mo || mo.querySelector(":scope > .glay")) return;
-  const mk = (cls, title, fold) => { const d = document.createElement(fold ? "details" : "div"); d.className = "glay " + cls;
+  const mo = $("mo"); if (!mo || mo.querySelector(":scope > .gviews")) return;
+  const mk = (cls, title, fold, open) => { const d = document.createElement(fold ? "details" : "div"); d.className = "glay " + cls; if (fold && open) d.open = true;
     d.innerHTML = fold ? `<summary class="gsec">${title}</summary>` : `<div class="gsec">${title}</div>`; return d; };
-  const fight = mk("gfight", "⚔ FIGHT"), mons = mk("gmons", "👹 MONSTERS"), party = mk("gparty", "🧑 PARTY &amp; RESET"),
-    set = mk("gset", "⚙ SETTINGS", true), stas = mk("gstas", "STASIS / CLEAN UP CHARACTERS", true);
   const take = (to, el) => { if (el) to.appendChild(el); };
+  const row = (...els) => { const r = document.createElement("div"); r.className = "grow"; els.forEach(e => take(r, e)); return r; };
+  const gbtn = (id, txt, tip, fn) => { const b = document.createElement("button"); b.id = id; b.className = "gscrbtn"; b.title = tip; b.textContent = txt; b.onclick = fn; return b; };
   const initbox = mo.querySelector(".initbox"), tools = initbox?.querySelector(".inittools");
-  // PARTY & RESET: Party, Roll History, GM screen / Reset, New Day, COP / clear wounds and conditions, party pogs
-  const r1 = document.createElement("div"), r2 = document.createElement("div"), r3 = document.createElement("div");
-  r1.className = r2.className = r3.className = "grow";
-  take(r1, $("gmPty")); take(r1, tools?.querySelector('[data-k="__rolls"]')); take(r1, $("gmXp"));
-  // GM screen: a small, quiet toggle on the right of the FIGHT heading (Jake, Nov 29)
-
-  { const t = document.createElement("button"); t.id = "testBtn"; t.className = "gscrbtn" + (testOn() ? " on" : "");
-    t.title = "On: every attack rolls its targets' defense by itself (party and monsters), and calling initiative rolls the party's too. Off: players roll their own defense (monsters always roll theirs).";
-    t.textContent = "Test mode: " + (testOn() ? "ON" : "OFF"); t.onclick = () => { store.set("ns.testMode2", testOn() ? "" : "1"); testApply(); };
-    fight.querySelector(".gsec").appendChild(t); }
-  { const u = document.createElement("button"); u.id = "undoBtn"; u.className = "gscrbtn";
-    u.title = "Takes back the last wound auto damage marked (wrong target, wrong button). Tap twice. Up to 3 in a row.";
-    u.textContent = "↶ Undo"; u.onclick = async () => {
+  // ---- RUN ----
+  const fight = mk("gfight", "⚔ FIGHT"), mons = mk("gmons", "👹 MONSTERS");
+  { const u = gbtn("undoBtn", "↶ Undo", "Takes back the last wound auto damage marked (wrong target, wrong button). Tap twice. Up to 3 in a row.", null);
+    u.onclick = async () => {
       if (!u.dataset.arm) { const p = undoPick(adBoxes(), Date.now(), undoRun); if (!p) return gmNote(undoRun >= 3 ? "Undid 3 in a row: that's the limit." : "Nothing to undo: no wound marked in the last 20 minutes.", "INFO");
         u.dataset.arm = "1"; u.textContent = `↶ Tap again: ${BOX_NAME[p.rec.i] || "wound"} off ${p.rec.name}`;
         setTimeout(() => { if (u.isConnected) { delete u.dataset.arm; u.textContent = "↶ Undo"; } }, 4000); return; }
       delete u.dataset.arm; u.disabled = true; u.textContent = "↶ Undoing…";
       try { gmNote(await undoLastHit(), "INFO"); } catch (x) { gmNote("Undo didn't go through: " + (x?.message || x), "WARNING"); }
       u.disabled = false; u.textContent = "↶ Undo"; };
-    fight.querySelector(".gsec").appendChild(u);
-    const ut = document.createElement("button"); ut.id = "undoTurnBtn"; ut.className = "gscrbtn"; ut.textContent = "↶ Undo turn";
-    ut.title = "Take back a whole turn: wounds, powers used, invocations, COP and Combat Option effects go back to how they were when the turn started.";
-    ut.onclick = () => undoTurnAsk(); fight.querySelector(".gsec").appendChild(ut); }
-  take(r2, $("gmReset")); take(r2, $("gmDay")); take(r2, $("gmCop")); take(r2, $("gmCop0"));
-  take(r3, $("gmHealW")); take(r3, $("gmClr")); take(r3, $("pcAll"));
-  party.append(r1, r2, r3); take(party, $("xpBox")); take(party, $("gmMsg")); take(party, $("gmFx"));
-  // SETTINGS: campaign, Target Lock, Skip KO'd, Camera follow, Auto damage, Player Respec (Dec 6: under Camera follow, not up top)
-  take(set, $("campWrap")); take(set, $("gmTgt")); take(set, $("gmSkipKo")); take(set, $("gmCam")); take(set, $("gmRespec"));
-  // Dec 7 (Jake): token flips and Reset Corpse Walk come down here too (they were above RECENT WARNINGS)
-  ["flipGo", "flipKoGo", "flipMsg", "cwResetGo", "cwResetMsg"].forEach(i => take(set, $(i))); take(set, $("adWrap"));
-  take(stas, $("stBox"));
-  // FIGHT: the initiative box, without its old heading and tool row
+    fight.querySelector(".gsec").append(u, gbtn("undoTurnBtn", "↶ Undo turn", "Take back a whole turn: wounds, powers used, invocations, COP and Combat Option effects go back to how they were when the turn started.", () => undoTurnAsk())); }
+  // Test mode lives on the MONSTERS heading (Jake, Dec 10)
+  { const t = gbtn("testBtn", "Test mode: " + (testOn() ? "ON" : "OFF"), "On: every attack rolls its targets' defense by itself (party and monsters), and calling initiative rolls the party's too. Off: players roll their own defense (monsters always roll theirs).",
+      () => { store.set("ns.testMode2", testOn() ? "" : "1"); testApply(); }); if (testOn()) t.classList.add("on"); mons.querySelector(".gsec").appendChild(t); }
+  // the fight's quick tools on one row: Party, Roll History, Clear conditions, Clear monster wounds
+  const fr = row($("gmPty"), tools?.querySelector('[data-k="__rolls"]'), $("gmClr"), $("gmHealW")); fr.classList.add("gquick"); fight.appendChild(fr);
+  const resetRow = row($("gmReset")); // out of the initiative heading before it goes
   if (initbox) { initbox.querySelector(".initsec")?.remove(); fight.appendChild(initbox); }
+  take(fight, $("gmFx"));
+  // ---- PARTY ----
+  const tbl = mk("gtbl", "🪑 WHO'S HERE"), day = mk("gday", "☀ DAY &amp; COP"), xp = mk("gxp", "⭐ XP"), rules = mk("grules", "⚙ TABLE RULES");
+  take(tbl, $("offChips")); take(tbl, row($("pcAll")));
+  day.append(row($("gmDay"), $("gmCop"), $("gmCop0")), resetRow); take(day, $("gmMsg"));
+  take(xp, $("gmXp")); take(xp, $("xpBox")); take(rules, $("gmRespec"));
+  // ---- PREP ----
+  const shops = mk("gshops", "🛒 SHOPS"), set = mk("gset", "⚙ SETTINGS", true, true), clean = mk("gclean", "🧹 CLEAN UP", true), stas = mk("gstas", "❄ STASIS CHAMBER", true);
+  const sb = document.createElement("div"); sb.id = "gShopBar"; sb.className = "gshopbar"; shops.appendChild(sb);
+  take(set, $("campWrap")); take(set, $("gmTgt")); take(set, $("gmSkipKo")); take(set, $("gmCam"));
+  ["flipGo", "flipKoGo", "flipMsg", "cwResetGo", "cwResetMsg"].forEach(i => take(set, $(i))); take(set, $("adWrap"));
+  take(clean, $("gmRoom")); take(clean, $("nukeSet")); take(stas, $("stBox"));
   // MONSTERS: encounter picker, the table buttons, then the cards and whatever else is left
   take(mons, $("encBox")); take(mons, $("monAll")?.parentElement);
-  const rest = [...mo.childNodes]; mons.append(...rest);
-  const sb = document.createElement("div"); sb.id = "gShopBar"; sb.className = "gshopbar"; mo.prepend(sb);
-  mo.append(fight, mons, party, mapSect(), set, stas); gShopBarDraw();
+  mons.append(...mo.childNodes);
+  // the view switch: long buttons, stuck under the header so it's there while scrolled through the monsters
+  const sw = document.createElement("div"); sw.className = "gviews";
+  sw.innerHTML = GM_VIEWS.map(v => `<button class="gvbtn ${v.k === gmView ? "on" : ""}" data-v="${v.k}" title="${v.tip}">${v.label}</button>`).join("");
+  sw.querySelectorAll(".gvbtn").forEach(b => { b.onclick = () => gmViewSet(b.dataset.v);
+    b.ondragover = (e) => { const k = gmViewForDrag(b.dataset.v, [...(e.dataTransfer?.types || [])].includes("Files")); if (k) { e.preventDefault(); gmViewSet(k); } }; });
+  const view = (k, ...secs) => { const d = document.createElement("div"); d.className = "gview"; d.dataset.v = k; d.hidden = k !== gmView; d.append(...secs); return d; };
+  mo.append(sw, view("run", fight, mons), view("party", tbl, day, xp, rules), view("prep", shops, mapSect(), set, clean, stas));
+  gShopBarDraw(); gmSwTop();
   mo.querySelectorAll(".g3:empty, .grow:empty").forEach(e => e.remove());
 }
 // Monster tags shared with the room (Jake, Nov 30): players' windows don't have the encounter sheet, so the GM's says
