@@ -52,12 +52,9 @@ export function findPeriod(prof, minP = 12, maxP) {
   const hp2 = [...hp].sort((a, b) => a - b), bar = hp2[Math.floor(n * 0.9)]; // the top 10% of edges count as a line
   const hits = (r) => { let h = 0, c = 0; for (let x = r.phase; x < n; x += r.p) { const i = Math.round(x); if (i >= n) break; if (Math.max(hp[i], hp[i - 1] || 0, hp[i + 1] || 0) >= bar) h++; c++; } return c ? h / c : 0; };
   const real = res.find(r => r.score >= 2.2 && sharp(r) >= 1.6 && hits(r) >= 0.8);
-  if (real) { const fine = refineP(hp, real.p); return { ...real, p: fine, phase: linePhase(hp, fine, real.phase * fine / real.p) }; }
-  const top = res.reduce((a, b) => (b.score > a.score ? b : a));
-  // the smallest spacing that does nearly as well as the best one, and divides it (not some unrelated spacing)
-  const pick = res.find(r => r.score >= top.score * 0.8 && Math.abs(top.p / r.p - Math.round(top.p / r.p)) < 0.06) || top;
-  const fine = refineP(hp, pick.p);
-  return { ...pick, p: fine, phase: linePhase(hp, fine, pick.phase * fine / pick.p) };
+  // Dec 10: nothing like that = no grid (the old "best score wins" fallback read random blobs as a 3-square grid)
+  if (!real) return null;
+  const fine = refineP(hp, real.p); return { ...real, p: fine, phase: linePhase(hp, fine, real.phase * fine / real.p) };
 }
 
 // The half-pixel search is close but not exact, and over a big map a small error drifts the lines apart. Try spacings
@@ -94,7 +91,7 @@ export function findGrid(lum, w, h) {
   if (ok(fx) && ok(fy) && Math.abs(fx.p - fy.p) / Math.max(fx.p, fy.p) < 0.04) { px = (fx.p + fy.p) / 2; score = Math.min(fx.score, fy.score); }
   else if (ok(fx) && ok(fy)) { const b = fx.score >= fy.score ? fx : fy; px = b.p; score = b.score * 0.7; } // they disagree: weaker
   else if (ok(fx) || ok(fy)) { const b = ok(fx) ? fx : fy; px = b.p; score = b.score * 0.6; }
-  if (!px) return { px: null, ox: 0, oy: 0, score: 0, found: false };
+  if (!px || w / px < 6 || h / px < 4) return { px: null, ox: 0, oy: 0, score: 0, found: false }; // a battle map is at least 6 squares across
   return { px, ox: fx ? fx.phase % px : 0, oy: fy ? fy.phase % px : 0, score, found: score >= 2.2 };
 }
 
@@ -111,6 +108,8 @@ export function guessSquares(w, h, name, grid) {
   const fromName = sizeFromName(name);
   if (fromName) return { px: w / fromName.across, ox: 0, oy: 0, how: "name", across: fromName.across, down: Math.round(h / (w / fromName.across) * 10) / 10 };
   if (grid && grid.found) { const px = tidySquare(grid.px, w); return { px, ox: grid.ox, oy: grid.oy, how: "grid", across: Math.round(w / px * 10) / 10, down: Math.round(h / px * 10) / 10 }; }
+  const sug = suggestSizes(w, h); // Dec 10: a standard size that fits in whole squares, when there is one
+  if (sug.length) return { px: sug[0].px, ox: 0, oy: 0, how: "guess", across: sug[0].across, down: sug[0].down };
   const across = Math.max(1, Math.round(w / 100)), px = w / across;
   return { px, ox: 0, oy: 0, how: "guess", across, down: Math.round(h / px * 10) / 10 };
 }
@@ -137,4 +136,21 @@ export function mapName(file) {
   let s = String(file || "").replace(/\.[a-z0-9]{2,5}$/i, "").replace(/[_]+/g, " ");
   s = s.replace(/[\[(]?\b\d{1,3}\s*[xX×]\s*\d{1,3}\b[\])]?/g, " ").replace(/\s+/g, " ").trim();
   return (s || "Map").slice(0, 60);
+}
+
+// No grid on the map (Jake, Dec 10: "it does a suggestion"): battle map makers draw at a few standard sizes per square.
+// Suggest the ones where the picture is a whole number of squares both ways (or close), with a sensible map size
+// (8 to 60 squares across), best fit first. Up to 3: [{ px, across, down }].
+export const STD_PX = [50, 64, 70, 72, 75, 96, 100, 120, 128, 140, 150, 160, 180, 200, 256, 280, 300, 400];
+export function suggestSizes(w, h, max = 3) {
+  const out = [];
+  for (const px of STD_PX) {
+    const a = w / px, d = h / px; if (a < 8 || a > 60) continue;
+    const off = Math.abs(a - Math.round(a)) + Math.abs(d - Math.round(d)); // 0 = both whole
+    if (off > 0.2) continue;
+    out.push({ px: w / Math.round(a), across: Math.round(a), down: Math.round(d * 10) / 10, off });
+  }
+  // whole fits first; among equal fits, about 20-35 squares across (a typical encounter map) first
+  out.sort((x, y) => (x.off - y.off) || (Math.abs(x.across - 26) - Math.abs(y.across - 26)));
+  const seen = new Set(); return out.filter(o => !seen.has(o.across) && seen.add(o.across)).slice(0, max).map(({ off, ...o }) => o);
 }

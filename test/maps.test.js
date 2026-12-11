@@ -82,3 +82,19 @@ test("findPeriod: Tom Cartos map, the real 68 px grid wins over big-shape multip
   assert.ok(Math.abs(px.p - 68.2) < 1, "across: " + px.p);
   assert.ok(Math.abs(py.p - 68.2) < 1, "down: " + py.p);
 });
+
+import { suggestSizes } from "../logic/maps.js";
+test("suggestSizes: a gridless map gets standard sizes that fit in whole squares, best first", () => {
+  const s = suggestSizes(3080, 2380); // Tom Cartos size: 140 px -> 22 x 17
+  assert.equal(s[0].across, 22); assert.equal(s[0].down, 17);
+  assert.ok(s.length >= 2 && s.length <= 3);
+  const t = suggestSizes(2000, 1400); // 100 px -> 20 x 14 (and 50 px -> 40 x 28, 200 px -> 10 x 7)
+  assert.ok(t.some(o => o.across === 20 && o.down === 14));
+  assert.deepEqual(suggestSizes(300, 200), []); // too small for any standard size
+});
+test("findGrid: random blobs with no grid are not a grid (Dec 10: it read 3 squares across)", () => {
+  const w = 1500, h = 1050, lum = new Float32Array(w * h).fill(100); let sd = 3; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 60; k++) { const cx = rnd() * w, cy = rnd() * h, r = 10 + rnd() * 60, v = 60 + rnd() * 100;
+    for (let y = Math.max(0, cy - r | 0); y < Math.min(h, cy + r); y++) for (let x = Math.max(0, cx - r | 0); x < Math.min(w, cx + r); x++) if ((x - cx) ** 2 + (y - cy) ** 2 < r * r) lum[y * w + x] = v; }
+  assert.equal(findGrid(lum, w, h).found, false);
+});
