@@ -70,3 +70,11 @@ test("Jake's Loot / Notes sentences become items (Coiled Mercy, Dec 10)", () => 
   assert.equal(parseNotesLoot("Crate (Large)")[0].size, "L");
   assert.deepEqual(parseNotesLoot(""), []);
 });
+
+import { BAG_CHARS } from "../logic/items.js";
+test("the Dropped Items bag stays small enough for the room (Dec 10 bug pass)", () => {
+  let bag = [];
+  for (let i = 0; i < 50; i++) bag = bagAdd(bag, bagEntry({ n: "Very Long Item Name " + i, size: "M", note: "x".repeat(300) }, "Raxx Veldt · Zak", "sheet" + i, "id" + i, i));
+  assert.ok(JSON.stringify(bag).length <= BAG_CHARS, "size " + JSON.stringify(bag).length);
+  assert.equal(bag[0].id, "id49"); // newest kept
+});

@@ -20,11 +20,15 @@ export function giveItem(items, it) {
 export const stashWhy = (items, it) => `Loadout ${loadPts(items)} / ${LOAD_MAX}, needs ${itemPts({ ...it, where: "Loadout" })}`;
 
 // The Dropped Items bag (room): newest first, at most 40
-export const BAG_MAX = 40;
+export const BAG_MAX = 20, BAG_CHARS = 2500; // Dec 10 bug pass: the room's storage is tiny (about 16 kB for everything)
 export function bagEntry(it, by, byId, id, ts) {
-  return { id, n: it.n, size: it.size || "S", qty: 1, note: String(it.note || "").slice(0, 200), by: by || "Someone", byId: byId || "", ts };
+  return { id, n: String(it.n || "").slice(0, 80), size: it.size || "S", qty: 1, note: String(it.note || "").slice(0, 120), by: String(by || "Someone").slice(0, 40), byId: byId || "", ts };
 }
-export const bagAdd = (bag, e) => [e, ...(Array.isArray(bag) ? bag : []).filter(x => x?.id !== e.id)].slice(0, BAG_MAX);
+export function bagAdd(bag, e) {
+  const out = [e, ...(Array.isArray(bag) ? bag : []).filter(x => x?.id !== e.id)].slice(0, BAG_MAX);
+  while (out.length > 1 && JSON.stringify(out).length > BAG_CHARS) out.pop(); // the oldest go first
+  return out;
+}
 export const bagTake = (bag, id) => (Array.isArray(bag) ? bag : []).filter(x => x?.id !== id);
 // "2m ago", "3h ago", "yesterday"
 export function agoText(ts, now) {

@@ -2815,7 +2815,8 @@ function bindGear() {
     if (!t || g[t.i]?.n !== t.n) return gearRedraw(); gearUndo = g; gearMsg = `🗑 Threw away ${(g[t.i].qty || 1) > 1 ? "one " : ""}${t.n}.`; await saveGear(useOne(g, t.i)); };
   if ($("gDropYes")) $("gDropYes").onclick = async (e) => { e.stopPropagation(); const t = gearTrash, g = gearNow() || []; gearTrash = null;
     if (!t || g[t.i]?.n !== t.n) return gearRedraw(); const it = g[t.i], who = myChar() || V("C3") || "Someone";
-    gearUndo = null; gearMsg = `You set down ${(it.qty || 1) > 1 ? "one " : ""}${t.n}. It's on the ground where you left it.`; await saveGear(useOne(g, t.i));
+    gearUndo = null; gearMsg = `You set down ${(it.qty || 1) > 1 ? "one " : ""}${t.n}. It's on the ground where you left it.`;
+    if (!(await saveGear(useOne(g, t.i)))) return; // Dec 10 bug pass: the sheet didn't save, so it's still theirs (no copy on the ground)
     await bagWrite(bag => bagAdd(bag, bagEntry(it, who, sheetId(), crypto.randomUUID().slice(0, 8), Date.now()))).catch(() => {});
     announceCop(null, null, `${who} puts down ${t.n}`, "", true); };
   if ($("gearUndo")) $("gearUndo").onclick = async (e) => { e.stopPropagation(); const u = gearUndo; gearUndo = null; if (!u) return; gearMsg = "Brought it back."; await saveGear(u); };

@@ -6,7 +6,7 @@
 // Entry: { id, ts, from: "gm" | playerId, fromName, to: "all" | "gm" | playerId, toName, text, stay }
 
 export const MSG_MAX = { gm: 1000, player: 300 }; // characters
-export const MSG_ROOM_CHARS = 5000; // the room's storage is small (about 16 kB for everything): old messages drop off
+export const MSG_ROOM_CHARS = 3500; // the room's storage is small (about 16 kB for everything): old messages drop off (Dec 10 bug pass: was 5000)
 
 export function msgText(text, isGM) {
   return String(text || "").replace(/\r/g, "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, isGM ? MSG_MAX.gm : MSG_MAX.player);
