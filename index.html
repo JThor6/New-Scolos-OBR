@@ -659,6 +659,11 @@
   #mo .gvbtn:hover { color:#cfc6f2; border-color:#4f4680; }
   #mo .gvbtn.on { background:#2c2548; color:#e4dcff; border-color:#6b5aa0; box-shadow:inset 0 -2px 0 #7d6bc0; }
   #mo .grow.gquick { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); } #mo .grow.gquick .sref.hist { padding:6px 4px; font-size:10.5px; line-height:1.15; text-align:center; } #mo .grow.gquick #gmHealW { display:contents !important; }
+  /* Dec 11: INITIATIVE heading holds Test mode, Reset for Battle, Undo, Undo turn: small, together on the right */
+  #mo .gfight > .gsec { flex-wrap:wrap; row-gap:4px; } #mo .gfight > .gsec > button { margin-left:6px; } #mo .gfight > .gsec > button:first-of-type { margin-left:auto; }
+  #mo .gsec .sref.hist.ginib { font:500 11px system-ui; letter-spacing:.3px; color:#8b84a8; background:transparent; border:1px solid #3a3d58; border-radius:6px; padding:2px 8px; height:auto; }
+  #mo .gsec .sref.hist.ginib:hover { color:#c9c0f0; border-color:#5b4f9a; background:#24223a; }
+  #mo .gsec .sref.hist.gtest.on { color:#d9d2f5; border-color:#6b5aa0; background:#2a2440; }
   #mo .grow.gquick2 { display:grid; grid-template-columns:1fr 1fr; } #mo .grow .sref.hist.gtest.on { background:#3a2f66; border-color:#7d6bc0; color:#efe9ff; }
   .gtrashask .gbtn#gDropYes { border-color:#7d6bc0; background:#2c2548; color:#e4dcff; }
   .givebox .gvrow { display:flex; gap:5px; margin-bottom:5px; } .givebox #gvN { flex:1 1 auto; min-width:0; } .givebox #gvQ { width:42px; text-align:center; }
@@ -6090,12 +6095,14 @@ function gmLayout() {
       u.disabled = false; u.textContent = "↶ Undo"; };
     fight.querySelector(".gsec").append(u, gbtn("undoTurnBtn", "↶ Undo turn", "Take back a whole turn: wounds, powers used, invocations, COP and Combat Option effects go back to how they were when the turn started.", () => undoTurnAsk())); }
   // Test mode sits right next to Reset for Battle (Jake, Dec 10): play a fight by yourself, then run it again
+  // Dec 11 (Jake: save space): both are small buttons in the INITIATIVE heading now, before Undo and Undo turn
   const t = document.createElement("button"); t.id = "testBtn"; t.className = "sref hist gtest" + (testOn() ? " on" : "");
   t.title = "On: every attack rolls its targets' defense by itself (party and monsters), and calling initiative rolls the party's too. Off: players roll their own defense (monsters always roll theirs).";
   t.textContent = "Test mode: " + (testOn() ? "ON" : "OFF"); // the tap is handled by the .sref click catcher (document, capture)
   // the fight's quick tools on one row: Party, Roll History, Clear conditions, Clear monster wounds
   const fr = row($("gmPty"), tools?.querySelector('[data-k="__rolls"]'), $("gmClr"), $("gmHealW")); fr.classList.add("gquick"); fight.appendChild(fr);
-  const tr = row(t, $("gmReset")); tr.classList.add("gquick2"); fight.appendChild(tr); // out of the initiative heading before it goes
+  { const h = fight.querySelector(".gsec"), r = $("gmReset"); t.classList.add("ginib"); if (r) r.classList.add("ginib");
+    h.insertBefore(t, h.querySelector("#undoBtn")); if (r) h.insertBefore(r, h.querySelector("#undoBtn")); } // out of the initiative row before it goes
   if (initbox) { initbox.querySelector(".initsec")?.remove(); fight.appendChild(initbox); }
   take(fight, $("gmFx"));
   // ---- PARTY ---- (Dec 10, Jake: campaign easy to switch, the party list up top, XP and items together, clean-up and
