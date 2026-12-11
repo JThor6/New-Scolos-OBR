@@ -1211,7 +1211,7 @@ try { const show0 = OBR.notification.show.bind(OBR.notification);
 const noteMs = (k, ms) => (k === "WARNING" || k === "ERROR") ? 12000 : ms; // orange / red notices stay up 12 s (others as before)
 document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}${MSG_HIST_CSS}${NOTES_CSS}</style>`);
 import { GM_VIEWS, gmViewOf, gmViewForDrag } from "./logic/gmview.js";
-import { NOTES_TABS, notesFrom, notesHtml, NOTES_CSS, sessionsFromEnc, notesSheet } from "./logic/notes.js";
+import { NOTES_TABS, notesFrom, notesHtml, NOTES_CSS, sessionsFromEnc, notesSheet, sessionGroups } from "./logic/notes.js";
 import { msgText, msgAdd, msgsFor, msgPinned, msgTargetOk } from "./logic/msgs.js";
 import { giftOf, giveItem, bagEntry, bagAdd, bagTake, agoText, encounterLoot, creditsOf, parseNotesLoot } from "./logic/items.js";
 import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml, rulesLines } from "./rules.js";
@@ -2476,15 +2476,16 @@ function notesSect() {
     notesSessions(false); notesLoad(false); }, 0);
   return d;
 }
-// Dec 10 (Jake: "I need to be able to pick the sheet"): every session sheet in the campaign (the Sheet Bridge lists them
-// from version 2026-12-10b), or until then the ones the encounter list knows. The first choice follows FIGHT's encounter.
+// Dec 10 (Jake: "I need to be able to pick the sheet"): every session sheet in every campaign, grouped by campaign with
+// this room's first (Sheet Bridge 2026-12-10c; b lists this campaign's only), or until then the ones the encounter list
+// knows. The first choice follows FIGHT's encounter.
 let notesList = null;
 const notesEncSheet = () => sessionSheet(monId()) || "";
 function notesOptions() {
   const picked = store.get(ck("ns.notesSheet")), enc = notesEncSheet(), list = notesList || cache.get(ck("sessList")) || sessionsFromEnc(encList);
   const encName = list.find(x => x.id === enc)?.name || sessionsFromEnc(encList).find(x => x.id === enc)?.name || "";
   const opts = [`<option value="" ${picked ? "" : "selected"}>Same as the encounter on FIGHT${encName ? ` (${esc2(encName)})` : ""}</option>`]
-    .concat(list.map(x => `<option value="${esc2(x.id)}" ${picked === x.id ? "selected" : ""}>${esc2(x.name)}</option>`));
+    .concat(sessionGroups(list, campaign).map(g => `<optgroup label="${esc2(g.camp)}">${g.items.map(x => `<option value="${esc2(x.id)}" ${picked === x.id ? "selected" : ""}>${esc2(x.name)}</option>`).join("")}</optgroup>`));
   if (picked && !list.some(x => x.id === picked)) opts.push(`<option value="${esc2(picked)}" selected>The sheet picked before</option>`);
   return opts.join("");
 }
@@ -2493,7 +2494,8 @@ async function notesSessions(fresh) {
   if (standalone || (!fresh && Date.now() - notesListAt < 120e3)) return; notesListAt = Date.now();
   const v = await withTimeout(fetch(BRIDGE + "?ver=1").then(r => r.json()), 15e3, "The Sheet Bridge").catch(() => null);
   let list = null;
-  if (v?.ver >= "2026-12-10b") { const r = await bridgeGet({ list: "sessions" }).catch(() => null); if (r?.ok && Array.isArray(r.sheets)) list = r.sheets.map(x => ({ id: x.id, name: x.name })); }
+  if (v?.ver >= "2026-12-10b") { const r = await bridgeGet({ list: "sessions", ...(v.ver >= "2026-12-10c" ? { all: 1 } : {}) }).catch(() => null); // c: every campaign's sheets
+    if (r?.ok && Array.isArray(r.sheets)) list = r.sheets.map(x => ({ id: x.id, name: x.name, camp: x.camp || "" })); }
   if (!list) list = sessionsFromEnc(encList); // an older bridge: the sheets that have encounters
   notesList = list; cache.set(ck("sessList"), list);
   const sel = $("notesSel"); if (sel && document.activeElement !== sel) sel.innerHTML = notesOptions();

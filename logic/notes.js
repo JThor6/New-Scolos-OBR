@@ -50,3 +50,12 @@ export function sessionsFromEnc(encList) {
 }
 // Which sheet the notes come from: the one picked in the notes box, else the FIGHT encounter's session sheet
 export const notesSheet = (picked, encSheet) => picked || encSheet || "";
+
+// The picker's groups (Dec 10, Jake: find any sheet from any room): [{ camp, items }], this room's campaign first, the
+// rest by name; sheets with no campaign (an older bridge) go in one group named after this room's campaign.
+export function sessionGroups(list, campaign) {
+  const g = new Map();
+  for (const x of Array.isArray(list) ? list : []) { const c = x.camp || campaign || "This campaign"; if (!g.has(c)) g.set(c, []); g.get(c).push(x); }
+  return [...g.entries()].map(([camp, items]) => ({ camp, items }))
+    .sort((a, b) => (b.camp === campaign) - (a.camp === campaign) || a.camp.localeCompare(b.camp));
+}

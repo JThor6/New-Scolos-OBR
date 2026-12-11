@@ -36,3 +36,13 @@ test("notes come from the picked sheet, else the encounter's", () => {
   assert.equal(notesSheet("P", "E"), "P");
   assert.equal(notesSheet("", "E"), "E");
 });
+
+import { sessionGroups } from "../logic/notes.js";
+test("notes picker groups: this room's campaign first, then the others by name", () => {
+  const l = [{ id: "1", name: "Test Session", camp: "The Danger Room" }, { id: "2", name: "On Silori Part 2", camp: "New Scolos Origins" },
+    { id: "3", name: "Pilot", camp: "47th Precinct" }, { id: "4", name: "Captain Thruun's Gambit", camp: "New Scolos Origins" }];
+  const g = sessionGroups(l, "The Danger Room");
+  assert.deepEqual(g.map(x => x.camp), ["The Danger Room", "47th Precinct", "New Scolos Origins"]);
+  assert.deepEqual(g[2].items.map(x => x.id), ["2", "4"]);
+  assert.equal(sessionGroups([{ id: "9", name: "x" }], "Origins")[0].camp, "Origins"); // older bridge: no camp
+});

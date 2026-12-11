@@ -8,7 +8,7 @@
  */
 
 const TABLE_CODE = 'CHANGE-ME';                          // pick a code; players type it once in Owlbear
-const BRIDGE_VER = '2026-12-10b';                       // bumped with each bridge change; the extension checks it
+const BRIDGE_VER = '2026-12-10c';                       // bumped with each bridge change; the extension checks it
 const CHARACTER_FOLDER_ID = '1AGoMytVf6xI8DWzMewiEtZF65M9kie88';
 // Folders the bridge may open: characters, plus the GM's encounter sheets
 const ENCOUNTER_FOLDER_ID = '1UQ_Zq4skyRzjUcaly95g98C2figf6tQs'; // Game Master > <campaign> > session sheets (Jake's layout, Dec 6)
@@ -1005,8 +1005,14 @@ function doGet(e) {
       out.sort(function (a, b) { return a.name.localeCompare(b.name); });
       return json({ ok: true, sheets: out });
     }
-    if (p.list === 'sessions') { // Dec 10: every session sheet in this campaign's folder (notes picker), newest edited first
-      const out = campaignSessions(p.campaign); out.sort(function (a, b) { return b.t - a.t; });
+    if (p.list === 'sessions') { // Dec 10: session sheets for the notes picker, newest edited first. all=1: every campaign's
+      // (Jake: "how do I find my sheets?" from the Test room), each marked with its campaign
+      let out = [];
+      if (p.all) { const it = DriveApp.getFolderById(CHARACTER_FOLDER_ID).getFolders(), names = [];
+        while (it.hasNext()) { const n = it.next().getName(); if (!/^(archive|stasis|old\b)/i.test(n)) names.push(n); }
+        names.forEach(function (n) { try { campaignSessions(n).forEach(function (x) { out.push({ id: x.id, name: x.name, t: x.t, camp: n }); }); } catch (e) {} }); }
+      else out = campaignSessions(p.campaign);
+      out.sort(function (a, b) { return b.t - a.t; });
       return json({ ok: true, sheets: out });
     }
     if (p.list === 'encounters') { // every encounter in this campaign's Game Master folder (see campaignEncounters), newest edited first
