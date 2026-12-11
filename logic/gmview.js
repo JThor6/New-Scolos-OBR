@@ -1,10 +1,10 @@
 // GM tab views (Jake, Dec 10 2026): the GM tab is split into views picked with long buttons across the top, so the
 // monsters aren't buried under party and prep buttons. FIGHT (key "run"): initiative, monsters, Test mode, Reset for
-// Battle. PARTY: who's here, New Day, COP, XP, then settings and clean-up folded away. SHOPS & MAPS (key "prep").
+// Battle. PARTY: XP and items, New Day, COP, the party, settings and clean-up. TOOLS (key "prep"): session notes, shops, maps.
 export const GM_VIEWS = [
   { k: "run", label: "FIGHT", tip: "Initiative, the monsters, Test mode and Reset for Battle" },
   { k: "party", label: "PARTY", tip: "Who's here, New Day, COP, XP, then settings and clean-up" },
-  { k: "prep", label: "SHOPS & MAPS", tip: "Open a shop for the players, put a map on the table" },
+  { k: "prep", label: "TOOLS", tip: "Session notes, shops and maps" },
 ];
 // The view saved in this browser, or RUN when nothing (or something old) is saved
 export const gmViewOf = (saved) => GM_VIEWS.some(v => v.k === saved) ? saved : "run";

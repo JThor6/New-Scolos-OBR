@@ -4,7 +4,7 @@ import { GM_VIEWS, gmViewOf, gmPlace, gmViewForDrag } from "../logic/gmview.js";
 
 test("three GM views, FIGHT first, no emoji on the buttons", () => {
   assert.deepEqual(GM_VIEWS.map(v => v.k), ["run", "party", "prep"]);
-  assert.deepEqual(GM_VIEWS.map(v => v.label), ["FIGHT", "PARTY", "SHOPS & MAPS"]);
+  assert.deepEqual(GM_VIEWS.map(v => v.label), ["FIGHT", "PARTY", "TOOLS"]);
 });
 test("saved view is kept; nothing or junk saved opens RUN", () => {
   assert.equal(gmViewOf("party"), "party");

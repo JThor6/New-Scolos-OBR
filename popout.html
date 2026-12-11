@@ -65,7 +65,7 @@ let rolls = [], cur = "", msgs = [], me = ""; // Message History (Dec 10): the r
 // SESSION NOTES (GM, Dec 10): what the GM's panel last drew; it follows along when the panel reloads them
 const drawNotes = () => { if (cur !== "__notes") return; let v = null; try { v = JSON.parse(localStorage.getItem("ns.notesView") || "null"); } catch {}
   if (!pick.querySelector('option[value="__notes"]')) pick.insertAdjacentHTML("afterbegin", `<option value="__notes">Session Notes</option>`); pick.value = "__notes";
-  document.getElementById("m").innerHTML = v?.html || `<div class="empty">Open SESSION NOTES on the GM tab (SHOPS &amp; MAPS) first.</div>`; };
+  document.getElementById("m").innerHTML = v?.html || `<div class="empty">Open SESSION NOTES on the GM tab (TOOLS) first.</div>`; };
 window.addEventListener("storage", (e) => { if (e.key === "ns.notesView") drawNotes(); });
 const drawMsgs = () => { if (cur === "__msgs") document.getElementById("m").innerHTML = msgHistHtml(msgs, me, gm); };
 const roomNow = () => { try { return OBR.isAvailable ? OBR.room.id || "" : ""; } catch { return ""; } }; // before Owlbear is ready there is no room yet
