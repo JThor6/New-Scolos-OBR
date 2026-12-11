@@ -667,6 +667,7 @@
   .gvloot { display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin:3px 0; } .gvloot small { flex-basis:100%; font:700 10.5px system-ui; color:#b9b2d8; } .gvloot.alive { opacity:.6; }
   .gvloot .lpick { display:inline-flex; align-items:center; gap:4px; } .gvloot .lpick.given { opacity:.55; } .givebox .xpst { margin-top:6px; }
   #mo #gmGive.on, #mo #gmXp.on { background:#2c2548; color:#e4dcff; border-color:#6b5aa0; }
+  .dbrow.on { border-color:#6b5aa0; background:#241f3a; } .gvbag { font:700 11px system-ui; color:#c9c0f0; margin:4px 0; }
   .dropbox { margin:8px 0 2px; } .dbhd { font:800 10.5px system-ui; letter-spacing:.8px; color:#a99be0; margin-bottom:4px; } .dbhd small { font-weight:600; letter-spacing:0; color:var(--dim); margin-left:6px; }
   .dbrow { display:flex; align-items:center; gap:6px; padding:5px 6px; margin-bottom:4px; border-radius:7px; border:1px solid #3a3560; background:#1c1830; }
   .dbrow .dbn { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; } .dbrow .dbn b { font-size:12px; overflow-wrap:anywhere; } .dbrow .dbn small { font-size:10px; color:var(--dim); }
@@ -2440,31 +2441,33 @@ async function xpDraw(fresh) {
 // ---- GIVE ITEMS and DROPPED ITEMS (Jake, Dec 10 2026) ----
 // GIVE ITEMS: the GM types an item (name, size, how many), taps who gets it, and it's written straight onto each sheet's
 // Gear tab: the Loadout if it fits, otherwise the Stash House (never refused). Works with the player away; their panel
-// reloads right away when it's open. Loot too: one item at a time. Announced on the table like XP (no sender).
-// DROPPED ITEMS: a player who puts something down (DROP instead of DELETE) sends it to this bag in the room. The GM gives
-// it back to anyone (GIVE fills in the form) or deletes it (tap twice).
+// reloads right away when it's open. Several things at once (loot, credits, dropped items). Announced like XP (no sender).
+// DROPPED ITEMS: a player who puts something down (DROP instead of DELETE) sends it to this bag in the room; the player
+// is told it's on the ground (Jake: don't break the world). The GM ticks it to give back, or deletes it (tap twice).
 const DROPBAG = "com.newscolos/dropped";
-let dropBag = [], dropBagK = "", giveOpen = false, givePick = new Set(), giveF = { n: "", size: "S", qty: 1, note: "", bag: "", loot: "" }, giveBusy = false, giveMsg = "";
-function bagSync(md) { const b = Array.isArray(md?.[DROPBAG]) ? md[DROPBAG] : [], k = JSON.stringify(b); if (k === dropBagK) return; dropBagK = k; dropBag = b; dropDraw(); }
+// Dec 10 (Jake: "I need to be able to pick multiple items"): tick any mix of encounter loot (items and credits) and dropped
+// items, plus an optional typed item, then pick who: one GIVE hands over all of it. Keys: "L:<row>:<i>" loot, "B:<id>" bag.
+let dropBag = [], dropBagK = "", giveOpen = false, givePick = new Set(), giveSel = new Set(), giveF = { n: "", size: "S", qty: 1, note: "" }, giveBusy = false, giveMsg = "";
+function bagSync(md) { const b = Array.isArray(md?.[DROPBAG]) ? md[DROPBAG] : [], k = JSON.stringify(b); if (k === dropBagK) return; dropBagK = k; dropBag = b;
+  for (const s of [...giveSel]) if (s.startsWith("B:") && !b.some(d => "B:" + d.id === s)) giveSel.delete(s); dropDraw(); if (giveOpen) giveDraw(); }
 async function bagWrite(fn) { const md = await OBR.room.getMetadata(); const nx = fn(md[DROPBAG]); await OBR.room.setMetadata({ [DROPBAG]: nx }); bagSync({ [DROPBAG]: nx }); }
 function dropDraw() {
   const box = $("dropBox"); if (!box || !isGM) return;
   const now = Date.now();
-  box.innerHTML = `<div class="dbhd">DROPPED ITEMS <small>${dropBag.length ? "what players put down" : "nothing put down yet"}</small></div>` + dropBag.map(d => `<div class="dbrow">
-    <span class="gsz s${esc2(d.size)}">${d.size === "Worn" ? "W" : esc2(d.size)}</span><span class="dbn"><b>${esc2(d.n)}</b><small>${esc2(d.by)} · ${agoText(d.ts, now)}</small></span>
-    <button class="gbtn" data-dbg="${esc2(d.id)}" title="Give it to someone (fills in GIVE ITEMS)">GIVE</button><button class="gbtn dbx" data-dbx="${esc2(d.id)}" title="Delete it for good (tap twice)">✕</button></div>`).join("");
-  box.querySelectorAll("[data-dbg]").forEach(b => b.onclick = () => { const d = dropBag.find(x => x.id === b.dataset.dbg); if (!d) return;
-    giveF = { n: d.n, size: d.size, qty: 1, note: d.note || "", bag: d.id, loot: "" }; givePick = new Set(); giveMsg = ""; giveOpen = true; $("gmGive")?.classList.add("on"); giveDraw(); $("giveBox")?.scrollIntoView({ block: "nearest", behavior: "smooth" }); });
+  box.innerHTML = `<div class="dbhd">DROPPED ITEMS <small>${dropBag.length ? "what players put down" : "nothing put down yet"}</small></div>` + dropBag.map(d => { const on = giveSel.has("B:" + d.id);
+    return `<div class="dbrow ${on ? "on" : ""}"><span class="gsz s${esc2(d.size)}">${d.size === "Worn" ? "W" : esc2(d.size)}</span><span class="dbn"><b>${esc2(d.n)}</b><small>${esc2(d.by)} · ${agoText(d.ts, now)}</small></span>
+    <button class="gbtn" data-dbg="${esc2(d.id)}" title="Tick it to give (with anything else ticked in GIVE ITEMS)">${on ? "✓ PICKED" : "GIVE"}</button><button class="gbtn dbx" data-dbx="${esc2(d.id)}" title="Delete it for good (tap twice)">✕</button></div>`; }).join("");
+  box.querySelectorAll("[data-dbg]").forEach(b => b.onclick = () => { const k = "B:" + b.dataset.dbg; giveSel.has(k) ? giveSel.delete(k) : giveSel.add(k);
+    giveMsg = ""; if (!giveOpen) { giveOpen = true; $("gmGive")?.classList.add("on"); } dropDraw(); giveDraw(); });
   box.querySelectorAll("[data-dbx]").forEach(b => b.onclick = async () => {
     if (!b.dataset.arm) { b.dataset.arm = "1"; b.textContent = "Sure?"; setTimeout(() => { if (b.isConnected) { delete b.dataset.arm; b.textContent = "✕"; } }, 3000); return; }
-    b.disabled = true; await bagWrite(bag => bagTake(bag, b.dataset.dbx)).catch(() => {}); });
+    b.disabled = true; giveSel.delete("B:" + b.dataset.dbx); await bagWrite(bag => bagTake(bag, b.dataset.dbx)).catch(() => {}); });
 }
-// what the form says: an item, or credits (each person picked gets the full amount)
+// the typed item (or credits), if the form has one
 const giveGift = () => giveF.size === "Cr" ? (creditsOf(giveF.n) ? { n: "Credits", cr: creditsOf(giveF.n), qty: 1 } : null) : giftOf(giveF.n, giveF.size, giveF.qty, giveF.note);
 const giftName = (g) => g.cr != null ? `${g.cr.toLocaleString()} credits` : `${g.qty > 1 ? g.qty + "× " : ""}${g.n}`;
 const givenKey = () => "ns.given:" + monId();
 const givenList = () => { try { return JSON.parse(store.get(givenKey()) || "[]"); } catch { return []; } };
-// the loot on the encounter's monsters (Loot column), ready to tap into the form; dead monsters first
 // a "Loot" column is read as a list ("Stim (S); 200 credits"); otherwise the "Loot / Notes" column, written as sentences
 function encLoot() {
   const v = monVals || [], hdr = Math.max(0, v.findIndex(r => String(r?.[0] || "").trim().toLowerCase() === "name")), c = lootCol(v[hdr]);
@@ -2472,13 +2475,31 @@ function encLoot() {
   const n = (v[hdr] || []).findIndex(h => /\bloot\b/i.test(String(h || "")));
   return encounterLoot(v, hdr, n, monDeadCell, parseNotesLoot);
 }
+// everything that will be given: ticked loot, ticked dropped items, and the typed one
+function giveAll() {
+  const loot = encLoot(), out = [];
+  for (const k of giveSel) {
+    if (k.startsWith("L:")) { const x = loot.find(y => y.key === k.slice(2)); if (!x) continue;
+      out.push({ k, g: x.it.cr != null ? { n: "Credits", cr: x.it.cr, qty: 1 } : { n: x.it.n, size: x.it.size || "S", qty: x.it.qty || 1, note: x.it.note ? `${x.it.note} (from ${x.from})` : `Looted from ${x.from}` } }); }
+    else if (k.startsWith("B:")) { const d = dropBag.find(y => "B:" + y.id === k); if (d) out.push({ k, g: { n: d.n, size: d.size, qty: 1, note: d.note || "" } }); }
+  }
+  const t = giveGift(); if (t) out.push({ k: "", g: t });
+  return out;
+}
 function giveLootHtml() {
   const l = encLoot(); if (!l.length) return "";
   const given = givenList(), groups = [];
   for (const x of l) { const g = groups.find(y => y.from === x.from); g ? g.items.push(x) : groups.push({ from: x.from, dead: x.dead, items: [x] }); }
-  return `<div class="xpst">LOOT ON THIS ENCOUNTER <span>tap one, then who gets it</span></div>` + groups.map(g => `<div class="gvloot ${g.dead ? "" : "alive"}"><small>${esc2(g.from)}${g.dead ? "" : " (alive)"}</small>${g.items.map(x => {
-    const it = x.it, on = giveF.loot === x.key, done = given.includes(x.key);
-    return `<button class="xpc lpick ${on ? "on" : ""} ${done ? "given" : ""}" data-lk="${esc2(x.key)}" title="${done ? "Already given (tap to give it again)" : "Fill this in below"}">${it.cr != null ? `${it.cr.toLocaleString()} credits` : `<span class="gsz s${it.size}">${it.size === "Worn" ? "W" : it.size}</span>${esc2(it.n)}${it.qty > 1 ? ` ×${it.qty}` : ""}`}${done ? " ✓" : ""}</button>`; }).join("")}</div>`).join("");
+  return `<div class="xpst">LOOT ON THIS ENCOUNTER <span>tick everything they get</span></div>` + groups.map(g => `<div class="gvloot ${g.dead ? "" : "alive"}"><small>${esc2(g.from)}${g.dead ? "" : " (alive)"}</small>${g.items.map(x => {
+    const it = x.it, on = giveSel.has("L:" + x.key), done = given.includes(x.key);
+    return `<button class="xpc lpick ${on ? "on" : ""} ${done && !on ? "given" : ""}" data-lk="${esc2(x.key)}" title="${done ? "Already given (tick to give it again)" : "Tick to give"}">${on ? "✓ " : ""}${it.cr != null ? `${it.cr.toLocaleString()} credits` : `<span class="gsz s${it.size}">${it.size === "Worn" ? "W" : it.size}</span>${esc2(it.n)}${it.qty > 1 ? ` ×${it.qty}` : ""}`}${done && !on ? " ✓" : ""}</button>`; }).join("")}</div>`).join("");
+}
+function giveBtnText(who) {
+  const all = giveAll(), k = givePick.size, items = all.filter(a => a.g.cr == null).length, cr = all.filter(a => a.g.cr != null).reduce((s, a) => s + a.g.cr, 0);
+  if (!all.length) return giveF.size === "Cr" ? "TYPE AN AMOUNT OR TICK SOMETHING" : "TICK SOMETHING OR TYPE AN ITEM";
+  if (!k) return "PICK WHO GETS IT";
+  const what = all.length === 1 ? giftName(all[0].g) : [items ? `${items} ITEM${items > 1 ? "S" : ""}` : "", cr ? `${cr.toLocaleString()} CREDITS` : ""].filter(Boolean).join(" + ");
+  return `GIVE ${what} TO ${k === 1 ? who.find(c => givePick.has(c.id))?.name || "" : k + (cr ? " (EACH)" : "")}`;
 }
 async function giveDraw(fresh) {
   const box = $("giveBox"); if (!box) return; box.hidden = !giveOpen; if (!giveOpen) return;
@@ -2486,53 +2507,57 @@ async function giveDraw(fresh) {
   if (fresh || !chars.length) { box.innerHTML = `<div class="empty">Reading the party…</div>`; chars = await characterSheets().catch(() => chars) || []; }
   if (!$("giveBox") || !giveOpen) return;
   const who = chars.map(c => ({ id: c.id, name: pCell(c.values || [], "C3") || c.name })).sort((a, b) => (npcs.includes(a.id) - npcs.includes(b.id)) || a.name.localeCompare(b.name));
-  const g = giveGift(), n = givePick.size, isCr = giveF.size === "Cr";
+  const isCr = giveF.size === "Cr", bagN = [...giveSel].filter(s => s.startsWith("B:")).length;
   box.innerHTML = `${giveMsg ? `<div class="xpmsg ${/^✓/.test(giveMsg) ? "ok" : ""}">${esc2(giveMsg)}</div>` : ""}
-    ${giveLootHtml()}
+    ${giveLootHtml()}${bagN ? `<div class="gvbag">+ ${bagN} dropped item${bagN > 1 ? "s" : ""} ticked below</div>` : ""}
+    <div class="xpst">OR TYPE ONE <span>optional</span></div>
     <div class="gvrow gvsz">${[["S", "Small"], ["M", "Medium"], ["L", "Large"], ["Worn", "Armor"], ["Cr", "Credits"]].map(([k, t]) => `<button class="xpc ${giveF.size === k ? "on" : ""}" data-gvs="${k}">${t}</button>`).join("")}</div>
     <div class="gvrow"><input id="gvN" placeholder="${isCr ? "How many credits (each)" : "Item name (e.g. Frag Grenade)"}" ${isCr ? 'inputmode="numeric"' : ""} value="${esc2(giveF.n)}">${isCr ? "" : `<input id="gvQ" inputmode="numeric" title="How many" value="${giveF.qty}">`}</div>
     ${isCr ? "" : `<input id="gvNote" placeholder="What it does (optional, shows on their sheet)" value="${esc2(giveF.note)}">`}
     <div class="xpst">GIVE TO</div>
     <div class="xpchips">${who.map(c => `<button class="xpc ${givePick.has(c.id) ? "on" : ""}" data-gvw="${esc2(c.id)}">${givePick.has(c.id) ? "✓ " : ""}${esc2(c.name)}${npcs.includes(c.id) ? " (NPC)" : ""}</button>`).join("")}</div>
-    <button id="gvGo" class="sbtn" ${g && n && !giveBusy ? "" : "disabled"}>${!g ? (isCr ? "TYPE AN AMOUNT" : "TYPE AN ITEM") : !n ? "PICK WHO GETS IT" : `GIVE ${esc2(giftName(g))} TO ${n === 1 ? esc2(who.find(c => givePick.has(c.id))?.name || "") : n + (g.cr != null ? " (EACH)" : "")}`}</button>`;
-  const upd = () => { const g2 = giveGift(), b = $("gvGo"), k = givePick.size; if (!b || giveBusy) return; b.disabled = !g2 || !k;
-    b.textContent = !g2 ? (giveF.size === "Cr" ? "TYPE AN AMOUNT" : "TYPE AN ITEM") : !k ? "PICK WHO GETS IT" : `GIVE ${giftName(g2)} TO ${k === 1 ? who.find(c => givePick.has(c.id))?.name || "" : k + (g2.cr != null ? " (EACH)" : "")}`; };
-  $("gvN").oninput = () => { giveF.n = $("gvN").value; giveF.loot = ""; upd(); };
+    <button id="gvGo" class="sbtn" ${giveAll().length && givePick.size && !giveBusy ? "" : "disabled"}>${esc2(giveBtnText(who))}</button>`;
+  const upd = () => { const b = $("gvGo"); if (!b || giveBusy) return; b.disabled = !giveAll().length || !givePick.size; b.textContent = giveBtnText(who); };
+  $("gvN").oninput = () => { giveF.n = $("gvN").value; upd(); };
   if ($("gvQ")) $("gvQ").oninput = () => { giveF.qty = $("gvQ").value; upd(); };
   if ($("gvNote")) $("gvNote").oninput = () => { giveF.note = $("gvNote").value; };
   box.querySelectorAll("[data-gvs]").forEach(b => b.onclick = () => { const was = giveF.size === "Cr"; giveF.size = b.dataset.gvs;
-    if (was !== (giveF.size === "Cr")) { giveF.n = ""; giveF.loot = ""; return giveDraw(); } // the box changes between an item name and an amount
-    box.querySelectorAll("[data-gvs]").forEach(x => x.classList.toggle("on", x === b)); });
-  box.querySelectorAll("[data-lk]").forEach(b => b.onclick = () => { const x = encLoot().find(y => y.key === b.dataset.lk); if (!x) return;
-    giveF = x.it.cr != null ? { n: String(x.it.cr), size: "Cr", qty: 1, note: "", bag: "", loot: x.key } : { n: x.it.n, size: x.it.size || "S", qty: x.it.qty || 1, note: x.it.note ? `${x.it.note} (from ${x.from})` : `Looted from ${x.from}`, bag: "", loot: x.key };
-    giveMsg = ""; giveDraw(); });
+    if (was !== (giveF.size === "Cr")) { giveF.n = ""; return giveDraw(); } // the box changes between an item name and an amount
+    box.querySelectorAll("[data-gvs]").forEach(x => x.classList.toggle("on", x === b)); upd(); });
+  box.querySelectorAll("[data-lk]").forEach(b => b.onclick = () => { const k = "L:" + b.dataset.lk; giveSel.has(k) ? giveSel.delete(k) : giveSel.add(k); giveMsg = ""; giveDraw(); });
   box.querySelectorAll("[data-gvw]").forEach(b => b.onclick = () => { const id = b.dataset.gvw, on = !givePick.has(id); on ? givePick.add(id) : givePick.delete(id);
     b.classList.toggle("on", on); b.textContent = (on ? "✓ " : "") + b.textContent.replace(/^✓ /, ""); upd(); });
-  $("gvGo").onclick = async () => { const gift = giveGift(); if (!gift || !givePick.size || giveBusy) return;
+  $("gvGo").onclick = async () => { const all = giveAll(); if (!all.length || !givePick.size || giveBusy) return;
     giveBusy = true; const b = $("gvGo"); b.disabled = true; b.textContent = "GIVING…";
-    try { const r = await giveSend(who.filter(c => givePick.has(c.id)), gift);
-      if (r.done.length && giveF.bag) await bagWrite(bag => bagTake(bag, giveF.bag)).catch(() => {});
-      if (r.done.length && giveF.loot) store.set(givenKey(), JSON.stringify([...new Set([...givenList(), giveF.loot])].slice(-200)));
-      giveMsg = r.done.length ? `✓ ${giftName(gift)} given to ${r.done.map(x => x.name + (x.where === "Stash House" ? " (Stash House: Loadout full)" : x.where === "Armor" ? " (wearing it)" : "")).join(", ")}.${r.bad.length ? ` Didn't go through: ${r.bad.map(x => x.name).join(", ")}.` : ""}` : `Didn't go through: ${r.bad.map(x => `${x.name} (${x.err})`).join(", ")}.`;
-      if (r.done.length && !r.bad.length) { giveF = { n: "", size: "S", qty: 1, note: "", bag: "", loot: "" }; givePick = new Set(); }
+    try { const r = await giveSend(who.filter(c => givePick.has(c.id)), all.map(a => a.g));
+      if (r.done.length) { const bags = all.filter(a => a.k.startsWith("B:")).map(a => a.k.slice(2)), loot = all.filter(a => a.k.startsWith("L:")).map(a => a.k.slice(2));
+        if (bags.length) await bagWrite(bag => bags.reduce((x, id) => bagTake(x, id), bag)).catch(() => {});
+        if (loot.length) store.set(givenKey(), JSON.stringify([...new Set([...givenList(), ...loot])].slice(-200))); }
+      const names = all.map(a => giftName(a.g)).join(", ");
+      giveMsg = r.done.length ? `✓ ${names} given to ${r.done.map(x => x.name + (x.stash ? ` (${x.stash} to the Stash House: Loadout full)` : "")).join(", ")}.${r.bad.length ? ` Didn't go through: ${r.bad.map(x => x.name).join(", ")}.` : ""}` : `Didn't go through: ${r.bad.map(x => `${x.name} (${x.err})`).join(", ")}.`;
+      if (r.done.length && !r.bad.length) { giveF = { n: "", size: "S", qty: 1, note: "" }; giveSel = new Set(); givePick = new Set(); }
       else givePick = new Set(r.bad.map(x => x.id));
     } catch (x) { giveMsg = "Didn't go through: " + (x?.message || x); }
-    finally { giveBusy = false; giveDraw(); } };
+    finally { giveBusy = false; dropDraw(); giveDraw(); } };
 }
-async function giveSend(list, gift) {
-  const done = [], bad = [];
+// every gift goes to each person picked: items onto the Gear tab (Loadout, else Stash House), credits added to F7.
+// One read and at most two writes per character, however many things.
+async function giveSend(list, gifts) {
+  const done = [], bad = [], items = gifts.filter(g => g.cr == null), cr = gifts.filter(g => g.cr != null).reduce((s, g) => s + g.cr, 0);
   for (const c of list) {
     try { const r = await bridgeGet({ id: c.id }); if (!r?.ok) throw new Error(r?.error || "no answer");
-      if (gift.cr != null) { const total = Math.min((num(pCell(r.values || [], "F7")) ?? 0) + gift.cr, CREDITS_MAX), w = await bridgePost({ id: c.id, cells: { F7: total } }).catch(e => ({ ok: false, error: e.message }));
-        if (!w?.ok) throw new Error(w?.error || "couldn't save"); done.push({ ...c, where: "" }); continue; }
-      if (!("gear" in r)) throw new Error("the Sheet Bridge needs updating");
-      const g = giveItem(readGear(r.gear) || [], gift), w = await bridgePost({ id: c.id, gear: gearRows(g.items) }).catch(e => ({ ok: false, error: e.message }));
-      if (!w?.ok) throw new Error(w?.error || "couldn't save");
-      gearState.set(c.id, g.items); cache.set("gear." + c.id, g.items); done.push({ ...c, where: g.where });
+      let stash = 0;
+      if (items.length) { if (!("gear" in r)) throw new Error("the Sheet Bridge needs updating");
+        let g = readGear(r.gear) || []; for (const it of items) { const x = giveItem(g, it); g = x.items; if (x.where === "Stash House") stash++; }
+        const w = await bridgePost({ id: c.id, gear: gearRows(g) }).catch(e => ({ ok: false, error: e.message })); if (!w?.ok) throw new Error(w?.error || "couldn't save");
+        gearState.set(c.id, g); cache.set("gear." + c.id, g); }
+      if (cr) { const total = Math.min((num(pCell(r.values || [], "F7")) ?? 0) + cr, CREDITS_MAX), w = await bridgePost({ id: c.id, cells: { F7: total } }).catch(e => ({ ok: false, error: e.message }));
+        if (!w?.ok) throw new Error(w?.error || "couldn't save the credits"); }
+      done.push({ ...c, stash });
     } catch (x) { bad.push({ ...c, err: String(x?.message || x) }); }
   }
   if (done.length) { await OBR.room.setMetadata({ [SHEETPING]: { id: done.length > 1 ? "*" : done[0].id, ts: Date.now() } }).catch(() => {});
-    announceCop(null, null, `Given: ${giftName(gift)}`, `to ${done.map(x => x.name).join(", ")}`, true, true); }
+    announceCop(null, null, `Given: ${gifts.map(giftName).join(", ")}`.slice(0, 90), `to ${done.map(x => x.name).join(", ")}`, true, true); }
   return { done, bad };
 }
 // One free swap a turn between hand and Loadout in a fight: the 2nd move in the same turn gets a reminder (not blocked)
@@ -2598,7 +2623,7 @@ function gearHtml() {
     <div class="gearb"><div class="g3h">${slot("ARMOR", ["Armor"])}${slot("LEFT HAND", ["Left hand"])}${slot("RIGHT HAND", ["Right hand"])}</div>
       <div class="gearslot" data-drop="Loadout"><small>LOADOUT <b class="ldleft ${pts > LOAD_MAX ? "over" : pts === LOAD_MAX ? "full" : ""}">${pts} / ${LOAD_MAX}${pts > LOAD_MAX ? " · over: stash something" : pts === LOAD_MAX ? " · full, can't take more" : ` · ${LOAD_MAX - pts} left`}</b> <span class="dimn">(S 1 · M 2 · L 4)</span></small>${ldGrid()}<div id="itempick" class="healpick" hidden></div></div>
       <details class="dr gstash" data-k="stash" data-drop="Stash House" ${drawOpen.stash ? "open" : ""}><summary>STASH HOUSE <small>${stash.length}</small></summary><div class="drb">${stash.map(([it, i]) => row(it, i)).join("") || `<div class="gemp">empty</div>`}</div>${edit && stash.length ? (() => { const h = ginfoInner(["Stash House"]); return `<div class="ginfo ${h ? "on" : ""}" data-areas="Stash House">${h}</div>`; })() : ""}</details>
-      ${edit && gearTrash && g[gearTrash.i]?.n === gearTrash.n ? `<div class="gtrashask" id="gTrashAsk"><em>Put down ${(g[gearTrash.i].qty || 1) > 1 ? "one " : ""}<b>${esc2(gearTrash.n)}</b>?</em><span>${standalone ? "" : `<button class="gbtn" id="gDropYes" title="Set it down: it goes to the GM, who can give it back later">DROP</button>`}<button class="gbtn gyes" id="gTrashYes" title="Gone for good (Undo brings it back right away)">DELETE</button></span></div>` // Dec 10 (Jake): DROP keeps it for the GM, DELETE throws it away
+      ${edit && gearTrash && g[gearTrash.i]?.n === gearTrash.n ? `<div class="gtrashask" id="gTrashAsk"><em>Put down ${(g[gearTrash.i].qty || 1) > 1 ? "one " : ""}<b>${esc2(gearTrash.n)}</b>?</em><span>${standalone ? "" : `<button class="gbtn" id="gDropYes" title="Set it down where you are">DROP</button>`}<button class="gbtn gyes" id="gTrashYes" title="Gone for good (Undo brings it back right away)">DELETE</button></span></div>` // Dec 10 (Jake): DROP keeps it for the GM, DELETE throws it away
       : edit ? `<div class="gtrash" data-drop="Trash" title="Drag something here (or pick it up and tap here) to throw it away. One at a time; Undo brings it back">🗑 Trash <small>drop or tap</small></div>` : ""}</div>
     ${shopOn ? `<div id="shopbox" class="shopbox"><div class="empty">Loading Flicker Surplus…</div></div>` : ""}`;
 }
@@ -2705,7 +2730,7 @@ function bindGear() {
     if (!t || g[t.i]?.n !== t.n) return gearRedraw(); gearUndo = g; gearMsg = `🗑 Threw away ${(g[t.i].qty || 1) > 1 ? "one " : ""}${t.n}.`; await saveGear(useOne(g, t.i)); };
   if ($("gDropYes")) $("gDropYes").onclick = async (e) => { e.stopPropagation(); const t = gearTrash, g = gearNow() || []; gearTrash = null;
     if (!t || g[t.i]?.n !== t.n) return gearRedraw(); const it = g[t.i], who = myChar() || V("C3") || "Someone";
-    gearUndo = null; gearMsg = `Dropped ${(it.qty || 1) > 1 ? "one " : ""}${t.n}. The GM has it.`; await saveGear(useOne(g, t.i));
+    gearUndo = null; gearMsg = `You set down ${(it.qty || 1) > 1 ? "one " : ""}${t.n}. It's on the ground where you left it.`; await saveGear(useOne(g, t.i));
     await bagWrite(bag => bagAdd(bag, bagEntry(it, who, sheetId(), crypto.randomUUID().slice(0, 8), Date.now()))).catch(() => {});
     announceCop(null, null, `${who} puts down ${t.n}`, "", true); };
   if ($("gearUndo")) $("gearUndo").onclick = async (e) => { e.stopPropagation(); const u = gearUndo; gearUndo = null; if (!u) return; gearMsg = "Brought it back."; await saveGear(u); };
