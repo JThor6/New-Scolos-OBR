@@ -660,6 +660,18 @@
   #mo .gvbtn.on { background:#2c2548; color:#e4dcff; border-color:#6b5aa0; box-shadow:inset 0 -2px 0 #7d6bc0; }
   #mo .grow.gquick { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); } #mo .grow.gquick .sref.hist { padding:6px 4px; font-size:10.5px; line-height:1.15; text-align:center; } #mo .grow.gquick #gmHealW { display:contents !important; }
   #mo .grow.gquick2 { display:grid; grid-template-columns:1fr 1fr; } #mo .grow .sref.hist.gtest.on { background:#3a2f66; border-color:#7d6bc0; color:#efe9ff; }
+  .gtrashask .gbtn#gDropYes { border-color:#7d6bc0; background:#2c2548; color:#e4dcff; }
+  .givebox .gvrow { display:flex; gap:5px; margin-bottom:5px; } .givebox #gvN { flex:1 1 auto; min-width:0; } .givebox #gvQ { width:42px; text-align:center; }
+  .givebox input { padding:5px 7px; border-radius:6px; border:1px solid #3a3d55; background:#141626; color:#e8eaf5; font-size:12px; } .givebox #gvNote { width:100%; box-sizing:border-box; margin-bottom:5px; }
+  .givebox .gvsz .xpc { flex:1 1 0; padding:4px 0; } .givebox #gvGo { width:100%; margin-top:4px; }
+  .gvloot { display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin:3px 0; } .gvloot small { flex-basis:100%; font:700 10.5px system-ui; color:#b9b2d8; } .gvloot.alive { opacity:.6; }
+  .gvloot .lpick { display:inline-flex; align-items:center; gap:4px; } .gvloot .lpick.given { opacity:.55; } .givebox .xpst { margin-top:6px; }
+  #mo #gmGive.on, #mo #gmXp.on { background:#2c2548; color:#e4dcff; border-color:#6b5aa0; }
+  .dropbox { margin:8px 0 2px; } .dbhd { font:800 10.5px system-ui; letter-spacing:.8px; color:#a99be0; margin-bottom:4px; } .dbhd small { font-weight:600; letter-spacing:0; color:var(--dim); margin-left:6px; }
+  .dbrow { display:flex; align-items:center; gap:6px; padding:5px 6px; margin-bottom:4px; border-radius:7px; border:1px solid #3a3560; background:#1c1830; }
+  .dbrow .dbn { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; } .dbrow .dbn b { font-size:12px; overflow-wrap:anywhere; } .dbrow .dbn small { font-size:10px; color:var(--dim); }
+  .dbrow .gbtn { padding:3px 9px; font-size:10.5px; flex:none; } .dbrow .dbx[data-arm] { border-color:#8a6bc9; color:#e4dcff; }
+  #mo .gcamp { margin:0 0 12px; } #mo .gtbl .offchips small { flex-basis:100%; } #mo .gtbl .offchips .ofc { font-size:12px; padding:4px 10px; }
   #mo .glay { margin:0 0 12px; } #mo .gsec { font:800 12px system-ui; letter-spacing:1.2px; color:#a99be0; margin:4px 0 6px; padding-bottom:4px; border-bottom:1px solid #2f3350; cursor:default;  display:flex; align-items:center; }
   #mo .gscrbtn { margin-left:auto; font:500 11px system-ui; letter-spacing:.3px; color:#8b84a8; background:transparent; border:1px solid #3a3d58; border-radius:6px; padding:2px 8px; cursor:pointer; } #mo .gscrbtn.on { color:#d9d2f5; border-color:#6b5aa0; background:#2a2440; } #mo .gscrbtn:hover { color:#c9c0f0; border-color:#5b4f9a; background:#24223a; }
   .mapdrop { display:flex; flex-direction:column; align-items:center; gap:4px; padding:22px 10px; border:2px dashed #4a4470; border-radius:10px; color:var(--ink); text-align:center; cursor:pointer; transition:border-color .2s, background .2s; }
@@ -1171,6 +1183,7 @@ try { const show0 = OBR.notification.show.bind(OBR.notification);
 const noteMs = (k, ms) => (k === "WARNING" || k === "ERROR") ? 12000 : ms; // orange / red notices stay up 12 s (others as before)
 document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}</style>`);
 import { GM_VIEWS, gmViewOf, gmViewForDrag } from "./logic/gmview.js";
+import { giftOf, giveItem, bagEntry, bagAdd, bagTake, agoText, encounterLoot, creditsOf } from "./logic/items.js";
 import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml, rulesLines } from "./rules.js";
 // Pure game logic, unit tested in test/ (npm test)
 import { num, sgn, nm, tc, pCell , encSplit, encFix, fitFont, errText } from "./logic/util.js";
@@ -2417,6 +2430,99 @@ async function xpDraw(fresh) {
   $("xpGo").onclick = () => go($("xpGo"), async (prog) => { const r = await xpSend(rows.filter(x => xpPick.has(x.id)), xpAmt, xpWhy, "", "", "", prog);
     xpPick = new Set(r.bad.map(x => x.id)); if (!r.bad.length) xpWhy = ""; });
 }
+// ---- GIVE ITEMS and DROPPED ITEMS (Jake, Dec 10 2026) ----
+// GIVE ITEMS: the GM types an item (name, size, how many), taps who gets it, and it's written straight onto each sheet's
+// Gear tab: the Loadout if it fits, otherwise the Stash House (never refused). Works with the player away; their panel
+// reloads right away when it's open. Loot too: one item at a time. Announced on the table like XP (no sender).
+// DROPPED ITEMS: a player who puts something down (DROP instead of DELETE) sends it to this bag in the room. The GM gives
+// it back to anyone (GIVE fills in the form) or deletes it (tap twice).
+const DROPBAG = "com.newscolos/dropped";
+let dropBag = [], dropBagK = "", giveOpen = false, givePick = new Set(), giveF = { n: "", size: "S", qty: 1, note: "", bag: "", loot: "" }, giveBusy = false, giveMsg = "";
+function bagSync(md) { const b = Array.isArray(md?.[DROPBAG]) ? md[DROPBAG] : [], k = JSON.stringify(b); if (k === dropBagK) return; dropBagK = k; dropBag = b; dropDraw(); }
+async function bagWrite(fn) { const md = await OBR.room.getMetadata(); const nx = fn(md[DROPBAG]); await OBR.room.setMetadata({ [DROPBAG]: nx }); bagSync({ [DROPBAG]: nx }); }
+function dropDraw() {
+  const box = $("dropBox"); if (!box || !isGM) return;
+  const now = Date.now();
+  box.innerHTML = `<div class="dbhd">DROPPED ITEMS <small>${dropBag.length ? "what players put down" : "nothing put down yet"}</small></div>` + dropBag.map(d => `<div class="dbrow">
+    <span class="gsz s${esc2(d.size)}">${d.size === "Worn" ? "W" : esc2(d.size)}</span><span class="dbn"><b>${esc2(d.n)}</b><small>${esc2(d.by)} · ${agoText(d.ts, now)}</small></span>
+    <button class="gbtn" data-dbg="${esc2(d.id)}" title="Give it to someone (fills in GIVE ITEMS)">GIVE</button><button class="gbtn dbx" data-dbx="${esc2(d.id)}" title="Delete it for good (tap twice)">✕</button></div>`).join("");
+  box.querySelectorAll("[data-dbg]").forEach(b => b.onclick = () => { const d = dropBag.find(x => x.id === b.dataset.dbg); if (!d) return;
+    giveF = { n: d.n, size: d.size, qty: 1, note: d.note || "", bag: d.id, loot: "" }; givePick = new Set(); giveMsg = ""; giveOpen = true; $("gmGive")?.classList.add("on"); giveDraw(); $("giveBox")?.scrollIntoView({ block: "nearest", behavior: "smooth" }); });
+  box.querySelectorAll("[data-dbx]").forEach(b => b.onclick = async () => {
+    if (!b.dataset.arm) { b.dataset.arm = "1"; b.textContent = "Sure?"; setTimeout(() => { if (b.isConnected) { delete b.dataset.arm; b.textContent = "✕"; } }, 3000); return; }
+    b.disabled = true; await bagWrite(bag => bagTake(bag, b.dataset.dbx)).catch(() => {}); });
+}
+// what the form says: an item, or credits (each person picked gets the full amount)
+const giveGift = () => giveF.size === "Cr" ? (creditsOf(giveF.n) ? { n: "Credits", cr: creditsOf(giveF.n), qty: 1 } : null) : giftOf(giveF.n, giveF.size, giveF.qty, giveF.note);
+const giftName = (g) => g.cr != null ? `${g.cr.toLocaleString()} credits` : `${g.qty > 1 ? g.qty + "× " : ""}${g.n}`;
+const givenKey = () => "ns.given:" + monId();
+const givenList = () => { try { return JSON.parse(store.get(givenKey()) || "[]"); } catch { return []; } };
+// the loot on the encounter's monsters (Loot column), ready to tap into the form; dead monsters first
+function giveLootHtml() {
+  const v = monVals || [], hdr = Math.max(0, v.findIndex(r => String(r?.[0] || "").trim().toLowerCase() === "name"));
+  const l = encounterLoot(v, hdr, lootCol(v[hdr]), monDeadCell, parseLoot); if (!l.length) return "";
+  const given = givenList(), groups = [];
+  for (const x of l) { const g = groups.find(y => y.from === x.from); g ? g.items.push(x) : groups.push({ from: x.from, dead: x.dead, items: [x] }); }
+  return `<div class="xpst">LOOT ON THIS ENCOUNTER <span>tap one, then who gets it</span></div>` + groups.map(g => `<div class="gvloot ${g.dead ? "" : "alive"}"><small>${esc2(g.from)}${g.dead ? "" : " (alive)"}</small>${g.items.map(x => {
+    const it = x.it, on = giveF.loot === x.key, done = given.includes(x.key);
+    return `<button class="xpc lpick ${on ? "on" : ""} ${done ? "given" : ""}" data-lk="${esc2(x.key)}" title="${done ? "Already given (tap to give it again)" : "Fill this in below"}">${it.cr != null ? `${it.cr.toLocaleString()} credits` : `<span class="gsz s${it.size}">${it.size === "Worn" ? "W" : it.size}</span>${esc2(it.n)}${it.qty > 1 ? ` ×${it.qty}` : ""}`}${done ? " ✓" : ""}</button>`; }).join("")}</div>`).join("");
+}
+async function giveDraw(fresh) {
+  const box = $("giveBox"); if (!box) return; box.hidden = !giveOpen; if (!giveOpen) return;
+  let chars = cache.get(ck("chars")) || [];
+  if (fresh || !chars.length) { box.innerHTML = `<div class="empty">Reading the party…</div>`; chars = await characterSheets().catch(() => chars) || []; }
+  if (!$("giveBox") || !giveOpen) return;
+  const who = chars.map(c => ({ id: c.id, name: pCell(c.values || [], "C3") || c.name })).sort((a, b) => (npcs.includes(a.id) - npcs.includes(b.id)) || a.name.localeCompare(b.name));
+  const g = giveGift(), n = givePick.size, isCr = giveF.size === "Cr";
+  box.innerHTML = `${giveMsg ? `<div class="xpmsg ${/^✓/.test(giveMsg) ? "ok" : ""}">${esc2(giveMsg)}</div>` : ""}
+    ${giveLootHtml()}
+    <div class="gvrow gvsz">${[["S", "Small"], ["M", "Medium"], ["L", "Large"], ["Worn", "Armor"], ["Cr", "Credits"]].map(([k, t]) => `<button class="xpc ${giveF.size === k ? "on" : ""}" data-gvs="${k}">${t}</button>`).join("")}</div>
+    <div class="gvrow"><input id="gvN" placeholder="${isCr ? "How many credits (each)" : "Item name (e.g. Frag Grenade)"}" ${isCr ? 'inputmode="numeric"' : ""} value="${esc2(giveF.n)}">${isCr ? "" : `<input id="gvQ" inputmode="numeric" title="How many" value="${giveF.qty}">`}</div>
+    ${isCr ? "" : `<input id="gvNote" placeholder="What it does (optional, shows on their sheet)" value="${esc2(giveF.note)}">`}
+    <div class="xpst">GIVE TO</div>
+    <div class="xpchips">${who.map(c => `<button class="xpc ${givePick.has(c.id) ? "on" : ""}" data-gvw="${esc2(c.id)}">${givePick.has(c.id) ? "✓ " : ""}${esc2(c.name)}${npcs.includes(c.id) ? " (NPC)" : ""}</button>`).join("")}</div>
+    <button id="gvGo" class="sbtn" ${g && n && !giveBusy ? "" : "disabled"}>${!g ? (isCr ? "TYPE AN AMOUNT" : "TYPE AN ITEM") : !n ? "PICK WHO GETS IT" : `GIVE ${esc2(giftName(g))} TO ${n === 1 ? esc2(who.find(c => givePick.has(c.id))?.name || "") : n + (g.cr != null ? " (EACH)" : "")}`}</button>`;
+  const upd = () => { const g2 = giveGift(), b = $("gvGo"), k = givePick.size; if (!b || giveBusy) return; b.disabled = !g2 || !k;
+    b.textContent = !g2 ? (giveF.size === "Cr" ? "TYPE AN AMOUNT" : "TYPE AN ITEM") : !k ? "PICK WHO GETS IT" : `GIVE ${giftName(g2)} TO ${k === 1 ? who.find(c => givePick.has(c.id))?.name || "" : k + (g2.cr != null ? " (EACH)" : "")}`; };
+  $("gvN").oninput = () => { giveF.n = $("gvN").value; giveF.loot = ""; upd(); };
+  if ($("gvQ")) $("gvQ").oninput = () => { giveF.qty = $("gvQ").value; upd(); };
+  if ($("gvNote")) $("gvNote").oninput = () => { giveF.note = $("gvNote").value; };
+  box.querySelectorAll("[data-gvs]").forEach(b => b.onclick = () => { const was = giveF.size === "Cr"; giveF.size = b.dataset.gvs;
+    if (was !== (giveF.size === "Cr")) { giveF.n = ""; giveF.loot = ""; return giveDraw(); } // the box changes between an item name and an amount
+    box.querySelectorAll("[data-gvs]").forEach(x => x.classList.toggle("on", x === b)); });
+  box.querySelectorAll("[data-lk]").forEach(b => b.onclick = () => { const v = monVals || [], hdr = Math.max(0, v.findIndex(r => String(r?.[0] || "").trim().toLowerCase() === "name"));
+    const x = encounterLoot(v, hdr, lootCol(v[hdr]), monDeadCell, parseLoot).find(y => y.key === b.dataset.lk); if (!x) return;
+    giveF = x.it.cr != null ? { n: String(x.it.cr), size: "Cr", qty: 1, note: "", bag: "", loot: x.key } : { n: x.it.n, size: x.it.size || "S", qty: x.it.qty || 1, note: `Looted from ${x.from}`, bag: "", loot: x.key };
+    giveMsg = ""; giveDraw(); });
+  box.querySelectorAll("[data-gvw]").forEach(b => b.onclick = () => { const id = b.dataset.gvw, on = !givePick.has(id); on ? givePick.add(id) : givePick.delete(id);
+    b.classList.toggle("on", on); b.textContent = (on ? "✓ " : "") + b.textContent.replace(/^✓ /, ""); upd(); });
+  $("gvGo").onclick = async () => { const gift = giveGift(); if (!gift || !givePick.size || giveBusy) return;
+    giveBusy = true; const b = $("gvGo"); b.disabled = true; b.textContent = "GIVING…";
+    try { const r = await giveSend(who.filter(c => givePick.has(c.id)), gift);
+      if (r.done.length && giveF.bag) await bagWrite(bag => bagTake(bag, giveF.bag)).catch(() => {});
+      if (r.done.length && giveF.loot) store.set(givenKey(), JSON.stringify([...new Set([...givenList(), giveF.loot])].slice(-200)));
+      giveMsg = r.done.length ? `✓ ${giftName(gift)} given to ${r.done.map(x => x.name + (x.where === "Stash House" ? " (Stash House: Loadout full)" : x.where === "Armor" ? " (wearing it)" : "")).join(", ")}.${r.bad.length ? ` Didn't go through: ${r.bad.map(x => x.name).join(", ")}.` : ""}` : `Didn't go through: ${r.bad.map(x => `${x.name} (${x.err})`).join(", ")}.`;
+      if (r.done.length && !r.bad.length) { giveF = { n: "", size: "S", qty: 1, note: "", bag: "", loot: "" }; givePick = new Set(); }
+      else givePick = new Set(r.bad.map(x => x.id));
+    } catch (x) { giveMsg = "Didn't go through: " + (x?.message || x); }
+    finally { giveBusy = false; giveDraw(); } };
+}
+async function giveSend(list, gift) {
+  const done = [], bad = [];
+  for (const c of list) {
+    try { const r = await bridgeGet({ id: c.id }); if (!r?.ok) throw new Error(r?.error || "no answer");
+      if (gift.cr != null) { const total = Math.min((num(pCell(r.values || [], "F7")) ?? 0) + gift.cr, CREDITS_MAX), w = await bridgePost({ id: c.id, cells: { F7: total } }).catch(e => ({ ok: false, error: e.message }));
+        if (!w?.ok) throw new Error(w?.error || "couldn't save"); done.push({ ...c, where: "" }); continue; }
+      if (!("gear" in r)) throw new Error("the Sheet Bridge needs updating");
+      const g = giveItem(readGear(r.gear) || [], gift), w = await bridgePost({ id: c.id, gear: gearRows(g.items) }).catch(e => ({ ok: false, error: e.message }));
+      if (!w?.ok) throw new Error(w?.error || "couldn't save");
+      gearState.set(c.id, g.items); cache.set("gear." + c.id, g.items); done.push({ ...c, where: g.where });
+    } catch (x) { bad.push({ ...c, err: String(x?.message || x) }); }
+  }
+  if (done.length) { await OBR.room.setMetadata({ [SHEETPING]: { id: done.length > 1 ? "*" : done[0].id, ts: Date.now() } }).catch(() => {});
+    announceCop(null, null, `Given: ${giftName(gift)}`, `to ${done.map(x => x.name).join(", ")}`, true, true); }
+  return { done, bad };
+}
 // One free swap a turn between hand and Loadout in a fight: the 2nd move in the same turn gets a reminder (not blocked)
 function swapNote(from, to) {
   const st = initMd?.[INIT]; if (!st?.open || !st.cur) return "";
@@ -2480,7 +2586,7 @@ function gearHtml() {
     <div class="gearb"><div class="g3h">${slot("ARMOR", ["Armor"])}${slot("LEFT HAND", ["Left hand"])}${slot("RIGHT HAND", ["Right hand"])}</div>
       <div class="gearslot" data-drop="Loadout"><small>LOADOUT <b class="ldleft ${pts > LOAD_MAX ? "over" : pts === LOAD_MAX ? "full" : ""}">${pts} / ${LOAD_MAX}${pts > LOAD_MAX ? " · over: stash something" : pts === LOAD_MAX ? " · full, can't take more" : ` · ${LOAD_MAX - pts} left`}</b> <span class="dimn">(S 1 · M 2 · L 4)</span></small>${ldGrid()}<div id="itempick" class="healpick" hidden></div></div>
       <details class="dr gstash" data-k="stash" data-drop="Stash House" ${drawOpen.stash ? "open" : ""}><summary>STASH HOUSE <small>${stash.length}</small></summary><div class="drb">${stash.map(([it, i]) => row(it, i)).join("") || `<div class="gemp">empty</div>`}</div>${edit && stash.length ? (() => { const h = ginfoInner(["Stash House"]); return `<div class="ginfo ${h ? "on" : ""}" data-areas="Stash House">${h}</div>`; })() : ""}</details>
-      ${edit && gearTrash && g[gearTrash.i]?.n === gearTrash.n ? `<div class="gtrashask" id="gTrashYes" title="Tap again to throw it away. Tap anything else to keep it"><em>🗑 Throw away ${(g[gearTrash.i].qty || 1) > 1 ? "one " : ""}<b>${esc2(gearTrash.n)}</b>? <u>Sure? Tap again</u></em></div>` // Dec 7 (Jake): right where the Trash is
+      ${edit && gearTrash && g[gearTrash.i]?.n === gearTrash.n ? `<div class="gtrashask" id="gTrashAsk"><em>Put down ${(g[gearTrash.i].qty || 1) > 1 ? "one " : ""}<b>${esc2(gearTrash.n)}</b>?</em><span>${standalone ? "" : `<button class="gbtn" id="gDropYes" title="Set it down: it goes to the GM, who can give it back later">DROP</button>`}<button class="gbtn gyes" id="gTrashYes" title="Gone for good (Undo brings it back right away)">DELETE</button></span></div>` // Dec 10 (Jake): DROP keeps it for the GM, DELETE throws it away
       : edit ? `<div class="gtrash" data-drop="Trash" title="Drag something here (or pick it up and tap here) to throw it away. One at a time; Undo brings it back">🗑 Trash <small>drop or tap</small></div>` : ""}</div>
     ${shopOn ? `<div id="shopbox" class="shopbox"><div class="empty">Loading Flicker Surplus…</div></div>` : ""}`;
 }
@@ -2582,9 +2688,14 @@ function bindGear() {
   // Dec 7 (Jake, a rule for everything): text that doesn't fit gets smaller, it's never cut off and boxes don't grow
   document.querySelectorAll("#shbody .gtrashask em, #shbody .gstash .gitem b, #shbody .ldtile b, #shbody .ldlgrid .gitem b, #shbody .gearslot[data-drop] > .gitem b, #shbody .gearslot[data-drop] > .gitem small").forEach(el => { let f = parseFloat(getComputedStyle(el).fontSize) || 11;
     while (el.scrollHeight > el.clientHeight + 1 && f > 7) { f -= .5; el.style.fontSize = f + "px"; } });
-  if (gearTrash) setTimeout(() => document.addEventListener("click", function off(e) { document.removeEventListener("click", off, true); if (!e.target.closest("#gTrashYes") && gearTrash) { gearTrash = null; gearRedraw(); } }, true), 0); // anything else: keep it
+  if (gearTrash) setTimeout(() => document.addEventListener("click", function off(e) { document.removeEventListener("click", off, true); if (!e.target.closest("#gTrashAsk") && gearTrash) { gearTrash = null; gearRedraw(); } }, true), 0); // anything else: keep it
   if ($("gTrashYes")) $("gTrashYes").onclick = async (e) => { e.stopPropagation(); const t = gearTrash, g = gearNow() || []; gearTrash = null;
     if (!t || g[t.i]?.n !== t.n) return gearRedraw(); gearUndo = g; gearMsg = `🗑 Threw away ${(g[t.i].qty || 1) > 1 ? "one " : ""}${t.n}.`; await saveGear(useOne(g, t.i)); };
+  if ($("gDropYes")) $("gDropYes").onclick = async (e) => { e.stopPropagation(); const t = gearTrash, g = gearNow() || []; gearTrash = null;
+    if (!t || g[t.i]?.n !== t.n) return gearRedraw(); const it = g[t.i], who = myChar() || V("C3") || "Someone";
+    gearUndo = null; gearMsg = `Dropped ${(it.qty || 1) > 1 ? "one " : ""}${t.n}. The GM has it.`; await saveGear(useOne(g, t.i));
+    await bagWrite(bag => bagAdd(bag, bagEntry(it, who, sheetId(), crypto.randomUUID().slice(0, 8), Date.now()))).catch(() => {});
+    announceCop(null, null, `${who} puts down ${t.n}`, "", true); };
   if ($("gearUndo")) $("gearUndo").onclick = async (e) => { e.stopPropagation(); const u = gearUndo; gearUndo = null; if (!u) return; gearMsg = "Brought it back."; await saveGear(u); };
   document.querySelectorAll("#shbody .gitem, #shbody .ldtile").forEach(b => { b.onclick = (e) => { e.stopPropagation(); if (!gearEdit()) return; if (Date.now() - gDragSuppress < 250) return; if (e.target.closest(".gquick, .gmsz")) return;
       const i = +b.dataset.gt, g = gearNow() || [], it = g[i]; if (!it) return; gearMsg = "";
@@ -4967,7 +5078,7 @@ function gmTools() {
     <button id="gmSkipKo" class="sbtn" style="width:100%;margin-bottom:4px" title="On: initiative skips the turn of anyone KO'd (monsters and characters), like it skips the dead. Off: only the dead are skipped.">SKIP KO'D TURNS: …</button>
     <button id="gmCam" class="sbtn" style="width:100%;margin-bottom:4px" title="On: during a fight, your map moves to whoever's turn it is (monster or character). Just for you; each player has their own switch on their sheet.">CAMERA FOLLOW: …</button>
     <button id="gmRespec" class="sbtn" style="width:100%;margin-bottom:4px" title="On: players can RESPEC their characters (rebuild attributes and skills) in Manage Character. Off: only you can. NPCs can always be respecced. For everyone in this room.">PLAYER RESPEC: …</button>
-    <button id="gmXp" class="sbtn" title="Send XP to characters, and see everyone's running total">⭐ AWARD XP</button><div id="xpBox" class="xpbox" hidden></div>
+    <button id="gmXp" class="sbtn" title="Send XP to characters, and see everyone's running total">⭐ AWARD XP</button><div id="xpBox" class="xpbox" hidden></div><button id="gmGive" class="sbtn" title="Give an item (loot too) to one or more characters: it goes straight onto their sheet">GIVE ITEMS</button><div id="giveBox" class="xpbox givebox" hidden></div><div id="dropBox" class="dropbox"></div>
     <button id="gmRoom" class="sbtn" style="width:100%;margin-top:4px" title="Owlbear gives every extension in a room about 16 kB together. This clears what the room only holds for a moment: saved rolls (every screen keeps its own Roll History), old requests, old XP log lines, wounds already saved to Google. The fight, marks, settings and loot stay.">🧹 FREE ROOM STORAGE</button>
     <div id="gmMsg" class="help" hidden></div><div id="gmFx" class="cofxbar" hidden></div>`
 }
@@ -5018,6 +5129,7 @@ function bindGmTools() {
   // New Day: combat and utility uses back, Priests / Mages get their invocations / spell points refilled to max,
   // and everyone's COP goes to 0 (H29 spent = H28 max) until the next fight starts (Jake, Nov 25)
   if ($("gmXp")) $("gmXp").onclick = () => { xpOpen = !xpOpen; $("gmXp").classList.toggle("on", xpOpen); xpDraw(); };
+  if ($("gmGive")) $("gmGive").onclick = () => { giveOpen = !giveOpen; $("gmGive").classList.toggle("on", giveOpen); giveDraw(); };
   if ($("gmRoom")) $("gmRoom").onclick = async () => { const b = $("gmRoom"); if (standalone || b.disabled) return; b.disabled = true; b.textContent = "CLEARING…";
     try { const md = await OBR.room.getMetadata(), before = bytesOf(md), p = roomClean(md);
       if (Object.keys(p).length) await OBR.room.setMetadata(p);
@@ -5026,6 +5138,7 @@ function bindGmTools() {
     } catch (x) { gmNote("Couldn't clear room storage: " + (x?.message || x), "ERROR"); }
     finally { if ($("gmRoom")) { $("gmRoom").disabled = false; $("gmRoom").textContent = "🧹 FREE ROOM STORAGE"; } } };
   if (xpOpen) { $("gmXp")?.classList.add("on"); setTimeout(() => xpDraw(), 0); }
+  if (giveOpen) { $("gmGive")?.classList.add("on"); setTimeout(() => giveDraw(), 0); }
   arm($("gmDay"), "☀ NEW DAY", () => { usesReset(); return newDayAll(); }); // limited monster attacks back too (#43)
   arm($("gmCop"), "⚡ FILL COP", () => fillAllCop());
   arm($("gmCop0"), "○ EMPTY COP", () => gmAll("Empty COP", copEmpty, (v, b) => { v[28] = v[28] || []; v[28][7] = String(b.copSpent); }));
@@ -5706,20 +5819,21 @@ function gmLayout() {
   const tr = row(t, $("gmReset")); tr.classList.add("gquick2"); fight.appendChild(tr); // out of the initiative heading before it goes
   if (initbox) { initbox.querySelector(".initsec")?.remove(); fight.appendChild(initbox); }
   take(fight, $("gmFx"));
-  // ---- PARTY ----
-  const tbl = mk("gtbl", "WHO'S HERE"), day = mk("gday", "NEW DAY &amp; COP"), xp = mk("gxp", "XP");
+  // ---- PARTY ---- (Dec 10, Jake: campaign easy to switch, the party list up top, XP and items together, clean-up and
+  // Stasis open, Settings folded at the very bottom)
+  const tbl = mk("gtbl", "THE PARTY"), day = mk("gday", "NEW DAY &amp; COP"), xp = mk("gxp", "AWARD XP &amp; GIVE ITEMS");
+  const camp = $("campWrap"); if (camp) { camp.style.marginTop = "0"; camp.classList.add("gcamp"); }
   take(tbl, $("offChips")); take(tbl, row($("pcAll")));
   day.append(row($("gmDay"), $("gmCop"), $("gmCop0"))); take(day, $("gmMsg"));
-  take(xp, $("gmXp")); take(xp, $("xpBox"));
-  // PARTY, folded at the bottom: settings, clean-up, Stasis
-  const set = mk("gset", "SETTINGS", true), clean = mk("gclean", "CLEAN UP", true), stas = mk("gstas", "STASIS CHAMBER", true);
-  take(set, $("gmRespec"));
+  xp.append(row($("gmXp"), $("gmGive"))); take(xp, $("xpBox")); take(xp, $("giveBox")); take(xp, $("dropBox"));
+  const clean = mk("gclean", "CLEAN UP"), stas = mk("gstas", "STASIS CHAMBER"), set = mk("gset", "SETTINGS", true);
+  take(set, $("gmRespec")); take(set, $("gmTgt")); take(set, $("gmSkipKo")); take(set, $("gmCam"));
+  ["flipGo", "flipKoGo", "flipMsg", "cwResetGo", "cwResetMsg"].forEach(i => take(set, $(i))); take(set, $("adWrap"));
+  take(clean, $("gmRoom")); take(clean, $("nukeSet")); take(stas, $("stBox"));
+  [clean, stas].forEach(sec => sec.querySelectorAll(".sec").forEach(h => h.remove())); // their old headings say the same thing again
   // ---- SHOPS & MAPS ----
   const shops = mk("gshops", "SHOPS");
   const sb = document.createElement("div"); sb.id = "gShopBar"; sb.className = "gshopbar"; shops.appendChild(sb);
-  take(set, $("campWrap")); take(set, $("gmTgt")); take(set, $("gmSkipKo")); take(set, $("gmCam"));
-  ["flipGo", "flipKoGo", "flipMsg", "cwResetGo", "cwResetMsg"].forEach(i => take(set, $(i))); take(set, $("adWrap"));
-  take(clean, $("gmRoom")); take(clean, $("nukeSet")); take(stas, $("stBox"));
   // MONSTERS: encounter picker, the table buttons, then the cards and whatever else is left
   take(mons, $("encBox")); take(mons, $("monAll")?.parentElement);
   mons.append(...mo.childNodes);
@@ -5729,8 +5843,8 @@ function gmLayout() {
   sw.querySelectorAll(".gvbtn").forEach(b => { b.onclick = () => gmViewSet(b.dataset.v);
     b.ondragover = (e) => { const k = gmViewForDrag(b.dataset.v, [...(e.dataTransfer?.types || [])].includes("Files")); if (k) { e.preventDefault(); gmViewSet(k); } }; });
   const view = (k, ...secs) => { const d = document.createElement("div"); d.className = "gview"; d.dataset.v = k; d.hidden = k !== gmView; d.append(...secs); return d; };
-  mo.append(sw, view("run", fight, mons), view("party", tbl, day, xp, set, clean, stas), view("prep", shops, mapSect()));
-  gShopBarDraw(); gmSwTop();
+  mo.append(sw, view("run", fight, mons), view("party", ...[camp].filter(Boolean), tbl, day, xp, clean, stas, set), view("prep", shops, mapSect()));
+  gShopBarDraw(); gmSwTop(); offChipsDraw(); dropDraw(); if (giveOpen) giveDraw();
   mo.querySelectorAll(".g3:empty, .grow:empty").forEach(e => e.remove());
 }
 // Monster tags shared with the room (Jake, Nov 30): players' windows don't have the encounter sheet, so the GM's says
@@ -6869,7 +6983,7 @@ function offChipsDraw() {
   const chars = cache.get(ck("chars")) || [];
   if (!chars.length) { if (!offChipsLoad) { offChipsLoad = true; characterSheets().then(offChipsDraw).catch(() => { offChipsLoad = false; }); } box.innerHTML = ""; return; }
   const off = offList();
-  box.innerHTML = `<small title="Tap a name to mark them off the table today (not in targets, heals or still-to-roll)">AT THE TABLE</small>` + chars.map(c => { const n = pCell(c.values || [], "C3") || c.name, o = off.includes(c.id);
+  box.innerHTML = `<small title="Tap a name to mark them off the table today (not in targets, heals or still-to-roll)">TAP ANYONE WHO ISN'T HERE TODAY</small>` + chars.map(c => { const n = pCell(c.values || [], "C3") || c.name, o = off.includes(c.id);
     return `<button class="ofc ${o ? "isoff" : ""}" data-oc="${esc2(c.id)}" title="${o ? "Off the table today: tap to bring back" : "At the table: tap if they're not here today"}">${esc2(n)}</button>`; }).join("");
   box.querySelectorAll("[data-oc]").forEach(b => b.onclick = async () => { b.disabled = true; try { await offToggle(b.dataset.oc); } finally { drawInitList(); } });
 }
@@ -8401,8 +8515,8 @@ if (standalone) {
     me = await OBR.player.getId();
     isGM = (await OBR.player.getRole()) === "GM";
     campaign = String((await OBR.room.getMetadata())[CAMP] || "");
-    try { const md0 = await OBR.room.getMetadata(); npcSync(md0); respecSync(md0); shopSync(md0); lootSync(md0); } catch {}
-    OBR.room.onMetadataChange((md) => { try { npcSync(md); } catch {} try { respecSync(md); } catch {} try { shopSync(md); } catch {} try { lootSync(md); } catch {} turnSnapTake(md).catch(() => {}); try { undoTurnHear(md); } catch {} });
+    try { const md0 = await OBR.room.getMetadata(); npcSync(md0); respecSync(md0); shopSync(md0); lootSync(md0); bagSync(md0); } catch {}
+    OBR.room.onMetadataChange((md) => { try { npcSync(md); } catch {} try { respecSync(md); } catch {} try { shopSync(md); } catch {} try { lootSync(md); } catch {} try { bagSync(md); } catch {} turnSnapTake(md).catch(() => {}); try { undoTurnHear(md); } catch {} });
     try { const m0 = await OBR.room.getMetadata(); undoSeen = m0[UNDOTURN]?.ts || 0; turnSnapTake(m0).catch(() => {}); } catch {}
     encList = cache.get(ck("encList")) || [];
     OBR.room.onMetadataChange((md) => { // GM switched this room to another campaign: reload whatever tab is open

@@ -12,7 +12,7 @@ export const gmViewOf = (saved) => GM_VIEWS.some(v => v.k === saved) ? saved : "
 export const GM_PLACE = {
   // PARTY: table management
   offChips: "party", gmDay: "party", gmCop: "party", gmCop0: "party", gmXp: "party", xpBox: "party",
-  pcAll: "party", gmRespec: "party", gmMsg: "party",
+  pcAll: "party", gmRespec: "party", gmMsg: "party", gmGive: "party", giveBox: "party", dropBox: "party",
   // PARTY, folded at the bottom: settings and clean-up
   campWrap: "party", gmTgt: "party", gmSkipKo: "party", gmCam: "party", adWrap: "party",
   flipGo: "party", flipKoGo: "party", flipMsg: "party", cwResetGo: "party", cwResetMsg: "party",

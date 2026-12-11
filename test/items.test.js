@@ -1,0 +1,58 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { giftOf, giveItem, bagEntry, bagAdd, bagTake, agoText, BAG_MAX } from "../logic/items.js";
+
+test("a gift needs a name; size and count are cleaned up", () => {
+  assert.equal(giftOf("  ", "S", 1), null);
+  assert.deepEqual(giftOf(" Frag  Grenade ", "S", "2"), { n: "Frag Grenade", size: "S", qty: 2, note: "" });
+  assert.equal(giftOf("Crate", "large", 1).size, "L");
+  assert.equal(giftOf("Thing", "S", 0).qty, 1);
+});
+test("gift goes in the Loadout when it fits", () => {
+  const r = giveItem([{ n: "Rope", where: "Loadout", size: "M", qty: 1 }], { n: "Stim", size: "S", qty: 1 });
+  assert.equal(r.where, "Loadout");
+  assert.equal(r.items.length, 2);
+});
+test("gift goes to the Stash House when the Loadout is full, never refused", () => {
+  const full = [{ n: "Crate", where: "Loadout", size: "L", qty: 1 }, { n: "Crate 2", where: "Loadout", size: "L", qty: 1 }];
+  const r = giveItem(full, { n: "Stim", size: "S", qty: 1 });
+  assert.equal(r.where, "Stash House");
+  assert.equal(r.items.find(x => x.n === "Stim").where, "Stash House");
+});
+test("armor is worn when the Armor slot is free", () => {
+  assert.equal(giveItem([], { n: "Vest", size: "Worn" }).where, "Armor");
+  assert.notEqual(giveItem([{ n: "Old Vest", where: "Armor", size: "Worn" }], { n: "Vest", size: "Worn" }).where, "Armor");
+});
+test("several of a thing split into separate items", () => {
+  const r = giveItem([], { n: "Grenade", size: "S", qty: 3 });
+  assert.equal(r.items.length, 3);
+});
+test("the Dropped Items bag: newest first, capped, taking one out", () => {
+  let bag = [];
+  bag = bagAdd(bag, bagEntry({ n: "A", size: "S" }, "Raxx", "s1", "1", 10));
+  bag = bagAdd(bag, bagEntry({ n: "B", size: "M" }, "Mort", "s2", "2", 20));
+  assert.deepEqual(bag.map(x => x.n), ["B", "A"]);
+  assert.equal(bag[1].by, "Raxx");
+  assert.deepEqual(bagTake(bag, "2").map(x => x.n), ["A"]);
+  for (let i = 0; i < 60; i++) bag = bagAdd(bag, bagEntry({ n: "X" + i }, "", "", "x" + i, i));
+  assert.equal(bag.length, BAG_MAX);
+});
+test("how long ago", () => {
+  assert.equal(agoText(0, 10000), "just now");
+  assert.equal(agoText(0, 5 * 60000), "5m ago");
+  assert.equal(agoText(0, 3 * 3600000), "3h ago");
+});
+
+import { encounterLoot, creditsOf } from "../logic/items.js";
+import { parseLoot } from "../logic/gear.js";
+test("encounter loot: every monster's Loot cell, dead ones first, keyed by sheet row", () => {
+  const rows = [["Name", "Loot"], ["Runner", "Stim (S); 200 credits"], ["", "x"], ["Captain", "Arc Pistol (M)"]];
+  const l = encounterLoot(rows, 0, 1, (r) => r[0] === "Captain", parseLoot);
+  assert.deepEqual(l.map(x => [x.from, x.dead, x.key]), [["Captain", true, "4:0"], ["Runner", false, "2:0"], ["Runner", false, "2:1"]]);
+  assert.equal(l[2].it.cr, 200);
+  assert.deepEqual(encounterLoot(rows, 0, -1, () => false, parseLoot), []);
+});
+test("credits typed any way", () => {
+  assert.equal(creditsOf("1,500"), 1500);
+  assert.equal(creditsOf(""), 0);
+});
