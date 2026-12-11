@@ -25,3 +25,14 @@ test("notes page html: every heading shows; empty tab says so", () => {
   assert.ok(h.includes("ON SILORI PART 2") && h.includes("PLAYER GLOSSARY") && h.includes("&lt;burning&gt;"));
   assert.ok(notesHtml([]).includes("empty"));
 });
+
+import { sessionsFromEnc, notesSheet } from "../logic/notes.js";
+test("notes picker: one entry per session sheet from the encounter list, Misc left out", () => {
+  const enc = [{ id: "A#Encounter: Pit", name: "12/02/2026 On Silori Part 2 › Pit" }, { id: "A#Encounter: Mercy", name: "12/02/2026 On Silori Part 2 › Mercy" },
+    { id: "B", name: "Scratch" }, { id: "M#Encounter: X", name: "Misc › Grab Bag › X", misc: true }];
+  assert.deepEqual(sessionsFromEnc(enc), [{ id: "A", name: "12/02/2026 On Silori Part 2" }, { id: "B", name: "Scratch" }]);
+});
+test("notes come from the picked sheet, else the encounter's", () => {
+  assert.equal(notesSheet("P", "E"), "P");
+  assert.equal(notesSheet("", "E"), "E");
+});

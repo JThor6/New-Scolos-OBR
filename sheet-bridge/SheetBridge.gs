@@ -8,7 +8,7 @@
  */
 
 const TABLE_CODE = 'CHANGE-ME';                          // pick a code; players type it once in Owlbear
-const BRIDGE_VER = '2026-12-10a';                       // bumped with each bridge change; the extension checks it
+const BRIDGE_VER = '2026-12-10b';                       // bumped with each bridge change; the extension checks it
 const CHARACTER_FOLDER_ID = '1AGoMytVf6xI8DWzMewiEtZF65M9kie88';
 // Folders the bridge may open: characters, plus the GM's encounter sheets
 const ENCOUNTER_FOLDER_ID = '1UQ_Zq4skyRzjUcaly95g98C2figf6tQs'; // Game Master > <campaign> > session sheets (Jake's layout, Dec 6)
@@ -67,6 +67,22 @@ function campaignEncounters(campaign) {
     const mi = DriveApp.getFolderById(GAME_ASSETS_ID).getFoldersByName(MISC_ENCOUNTERS);
     if (mi.hasNext()) { const n0 = out.length; scan(mi.next(), 0); out.slice(n0).forEach(function (e) { e.name = 'Misc \u203a ' + e.name; e.misc = true; }); }
   } catch (e) {}
+  try { cache.put(key, JSON.stringify(out), 120); } catch (e) {}
+  return out;
+}
+// Dec 10 (Session Notes picker): every Google Sheet in the campaign's folder and its sub-folders (not Archive), whether
+// or not it has encounter tabs yet, edited in the last 120 days below the top folder
+function campaignSessions(campaign) {
+  const cache = CacheService.getScriptCache(), key = 'ses1:' + (campaign || '');
+  const hit = cache.get(key); if (hit) return JSON.parse(hit);
+  const out = [], root = campaignFolder(ENCOUNTER_FOLDER_ID, campaign), since = Date.now() - 120 * 864e5;
+  function scan(folder, depth) {
+    if (!folder) return;
+    const files = folder.getFilesByType(MimeType.GOOGLE_SHEETS);
+    while (files.hasNext()) { const f = files.next(), t = f.getLastUpdated().getTime(); if (depth > 0 && t < since) continue; out.push({ id: f.getId(), name: f.getName(), t: t }); }
+    if (depth < 5) { const subs = folder.getFolders(); while (subs.hasNext()) { const sf = subs.next(); if (!/^(archive|archived|old\b)/i.test(sf.getName().trim())) scan(sf, depth + 1); } }
+  }
+  scan(root, 0);
   try { cache.put(key, JSON.stringify(out), 120); } catch (e) {}
   return out;
 }
@@ -987,6 +1003,10 @@ function doGet(e) {
       const out = [], it = stasisFolder().getFilesByType(MimeType.GOOGLE_SHEETS);
       while (it.hasNext()) { const f = it.next(); out.push({ id: f.getId(), name: f.getName() }); }
       out.sort(function (a, b) { return a.name.localeCompare(b.name); });
+      return json({ ok: true, sheets: out });
+    }
+    if (p.list === 'sessions') { // Dec 10: every session sheet in this campaign's folder (notes picker), newest edited first
+      const out = campaignSessions(p.campaign); out.sort(function (a, b) { return b.t - a.t; });
       return json({ ok: true, sheets: out });
     }
     if (p.list === 'encounters') { // every encounter in this campaign's Game Master folder (see campaignEncounters), newest edited first

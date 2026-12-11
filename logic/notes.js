@@ -36,3 +36,17 @@ export const NOTES_CSS = `.ntitle { font:800 14px system-ui; letter-spacing:1px;
   .nh { font:800 11px system-ui; letter-spacing:.8px; color:#b8aef0; margin-bottom:3px; text-transform:uppercase; }
   .ntx { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12.5px; line-height:1.38; color:#e8eaf5; }
   .ntx b { color:#fff; } .nempty { font-size:12px; color:#9aa0b8; }`;
+
+// The session sheets the encounter list already knows (used until the Sheet Bridge can list every sheet): one per
+// sheet, named by the part before " › ", newest first as the list has them. "Misc" encounter sheets are left out.
+export function sessionsFromEnc(encList) {
+  const seen = new Map();
+  for (const e of Array.isArray(encList) ? encList : []) {
+    if (!e?.id || e.misc || /^misc\s›/i.test(e.name || "")) continue;
+    const id = String(e.id).split("#")[0]; if (seen.has(id)) continue;
+    seen.set(id, { id, name: String(e.name || "").split(" › ")[0] || "Session sheet" });
+  }
+  return [...seen.values()];
+}
+// Which sheet the notes come from: the one picked in the notes box, else the FIGHT encounter's session sheet
+export const notesSheet = (picked, encSheet) => picked || encSheet || "";
