@@ -659,6 +659,7 @@
   #mo .gvbtn:hover { color:#cfc6f2; border-color:#4f4680; }
   #mo .gvbtn.on { background:#2c2548; color:#e4dcff; border-color:#6b5aa0; box-shadow:inset 0 -2px 0 #7d6bc0; }
   #mo .grow.gquick { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); } #mo .grow.gquick .sref.hist { padding:6px 4px; font-size:10.5px; line-height:1.15; text-align:center; } #mo .grow.gquick #gmHealW { display:contents !important; }
+  #mo .grow.gquick2 { display:grid; grid-template-columns:1fr 1fr; } #mo .grow .sref.hist.gtest.on { background:#3a2f66; border-color:#7d6bc0; color:#efe9ff; }
   #mo .glay { margin:0 0 12px; } #mo .gsec { font:800 12px system-ui; letter-spacing:1.2px; color:#a99be0; margin:4px 0 6px; padding-bottom:4px; border-bottom:1px solid #2f3350; cursor:default;  display:flex; align-items:center; }
   #mo .gscrbtn { margin-left:auto; font:500 11px system-ui; letter-spacing:.3px; color:#8b84a8; background:transparent; border:1px solid #3a3d58; border-radius:6px; padding:2px 8px; cursor:pointer; } #mo .gscrbtn.on { color:#d9d2f5; border-color:#6b5aa0; background:#2a2440; } #mo .gscrbtn:hover { color:#c9c0f0; border-color:#5b4f9a; background:#24223a; }
   .mapdrop { display:flex; flex-direction:column; align-items:center; gap:4px; padding:22px 10px; border:2px dashed #4a4470; border-radius:10px; color:var(--ink); text-align:center; cursor:pointer; transition:border-color .2s, background .2s; }
@@ -5553,7 +5554,7 @@ const MAP_BRIDGE = "2026-12-10a"; // the Sheet Bridge version that saves maps
 const MAP = { open: true, f: null, busy: "", msg: "", err: false };
 function mapSect() {
   const d = document.createElement("details"); d.className = "glay gmaps"; d.open = MAP.open;
-  d.innerHTML = `<summary class="gsec">🗺 MAPS</summary><div id="mapBox"></div>`;
+  d.innerHTML = `<summary class="gsec">MAPS</summary><div id="mapBox"></div>`;
   d.ontoggle = () => { MAP.open = d.open; };
   const files = (e) => [...(e.dataTransfer?.types || [])].includes("Files"); // drop on the folded heading too
   d.ondragover = (e) => { if (!files(e)) return; e.preventDefault(); if (!d.open) { d.open = true; MAP.open = true; } };
@@ -5686,7 +5687,7 @@ function gmLayout() {
   const gbtn = (id, txt, tip, fn) => { const b = document.createElement("button"); b.id = id; b.className = "gscrbtn"; b.title = tip; b.textContent = txt; b.onclick = fn; return b; };
   const initbox = mo.querySelector(".initbox"), tools = initbox?.querySelector(".inittools");
   // ---- RUN ----
-  const fight = mk("gfight", "⚔ FIGHT"), mons = mk("gmons", "👹 MONSTERS");
+  const fight = mk("gfight", "INITIATIVE"), mons = mk("gmons", "MONSTERS");
   { const u = gbtn("undoBtn", "↶ Undo", "Takes back the last wound auto damage marked (wrong target, wrong button). Tap twice. Up to 3 in a row.", null);
     u.onclick = async () => {
       if (!u.dataset.arm) { const p = undoPick(adBoxes(), Date.now(), undoRun); if (!p) return gmNote(undoRun >= 3 ? "Undid 3 in a row: that's the limit." : "Nothing to undo: no wound marked in the last 20 minutes.", "INFO");
@@ -5696,21 +5697,25 @@ function gmLayout() {
       try { gmNote(await undoLastHit(), "INFO"); } catch (x) { gmNote("Undo didn't go through: " + (x?.message || x), "WARNING"); }
       u.disabled = false; u.textContent = "↶ Undo"; };
     fight.querySelector(".gsec").append(u, gbtn("undoTurnBtn", "↶ Undo turn", "Take back a whole turn: wounds, powers used, invocations, COP and Combat Option effects go back to how they were when the turn started.", () => undoTurnAsk())); }
-  // Test mode lives on the MONSTERS heading (Jake, Dec 10)
-  { const t = gbtn("testBtn", "Test mode: " + (testOn() ? "ON" : "OFF"), "On: every attack rolls its targets' defense by itself (party and monsters), and calling initiative rolls the party's too. Off: players roll their own defense (monsters always roll theirs).",
-      () => { store.set("ns.testMode2", testOn() ? "" : "1"); testApply(); }); if (testOn()) t.classList.add("on"); mons.querySelector(".gsec").appendChild(t); }
+  // Test mode sits right next to Reset for Battle (Jake, Dec 10): play a fight by yourself, then run it again
+  const t = document.createElement("button"); t.id = "testBtn"; t.className = "sref hist gtest" + (testOn() ? " on" : "");
+  t.title = "On: every attack rolls its targets' defense by itself (party and monsters), and calling initiative rolls the party's too. Off: players roll their own defense (monsters always roll theirs).";
+  t.textContent = "Test mode: " + (testOn() ? "ON" : "OFF"); t.onclick = () => { store.set("ns.testMode2", testOn() ? "" : "1"); testApply(); };
   // the fight's quick tools on one row: Party, Roll History, Clear conditions, Clear monster wounds
   const fr = row($("gmPty"), tools?.querySelector('[data-k="__rolls"]'), $("gmClr"), $("gmHealW")); fr.classList.add("gquick"); fight.appendChild(fr);
-  const resetRow = row($("gmReset")); // out of the initiative heading before it goes
+  const tr = row(t, $("gmReset")); tr.classList.add("gquick2"); fight.appendChild(tr); // out of the initiative heading before it goes
   if (initbox) { initbox.querySelector(".initsec")?.remove(); fight.appendChild(initbox); }
   take(fight, $("gmFx"));
   // ---- PARTY ----
-  const tbl = mk("gtbl", "🪑 WHO'S HERE"), day = mk("gday", "☀ DAY &amp; COP"), xp = mk("gxp", "⭐ XP"), rules = mk("grules", "⚙ TABLE RULES");
+  const tbl = mk("gtbl", "WHO'S HERE"), day = mk("gday", "NEW DAY &amp; COP"), xp = mk("gxp", "XP");
   take(tbl, $("offChips")); take(tbl, row($("pcAll")));
-  day.append(row($("gmDay"), $("gmCop"), $("gmCop0")), resetRow); take(day, $("gmMsg"));
-  take(xp, $("gmXp")); take(xp, $("xpBox")); take(rules, $("gmRespec"));
-  // ---- PREP ----
-  const shops = mk("gshops", "🛒 SHOPS"), set = mk("gset", "⚙ SETTINGS", true, true), clean = mk("gclean", "🧹 CLEAN UP", true), stas = mk("gstas", "❄ STASIS CHAMBER", true);
+  day.append(row($("gmDay"), $("gmCop"), $("gmCop0"))); take(day, $("gmMsg"));
+  take(xp, $("gmXp")); take(xp, $("xpBox"));
+  // PARTY, folded at the bottom: settings, clean-up, Stasis
+  const set = mk("gset", "SETTINGS", true), clean = mk("gclean", "CLEAN UP", true), stas = mk("gstas", "STASIS CHAMBER", true);
+  take(set, $("gmRespec"));
+  // ---- SHOPS & MAPS ----
+  const shops = mk("gshops", "SHOPS");
   const sb = document.createElement("div"); sb.id = "gShopBar"; sb.className = "gshopbar"; shops.appendChild(sb);
   take(set, $("campWrap")); take(set, $("gmTgt")); take(set, $("gmSkipKo")); take(set, $("gmCam"));
   ["flipGo", "flipKoGo", "flipMsg", "cwResetGo", "cwResetMsg"].forEach(i => take(set, $(i))); take(set, $("adWrap"));
@@ -5724,7 +5729,7 @@ function gmLayout() {
   sw.querySelectorAll(".gvbtn").forEach(b => { b.onclick = () => gmViewSet(b.dataset.v);
     b.ondragover = (e) => { const k = gmViewForDrag(b.dataset.v, [...(e.dataTransfer?.types || [])].includes("Files")); if (k) { e.preventDefault(); gmViewSet(k); } }; });
   const view = (k, ...secs) => { const d = document.createElement("div"); d.className = "gview"; d.dataset.v = k; d.hidden = k !== gmView; d.append(...secs); return d; };
-  mo.append(sw, view("run", fight, mons), view("party", tbl, day, xp, rules), view("prep", shops, mapSect(), set, clean, stas));
+  mo.append(sw, view("run", fight, mons), view("party", tbl, day, xp, set, clean, stas), view("prep", shops, mapSect()));
   gShopBarDraw(); gmSwTop();
   mo.querySelectorAll(".g3:empty, .grow:empty").forEach(e => e.remove());
 }
