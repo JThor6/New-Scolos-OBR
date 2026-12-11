@@ -1183,7 +1183,7 @@ try { const show0 = OBR.notification.show.bind(OBR.notification);
 const noteMs = (k, ms) => (k === "WARNING" || k === "ERROR") ? 12000 : ms; // orange / red notices stay up 12 s (others as before)
 document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}</style>`);
 import { GM_VIEWS, gmViewOf, gmViewForDrag } from "./logic/gmview.js";
-import { giftOf, giveItem, bagEntry, bagAdd, bagTake, agoText, encounterLoot, creditsOf } from "./logic/items.js";
+import { giftOf, giveItem, bagEntry, bagAdd, bagTake, agoText, encounterLoot, creditsOf, parseNotesLoot } from "./logic/items.js";
 import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml, rulesLines } from "./rules.js";
 // Pure game logic, unit tested in test/ (npm test)
 import { num, sgn, nm, tc, pCell , encSplit, encFix, fitFont, errText } from "./logic/util.js";
@@ -2458,9 +2458,15 @@ const giftName = (g) => g.cr != null ? `${g.cr.toLocaleString()} credits` : `${g
 const givenKey = () => "ns.given:" + monId();
 const givenList = () => { try { return JSON.parse(store.get(givenKey()) || "[]"); } catch { return []; } };
 // the loot on the encounter's monsters (Loot column), ready to tap into the form; dead monsters first
+// a "Loot" column is read as a list ("Stim (S); 200 credits"); otherwise the "Loot / Notes" column, written as sentences
+function encLoot() {
+  const v = monVals || [], hdr = Math.max(0, v.findIndex(r => String(r?.[0] || "").trim().toLowerCase() === "name")), c = lootCol(v[hdr]);
+  if (c >= 0) return encounterLoot(v, hdr, c, monDeadCell, parseLoot);
+  const n = (v[hdr] || []).findIndex(h => /\bloot\b/i.test(String(h || "")));
+  return encounterLoot(v, hdr, n, monDeadCell, parseNotesLoot);
+}
 function giveLootHtml() {
-  const v = monVals || [], hdr = Math.max(0, v.findIndex(r => String(r?.[0] || "").trim().toLowerCase() === "name"));
-  const l = encounterLoot(v, hdr, lootCol(v[hdr]), monDeadCell, parseLoot); if (!l.length) return "";
+  const l = encLoot(); if (!l.length) return "";
   const given = givenList(), groups = [];
   for (const x of l) { const g = groups.find(y => y.from === x.from); g ? g.items.push(x) : groups.push({ from: x.from, dead: x.dead, items: [x] }); }
   return `<div class="xpst">LOOT ON THIS ENCOUNTER <span>tap one, then who gets it</span></div>` + groups.map(g => `<div class="gvloot ${g.dead ? "" : "alive"}"><small>${esc2(g.from)}${g.dead ? "" : " (alive)"}</small>${g.items.map(x => {
@@ -2490,9 +2496,8 @@ async function giveDraw(fresh) {
   box.querySelectorAll("[data-gvs]").forEach(b => b.onclick = () => { const was = giveF.size === "Cr"; giveF.size = b.dataset.gvs;
     if (was !== (giveF.size === "Cr")) { giveF.n = ""; giveF.loot = ""; return giveDraw(); } // the box changes between an item name and an amount
     box.querySelectorAll("[data-gvs]").forEach(x => x.classList.toggle("on", x === b)); });
-  box.querySelectorAll("[data-lk]").forEach(b => b.onclick = () => { const v = monVals || [], hdr = Math.max(0, v.findIndex(r => String(r?.[0] || "").trim().toLowerCase() === "name"));
-    const x = encounterLoot(v, hdr, lootCol(v[hdr]), monDeadCell, parseLoot).find(y => y.key === b.dataset.lk); if (!x) return;
-    giveF = x.it.cr != null ? { n: String(x.it.cr), size: "Cr", qty: 1, note: "", bag: "", loot: x.key } : { n: x.it.n, size: x.it.size || "S", qty: x.it.qty || 1, note: `Looted from ${x.from}`, bag: "", loot: x.key };
+  box.querySelectorAll("[data-lk]").forEach(b => b.onclick = () => { const x = encLoot().find(y => y.key === b.dataset.lk); if (!x) return;
+    giveF = x.it.cr != null ? { n: String(x.it.cr), size: "Cr", qty: 1, note: "", bag: "", loot: x.key } : { n: x.it.n, size: x.it.size || "S", qty: x.it.qty || 1, note: x.it.note ? `${x.it.note} (from ${x.from})` : `Looted from ${x.from}`, bag: "", loot: x.key };
     giveMsg = ""; giveDraw(); });
   box.querySelectorAll("[data-gvw]").forEach(b => b.onclick = () => { const id = b.dataset.gvw, on = !givePick.has(id); on ? givePick.add(id) : givePick.delete(id);
     b.classList.toggle("on", on); b.textContent = (on ? "✓ " : "") + b.textContent.replace(/^✓ /, ""); upd(); });
@@ -4640,6 +4645,7 @@ function typeRefBtn() {
 }
 document.addEventListener("click", (e) => { const b = e.target.closest(".tref, .sref"); if (!b) return; e.preventDefault(); e.stopPropagation();
   if (b.id === "gmPty") return popParty(); // GM tab: pop out the Party view
+  if (b.id === "testBtn") { store.set("ns.testMode2", testOn() ? "" : "1"); return testApply(); } // Dec 10: it wears the .sref look, so this catcher runs first (capture) and the button's own onclick never did
   if (b.id === "gmHeal") return armed(b, "Sure? Tap again to clear all") ? healAllMon() : undefined;
   if (b.id === "gmClr") return clearConds(b); // GM tab: sweep every condition off the map (asks first)
   if (b.id === "gmReset") { if (b.disabled) return; return armed(b, "Sure? Tap again to reset") ? resetBattle(b) : undefined; }
@@ -5813,7 +5819,7 @@ function gmLayout() {
   // Test mode sits right next to Reset for Battle (Jake, Dec 10): play a fight by yourself, then run it again
   const t = document.createElement("button"); t.id = "testBtn"; t.className = "sref hist gtest" + (testOn() ? " on" : "");
   t.title = "On: every attack rolls its targets' defense by itself (party and monsters), and calling initiative rolls the party's too. Off: players roll their own defense (monsters always roll theirs).";
-  t.textContent = "Test mode: " + (testOn() ? "ON" : "OFF"); t.onclick = () => { store.set("ns.testMode2", testOn() ? "" : "1"); testApply(); };
+  t.textContent = "Test mode: " + (testOn() ? "ON" : "OFF"); // the tap is handled by the .sref click catcher (document, capture)
   // the fight's quick tools on one row: Party, Roll History, Clear conditions, Clear monster wounds
   const fr = row($("gmPty"), tools?.querySelector('[data-k="__rolls"]'), $("gmClr"), $("gmHealW")); fr.classList.add("gquick"); fight.appendChild(fr);
   const tr = row(t, $("gmReset")); tr.classList.add("gquick2"); fight.appendChild(tr); // out of the initiative heading before it goes

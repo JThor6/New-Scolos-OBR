@@ -47,3 +47,38 @@ export function encounterLoot(rows, hdr, col, dead, parse) {
 }
 // A credits gift: { n: "Credits", cr } (each person picked gets the full amount)
 export const creditsOf = (v) => { const n = Math.round(Number(String(v ?? "").replace(/[^\d]/g, ""))); return n > 0 ? n : 0; };
+
+// Jake's encounter sheets write loot as sentences in the "Loot / Notes" column (Dec 10): "LOOT: Shock Hook (+3 melee; a
+// hit also costs the target their next move). The Mercy's full fuel tanks. A star chart with a meeting point: her
+// buyer (your call who)." or "200-credit chit and a bag of dried something." Read it into items: split on ; . and
+// newlines (never inside brackets), and on "and a/an/some"; a bracket becomes the item's note; "200 credits" or a
+// "200-credit chit" becomes credits; a weapon is Medium, the rest Small unless the text gives a size.
+const WEAPONISH = /\b(gun|pistol|rifle|blaster|hook|blade|knife|sword|axe|prod|baton|bow|launcher|shotgun|carbine|cannon|hammer|club|spear)\b/i;
+function splitTop(t) { const out = []; let d = 0, cur = "";
+  for (let i = 0; i < t.length; i++) { const ch = t[i];
+    if (ch === "(" || ch === "[") d++; else if ((ch === ")" || ch === "]") && d) d--;
+    const end = d === 0 && (ch === ";" || ch === "\n" || (ch === "." && (i === t.length - 1 || /\s/.test(t[i + 1])) && !/\d$/.test(cur)));
+    if (end) { out.push(cur); cur = ""; } else cur += ch; }
+  out.push(cur); return out.map(x => x.trim()).filter(Boolean); }
+export function parseNotesLoot(text) {
+  let t = String(text || "").trim(); if (!t) return [];
+  const m = t.match(/\bloot\s*:\s*/i); if (m) t = t.slice(m.index + m[0].length);
+  const pieces = splitTop(t).flatMap(p => p.split(/\s+and\s+(?=(?:a|an|some)\s)/i));
+  const out = [];
+  for (let p of pieces) {
+    p = p.trim(); if (!p) continue;
+    const cr = p.match(/^(?:an?\s+)?([\d,]+)\s*-?\s*credits?\b(?:\s+chits?)?\s*$/i) || p.match(/^(?:an?\s+)?([\d,]+)\s*-\s*credit\s+\w+\s*$/i);
+    if (cr) { out.push({ n: "Credits", cr: Number(cr[1].replace(/,/g, "")) || 0 }); continue; }
+    let note = ""; const b = p.match(/\s*\(([^()]*(?:\([^()]*\)[^()]*)*)\)\s*$/);
+    if (b) { note = b[1].trim(); p = p.slice(0, b.index).trim(); }
+    let size = "";
+    const sz = note.match(/^(S|M|L|Small|Medium|Large|Worn)$/i); if (sz) { size = sz[1]; note = ""; }
+    p = p.split(":")[0].trim().replace(/^(?:a|an|the|some)\s+/i, "");
+    if (!p || p.length > 60) continue;
+    const n = p[0].toUpperCase() + p.slice(1);
+    const sizeOut = size ? ({ s: "S", small: "S", m: "M", medium: "M", l: "L", large: "L", worn: "Worn" })[size.toLowerCase()]
+      : (/\b(melee|ranged)\b/i.test(note) || WEAPONISH.test(n)) ? "M" : "S";
+    out.push({ n, size: sizeOut, qty: 1, ...(note ? { note } : {}) });
+  }
+  return out;
+}

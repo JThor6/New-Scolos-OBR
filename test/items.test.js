@@ -56,3 +56,17 @@ test("credits typed any way", () => {
   assert.equal(creditsOf("1,500"), 1500);
   assert.equal(creditsOf(""), 0);
 });
+
+import { parseNotesLoot } from "../logic/items.js";
+test("Jake's Loot / Notes sentences become items (Coiled Mercy, Dec 10)", () => {
+  const cap = parseNotesLoot("LOOT: Shock Hook (+3 melee; a hit also costs the target their next move). The Mercy's full fuel tanks. A star chart with a meeting point: her buyer (your call who).");
+  assert.deepEqual(cap.map(x => [x.n, x.size]), [["Shock Hook", "M"], ["Mercy's full fuel tanks", "S"], ["Star chart with a meeting point", "S"]]);
+  assert.equal(cap[0].note, "+3 melee; a hit also costs the target their next move");
+  assert.deepEqual(parseNotesLoot("LOOT: Harpoon Gun (+2 ranged, can pin).").map(x => [x.n, x.size]), [["Harpoon Gun", "M"]]);
+  const dh = parseNotesLoot("200-credit chit and a bag of dried something.");
+  assert.equal(dh[0].cr, 200);
+  assert.equal(dh[1].n, "Bag of dried something");
+  assert.equal(parseNotesLoot("Stim (S); 1,500 credits")[1].cr, 1500);
+  assert.equal(parseNotesLoot("Crate (Large)")[0].size, "L");
+  assert.deepEqual(parseNotesLoot(""), []);
+});
