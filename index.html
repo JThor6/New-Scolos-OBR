@@ -5991,7 +5991,7 @@ function gmLayout() {
   const view = (k, ...secs) => { const d = document.createElement("div"); d.className = "gview"; d.dataset.v = k; d.hidden = k !== gmView; d.append(...secs); return d; };
   // Dec 10 (Jake): PARTY in order of use: XP & items, New Day & COP, campaign, the party, clean-up, Stasis, Settings,
   // then RECENT MESSAGES (the extension's own warnings: a debug list, moved off the fight view)
-  const log = $("msgLogBox");
+  const log = mons.querySelector("#msgLogBox") || $("msgLogBox"); // Dec 10 fix: by now it's inside MONSTERS, which isn't on the page yet ($ found nothing, so it stayed on FIGHT)
   mo.append(sw, view("run", fight, mons), view("party", xp, day, ...[camp].filter(Boolean), tbl, clean, stas, set, ...[log].filter(Boolean)), view("prep", shops, mapSect()));
   gShopBarDraw(); gmSwTop(); offChipsDraw(); dropDraw(); if (giveOpen) giveDraw();
   mo.querySelectorAll(".g3:empty, .grow:empty").forEach(e => e.remove());
