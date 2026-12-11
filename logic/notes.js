@@ -1,3 +1,4 @@
+import { jumpHtml } from "./jump.js";
 // SESSION NOTES (Jake, Dec 10 2026): read the session sheet's notes tab in the GM tab (SHOPS & MAPS) and pop it out
 // beside the map while playing. His notes tab is a heading in one column and the text in the next (B and C on
 // "Adventure Notes"); a row with only a heading is a sub-heading, the first row is the session's title.
@@ -23,12 +24,17 @@ export function notesText(s) {
   return esc.replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>");
 }
 
-// The whole notes page as HTML (the same in the GM tab and the pop-out)
+// The whole notes page as HTML (the same in the GM tab and the pop-out). Dec 10 (Jake: "headers like the reference to
+// skip to the section"): a jump chip per heading across the top, like REFERENCE (tap one to show just that part, ALL
+// shows everything); the title and its lead line always show.
+export const notesChip = (h) => String(h || "").replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s+/g, " ").trim() || String(h || "");
 export function notesHtml(blocks) {
   if (!blocks || !blocks.length) return `<div class="nempty">This session sheet's notes tab is empty.</div>`;
-  return blocks.map(b => b.title
-    ? `<div class="ntitle">${notesText(b.h)}</div>${b.t ? `<div class="ntx nlead">${notesText(b.t)}</div>` : ""}`
-    : `<div class="nblk"><div class="nh">${notesText(b.h)}</div>${b.t ? `<div class="ntx">${notesText(b.t)}</div>` : ""}</div>`).join("");
+  const esc = (x) => String(x ?? "").replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+  const body = blocks.filter(b => !b.title), chips = body.map((b, i) => ["n" + i, notesChip(b.h)]);
+  const top = blocks.filter(b => b.title).map(b => `<div class="ntitle">${notesText(b.h)}</div>${b.t ? `<div class="ntx nlead">${notesText(b.t)}</div>` : ""}`).join("");
+  return jumpHtml(chips, [...(top ? [{ keys: "*", html: top }] : []), ...body.map((b, i) => ({ keys: ["n" + i],
+    html: `<div class="nblk"><div class="nh">${notesText(b.h)}</div>${b.t ? `<div class="ntx">${notesText(b.t)}</div>` : ""}</div>` }))], esc);
 }
 export const NOTES_CSS = `.ntitle { font:800 14px system-ui; letter-spacing:1px; color:#e4dcff; margin:2px 0 4px; }
   .nlead { color:#c9c3e0; margin-bottom:8px; }

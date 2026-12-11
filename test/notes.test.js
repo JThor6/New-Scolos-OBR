@@ -46,3 +46,12 @@ test("notes picker groups: this room's campaign first, then the others by name",
   assert.deepEqual(g[2].items.map(x => x.id), ["2", "4"]);
   assert.equal(sessionGroups([{ id: "9", name: "x" }], "Origins")[0].camp, "Origins"); // older bridge: no camp
 });
+
+import { notesChip } from "../logic/notes.js";
+test("notes jump chips: one per heading, brackets dropped; the title always shows", () => {
+  assert.equal(notesChip("1 · OPENING (read-aloud)"), "1 · OPENING");
+  const h = notesHtml(notesFrom(rows));
+  assert.ok(h.includes('class="wiptabs"') && h.includes(">ALL<"));
+  assert.ok(h.includes('data-s="n2">1 · OPENING<'));
+  assert.ok(/data-s="n0 n1 n2"><div class="ntitle">/.test(h)); // the title block is in every section
+});

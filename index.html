@@ -697,7 +697,8 @@
   .msgpane .mh.priv small { color:#8fe3f0; } .msgpane .mh div { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12.5px; line-height:1.3; }
   #msgBtn.on { background:#2c2548 !important; color:#e4dcff !important; border-color:#6b5aa0 !important; } .msgpane .mhbtn { width:100%; margin-top:10px; }
   .msgpane .msay { font-size:12px; color:#b9e8c9; margin:6px 0 0; } .msgpane .msay.err { color:#e6b3c9; }
-  #mo .gnotes .encpick { margin-bottom:8px; }
+  #mo .gnotes .encpick { margin-bottom:6px; } #mo .gnotes .encpick + .notesbox { margin-top:8px; }
+  #mo .notesbox .wiptabs { position:sticky; top:0; z-index:2; background:#1b1830; margin:0 0 6px; padding:4px 0 6px; }
   #mo .notesbox { max-height:58vh; overflow-y:auto; padding-right:2px; } #mo .gnotes .gsec .gscrbtn + .gscrbtn { margin-left:6px; }
   #mo .glay { margin:0 0 12px; } #mo .gsec { font:800 12px system-ui; letter-spacing:1.2px; color:#a99be0; margin:4px 0 6px; padding-bottom:4px; border-bottom:1px solid #2f3350; cursor:default;  display:flex; align-items:center; }
   #mo .gscrbtn { margin-left:auto; font:500 11px system-ui; letter-spacing:.3px; color:#8b84a8; background:transparent; border:1px solid #3a3d58; border-radius:6px; padding:2px 8px; cursor:pointer; } #mo .gscrbtn.on { color:#d9d2f5; border-color:#6b5aa0; background:#2a2440; } #mo .gscrbtn:hover { color:#c9c0f0; border-color:#5b4f9a; background:#24223a; }
@@ -1211,7 +1212,7 @@ try { const show0 = OBR.notification.show.bind(OBR.notification);
 const noteMs = (k, ms) => (k === "WARNING" || k === "ERROR") ? 12000 : ms; // orange / red notices stay up 12 s (others as before)
 document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}${MSG_HIST_CSS}${NOTES_CSS}</style>`);
 import { GM_VIEWS, gmViewOf, gmViewForDrag } from "./logic/gmview.js";
-import { NOTES_TABS, notesFrom, notesHtml, NOTES_CSS, sessionsFromEnc, notesSheet, sessionGroups } from "./logic/notes.js";
+import { NOTES_TABS, notesFrom, notesHtml, NOTES_CSS, sessionsFromEnc, notesSheet } from "./logic/notes.js";
 import { msgText, msgAdd, msgsFor, msgPinned, msgTargetOk } from "./logic/msgs.js";
 import { giftOf, giveItem, bagEntry, bagAdd, bagTake, agoText, encounterLoot, creditsOf, parseNotesLoot } from "./logic/items.js";
 import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml, rulesLines } from "./rules.js";
@@ -2468,11 +2469,16 @@ const NOTES = { sid: "", busy: false, err: "", html: "", title: "", at: 0, y: 0 
 function notesSect() {
   const d = document.createElement("div"); d.className = "glay gnotes";
   d.innerHTML = `<div class="gsec">SESSION NOTES<button class="gscrbtn" id="notesRe" title="Read the notes (and the list of sheets) from Google again">↻ Reload</button><button class="gscrbtn" id="notesPop" title="Pop the notes out beside the map (tap again to close)">${POP_ICON} Pop out</button></div>
+    <div class="encpick"><small>CAMPAIGN</small><select id="notesCamp" title="Which campaign's session sheets to list (just for the notes; the room stays on its own campaign)">${notesCampOptions()}</select></div>
     <div class="encpick"><small>SHEET</small><select id="notesSel" title="Which session sheet's notes to show">${notesOptions()}</select></div><div id="notesBox" class="notesbox"></div>`;
   setTimeout(() => { if (!$("notesRe")) return;
     $("notesRe").onclick = () => { notesSessions(true); notesLoad(true); };
     $("notesPop").onclick = () => { notesPublish(); popOut("__notes"); };
     $("notesSel").onchange = () => { store.set(ck("ns.notesSheet"), $("notesSel").value); notesLoad(false); };
+    $("notesCamp").onchange = () => { const c = $("notesCamp").value; store.set(ck("ns.notesCamp"), c === campaign ? "" : c);
+      // another campaign: show its newest sheet straight away; back to this room's: follow FIGHT again
+      const first = c === campaign ? "" : (notesList || []).find(x => x.camp === c)?.id || "";
+      store.set(ck("ns.notesSheet"), first); $("notesSel").innerHTML = notesOptions(); notesLoad(false); };
     notesSessions(false); notesLoad(false); }, 0);
   return d;
 }
@@ -2481,11 +2487,19 @@ function notesSect() {
 // knows. The first choice follows FIGHT's encounter.
 let notesList = null;
 const notesEncSheet = () => sessionSheet(monId()) || "";
+// Dec 10 (Jake: "select the campaign from here"): which campaign's sheets the SHEET list shows (this room's by default)
+const notesCampNow = () => store.get(ck("ns.notesCamp")) || campaign || "";
+function notesCampOptions() {
+  const cur = notesCampNow(), names = [...new Set([campaign, ...campList, ...(notesList || []).map(x => x.camp)].filter(Boolean))];
+  return names.length ? names.map(n => `<option value="${esc2(n)}" ${n === cur ? "selected" : ""}>${esc2(n)}${n === campaign ? " (this room)" : ""}</option>`).join("") : `<option value="">This room</option>`;
+}
 function notesOptions() {
-  const picked = store.get(ck("ns.notesSheet")), enc = notesEncSheet(), list = notesList || cache.get(ck("sessList")) || sessionsFromEnc(encList);
+  const picked = store.get(ck("ns.notesSheet")), enc = notesEncSheet(), camp = notesCampNow(), all = notesList || cache.get(ck("sessList")) || sessionsFromEnc(encList);
+  const list = all.some(x => x.camp) ? all.filter(x => (x.camp || campaign) === camp) : camp === campaign || !campaign ? all : [];
   const encName = list.find(x => x.id === enc)?.name || sessionsFromEnc(encList).find(x => x.id === enc)?.name || "";
-  const opts = [`<option value="" ${picked ? "" : "selected"}>Same as the encounter on FIGHT${encName ? ` (${esc2(encName)})` : ""}</option>`]
-    .concat(sessionGroups(list, campaign).map(g => `<optgroup label="${esc2(g.camp)}">${g.items.map(x => `<option value="${esc2(x.id)}" ${picked === x.id ? "selected" : ""}>${esc2(x.name)}</option>`).join("")}</optgroup>`));
+  const opts = (camp === campaign || !campaign ? [`<option value="" ${picked ? "" : "selected"}>Same as the encounter on FIGHT${encName ? ` (${esc2(encName)})` : ""}</option>`] : [])
+    .concat(list.length ? list.map(x => `<option value="${esc2(x.id)}" ${picked === x.id ? "selected" : ""}>${esc2(x.name)}</option>`)
+      : [`<option value="" disabled ${picked ? "" : "selected"}>${all.some(x => x.camp) ? "No session sheets in this campaign" : "Other campaigns: the Sheet Bridge needs its new version"}</option>`]);
   if (picked && !list.some(x => x.id === picked)) opts.push(`<option value="${esc2(picked)}" selected>The sheet picked before</option>`);
   return opts.join("");
 }
@@ -2499,6 +2513,7 @@ async function notesSessions(fresh) {
   if (!list) list = sessionsFromEnc(encList); // an older bridge: the sheets that have encounters
   notesList = list; cache.set(ck("sessList"), list);
   const sel = $("notesSel"); if (sel && document.activeElement !== sel) sel.innerHTML = notesOptions();
+  const cs = $("notesCamp"); if (cs && document.activeElement !== cs) cs.innerHTML = notesCampOptions();
 }
 function notesDraw() {
   const box = $("notesBox"); if (!box) return;
