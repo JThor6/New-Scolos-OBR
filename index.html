@@ -650,8 +650,11 @@
   .healpick[hidden] { display:none; }
   .healpick button i { font-style:normal; font-size:10px; color:#a99fd0; margin-left:3px; }
   /* healing items used on this character today: boxes by the Vitality Track, tap to fix a mistake */
-  .vthd { display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap-reverse; gap:0 6px; }
-  .hichip { display:inline-flex; align-items:center; gap:4px; margin:0 0 3px auto; transform:translateY(7px); /* Dec 11 (Jake): halfway between the stats above and the track below, no extra height */ color:var(--dim); font:800 10px system-ui; letter-spacing:.03em; white-space:nowrap; }
+  .vthd { display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:nowrap; gap:0 6px; }
+  /* Dec 11 (Jake): Heal Items Used Today stays on the Vitality Track heading line, right of FULL HEAL, small (nobody taps it much) */
+  .vthd > .vtl { min-width:0; } .vthd > .hichip { flex:none; margin:0 0 2px auto; transform:none; gap:3px; }
+  .vthd > .hichip small { font-size:7.5px; line-height:8px; } .vthd > .hichip button { width:13px; height:13px; font-size:9px; border-width:1.2px; border-radius:3px; }
+  .hichip { display:inline-flex; align-items:center; gap:4px; margin:0 0 3px auto; color:var(--dim); font:800 10px system-ui; letter-spacing:.03em; white-space:nowrap; }
   .hichip button { width:17px; height:17px; padding:0; border:1.5px solid #6b5aa0; border-radius:4px; background:transparent; color:#f0e2ff; font:900 11px/1 system-ui; cursor:pointer; }
   .hichip button.x { background:#5a3d9a; border-color:#b77cff; }
   .hichip small { font:800 8.5px/9px system-ui; letter-spacing:0; text-align:right; color:inherit; }
