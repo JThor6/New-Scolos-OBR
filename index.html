@@ -1212,7 +1212,7 @@ try { const show0 = OBR.notification.show.bind(OBR.notification);
 const noteMs = (k, ms) => (k === "WARNING" || k === "ERROR") ? 12000 : ms; // orange / red notices stay up 12 s (others as before)
 document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}${MSG_HIST_CSS}${NOTES_CSS}</style>`);
 import { GM_VIEWS, gmViewOf, gmViewForDrag } from "./logic/gmview.js";
-import { NOTES_TABS, notesFrom, notesHtml, NOTES_CSS, sessionsFromEnc, notesSheet } from "./logic/notes.js";
+import { NOTES_TABS, notesFrom, notesHtml, NOTES_CSS, sessionsFromEnc } from "./logic/notes.js";
 import { msgText, msgAdd, msgsFor, msgPinned, msgTargetOk } from "./logic/msgs.js";
 import { giftOf, giveItem, bagEntry, bagAdd, bagTake, agoText, encounterLoot, creditsOf, parseNotesLoot } from "./logic/items.js";
 import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml, rulesLines } from "./rules.js";
@@ -2477,8 +2477,7 @@ function notesSect() {
     $("notesSel").onchange = () => { store.set(ck("ns.notesSheet"), $("notesSel").value); notesLoad(false); };
     $("notesCamp").onchange = () => { const c = $("notesCamp").value; store.set(ck("ns.notesCamp"), c === campaign ? "" : c);
       // another campaign: show its newest sheet straight away; back to this room's: follow FIGHT again
-      const first = c === campaign ? "" : (notesList || []).find(x => x.camp === c)?.id || "";
-      store.set(ck("ns.notesSheet"), first); $("notesSel").innerHTML = notesOptions(); notesLoad(false); };
+      store.set(ck("ns.notesSheet"), ""); $("notesSel").innerHTML = notesOptions(); notesLoad(false); }; // that campaign's newest sheet
     notesSessions(false); notesLoad(false); }, 0);
   return d;
 }
@@ -2493,48 +2492,56 @@ function notesCampOptions() {
   const cur = notesCampNow(), names = [...new Set([campaign, ...campList, ...(notesList || []).map(x => x.camp)].filter(Boolean))];
   return names.length ? names.map(n => `<option value="${esc2(n)}" ${n === cur ? "selected" : ""}>${esc2(n)}${n === campaign ? " (this room)" : ""}</option>`).join("") : `<option value="">This room</option>`;
 }
+// Dec 10 (Jake: "just pick the sheet, and show the notes"): only sheets with a notes tab are listed (the bridge finds the
+// tab, 2026-12-10d); the one picked is remembered. Nothing picked yet: the FIGHT encounter's sheet if it's listed, else the newest.
+const notesAll = () => notesList || cache.get(ck("sessList")) || sessionsFromEnc(encList);
+function notesListNow() {
+  const camp = notesCampNow(), all = notesAll();
+  return all.some(x => x.camp) ? all.filter(x => (x.camp || campaign) === camp) : camp === campaign || !campaign ? all : [];
+}
+function notesPicked() {
+  const list = notesListNow(), picked = store.get(ck("ns.notesSheet")), enc = notesEncSheet();
+  return list.some(x => x.id === picked) ? picked : list.some(x => x.id === enc) ? enc : list[0]?.id || picked || enc || "";
+}
 function notesOptions() {
-  const picked = store.get(ck("ns.notesSheet")), enc = notesEncSheet(), camp = notesCampNow(), all = notesList || cache.get(ck("sessList")) || sessionsFromEnc(encList);
-  const list = all.some(x => x.camp) ? all.filter(x => (x.camp || campaign) === camp) : camp === campaign || !campaign ? all : [];
-  const encName = list.find(x => x.id === enc)?.name || sessionsFromEnc(encList).find(x => x.id === enc)?.name || "";
-  const opts = (camp === campaign || !campaign ? [`<option value="" ${picked ? "" : "selected"}>Same as the encounter on FIGHT${encName ? ` (${esc2(encName)})` : ""}</option>`] : [])
-    .concat(list.length ? list.map(x => `<option value="${esc2(x.id)}" ${picked === x.id ? "selected" : ""}>${esc2(x.name)}</option>`)
-      : [`<option value="" disabled ${picked ? "" : "selected"}>${all.some(x => x.camp) ? "No session sheets in this campaign" : "Other campaigns: the Sheet Bridge needs its new version"}</option>`]);
-  if (picked && !list.some(x => x.id === picked)) opts.push(`<option value="${esc2(picked)}" selected>The sheet picked before</option>`);
-  return opts.join("");
+  const list = notesListNow(), cur = notesPicked(), all = notesAll();
+  if (!list.length) return `<option value="" selected disabled>${all.some(x => x.camp) ? "No sheets with notes in this campaign" : notesCampNow() === campaign ? "No sheets with notes yet" : "Other campaigns: the Sheet Bridge needs its new version"}</option>`;
+  return list.map(x => `<option value="${esc2(x.id)}" ${x.id === cur ? "selected" : ""}>${esc2(x.name)}</option>`).join("");
 }
 let notesListAt = 0;
 async function notesSessions(fresh) {
   if (standalone || (!fresh && Date.now() - notesListAt < 120e3)) return; notesListAt = Date.now();
   const v = await withTimeout(fetch(BRIDGE + "?ver=1").then(r => r.json()), 15e3, "The Sheet Bridge").catch(() => null);
   let list = null;
-  if (v?.ver >= "2026-12-10b") { const r = await bridgeGet({ list: "sessions", ...(v.ver >= "2026-12-10c" ? { all: 1 } : {}) }).catch(() => null); // c: every campaign's sheets
-    if (r?.ok && Array.isArray(r.sheets)) list = r.sheets.map(x => ({ id: x.id, name: x.name, camp: x.camp || "" })); }
+  if (v?.ver >= "2026-12-10d") { const r = await bridgeGet({ list: "sessions", ...(v.ver >= "2026-12-10c" ? { all: 1 } : {}) }).catch(() => null); // c: every campaign's sheets
+    if (r?.ok && Array.isArray(r.sheets)) list = r.sheets.map(x => ({ id: x.id, name: x.name, camp: x.camp || "", tab: x.tab || "" })); }
   if (!list) list = sessionsFromEnc(encList); // an older bridge: the sheets that have encounters
   notesList = list; cache.set(ck("sessList"), list);
   const sel = $("notesSel"); if (sel && document.activeElement !== sel) sel.innerHTML = notesOptions();
+  if (notesPicked() !== NOTES.sid) notesLoad(false); // the full list came in and points at another sheet
   const cs = $("notesCamp"); if (cs && document.activeElement !== cs) cs.innerHTML = notesCampOptions();
 }
 function notesDraw() {
   const box = $("notesBox"); if (!box) return;
-  box.innerHTML = !NOTES.sid ? `<div class="nempty">Pick a session sheet above.</div>`
+  box.innerHTML = !NOTES.sid ? `<div class="nempty">No session sheet with a notes tab here yet.</div>`
     : (NOTES.html || (NOTES.busy ? `<div class="nempty">Reading the notes…</div>` : "")) + (NOTES.err ? `<div class="nempty">${esc2(NOTES.err)}</div>` : "");
   box.scrollTop = NOTES.y; box.onscroll = () => { NOTES.y = box.scrollTop; }; // the GM tab redraws on every wound: stay where you were reading
 }
 function notesPublish() { try { localStorage.setItem("ns.notesView", JSON.stringify({ title: NOTES.title, html: NOTES.html || `<div class="nempty">${esc2(NOTES.err || "No notes yet.")}</div>`, ts: Date.now() })); } catch {} }
 async function notesLoad(fresh) {
-  const sid = notesSheet(store.get(ck("ns.notesSheet")), notesEncSheet()); if (sid !== NOTES.sid) { NOTES.y = 0; NOTES.html = ""; } NOTES.sid = sid; NOTES.err = "";
+  const sid = notesPicked(); if (sid !== NOTES.sid) { NOTES.y = 0; NOTES.html = ""; } NOTES.sid = sid; NOTES.err = "";
   if (!sid) { NOTES.html = ""; return notesDraw(); }
   const saved = cache.get("notes." + sid);
   if (saved && !NOTES.html) { NOTES.html = saved.html; NOTES.title = saved.title; }
   if (saved && !fresh && Date.now() - (saved.at || 0) < 5 * 60e3) { notesDraw(); notesPublish(); return; } // read in the last 5 minutes
   NOTES.busy = true; notesDraw();
   let got = null, last = "";
-  for (const tab of NOTES_TABS) { const r = await bridgeGet({ id: sid, tab }).catch(e => ({ ok: false, error: String(e?.message || e) }));
+  const found = notesAll().find(x => x.id === sid)?.tab; // the notes tab the bridge found on this sheet
+  for (const tab of [...new Set([found, ...NOTES_TABS].filter(Boolean))]) { const r = await bridgeGet({ id: sid, tab }).catch(e => ({ ok: false, error: String(e?.message || e) }));
     if (r?.ok) { got = r.values; break; } last = r?.error || "no answer"; if (!/no tab/i.test(last)) break; }
   NOTES.busy = false; if (sid !== NOTES.sid) return;
   if (got) { const b = notesFrom(got); NOTES.html = notesHtml(b); NOTES.title = b[0]?.h || "Session Notes"; cache.set("notes." + sid, { html: NOTES.html, title: NOTES.title, at: Date.now() }); }
-  else NOTES.err = /no tab/i.test(last) ? `This sheet has no "${NOTES_TABS[0]}" tab. Pick another sheet above.` : `Couldn't read the notes: ${last}`;
+  else NOTES.err = /no tab/i.test(last) ? `This sheet has no notes tab. Pick another sheet above.` : `Couldn't read the notes: ${last}`;
   notesDraw(); notesPublish();
 }
 // ---------------- MESSAGES (Jake, Dec 10 2026) ----------------

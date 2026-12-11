@@ -8,7 +8,7 @@
  */
 
 const TABLE_CODE = 'CHANGE-ME';                          // pick a code; players type it once in Owlbear
-const BRIDGE_VER = '2026-12-10c';                       // bumped with each bridge change; the extension checks it
+const BRIDGE_VER = '2026-12-10d';                       // bumped with each bridge change; the extension checks it
 const CHARACTER_FOLDER_ID = '1AGoMytVf6xI8DWzMewiEtZF65M9kie88';
 // Folders the bridge may open: characters, plus the GM's encounter sheets
 const ENCOUNTER_FOLDER_ID = '1UQ_Zq4skyRzjUcaly95g98C2figf6tQs'; // Game Master > <campaign> > session sheets (Jake's layout, Dec 6)
@@ -73,13 +73,19 @@ function campaignEncounters(campaign) {
 // Dec 10 (Session Notes picker): every Google Sheet in the campaign's folder and its sub-folders (not Archive), whether
 // or not it has encounter tabs yet, edited in the last 120 days below the top folder
 function campaignSessions(campaign) {
-  const cache = CacheService.getScriptCache(), key = 'ses1:' + (campaign || '');
+  const cache = CacheService.getScriptCache(), key = 'ses2:' + (campaign || '');
   const hit = cache.get(key); if (hit) return JSON.parse(hit);
   const out = [], root = campaignFolder(ENCOUNTER_FOLDER_ID, campaign), since = Date.now() - 120 * 864e5;
   function scan(folder, depth) {
     if (!folder) return;
     const files = folder.getFilesByType(MimeType.GOOGLE_SHEETS);
-    while (files.hasNext()) { const f = files.next(), t = f.getLastUpdated().getTime(); if (depth > 0 && t < since) continue; out.push({ id: f.getId(), name: f.getName(), t: t }); }
+    while (files.hasNext()) { const f = files.next(), t = f.getLastUpdated().getTime(); if (depth > 0 && t < since) continue;
+      // Dec 10 (Jake: "only the tab that is the session notes... detect which one is the notes"): only sheets with a notes
+      // tab are listed, with that tab's name ("Adventure Notes" first, else any tab with "Notes" in its name)
+      let tab = '';
+      try { const names = SpreadsheetApp.openById(f.getId()).getSheets().map(function (sh) { return sh.getName(); });
+        tab = names.filter(function (n) { return /^adventure notes$/i.test(n.trim()); })[0] || names.filter(function (n) { return /\bnotes\b/i.test(n) && !/^cliff notes$/i.test(n.trim()); })[0] || names.filter(function (n) { return /\bnotes\b/i.test(n); })[0] || ''; } catch (e) {}
+      if (tab) out.push({ id: f.getId(), name: f.getName(), t: t, tab: tab }); }
     if (depth < 5) { const subs = folder.getFolders(); while (subs.hasNext()) { const sf = subs.next(); if (!/^(archive|archived|old\b)/i.test(sf.getName().trim())) scan(sf, depth + 1); } }
   }
   scan(root, 0);
@@ -1010,7 +1016,7 @@ function doGet(e) {
       let out = [];
       if (p.all) { const it = DriveApp.getFolderById(CHARACTER_FOLDER_ID).getFolders(), names = [];
         while (it.hasNext()) { const n = it.next().getName(); if (!/^(archive|stasis|old\b)/i.test(n)) names.push(n); }
-        names.forEach(function (n) { try { campaignSessions(n).forEach(function (x) { out.push({ id: x.id, name: x.name, t: x.t, camp: n }); }); } catch (e) {} }); }
+        names.forEach(function (n) { try { campaignSessions(n).forEach(function (x) { out.push({ id: x.id, name: x.name, t: x.t, tab: x.tab, camp: n }); }); } catch (e) {} }); }
       else out = campaignSessions(p.campaign);
       out.sort(function (a, b) { return b.t - a.t; });
       return json({ ok: true, sheets: out });
