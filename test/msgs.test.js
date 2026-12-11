@@ -29,10 +29,10 @@ test("what pops up on a screen", () => {
   assert.equal(msgPopsFor(M("c", "p1", "gm"), "gmid", true), true);  // a player to the GM
   assert.equal(msgPopsFor(M("c", "p1", "gm"), "p1", false), false);  // my own
 });
-test("the table banner: newest stays-up message to everyone, unless taken down", () => {
-  const l = [M("f", "gm", "all", false), M("s2", "gm", "all", true), M("s1", "gm", "all", true)];
+test("the table banner: the newest message to everyone if it stays up, unless taken down", () => {
+  const l = [M("s2", "gm", "all", true), M("s1", "gm", "all", true)];
   assert.equal(msgPinned(l, "").id, "s2");
-  assert.equal(msgPinned(l, "s2"), null);
+  assert.equal(msgPinned(l, "s2"), null); // taken down: the older one doesn't come back
   assert.equal(msgPinned([M("p", "gm", "p1", true)], ""), null); // private never goes on the banner
 });
 test("no player-to-player messages", () => {
@@ -46,4 +46,10 @@ test("history labels", () => {
   assert.equal(msgLabel(M("a", "gm", "all"), "p1", false), "To everyone");
   assert.equal(msgLabel(M("b", "gm", "p1"), "p1", false), "Private from the GM");
   assert.equal(msgLabel(M("c", "p1", "gm"), "gm", true), "Private from Zak");
+});
+
+test("a new message to everyone replaces the banner, even one that fades (Dec 10: the old one stayed up)", () => {
+  const l = [M("f", "gm", "all", false), M("s1", "gm", "all", true)];
+  assert.equal(msgPinned(l, ""), null); // the newest is a fading one: nothing stays up
+  assert.equal(msgPinned([M("p", "gm", "p1", true), M("s1", "gm", "all", true)], "").id, "s1"); // a private one doesn't count
 });

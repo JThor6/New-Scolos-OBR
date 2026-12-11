@@ -522,18 +522,19 @@ OBR.onReady(async () => {
   window.addEventListener("storage", async (e) => { if (e.key === "ns.barMin") initUpdate(await OBR.room.getMetadata()); });
   // MESSAGES (Jake, Dec 10): the GM's table banner across the top (stays up until taken down, or fades), and PRIVATE
   // cards (GM -> one player, player -> GM) just under it. logic/msgs.js decides who sees what.
-  const MSGS = "com.newscolos/msgs", MSGDOWN = "com.newscolos/msgdown", MB = "com.newscolos.msg", MF = "com.newscolos.msgf", MP = "com.newscolos.msgp";
+  const MSGS = "com.newscolos/msgs", MSGDOWN = "com.newscolos/msgdown", MB = "com.newscolos.msg", MP = "com.newscolos.msgp";
   const msgSeen = new Set(((await OBR.room.getMetadata())[MSGS] || []).map(m => m.id)); let msgPinOn = "";
   const msgOpen = async (pid, m, kind, top, h, fade) => {
     let vw = 1200; try { vw = await OBR.viewport.getWidth(); } catch {}
-    const room = Math.max(320, vw - LEFT - 110), w = Math.min(640, room), left = Math.round(LEFT + room / 2);
+    // Dec 10 (Jake: it covered the REFERENCE pop-out on the right): starts just right of the New Scolos panel
+    const w = Math.min(640, Math.max(320, vw - LEFT - 110)), left = LEFT;
     const url = new URL("go.html", location.href); url.searchParams.set("p", "msg");
     const ref = new URLSearchParams(location.search).get("obrref"); if (ref) url.searchParams.set("obrref", ref);
     Object.entries({ id: pid, kind, mid: m.id, text: m.text, gm: amGM ? "1" : "", fade: fade || "",
       from: kind === "all" ? "THE GM" : m.from === "gm" ? "from the GM: only you see this" : `from ${m.fromName}: only you see this` }).forEach(([k, v]) => url.searchParams.set(k, v));
     await OBR.popover.close(pid).catch(() => {});
     await OBR.popover.open({ id: pid, url: url.href, width: w, height: h, anchorReference: "POSITION", anchorPosition: { left, top },
-      anchorOrigin: { horizontal: "CENTER", vertical: "TOP" }, transformOrigin: { horizontal: "CENTER", vertical: "TOP" }, disableClickAway: true, hidePaper: true }).catch(() => {});
+      anchorOrigin: { horizontal: "LEFT", vertical: "TOP" }, transformOrigin: { horizontal: "LEFT", vertical: "TOP" }, disableClickAway: true, hidePaper: true }).catch(() => {});
   };
   const BTOP = 74, BH = 132;
   async function msgUpdate(md) {
@@ -542,9 +543,9 @@ OBR.onReady(async () => {
     if (want !== msgPinOn) { msgPinOn = want; if (want) await msgOpen(MB, pin, "all", BTOP, BH); else await OBR.popover.close(MB).catch(() => {}); }
     const below = BTOP + (msgPinOn ? BH + 8 : 0);
     for (const m of [...list].reverse()) { if (msgSeen.has(m.id)) continue; msgSeen.add(m.id);
+      if (m.to === "all" && !m.stay) { await msgOpen(MB, m, "all", BTOP, BH, 12000); continue; } // a fading one takes the banner's place (the GM sees it too)
       if (!msgPopsFor(m, me, amGM)) continue;
-      if (m.to === "all") { if (!m.stay) await msgOpen(MF, m, "all", below, 110, 12000); } // stays-up ones are the banner above
-      else await msgOpen(MP, m, "priv", below, 112); }
+      if (m.to !== "all") await msgOpen(MP, m, "priv", below, 112); } // stays-up ones to everyone are the banner itself
   }
   msgUpdate(await OBR.room.getMetadata()).catch(() => {});
   OBR.room.onMetadataChange((md) => { msgUpdate(md).catch(() => {}); });

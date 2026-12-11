@@ -1,6 +1,6 @@
 // MESSAGES (Jake, Dec 10 2026). Kept in the room, newest first.
 // - GM -> everyone: a banner at the top for the whole table. Stays up by default (read-aloud text, standing offers);
-//   the GM can make one fade instead. One stays-up message at a time (the newest replaces it).
+//   the GM can make one fade instead. One message on the banner at a time: the newest replaces it.
 // - GM -> one player, player -> GM: private, shown on its own card that says PRIVATE. No player-to-player messages.
 // - History: everyone sees the messages to everyone plus their own private ones; the GM sees all of them.
 // Entry: { id, ts, from: "gm" | playerId, fromName, to: "all" | "gm" | playerId, toName, text, stay }
@@ -22,10 +22,11 @@ export const msgSees = (m, me, isGM) => !!m && (isGM || m.to === "all" || m.to =
 export const msgsFor = (list, me, isGM) => (Array.isArray(list) ? list : []).filter(m => msgSees(m, me, isGM));
 // Should this screen pop it up (new, meant for me, not my own)?
 export const msgPopsFor = (m, me, isGM) => !!m && m.from !== (isGM ? "gm" : me) && (m.to === "all" || m.to === me || (isGM && m.to === "gm"));
-// The table banner: the newest message to everyone that stays up, unless the GM took it down
+// The table banner: the newest message to everyone, if it stays up and the GM hasn't taken it down. A newer message to
+// everyone always replaces it (Dec 10, Jake), even one that fades: then nothing stays up after the fading one goes.
 export function msgPinned(list, downId) {
-  const m = (Array.isArray(list) ? list : []).find(x => x?.to === "all" && x.stay);
-  return m && m.id !== downId ? m : null;
+  const m = (Array.isArray(list) ? list : []).find(x => x?.to === "all");
+  return m && m.stay && m.id !== downId ? m : null;
 }
 // A player's "message everyone" doesn't exist (Jake: GM-only for the table); a player can only write to the GM
 export const msgTargetOk = (to, isGM) => isGM ? !!to && to !== "gm" : to === "gm";
