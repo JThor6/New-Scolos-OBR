@@ -5690,7 +5690,7 @@ function mapSect() {
 function mapDraw() {
   const box = $("mapBox"); if (!box) return; const m = MAP.f;
   const how = !m ? "" : m.how === "name" ? "Size from the file name" : m.how === "grid" ? "Found the grid in the picture (purple lines: preview only, nothing is drawn on your map)" : "No grid found: set the squares across so the lines match the map";
-  box.innerHTML = !m ? `<label class="mapdrop" id="mapDrop"><b>Drop a map here</b><small>or paste it (Ctrl+V), or tap to pick a file. JPG, PNG or WebP.</small><input type="file" id="mapFile" accept="image/*" hidden></label>`
+  box.innerHTML = !m ? `<label class="mapdrop" id="mapDrop"><b>Tap here to pick a map</b><small>or copy the picture and paste it here (Ctrl+V). JPG, PNG or WebP.</small><input type="file" id="mapFile" accept="image/*" hidden></label>`
     : `<div class="mapprev"><canvas id="mapCv"></canvas></div>
       <div class="maphow ${m.how === "guess" ? "warn" : ""}">${how}</div>
       <div class="maprow"><span>Squares across</span><button class="sbtn" data-mq="-1">−</button><input id="mapAcross" type="number" step="0.5" min="1" max="300" value="${m.across}"><button class="sbtn" data-mq="1">+</button></div>
@@ -5773,7 +5773,16 @@ async function mapGo(where) {
     const { blob, mime, s } = await mapBlob(m), W = Math.round(m.w * s), H = Math.round(m.h * s), px = m.px * s, ox = m.ox * s, oy = m.oy * s;
     if (where === "lib") {
       say("Owlbear will ask you to confirm…");
-      await OBR.assets.uploadImages([buildImageUpload(blob).name(name).dpi(px).offset({ x: ox, y: oy }).build()], "MAP");
+      // Dec 10 (Jake: "Unable to upload file: Network Error" on a 3080 px WebP): Owlbear's own storage takes JPG and PNG
+      // best and limits big files, so the map goes as a JPG, and if Owlbear still refuses, once more smaller.
+      const up = async (b, k) => OBR.assets.uploadImages([buildImageUpload(b).name(name).dpi(px * k).offset({ x: ox * k, y: oy * k }).build()], "MAP");
+      const jpg = async (side, q) => { const k = Math.min(1, side / Math.max(W, H)), cv = document.createElement("canvas");
+        cv.width = Math.round(W * k); cv.height = Math.round(H * k); cv.getContext("2d").drawImage(m.img, 0, 0, cv.width, cv.height);
+        return { b: await new Promise(r => cv.toBlob(r, "image/jpeg", q)), k }; };
+      let first = mime === "image/png" || mime === "image/jpeg" ? { b: blob, k: 1 } : await jpg(8192, 0.9);
+      try { await up(first.b, first.k); }
+      catch (x) { if (/cancel|dismiss|close|abort/i.test(String(x?.message || x))) throw new Error("cancelled"); // he said no: don't ask again
+        say("Owlbear didn't take it at full size. Trying a smaller copy…"); const sm = await jpg(4096, 0.85); await up(sm.b, sm.k); }
       MAP.busy = ""; MAP.msg = `“${name}” is in your Owlbear maps, sized to 5 ft squares.`; return mapDraw();
     }
     if (!(await OBR.scene.isReady())) throw new Error("open a scene in Owlbear first");
