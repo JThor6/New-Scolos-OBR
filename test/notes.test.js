@@ -1,0 +1,27 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { notesFrom, notesText, notesHtml } from "../logic/notes.js";
+
+// The shape of Jake's "Adventure Notes" tab (On Silori Part 2): heading in B, text in C, blank rows between
+const rows = [
+  ["", "12/02/2026 · ON SILORI PART 2", "Arc 2 · Adventure 3 · Session 1."],
+  ["", "Run order"],
+  [],
+  ["", "PLAYER GLOSSARY", "**Silori**: the cold planet.\n\n**Cofur**: next door."],
+  ["", "1 · OPENING (read-aloud)", "The drop ship lies broken <burning>."],
+];
+test("notes: title first, then headings with their text; blank rows dropped", () => {
+  const b = notesFrom(rows);
+  assert.equal(b.length, 4);
+  assert.equal(b[0].title, true); assert.equal(b[0].h, "12/02/2026 · ON SILORI PART 2");
+  assert.deepEqual([b[1].h, b[1].t, b[1].title], ["Run order", "", false]);
+  assert.equal(b[2].t, "**Silori**: the cold planet.\n\n**Cofur**: next door.");
+});
+test("notes text: escaped, **bold** kept", () => {
+  assert.equal(notesText("**Silori**: a <b>"), "<b>Silori</b>: a &lt;b&gt;");
+});
+test("notes page html: every heading shows; empty tab says so", () => {
+  const h = notesHtml(notesFrom(rows));
+  assert.ok(h.includes("ON SILORI PART 2") && h.includes("PLAYER GLOSSARY") && h.includes("&lt;burning&gt;"));
+  assert.ok(notesHtml([]).includes("empty"));
+});

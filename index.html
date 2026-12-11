@@ -697,6 +697,7 @@
   .msgpane .mh.priv small { color:#8fe3f0; } .msgpane .mh div { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12.5px; line-height:1.3; }
   #msgBtn.on { background:#2c2548 !important; color:#e4dcff !important; border-color:#6b5aa0 !important; } .msgpane .mhbtn { width:100%; margin-top:10px; }
   .msgpane .msay { font-size:12px; color:#b9e8c9; margin:6px 0 0; } .msgpane .msay.err { color:#e6b3c9; }
+  #mo .notesbox { max-height:58vh; overflow-y:auto; padding-right:2px; } #mo .gnotes .gsec .gscrbtn + .gscrbtn { margin-left:6px; }
   #mo .glay { margin:0 0 12px; } #mo .gsec { font:800 12px system-ui; letter-spacing:1.2px; color:#a99be0; margin:4px 0 6px; padding-bottom:4px; border-bottom:1px solid #2f3350; cursor:default;  display:flex; align-items:center; }
   #mo .gscrbtn { margin-left:auto; font:500 11px system-ui; letter-spacing:.3px; color:#8b84a8; background:transparent; border:1px solid #3a3d58; border-radius:6px; padding:2px 8px; cursor:pointer; } #mo .gscrbtn.on { color:#d9d2f5; border-color:#6b5aa0; background:#2a2440; } #mo .gscrbtn:hover { color:#c9c0f0; border-color:#5b4f9a; background:#24223a; }
   .mapdrop { display:flex; flex-direction:column; align-items:center; gap:4px; padding:22px 10px; border:2px dashed #4a4470; border-radius:10px; color:var(--ink); text-align:center; cursor:pointer; transition:border-color .2s, background .2s; }
@@ -1207,8 +1208,9 @@ const msgLog = () => { try { return JSON.parse(localStorage.getItem(MSGLOG) || "
 try { const show0 = OBR.notification.show.bind(OBR.notification);
   OBR.notification.show = (m, k) => { if (!/^⚔ (Your turn|On deck)/.test(String(m))) { try { const l = msgLog(); l.unshift({ t: Date.now(), k, m: String(m).slice(0, 800) }); localStorage.setItem(MSGLOG, JSON.stringify(l.slice(0, 20))); } catch {} } return show0(m, k); }; } catch {}
 const noteMs = (k, ms) => (k === "WARNING" || k === "ERROR") ? 12000 : ms; // orange / red notices stay up 12 s (others as before)
-document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}${MSG_HIST_CSS}</style>`);
+document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}${MSG_HIST_CSS}${NOTES_CSS}</style>`);
 import { GM_VIEWS, gmViewOf, gmViewForDrag } from "./logic/gmview.js";
+import { NOTES_TABS, notesFrom, notesHtml, NOTES_CSS } from "./logic/notes.js";
 import { msgText, msgAdd, msgsFor, msgPinned, msgTargetOk } from "./logic/msgs.js";
 import { giftOf, giveItem, bagEntry, bagAdd, bagTake, agoText, encounterLoot, creditsOf, parseNotesLoot } from "./logic/items.js";
 import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml, rulesLines } from "./rules.js";
@@ -2456,6 +2458,39 @@ async function xpDraw(fresh) {
     const r = await xpSend(pcs, xpGrp, xpGrpWhy.trim(), "group", "", "", prog); if (!r.bad.length) { xpGrp = 0; xpGrpWhy = ""; } });
   $("xpGo").onclick = () => go($("xpGo"), async (prog) => { const r = await xpSend(rows.filter(x => xpPick.has(x.id)), xpAmt, xpWhy, "", "", "", prog);
     xpPick = new Set(r.bad.map(x => x.id)); if (!r.bad.length) xpWhy = ""; });
+}
+// ---------------- GM: SESSION NOTES (Jake, Dec 10 2026) ----------------
+// SHOPS & MAPS, at the top: the notes tab ("Adventure Notes") of the session sheet whose encounter is picked on FIGHT,
+// readable here and in the pop-out beside the map. Read fresh from Google when opened or with ↻; the last copy is kept
+// in this browser so it shows right away. The pop-out reads what this panel last drew (ns.notesView).
+const NOTES = { sid: "", busy: false, err: "", html: "", title: "", at: 0, y: 0 }; // y: where the notes were scrolled to (kept through redraws)
+function notesSect() {
+  const d = document.createElement("div"); d.className = "glay gnotes";
+  d.innerHTML = `<div class="gsec">SESSION NOTES<button class="gscrbtn" id="notesRe" title="Read the notes from Google again">↻ Reload</button><button class="gscrbtn" id="notesPop" title="Pop the notes out beside the map (tap again to close)">${POP_ICON} Pop out</button></div><div id="notesBox" class="notesbox"></div>`;
+  setTimeout(() => { if ($("notesRe")) { $("notesRe").onclick = () => notesLoad(true); $("notesPop").onclick = () => { notesPublish(); popOut("__notes"); }; } notesLoad(false); }, 0);
+  return d;
+}
+function notesDraw() {
+  const box = $("notesBox"); if (!box) return;
+  box.innerHTML = !NOTES.sid ? `<div class="nempty">Pick an encounter on FIGHT: its session sheet's notes show here.</div>`
+    : (NOTES.html || (NOTES.busy ? `<div class="nempty">Reading the notes…</div>` : "")) + (NOTES.err ? `<div class="nempty">${esc2(NOTES.err)}</div>` : "");
+  box.scrollTop = NOTES.y; box.onscroll = () => { NOTES.y = box.scrollTop; }; // the GM tab redraws on every wound: stay where you were reading
+}
+function notesPublish() { try { localStorage.setItem("ns.notesView", JSON.stringify({ title: NOTES.title, html: NOTES.html || `<div class="nempty">${esc2(NOTES.err || "No notes yet.")}</div>`, ts: Date.now() })); } catch {} }
+async function notesLoad(fresh) {
+  const sid = sessionSheet(monId()) || ""; if (sid !== NOTES.sid) { NOTES.y = 0; NOTES.html = ""; } NOTES.sid = sid; NOTES.err = "";
+  if (!sid) { NOTES.html = ""; return notesDraw(); }
+  const saved = cache.get("notes." + sid);
+  if (saved && !NOTES.html) { NOTES.html = saved.html; NOTES.title = saved.title; }
+  if (saved && !fresh && Date.now() - (saved.at || 0) < 5 * 60e3) { notesDraw(); notesPublish(); return; } // read in the last 5 minutes
+  NOTES.busy = true; notesDraw();
+  let got = null, last = "";
+  for (const tab of NOTES_TABS) { const r = await bridgeGet({ id: sid, tab }).catch(e => ({ ok: false, error: String(e?.message || e) }));
+    if (r?.ok) { got = r.values; break; } last = r?.error || "no answer"; if (!/no tab/i.test(last)) break; }
+  NOTES.busy = false; if (sid !== NOTES.sid) return;
+  if (got) { const b = notesFrom(got); NOTES.html = notesHtml(b); NOTES.title = b[0]?.h || "Session Notes"; cache.set("notes." + sid, { html: NOTES.html, title: NOTES.title, at: Date.now() }); }
+  else NOTES.err = /no tab/i.test(last) ? `This session sheet has no "${NOTES_TABS[0]}" tab.` : `Couldn't read the notes: ${last}`;
+  notesDraw(); notesPublish();
 }
 // ---------------- MESSAGES (Jake, Dec 10 2026) ----------------
 // The envelope in the header, on every tab, for everyone. GM: write to everyone (a banner across the top of the map that
@@ -5993,7 +6028,7 @@ function gmLayout() {
   // Dec 10 (Jake): PARTY in order of use: XP & items, New Day & COP, campaign, the party, clean-up, Stasis, Settings,
   // then RECENT MESSAGES (the extension's own warnings: a debug list, moved off the fight view)
   const log = mons.querySelector("#msgLogBox") || $("msgLogBox"); // Dec 10 fix: by now it's inside MONSTERS, which isn't on the page yet ($ found nothing, so it stayed on FIGHT)
-  mo.append(sw, view("run", fight, mons), view("party", xp, day, ...[camp].filter(Boolean), tbl, clean, stas, set, ...[log].filter(Boolean)), view("prep", shops, mapSect()));
+  mo.append(sw, view("run", fight, mons), view("party", xp, day, ...[camp].filter(Boolean), tbl, clean, stas, set, ...[log].filter(Boolean)), view("prep", notesSect(), shops, mapSect()));
   gShopBarDraw(); gmSwTop(); offChipsDraw(); dropDraw(); if (giveOpen) giveDraw();
   mo.querySelectorAll(".g3:empty, .grow:empty").forEach(e => e.remove());
 }

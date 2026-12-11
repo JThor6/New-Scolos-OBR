@@ -55,12 +55,18 @@
 <script type="module">
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
 import { SECTIONS, REF_GROUPS, sectionHtml, esc2 } from "./rules.js";
+import { NOTES_CSS } from "./logic/notes.js";
 import { allRolls, rollLine, ROLL_CSS, rollLog, LOG_MAX, clearBtn, bindClear, CLEAR_CSS, bindReroll, replacedIds, askReroll, spotWant, spotApply, spotHideUnder, msgHistHtml, MSG_HIST_CSS } from "./shared.js";
-document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}${MSG_HIST_CSS}</style>`);
+document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}${MSG_HIST_CSS}${NOTES_CSS}</style>`);
 let gm = false; // the GM gets a CLEAR HISTORY button
 // Roll History is one of the choices here too (live: new rolls show up as they happen)
-const ALL = [["Roll History", "__rolls"], ["Success Delta History", "__sdh"], ["Message History", "__msgs"], ...SECTIONS];
+const ALL = [["Roll History", "__rolls"], ["Success Delta History", "__sdh"], ["Message History", "__msgs"], ["Session Notes", "__notes"], ...SECTIONS];
 let rolls = [], cur = "", msgs = [], me = ""; // Message History (Dec 10): the room's messages; this player's id
+// SESSION NOTES (GM, Dec 10): what the GM's panel last drew; it follows along when the panel reloads them
+const drawNotes = () => { if (cur !== "__notes") return; let v = null; try { v = JSON.parse(localStorage.getItem("ns.notesView") || "null"); } catch {}
+  if (!pick.querySelector('option[value="__notes"]')) pick.insertAdjacentHTML("afterbegin", `<option value="__notes">Session Notes</option>`); pick.value = "__notes";
+  document.getElementById("m").innerHTML = v?.html || `<div class="empty">Open SESSION NOTES on the GM tab (SHOPS &amp; MAPS) first.</div>`; };
+window.addEventListener("storage", (e) => { if (e.key === "ns.notesView") drawNotes(); });
 const drawMsgs = () => { if (cur === "__msgs") document.getElementById("m").innerHTML = msgHistHtml(msgs, me, gm); };
 const roomNow = () => { try { return OBR.isAvailable ? OBR.room.id || "" : ""; } catch { return ""; } }; // before Owlbear is ready there is no room yet
 const detail = () => { try { return localStorage.getItem("ns.histDetail") === "on"; } catch { return false; } };
@@ -116,6 +122,7 @@ async function show(k) {
   document.getElementById("t").textContent = (ALL.find(s => s[1] === k)?.[0] || "Reference").toUpperCase();
   if (k === "__rolls" || k === "__sdh") return drawRolls();
   if (k === "__msgs") return drawMsgs();
+  if (k === "__notes") return drawNotes();
   const m = document.getElementById("m");
   m.innerHTML = `<div class="rr">Loading…</div>`;
   try { m.innerHTML = await sectionHtml(k) || `<div class="rr">Nothing here yet.</div>`; }
