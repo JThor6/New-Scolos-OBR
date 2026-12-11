@@ -2498,7 +2498,7 @@ const notesEncSheet = () => sessionSheet(monId()) || "";
 const notesCampNow = () => store.get(ck("ns.notesCamp")) || campaign || "";
 function notesCampOptions() {
   const cur = notesCampNow(), names = [...new Set([campaign, ...campList, ...(notesList || []).map(x => x.camp)].filter(Boolean))];
-  return names.length ? names.map(n => `<option value="${esc2(n)}" ${n === cur ? "selected" : ""}>${esc2(n)}${n === campaign ? " (this room)" : ""}</option>`).join("") : `<option value="">This room</option>`;
+  return names.length ? names.map(n => `<option value="${esc2(n)}" ${n === cur ? "selected" : ""}>${esc2(n)}${n === campaign ? " (current campaign)" : ""}</option>`).join("") : `<option value="">This room</option>`;
 }
 // Dec 10 (Jake: "just pick the sheet, and show the notes"): only sheets with a notes tab are listed (the bridge finds the
 // tab, 2026-12-10d); the one picked is remembered. Nothing picked yet: the FIGHT encounter's sheet if it's listed, else the newest.
