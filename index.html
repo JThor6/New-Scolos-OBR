@@ -492,6 +492,9 @@
   .gcb .fld > div { font-size:15px; font-weight:800; }
   .gcb .ctl { justify-content:center; gap:4px; } .gcb .ctl button { padding:0 6px; }
   .dimn { color:var(--ink); }
+  /* Dec 11 (Jake): the gear Undo sits in the LOADOUT line, same small text, adds no height */
+  .gundo { font:inherit; line-height:inherit; padding:0 5px; margin:0 0 0 4px; border:1px solid #4a4466; border-radius:4px; background:transparent; color:#b8aef0; cursor:pointer; vertical-align:baseline; }
+  .gundo:hover { color:#e4dcff; border-color:#6b5aa0; }
   .copts { font-size:12px; line-height:1.35; color:var(--ink); background:var(--paper); border:1px solid #444a66; border-radius:7px; padding:4px 7px; margin-top:4px; }
   .skg { display:grid; grid-template-columns:repeat(auto-fill, minmax(max(180px, 32%), 1fr)); gap:3px; grid-auto-rows:1fr; } /* every skill box as tall as the tallest one */
   .rollbox { cursor:pointer; } .rollbox:hover { border-color:var(--accent) !important; } .rollbox .inft { cursor:help; }
@@ -648,7 +651,7 @@
   .healpick button i { font-style:normal; font-size:10px; color:#a99fd0; margin-left:3px; }
   /* healing items used on this character today: boxes by the Vitality Track, tap to fix a mistake */
   .vthd { display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap-reverse; gap:0 6px; }
-  .hichip { display:inline-flex; align-items:center; gap:4px; margin:0 0 3px auto; color:var(--dim); font:800 10px system-ui; letter-spacing:.03em; white-space:nowrap; }
+  .hichip { display:inline-flex; align-items:center; gap:4px; margin:0 0 3px auto; transform:translateY(7px); /* Dec 11 (Jake): halfway between the stats above and the track below, no extra height */ color:var(--dim); font:800 10px system-ui; letter-spacing:.03em; white-space:nowrap; }
   .hichip button { width:17px; height:17px; padding:0; border:1.5px solid #6b5aa0; border-radius:4px; background:transparent; color:#f0e2ff; font:900 11px/1 system-ui; cursor:pointer; }
   .hichip button.x { background:#5a3d9a; border-color:#b77cff; }
   .hichip small { font:800 8.5px/9px system-ui; letter-spacing:0; text-align:right; color:inherit; }
@@ -1250,7 +1253,7 @@ import { tapTwice } from "./logic/confirm.js";
 import { FITS, feelMod, feelLabel, feelBanner, parseFeel, cleanFeel, FEEL_MAX } from "./logic/feeling.js";
 import { bulkRun, bulkSettle, slowTwice } from "./logic/bulk.js";
 import { xpRows, xpAward, attendFrom, groupOk, sessionSheet, attendWho } from "./logic/xp.js";
-import { isBag, isHeel, heelOn, inHeel, hideInHeel, LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, CREDITS_MAX, keepPins, healItemTap, isHealItem, healItemSteps, healItemOk, healUsedUp, ZERO_SHOP, isSpareSec, SPARE_NOTE, shopSections } from "./logic/gear.js";
+import { isBag, isHeel, heelOn, inHeel, hideInHeel, LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, gearUndoOk, GEAR_UNDO_MS, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, CREDITS_MAX, keepPins, healItemTap, isHealItem, healItemSteps, healItemOk, healUsedUp, ZERO_SHOP, isSpareSec, SPARE_NOTE, shopSections } from "./logic/gear.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow } from "./logic/turns.js";
 import { withinFt, untilNextTurn } from "./logic/area.js";
 import { isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList , swapPlan} from "./logic/tokens.js";
@@ -2770,6 +2773,13 @@ async function saveGear(items, credits) {
     gearMsg = "Didn't save: " + (r?.error || "no answer") + (/gear/i.test(r?.error || "") ? "" : " (if this keeps happening, the Sheet Bridge needs its new version)"); gearRedraw(); return false; }
   return true;
 }
+// Dec 11 (Jake): use, trash or move an item and a small Undo shows beside the Loadout size key for a little while
+async function saveGearUndoable(items) {
+  const u = { prev: gearNow() || [], after: items, at: Date.now() }; gearUndo = u;
+  if (!(await saveGear(items))) { if (gearUndo === u) gearUndo = null; return false; }
+  clearTimeout(saveGearUndoable.t); saveGearUndoable.t = setTimeout(() => { if (gearUndo === u) { gearUndo = null; gearRedraw(); } }, GEAR_UNDO_MS + 200);
+  return true;
+}
 // Dec 7 (Jake: "it bounces so much"): a gear change redraws ONLY the gear section, never the whole sheet
 function gearRedraw() {
   const sec = $("gearsec"); if (!sec || !Array.isArray(gearNow()) || mgrOn) return gearRedraw();
@@ -2803,10 +2813,10 @@ function gearHtml() {
       ${p.spill.length ? `<div class="ldspill"><small>DOESN'T FIT: move to the Stash House</small>${p.spill.filter(i => i !== sel).map(i => row(g[i], i)).join("")}</div>` : ""}
       ${edit ? (() => { const h = ginfoInner(["Loadout", "Armor"]); return `<div class="ginfo ${h ? "on" : ""}" data-areas="Loadout,Armor">${h}</div>`; })() : ""}`; };
   return `<div class="stabrow"><div class="stab">GEAR</div><span class="stabbtns"><span class="ldp ${pts > LOAD_MAX ? "over" : ""} ${newShopper() || shopOn ? "neon" : ""}" title="Loadout: what you carry besides your armor and the weapons in your hands. Small 1, Medium 2, Large 4. Max ${LOAD_MAX} (two Large)">LOADOUT ${pts} / ${LOAD_MAX}</span>${edit ? `${(() => { const shut = !standalone && !shopOpen0() && !newShopper(); /* Dec 7 (Jake): shops off = a faint button nobody can press */ const closing = shopOn && !shut && !standalone; return `<button id="shopb" class="gshopb ${closing ? "closing" : newShopper() || shopOn ? "neon" : ""} ${shut ? "shut" : ""}" ${shut ? "disabled" : ""} title="${shut ? "The shops are closed. The GM opens them." : closing ? "Close the shop" : esc2(shopOpen0() ? shopState.tab : "Shops")}">${closing ? "✕ Close shop" : "🛒 Shop"}</button>`; })()}` : ""}</span></div>
-    ${gearMsg ? `<div class="gmsg gearnote">${esc2(gearMsg)}${gearUndo ? ` <button class="gbtn" id="gearUndo">↩ Undo</button>` : ""}</div>` : ""}
+    ${gearMsg ? `<div class="gmsg gearnote">${esc2(gearMsg)}</div>` : ""}
     ${newShopHtml()}${lootHtml()}
     <div class="gearb"><div class="g3h">${slot("ARMOR", ["Armor"])}${slot("LEFT HAND", ["Left hand"])}${slot("RIGHT HAND", ["Right hand"])}</div>
-      <div class="gearslot" data-drop="Loadout"><small>LOADOUT <b class="ldleft ${pts > LOAD_MAX ? "over" : pts === LOAD_MAX ? "full" : ""}">${pts} / ${LOAD_MAX}${pts > LOAD_MAX ? " · over: stash something" : pts === LOAD_MAX ? " · full, can't take more" : ` · ${LOAD_MAX - pts} left`}</b> <span class="dimn">(S 1 · M 2 · L 4)</span></small>${ldGrid()}<div id="itempick" class="healpick" hidden></div></div>
+      <div class="gearslot" data-drop="Loadout"><small>LOADOUT <b class="ldleft ${pts > LOAD_MAX ? "over" : pts === LOAD_MAX ? "full" : ""}">${pts} / ${LOAD_MAX}${pts > LOAD_MAX ? " · over: stash something" : pts === LOAD_MAX ? " · full, can't take more" : ` · ${LOAD_MAX - pts} left`}</b> <span class="dimn">(S 1 · M 2 · L 4)</span>${edit && gearUndoOk(gearUndo, g, Date.now()) ? ` <button class="gundo" id="gearUndo" title="Take back your last item change (use, trash or move)">↩ Undo</button>` : ""}</small>${ldGrid()}<div id="itempick" class="healpick" hidden></div></div>
       <details class="dr gstash" data-k="stash" data-drop="Stash House" ${drawOpen.stash ? "open" : ""}><summary>STASH HOUSE <small>${stash.length}</small></summary><div class="drb">${stash.map(([it, i]) => row(it, i)).join("") || `<div class="gemp">empty</div>`}</div>${edit && stash.length ? (() => { const h = ginfoInner(["Stash House"]); return `<div class="ginfo ${h ? "on" : ""}" data-areas="Stash House">${h}</div>`; })() : ""}</details>
       ${edit && gearTrash && g[gearTrash.i]?.n === gearTrash.n ? `<div class="gtrashask" id="gTrashAsk"><em>Put down ${(g[gearTrash.i].qty || 1) > 1 ? "one " : ""}<b>${esc2(gearTrash.n)}</b>?</em><span>${standalone ? "" : `<button class="gbtn" id="gDropYes" title="Set it down where you are">DROP</button>`}<button class="gbtn gyes" id="gTrashYes" title="Gone for good (Undo brings it back right away)">DELETE</button></span></div>` // Dec 10 (Jake): DROP keeps it for the GM, DELETE throws it away
       : edit ? `<div class="gtrash" data-drop="Trash" title="Drag something here (or pick it up and tap here) to throw it away. One at a time; Undo brings it back">🗑 Trash <small>drop or tap</small></div>` : ""}</div>
@@ -2898,28 +2908,28 @@ function bindGear() {
   // a hand or Armor that's taken: what's there swaps out (into the Loadout, or the Stash House if it won't fit)
   const gMove = gearMoveTo = async (i, to) => { let g = gearNow() || []; const from = g[i]?.where; if (!g[i] || from === to) return gSelect(-1);
     if (to === "Trash") { gearTrash = { i, n: g[i].n }; gearOpen = -1; gearMsg = ""; return gearRedraw(); } // Dec 7 (Jake): ask first
-    gearUndo = null;
-    
     if (HANDS.includes(to) || to === "Armor") { const k = g.findIndex((x, j) => j !== i && x.where === to);
       if (k >= 0) { const back = from === "Loadout" || from === "Stash House" ? from : "Loadout"; let r0 = moveItem(g.map((x, j) => j === i ? { ...x, where: "Stash House" } : x), k, back);
         if (r0.err) r0 = moveItem(g, k, "Stash House"); if (r0.err) { gearMsg = r0.err; gearOpen = -1; return gearRedraw(); }
         g = r0.items.map((x, j) => j === i ? { ...g[i] } : x); } }
     const r = moveItem(g, i, to); if (r.err) { gearMsg = r.err; gearOpen = -1; return gearRedraw(); }
-    gearMsg = swapNote(from, r.items[i].where); /* Dec 7 (Jake): no "X → Loadout" notes; the free-swap note stays, in a fight */ gearOpen = -1; await saveGear(r.items); };
+    gearMsg = swapNote(from, r.items[i].where); /* Dec 7 (Jake): no "X → Loadout" notes; the free-swap note stays, in a fight */ gearOpen = -1; await saveGearUndoable(r.items); };
   // too long for the strip: the text gets smaller (never cut off, never a taller box)
   // Dec 7 (Jake, a rule for everything): text that doesn't fit gets smaller, it's never cut off and boxes don't grow
   document.querySelectorAll("#shbody .gtrashask em, #shbody .gstash .gitem b, #shbody .ldtile b, #shbody .ldlgrid .gitem b, #shbody .gearslot[data-drop] > .gitem b, #shbody .gearslot[data-drop] > .gitem small").forEach(el => { let f = parseFloat(getComputedStyle(el).fontSize) || 11;
     while (el.scrollHeight > el.clientHeight + 1 && f > 7) { f -= .5; el.style.fontSize = f + "px"; } });
   if (gearTrash) setTimeout(() => document.addEventListener("click", function off(e) { document.removeEventListener("click", off, true); if (!e.target.closest("#gTrashAsk") && gearTrash) { gearTrash = null; gearRedraw(); } }, true), 0); // anything else: keep it
   if ($("gTrashYes")) $("gTrashYes").onclick = async (e) => { e.stopPropagation(); const t = gearTrash, g = gearNow() || []; gearTrash = null;
-    if (!t || g[t.i]?.n !== t.n) return gearRedraw(); gearUndo = g; gearMsg = `🗑 Threw away ${(g[t.i].qty || 1) > 1 ? "one " : ""}${t.n}.`; await saveGear(useOne(g, t.i)); };
+    if (!t || g[t.i]?.n !== t.n) return gearRedraw(); gearMsg = `🗑 Threw away ${(g[t.i].qty || 1) > 1 ? "one " : ""}${t.n}.`; await saveGearUndoable(useOne(g, t.i)); };
   if ($("gDropYes")) $("gDropYes").onclick = async (e) => { e.stopPropagation(); const t = gearTrash, g = gearNow() || []; gearTrash = null;
     if (!t || g[t.i]?.n !== t.n) return gearRedraw(); const it = g[t.i], who = myChar() || V("C3") || "Someone";
     gearUndo = null; gearMsg = `You set down ${(it.qty || 1) > 1 ? "one " : ""}${t.n}. It's on the ground where you left it.`;
     if (!(await saveGear(useOne(g, t.i)))) return; // Dec 10 bug pass: the sheet didn't save, so it's still theirs (no copy on the ground)
     await bagWrite(bag => bagAdd(bag, bagEntry(it, who, sheetId(), crypto.randomUUID().slice(0, 8), Date.now()))).catch(() => {});
     announceCop(null, null, `${who} puts down ${t.n}`, "", true); };
-  if ($("gearUndo")) $("gearUndo").onclick = async (e) => { e.stopPropagation(); const u = gearUndo; gearUndo = null; if (!u) return; gearMsg = "Brought it back."; await saveGear(u); };
+  if ($("gearUndo")) $("gearUndo").onclick = async (e) => { e.stopPropagation(); const u = gearUndo; gearUndo = null;
+    if (!gearUndoOk(u, gearNow(), Date.now())) { gearMsg = "Can't undo: your gear changed since."; return gearRedraw(); }
+    gearMsg = "Undone."; gearOpen = -1; await saveGear(u.prev); };
   document.querySelectorAll("#shbody .gitem, #shbody .ldtile").forEach(b => { b.onclick = (e) => { e.stopPropagation(); if (!gearEdit()) return; if (Date.now() - gDragSuppress < 250) return; if (e.target.closest(".gquick, .gmsz")) return;
       const i = +b.dataset.gt, g = gearNow() || [], it = g[i]; if (!it) return; gearMsg = "";
       if (gearOpen >= 0 && gearOpen !== i && g[gearOpen] && (HANDS.includes(it.where) || it.where === "Armor")) return gMove(gearOpen, it.where); // carrying something onto a hand / Armor: swap
@@ -2941,11 +2951,11 @@ function bindGear() {
   document.querySelectorAll("#shbody [data-gi]").forEach(b => b.onclick = async (e) => { e.stopPropagation();
     const g = gearNow() || [], i = +b.dataset.gi, from = g[i]?.where, r = moveItem(g, i, b.dataset.to);
     if (r.err) { gearMsg = r.err; return gearRedraw(); }
-    gearMsg = swapNote(from, r.items[i].where); gearOpen = -1; await saveGear(r.items); });
+    gearMsg = swapNote(from, r.items[i].where); gearOpen = -1; await saveGearUndoable(r.items); });
   document.querySelectorAll("#shbody [data-gu]").forEach(b => b.onclick = async (e) => { e.stopPropagation();
     const g = gearNow() || [], it = g[+b.dataset.gu]; gearOpen = -1; gearMsg = `Used one ${it?.n || ""}.`;
     if (it) announceCop(null, null, `💥 ${myChar() || "Someone"} uses ${it.n}`, (it.qty || 1) > 1 ? `${it.qty - 1} left` : "that was the last one", true);
-    await saveGear(useOne(g, +b.dataset.gu)); });
+    await saveGearUndoable(useOne(g, +b.dataset.gu)); });
   document.querySelectorAll("#shbody [data-gheal]").forEach(b => b.onclick = (e) => { e.stopPropagation(); gearOpen = -1; itemHealPick(+b.dataset.gheal); });
   document.querySelectorAll("#shbody [data-tz]").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (rollBusy) return;
     const g = gearNow() || [], i = +b.dataset.tz, it = g[i]; if (!it) return; gearOpen = -1;

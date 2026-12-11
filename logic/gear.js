@@ -281,3 +281,12 @@ export function shopSections(shop) {
   const secs = [...new Set((shop || []).map(x => x.sec))];
   return [...secs.filter(s => !isSpareSec(s)), ...secs.filter(isSpareSec)];
 }
+
+// Gear UNDO (Jake, Dec 11 2026): after a player uses, trashes or moves an item, a small Undo shows for a little while.
+// u = { prev, after, at }. It can undo only while it's fresh and the gear is still exactly what that change left (a GM
+// gift or a sheet reload in between: no undo, so nothing given is wiped out).
+export const GEAR_UNDO_MS = 30e3;
+export function gearUndoOk(u, cur, now) {
+  if (!u || !Array.isArray(u.prev) || now - (u.at || 0) > GEAR_UNDO_MS) return false;
+  return JSON.stringify(cur || []) === JSON.stringify(u.after || []);
+}
