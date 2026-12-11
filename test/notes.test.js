@@ -52,6 +52,12 @@ test("notes jump chips: one per heading, brackets dropped; the title always show
   assert.equal(notesChip("1 · OPENING (read-aloud)"), "1 · OPENING");
   const h = notesHtml(notesFrom(rows));
   assert.ok(h.includes('class="wiptabs"') && h.includes(">ALL<"));
-  assert.ok(h.includes('data-s="n2">1 · OPENING<'));
-  assert.ok(/data-s="n0 n1 n2"><div class="ntitle">/.test(h)); // the title block is in every section
+  assert.ok(h.includes('data-s="n1">1 · OPENING<'));
+  assert.ok(/data-s="n0 n1"><div class="ntitle">/.test(h)); // the title block is in every section
+});
+
+test("notes: a heading with nothing under it gets no chip and no block (Jake, Dec 11)", () => {
+  const h = notesHtml(notesFrom(rows));
+  assert.ok(!h.includes(">Run order<") && !h.includes("Run order"));
+  assert.ok(h.includes(">PLAYER GLOSSARY<") && h.includes(">1 · OPENING<"));
 });

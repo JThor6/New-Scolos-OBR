@@ -26,12 +26,13 @@ export function notesText(s) {
 
 // The whole notes page as HTML (the same in the GM tab and the pop-out). Dec 10 (Jake: "headers like the reference to
 // skip to the section"): a jump chip per heading across the top, like REFERENCE (tap one to show just that part, ALL
-// shows everything); the title and its lead line always show.
+// shows everything); the title and its lead line always show. Dec 11 (Jake): a heading with nothing under it is
+// left out (no chip, no block), so erasing a section's text in the sheet takes its button away too.
 export const notesChip = (h) => String(h || "").replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s+/g, " ").trim() || String(h || "");
 export function notesHtml(blocks) {
   if (!blocks || !blocks.length) return `<div class="nempty">This session sheet's notes tab is empty.</div>`;
   const esc = (x) => String(x ?? "").replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
-  const body = blocks.filter(b => !b.title), chips = body.map((b, i) => ["n" + i, notesChip(b.h)]);
+  const body = blocks.filter(b => !b.title && b.t), chips = body.map((b, i) => ["n" + i, notesChip(b.h)]);
   const top = blocks.filter(b => b.title).map(b => `<div class="ntitle">${notesText(b.h)}</div>${b.t ? `<div class="ntx nlead">${notesText(b.t)}</div>` : ""}`).join("");
   return jumpHtml(chips, [...(top ? [{ keys: "*", html: top }] : []), ...body.map((b, i) => ({ keys: ["n" + i],
     html: `<div class="nblk"><div class="nh">${notesText(b.h)}</div>${b.t ? `<div class="ntx">${notesText(b.t)}</div>` : ""}</div>` }))], esc);
