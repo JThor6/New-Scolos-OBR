@@ -7,16 +7,16 @@ export const GAME_KEY = "com.newscolos/game"; // room metadata: "orb" or "" (New
 const LOCAL = "ns.game";
 export const GAMES = { scolos: { name: "New Scolos", title: "NEW SCOLOS" }, orb: { name: "Orb Psalm", title: "Orb Psalm Manager" } };
 
-// New Scolos purple -> Orb Psalm: old gold, wine and parchment on near-black. Plus/minus greens and reds stay.
+// New Scolos purple -> Orb Psalm: ashen bone, wine and old parchment on near-black. Plus/minus greens and reds stay.
 const MAP = [
-  ["#bb99ff", "#d4ae5c"], ["#9d86ff", "#b8923f"], ["#c9b8ff", "#e3cf9a"], ["#c7b6ff", "#e3cf9a"], ["#c9b8f5", "#e3cf9a"],
+  ["#bb99ff", "#aaa296"], ["#9d86ff", "#857e73"], ["#c9b8ff", "#cdc5b6"], ["#c7b6ff", "#cdc5b6"], ["#c9b8f5", "#cdc5b6"],
   ["#e6dcff", "#efe4cc"], ["#d9ccff", "#e8d9b8"], ["#e4dcff", "#efe4cc"], ["#ddd5f3", "#e8dcc4"], ["#f0eaff", "#f3ead6"],
   ["#e6defa", "#efe4cc"], ["#e2d8ff", "#ece0c6"], ["#444a66", "#4f2a2f"], ["#4a4466", "#52292f"], ["#6b5aa0", "#8c2a36"],
   ["#3a3d55", "#3b2226"], ["#333a55", "#352022"], ["#1e1830", "#1b0c0f"], ["#1b1e2e", "#170b0d"], ["#3d3460", "#4c1820"],
-  ["#4a4170", "#5c1f28"], ["#8a82a8", "#a8977c"], ["#9aa0b8", "#a8977c"], ["#f1f3f9", "#ede3cf"], ["#e8eaf5", "#e8dcc4"],
+  ["#4a4170", "#5c1f28"], ["#8a82a8", "#8f8880"], ["#9aa0b8", "#8f8880"], ["#f1f3f9", "#ede3cf"], ["#e8eaf5", "#e8dcc4"],
   ["#2c2548", "#2e1216"], ["#2e2a48", "#2f1418"], ["#2e2450", "#33131a"], ["#24223a", "#241013"], ["#2a1f4a", "#2e1117"],
   ["#2f3350", "#33191c"], ["#2e1a4d", "#33121a"], ["#2c1d4f", "#311219"], ["#2a2445", "#2c1316"], ["#262a40", "#2a1215"], ["#2b2f45", "#2d1316"],
-  ["rgba(15,17,28", "rgba(14,6,8"], ["rgba(187,153,255", "rgba(212,174,92"], ["rgba(91,63,158", "rgba(122,24,38"],
+  ["rgba(15,17,28", "rgba(14,6,8"], ["rgba(187,153,255", "rgba(170,162,150"], ["rgba(91,63,158", "rgba(122,24,38"],
   ["rgba(60,38,110", "rgba(92,20,30"], ["rgba(40,36,64", "rgba(30,12,14"], ["rgba(61,52,96", "rgba(76,24,32"],
   ["rgba(60,40,130", "rgba(110,22,34"], ["rgba(10,12,20", "rgba(10,4,6"],
   ["'Bangers'", "'Grenze'"], ["'Luckiest Guy'", "'Grenze'"],
@@ -28,7 +28,7 @@ const ORB_CSS = `
   body.orb > header, body.orb header { background:#050203 !important; border-bottom:1px solid #5a141d; }
   body.orb header h1 { font-family:'Grenze Gotisch', 'Grenze', serif !important; color:#c41e3a !important; letter-spacing:.5px !important;
     font-weight:600 !important; text-shadow:0 0 6px rgba(196,30,58,.35), 0 1px 0 #000; }
-  body.orb { --accent:#d4ae5c; --ink:#ede3cf; --dim:#a8977c; --paper:rgba(14,6,8,.62); }
+  body.orb { --accent:#aaa296; --ink:#ede3cf; --dim:#8f8880; --paper:rgba(14,6,8,.62); }
   body.orb.solid, body.orb .solid { background-color:#0b0506; }
   body.orb ::selection { background:#6e1826; color:#f3ead6; }`;
 const FONTS = "https://fonts.googleapis.com/css2?family=Grenze:wght@500;600;700&family=Grenze+Gotisch:wght@500;600;700&display=swap";
