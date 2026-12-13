@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>/* Orb Psalm (Dec 13): hide the page until its Orb look is on, so pop-ups never flash the New Scolos colours */try{if(localStorage.getItem("ns.game")==="orb"){var s=document.createElement("style");s.id="nsOrbWait";s.textContent="html{visibility:hidden!important}";document.head.appendChild(s);var l=document.createElement("link");l.id="nsOrbFonts";l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family=Grenze:wght@500;600;700&family=Grenze+Gotisch:wght@500;600;700&display=block";document.head.appendChild(l);setTimeout(function(){s.remove()},2500)}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shop</title>
 <style>
@@ -54,7 +55,7 @@
 </head>
 <body>
 <div id="wrap"><div id="scan"></div><div id="shop"><div class="empty">Opening the shop…</div></div><div class="toast" id="toast"></div></div>
-<script type="module">import { themeWatch } from "./theme.js?v=20261213f"; themeWatch(null);</script>
+<script type="module">import { themeWatch } from "./theme.js?v=20261213g"; themeWatch(null);</script>
 <script>
   const VIEW = "ns.shopView", REQ = "ns.shopReq";
   const $ = (id) => document.getElementById(id);

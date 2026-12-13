@@ -3,8 +3,8 @@
 // Castlevania (Rondo of Blood / Symphony of the Night) colours and a gothic font that stays readable.
 // The choice is a room setting (everyone in the room sees it) and is copied to this browser so every pop-up
 // (rolls, messages, initiative bar...) matches straight away.
-import { orbSwap } from "./logic/orbcolor.js?v=20261213f";
-import { DEFAULT_TERMS, mergeTerms, termRegex, swapTerms } from "./logic/orbterms.js?v=20261213f";
+import { orbSwap } from "./logic/orbcolor.js?v=20261213g";
+import { DEFAULT_TERMS, mergeTerms, termRegex, swapTerms } from "./logic/orbterms.js?v=20261213g";
 export const GAME_KEY = "com.newscolos/game"; // room metadata: "orb" or "" (New Scolos)
 const LOCAL = "ns.game";
 export const GAMES = { scolos: { name: "New Scolos", title: "NEW SCOLOS" }, orb: { name: "Orb Psalm", title: "Orb Psalm Manager" } };
@@ -22,7 +22,7 @@ const ORB_CSS = `
   body.orb { --accent:#b8b8b8; --ink:#e8e8e8; --dim:#8a8a8a; --paper:rgba(8,8,8,.66); }
   body.orb.solid, body.orb .solid { background-color:#0a0a0a; }
   body.orb ::selection { background:#7a1420; color:#f2f2f2; }`;
-const FONTS = "https://fonts.googleapis.com/css2?family=Grenze:wght@500;600;700&family=Grenze+Gotisch:wght@500;600;700&display=swap";
+const FONTS = "https://fonts.googleapis.com/css2?family=Grenze:wght@500;600;700&family=Grenze+Gotisch:wght@500;600;700&display=block";
 
 // WORDS (Dec 13 2026): in Orb Psalm, sci-fi words on screen become Orb Psalm words (Stasis Chamber -> Crypt...).
 // The list is DEFAULT_TERMS plus the Orb Psalm rules sheet's "Conversion" tab, saved in this browser by the main panel.
@@ -69,6 +69,9 @@ export function applyGame(g, titleSel = "header h1") {
   styles(on); document.querySelectorAll("[style]").forEach(e => inline(e, on));
   document.body?.classList.toggle("orb", on);
   if (on) { loadTerms(); wordsIn(document.body); }
+  // show the page once the look is on and the gothic fonts are in (never more than a moment)
+  const w = document.getElementById("nsOrbWait");
+  if (w) { if (!on) w.remove(); else Promise.race([document.fonts?.ready || Promise.resolve(), new Promise(r => setTimeout(r, 700))]).then(() => requestAnimationFrame(() => w.remove())); }
   const h = titleSel && document.querySelector(titleSel);
   if (h && (h.dataset.nsTitle != null || /^\s*NEW SCOLOS\s*$/i.test(h.textContent))) { if (h.dataset.nsTitle == null) h.dataset.nsTitle = h.textContent; h.textContent = on ? GAMES.orb.title : h.dataset.nsTitle; }
   if (document.title) document.title = document.title.replace(on ? /New Scolos/g : /Orb Psalm/g, on ? "Orb Psalm" : "New Scolos");

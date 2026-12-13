@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
+<script>/* Orb Psalm (Dec 13): hide the page until its Orb look is on, so pop-ups never flash the New Scolos colours */try{if(localStorage.getItem("ns.game")==="orb"){var s=document.createElement("style");s.id="nsOrbWait";s.textContent="html{visibility:hidden!important}";document.head.appendChild(s);var l=document.createElement("link");l.id="nsOrbFonts";l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family=Grenze:wght@500;600;700&family=Grenze+Gotisch:wght@500;600;700&display=block";document.head.appendChild(l);setTimeout(function(){s.remove()},2500)}}catch(e){}</script>
 <style>
   /* GM only: a slim bar at the top of the map while a player's attack waits on a monster's defense (Jake, Nov 25).
      One button per monster that can defend; tapping it rolls that monster's Adroitness from the GM tab.
@@ -32,7 +33,7 @@
 <body><div class="p"><div class="t" id="t"></div><div class="bs" id="bs"></div><button class="x" id="x" title="Hide (the attack stays open)">✕</button></div>
 <script type="module">
   import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
-import { themeWatch } from "./theme.js?v=20261213f"; themeWatch(OBR);
+import { themeWatch } from "./theme.js?v=20261213g"; themeWatch(OBR);
   import { sameName } from "./shared.js";
   import { gmDefParty } from "./logic/npc.js";
   import { roomPick } from "./logic/feeling.js";
