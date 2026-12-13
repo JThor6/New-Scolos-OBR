@@ -26,7 +26,7 @@ export function orbColor(r, g, b) {
   const cool = h >= 195 && h <= 335 && s > 0.06;
   if (!cool) return [r, g, b];
   if (l <= 0.35) { const v = Math.round(l * 0.6 * 255); return [v, v, v]; }        // panels, backgrounds: near-black charcoal
-  if (s >= 0.35 && l < 0.8) return fromHsl(352, 0.78, clamp(l * 0.8, 0.3, 0.46));   // headings, borders, accents: blood red
+  if (s >= 0.35 && l < 0.8) return fromHsl(352, 0.55, clamp(l * 0.75, 0.28, 0.4));   // headings, borders, accents: blood red
   const v = Math.round(l * 255); return [v, v, v];                                   // pale lilac text, blue-greys: silver / grey
 }
 
