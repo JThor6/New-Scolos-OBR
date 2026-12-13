@@ -106,7 +106,8 @@ const SHOPS_FOLDER_ID = '1RdliDE0YCvtJLEnNquvhJh8AaskYQRbe'; // Game Master > Sh
 const GEAR_TAB = 'Gear'; // Loadout / Stash House (Dec 6): Item | Where | Size | Qty | Notes on each character sheet // the blank character sheet new characters copy (Dec 6: "New Scolos Character Sheet", one tab)
 // a character's sheet tab: "Main Sheet" on older sheets, "Character Sheet" on ones made from the Dec 6 template
 function mainTab(ss) { return ss.getSheetByName('Main Sheet') || ss.getSheetByName('Character Sheet') || ss.getSheets()[0]; }
-const TYPE_TABS = ['Priest', 'Mage', 'Mentalist', 'Mercenary', 'Wraith', 'Revenant', 'Hacker', 'Subject Zero'];
+const TYPE_TABS = ['Priest', 'Mage', 'Mentalist', 'Mercenary', 'Wraith', 'Revenant', 'Hacker', 'Subject Zero',
+  'Hex Hunter', 'Pit Fighter', 'Fallen Noble', 'Half Vampire', 'Changeling']; // Dec 13: Orb Psalm types too (rules in the Orb Psalm sheet)
 const ATTR_COST = { '-3': 0, '-2': 1, '-1': 3, '0': 7, '1': 14, '2': 25, '3': 41 }; // Starting Attribute Calculator, 42 points
 const START_LEVELS = [1, 0, 0, 0, -2, -2, -3, -3];                              // Skill List: starting skill levels
 

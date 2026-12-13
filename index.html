@@ -1224,7 +1224,7 @@
 </main>
 <script type="module">
 import OBR, { buildImage, buildImageUpload, buildLabel, buildShape } from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
-import { themeWatch, setGame, gameNow } from "./theme.js?v=20261213e";
+import { themeWatch, setGame, gameNow, saveTerms } from "./theme.js?v=20261213f";
 themeWatch(OBR);
 import { NS, KEEP, looseName, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, CWSTATE, CWNO, askReroll, POWER_CARDS, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, memOf, HIDDEN, guardRoom, SPOT_KEYS, spotOpened, spotWant, spotApply, spotStartH, spotHideUnder, msgHistHtml, MSG_HIST_CSS } from "./shared.js";
 guardRoom(OBR, (t) => OBR.player.getRole().then(r => { if (r === "GM") OBR.notification.show(t, "ERROR"); }).catch(() => {}));
@@ -1241,7 +1241,10 @@ import { encSheets, encSheetOf, encFirstOn, encRenamed } from "./logic/encpick.j
 import { NOTES_TABS, notesFrom, notesHtml, NOTES_CSS, sessionsFromEnc } from "./logic/notes.js";
 import { msgText, msgAdd, msgsFor, msgPinned, msgTargetOk } from "./logic/msgs.js";
 import { giftOf, giveItem, bagEntry, bagAdd, bagTake, agoText, encounterLoot, creditsOf, parseNotesLoot } from "./logic/items.js";
-import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml, rulesLines } from "./rules.js";
+import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml, rulesLines, ORB } from "./rules.js?v=20261213f";
+// Orb Psalm (Dec 13): the rules sheet's Conversion tab (A New Scolos word, B Orb Psalm word) feeds the on-screen word swap
+if (ORB) getTab("Conversion").then(v => saveTerms((v || []).slice(1))).catch(() => {});
+import { powerKey } from "./logic/orbterms.js?v=20261213f";
 // Pure game logic, unit tested in test/ (npm test)
 import { num, sgn, nm, tc, pCell , encSplit, encFix, fitFont, errText } from "./logic/util.js";
 import { downNow, liveTrack, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, monWoundBox, isLightMook, undoPick, monSnap, monSnapDiff, pcMarksToRestore, withPending, woundSaid, trackOf, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF, monMarkState, marksToRestore } from "./logic/wounds.js";
@@ -1633,7 +1636,7 @@ function handOptions() {
   }
   // Extraordinary Power rolls, the same ones as the buttons in the power box (starting a power uses it; rolls while it runs don't)
   if (sheetVals && !isGM) for (const name of myDaily) {
-    const e = POWER_ROLLS[name.toLowerCase().trim()]; if (!e || typeof e !== "object") continue;
+    const e = POWER_ROLLS[powerKey(name)]; if (!e || typeof e !== "object") continue;
     const add = (list, start, fl) => (list || []).forEach((r, i) => { const pm = powerMod(r.k); if (!pm) return;
       out.push({ k: `p:${name}:${start ? "s" : "f"}:${fl || ""}:${i}`, n: `${name}: ${r.t}${pm.un ? " (untrained)" : ""}`, m: pm.m + (r.x || 0), g: "Extraordinary Power",
         pw: true, kind: kindOf(name), start, off: start ? powerUsed(kindOf(name)) : !powerUsed(kindOf(name)), br: r.x ? "" : pm.br,
@@ -4777,7 +4780,7 @@ function markPowerUsed(kind = "combat", tries = 0) {
   save({ [USE_KEY[kind]]: true }, () => { setCell(USE_CELL[kind], "TRUE"); pwPending[kind] = false; });
 }
 function powerRollBtns(name) {
-  const key = String(name).toLowerCase().trim(), e = POWER_ROLLS[key] || {}, kind = kindOf(name), on = powerUsed(kind);
+  const key = powerKey(name), e = POWER_ROLLS[key] || {}, kind = kindOf(name), on = powerUsed(kind); // Orb Psalm names map to the New Scolos power they copy
   const kl = hasUtility() ? (kind === "utility" ? "utility" : "combat") : "daily";
   const usedNote = on ? `<div class="pwused">✕ Your ${kl} use is already spent today. Check with your GM before using it again.</div>` : `<div class="pwtn">${hasUtility() ? (kind === "utility" ? "Utility power: uses today's utility use (shared with your other utility power)." : "Combat power: uses today's combat use. Works out of combat too.") : "Your one daily power. Works in or out of combat."}</div>`;
   const btn = (r, cls, dis, lbl) => { const pm = powerMod(r.k);
@@ -4813,7 +4816,7 @@ async function fillPowers() {
       if (/^always on/i.test(b)) { const name = b.replace(/^always on/i, "").replace(/\([^)]*\)/g, "").replace(/^[\s:]+/, "").trim(); always.push({ name, text: c }); }
       else if (PW_HEAD.test(b) && c) { const name = c.replace(/\s*\((once|one) per day\)\s*/ig, " ").trim(); daily.push({ name, kind: /utility/i.test(b) ? "utility" : /combat|meltdown option/i.test(b) ? "combat" : kindOf(name), rules: info?.powers.find(p => p.name === c)?.rules || [] }); }
     }
-    myDaily = daily.map(x => x.name); myKinds = Object.fromEntries(daily.map(x => [x.name.toLowerCase(), x.kind])); drawHand();
+    myDaily = daily.map(x => x.name); myKinds = Object.fromEntries(daily.flatMap(x => [[x.name.toLowerCase(), x.kind], [powerKey(x.name), x.kind]])); drawHand();
     if (!$("pwlist")) return;
     const grp = (lbl, kind) => { const xs = daily.map((x, i) => [x, i]).filter(([x]) => x.kind === kind); return xs.length ? `<div><span>${lbl}:</span> ${xs.map(([x, i]) => `<button class="pwb ${pwOpen === "d" + i ? "on" : ""} ${powerUsed(kind) ? "pwu" : ""}" data-pk="d${i}">${esc2(x.name)}</button>`).join(" · ")}</div>` : ""; };
     $("pwlist").innerHTML =
@@ -5364,7 +5367,7 @@ function gmTools() {
   return `<div class="g3" style="margin:0 0 4px;grid-template-columns:1fr 1fr 1fr">
     <button id="gmDay" class="sbtn" title="Combat and utility uses back, invocations / spell points refilled, everyone's COP back to 0">☀ NEW DAY</button><button id="gmCop" class="sbtn" title="Everyone's COP to full (CALL FOR INITIATIVE does this too)">⚡ FILL COP</button><button id="gmCop0" class="sbtn" title="Everyone's COP to 0">○ EMPTY COP</button></div>
     <button id="gmTgt" hidden class="sbtn" style="width:100%;margin-bottom:4px" title="Off: whoever rolls Adroitness next defends (fast). On: select the target token(s) on the map before you roll a monster's attack, and only they defend. Just for you.">TARGET LOCK: …</button>
-    <button id="gmGame" class="sbtn" style="width:100%;margin-bottom:4px" title="Which game this room is: New Scolos or Orb Psalm. Orb Psalm gives the add-on its gothic look (black and crimson, Castlevania colours) for everyone in this room. Same rules for now.">GAME: …</button>
+    <button id="gmGame" data-noterms class="sbtn" style="width:100%;margin-bottom:4px" title="Which game this room is: New Scolos or Orb Psalm. Orb Psalm gives the add-on its gothic look (black and crimson, Castlevania colours) for everyone in this room. Same rules for now.">GAME: …</button>
     <button id="gmSkipKo" class="sbtn" style="width:100%;margin-bottom:4px" title="On: initiative skips the turn of anyone KO'd (monsters and characters), like it skips the dead. Off: only the dead are skipped.">SKIP KO'D TURNS: …</button>
     <button id="gmCam" class="sbtn" style="width:100%;margin-bottom:4px" title="On: during a fight, your map moves to whoever's turn it is (monster or character). Just for you; each player has their own switch on their sheet.">CAMERA FOLLOW: …</button>
     <button id="gmRespec" class="sbtn" style="width:100%;margin-bottom:4px" title="On: players can RESPEC their characters (rebuild attributes and skills) in Manage Character. Off: only you can. NPCs can always be respecced. For everyone in this room.">PLAYER RESPEC: …</button>

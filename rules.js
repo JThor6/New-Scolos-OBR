@@ -1,5 +1,8 @@
 import { powerTimings } from "./logic/combat.js";
 import { jumpHtml, jumpKey, skillAttrs, ATTRS } from "./logic/jump.js";
+import { NS_MASTER, ORB_MASTER, NS_TYPES, ORB_TYPES } from "./logic/orbterms.js?v=20261213f";
+// Orb Psalm rooms (Dec 13 2026) read the Orb Psalm rules sheet and its types. The page reloads when the GM flips the game.
+export const ORB = (() => { try { return localStorage.getItem("ns.game") === "orb"; } catch { return false; } })();
 // Shared by the RULES tab and the pop-out rules panel.
 // Everything is read live from the Master character file, in Jake's own words.
 const BRIDGE = "https://script.google.com/macros/s/AKfycbx5cjtXVGyFeoQx0EzJ-47gk4uXT6mXdgs90zaBmUB-zctUFm6OxD8fyWZWWuUQT0ua/exec";
@@ -9,22 +12,22 @@ async function bridgeGet(params) {
   const u = new URL(BRIDGE); Object.entries({ code: code(), ...params }).forEach(([k, v]) => u.searchParams.set(k, v));
   return (await fetch(u)).json();
 }
-export const MASTER = "1_cnTDLNHIsaVMAOkOKSKK0YawUHt38ZewW1o5-yWbhU";
-export const TYPES = ["Mercenary", "Hacker", "Revenant", "Subject Zero", "Wraith", "Mentalist", "Mage", "Priest"]; // easiest to hardest; the picker and REFERENCE list follow this order
+export const MASTER = ORB ? ORB_MASTER : NS_MASTER;
+export const TYPES = ORB ? ORB_TYPES : NS_TYPES; // easiest to hardest; the picker and REFERENCE list follow this order
 export const SECTIONS = [["Your Turn & Movement", "turn"], ["Power Timing: Action or Not", "timing"], ["Attacking & Damage", "attack"], ["Combat Options", "tab:Combat Options"],
-  ["Skill List", "tab:Skill List"], ["Dice Odds", "odds"], ["Setting the Difficulty", "difficulty"], ["The Gods", "gods"], ["Planets", "planets"], ["Schools of Magic", "schools"], ["Spell Book", "spellbook"], ...TYPES.map(t => [t.trim(), "tab:" + t]), ["New Scolos Rules Work in Progress", "wip"]];
+  ["Skill List", "tab:Skill List"], ["Dice Odds", "odds"], ["Setting the Difficulty", "difficulty"], ["The Gods", "gods"], ...(ORB ? [] : [["Planets", "planets"]]), ["Schools of Magic", "schools"], ["Spell Book", "spellbook"], ...TYPES.map(t => [t.trim(), "tab:" + t]), ...(ORB ? [] : [["New Scolos Rules Work in Progress", "wip"]])];
 // REFERENCE is shown in these groups (tab and pop-out dropdown). "__rolls" is Roll History, "__sdh" Success Delta
 // History, "__msgs" Message History (Dec 10).
 export const REF_GROUPS = [
   ["Playing", ["__rolls", "__sdh", "__msgs", "turn", "attack", "timing", "tab:Combat Options", "odds", "difficulty"]],
-  ["Lists", ["tab:Skill List", "gods", "planets", "schools", "spellbook"]],
+  ["Lists", ["tab:Skill List", "gods", ...(ORB ? [] : ["planets"]), "schools", "spellbook"]],
   ["Character Types", TYPES.map(t => "tab:" + t)],
-  ["Draft Rules WIP", ["wip"]],
+  ...(ORB ? [] : [["Draft Rules WIP", ["wip"]]]),
 ];
 const tabCache = {};
 const saved = {
-  get: (k) => { try { return JSON.parse(localStorage.getItem("ns.cache.rules." + k) || "null"); } catch { return null; } },
-  set: (k, v) => { try { localStorage.setItem("ns.cache.rules." + k, JSON.stringify(v)); } catch {} },
+  get: (k) => { try { return JSON.parse(localStorage.getItem("ns.cache.rules." + (ORB ? "orb." : "") + k) || "null"); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem("ns.cache.rules." + (ORB ? "orb." : "") + k, JSON.stringify(v)); } catch {} },
 };
 // Show the saved copy instantly; fetch a fresh one in the background for next time
 async function fetchTab(id, tab, key) {
