@@ -1225,7 +1225,7 @@
 </main>
 <script type="module">
 import OBR, { buildImage, buildImageUpload, buildLabel, buildShape } from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
-import { themeWatch, setGame, gameNow, saveTerms } from "./theme.js?v=20261213g";
+import { themeWatch, setGame, gameNow, saveTerms } from "./theme.js?v=20261213h";
 themeWatch(OBR);
 import { NS, KEEP, looseName, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, CWSTATE, CWNO, askReroll, POWER_CARDS, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, memOf, HIDDEN, guardRoom, SPOT_KEYS, spotOpened, spotWant, spotApply, spotStartH, spotHideUnder, msgHistHtml, MSG_HIST_CSS } from "./shared.js";
 guardRoom(OBR, (t) => OBR.player.getRole().then(r => { if (r === "GM") OBR.notification.show(t, "ERROR"); }).catch(() => {}));
@@ -1242,10 +1242,10 @@ import { encSheets, encSheetOf, encFirstOn, encRenamed } from "./logic/encpick.j
 import { NOTES_TABS, notesFrom, notesHtml, NOTES_CSS, sessionsFromEnc } from "./logic/notes.js";
 import { msgText, msgAdd, msgsFor, msgPinned, msgTargetOk } from "./logic/msgs.js";
 import { giftOf, giveItem, bagEntry, bagAdd, bagTake, agoText, encounterLoot, creditsOf, parseNotesLoot } from "./logic/items.js";
-import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml, rulesLines, ORB } from "./rules.js?v=20261213g";
+import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml, rulesLines, ORB } from "./rules.js?v=20261213h";
 // Orb Psalm (Dec 13): the rules sheet's Conversion tab (A New Scolos word, B Orb Psalm word) feeds the on-screen word swap
 if (ORB) getTab("Conversion").then(v => saveTerms((v || []).slice(1))).catch(() => {});
-import { powerKey } from "./logic/orbterms.js?v=20261213g";
+import { powerKey } from "./logic/orbterms.js?v=20261213h";
 // Pure game logic, unit tested in test/ (npm test)
 import { num, sgn, nm, tc, pCell , encSplit, encFix, fitFont, errText } from "./logic/util.js";
 import { downNow, liveTrack, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, monWoundBox, isLightMook, undoPick, monSnap, monSnapDiff, pcMarksToRestore, withPending, woundSaid, trackOf, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF, monMarkState, marksToRestore } from "./logic/wounds.js";
@@ -1262,7 +1262,7 @@ import { NPC, npcList, npcToggle, forPlayer, mustRepick } from "./logic/npc.js";
 const BL = limiter(3); // Sheet Bridge: 3 calls at a time from this window, saves first (Nov 30)
 import { cwFreshBox, cwFor, cwBySid, cwIsCorpse, cwHit, cwToggle, cwEnded, cwByCorpse, cwRedirect, cwNewlyDead, cwBurstHere, cwActive } from "./logic/corpse.js";
 import { levelOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTable, canLower, slotChoices, openSlot, skillTotal, isEmptySkillRow, xpTakeBack, xpOver } from "./logic/sheet.js";
-import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, bestPlacement, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill } from "./logic/chargen.js";
+import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, bestPlacement, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill, fixDraftType } from "./logic/chargen.js?v=20261213h";
 import { tapTwice } from "./logic/confirm.js";
 import { FITS, feelMod, feelLabel, feelBanner, parseFeel, cleanFeel, FEEL_MAX } from "./logic/feeling.js";
 import { bulkRun, bulkSettle, slowTwice } from "./logic/bulk.js";
@@ -3662,13 +3662,15 @@ function drawManager() {
 // ---------------- CHARACTER GENERATOR ----------------
 // Walks a player through type, attributes, skills and gear, then the bridge copies the Master into a new character sheet.
 const GSTEPS = ["Type", "Attributes", "Skills", "Gear & Portrait", "Finish"]; // Dec 9 (Jake): portrait moved up next to gear; the shop slides out at Finish
-let cg = (() => { try { return JSON.parse(localStorage.getItem("ns.cgDraft") || "null"); } catch { return null; } })();
+// each game keeps its own draft (Dec 13): a New Scolos draft never opens in an Orb Psalm room, and the other way round
+const CG_KEY = ORB ? "ns.cgDraft.orb" : "ns.cgDraft";
+let cg = (() => { try { return fixDraftType(JSON.parse(localStorage.getItem(CG_KEY) || "null"), TYPES); } catch { return null; } })();
 const cgNew = () => ({ step: 0, type: "", god: "", major: "", minor: "", attrs: { Adroitness: -3, "Raw Strength": -3, Intellect: -3, Charm: -3 },
   skills: [], equip: { armor: "", melee: "", ranged: "" }, gear: "", name: "", email: store.get("ns.email"), xpOn: false, xp: 0, preset: null, custom: false });
 if (!cg) cg = cgNew();
 if (cg.custom === undefined) cg.custom = cg.preset == null && ATTRS.some(a => cg.attrs[a] !== -3); // drafts saved before sets came first
 if (cg.preset != null) { const k = setOf(cg.attrs); if (k != null) cg.preset = k; } // Dec 9: sets were reordered; a saved draft keeps its own numbers
-const cgSave = () => { try { localStorage.setItem("ns.cgDraft", JSON.stringify(cg)); } catch {} };
+const cgSave = () => { try { localStorage.setItem(CG_KEY, JSON.stringify(cg)); } catch {} };
 const attrCost = () => attrCostOf(cg.attrs);
 const rows = (v) => (v || []).map(r => [String(r[1] ?? "").trim(), String(r[2] ?? "").trim(), String(r[3] ?? "").trim()]);
 

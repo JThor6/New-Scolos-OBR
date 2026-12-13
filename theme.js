@@ -3,8 +3,8 @@
 // Castlevania (Rondo of Blood / Symphony of the Night) colours and a gothic font that stays readable.
 // The choice is a room setting (everyone in the room sees it) and is copied to this browser so every pop-up
 // (rolls, messages, initiative bar...) matches straight away.
-import { orbSwap } from "./logic/orbcolor.js?v=20261213g";
-import { DEFAULT_TERMS, mergeTerms, termRegex, swapTerms } from "./logic/orbterms.js?v=20261213g";
+import { orbSwap } from "./logic/orbcolor.js?v=20261213h";
+import { DEFAULT_TERMS, mergeTerms, termRegex, swapTerms } from "./logic/orbterms.js?v=20261213h";
 export const GAME_KEY = "com.newscolos/game"; // room metadata: "orb" or "" (New Scolos)
 const LOCAL = "ns.game";
 export const GAMES = { scolos: { name: "New Scolos", title: "NEW SCOLOS" }, orb: { name: "Orb Psalm", title: "Orb Psalm Manager" } };

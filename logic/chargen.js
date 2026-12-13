@@ -14,3 +14,9 @@ export const specMissing = (s) => needsSpec(s.base) && !s.spec && s.name === bas
 // Required skill per type (Jake, Nov 29: Hacker, Subject Zero and Revenant join Priest and Mage). null = none required.
 export const REQUIRED_SKILL = { Priest: "Prayer", Mage: "Spellcasting", Hacker: "Hacking", "Subject Zero": "Telekinesis", Revenant: "Spirit Tether" };
 export const requiredSkill = (type) => REQUIRED_SKILL[String(type || "").trim()] || null;
+// A saved Character Creator draft whose type doesn't exist in this game (Dec 13: a New Scolos Subject Zero opened in an
+// Orb Psalm room) goes back to the type pick. The name, email and attributes stay; type-specific picks and skills go.
+export function fixDraftType(d, types) {
+  if (!d || !d.type || types.some(t => t.trim() === String(d.type).trim())) return d;
+  return { ...d, type: "", god: "", major: "", minor: "", skills: [], step: 0 };
+}

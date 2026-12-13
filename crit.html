@@ -82,7 +82,7 @@
 <div class="shine"></div><div class="crack"></div><div class="dice" id="dice"></div><h1 id="h"></h1><div class="sub" id="s"></div></div>
 <script type="module">
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
-import { themeWatch } from "./theme.js?v=20261213g"; themeWatch(OBR);
+import { themeWatch } from "./theme.js?v=20261213h"; themeWatch(OBR);
 const q = new URLSearchParams(location.search), up = q.get("k") === "up", kill = q.get("k") === "kill", spell = q.get("k") === "spell", copy = q.get("k") === "copy", dbl = copy || q.get("k") === "dbl";
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const b = document.getElementById("b");
