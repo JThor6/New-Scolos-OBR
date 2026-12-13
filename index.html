@@ -1222,6 +1222,8 @@
 </main>
 <script type="module">
 import OBR, { buildImage, buildImageUpload, buildLabel, buildShape } from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
+import { themeWatch, setGame, gameNow } from "./theme.js";
+themeWatch(OBR);
 import { NS, KEEP, looseName, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, CWSTATE, CWNO, askReroll, POWER_CARDS, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, memOf, HIDDEN, guardRoom, SPOT_KEYS, spotOpened, spotWant, spotApply, spotStartH, spotHideUnder, msgHistHtml, MSG_HIST_CSS } from "./shared.js";
 guardRoom(OBR, (t) => OBR.player.getRole().then(r => { if (r === "GM") OBR.notification.show(t, "ERROR"); }).catch(() => {}));
 // Dec 6 (Jake: orange messages vanish too fast to read): every orange (WARNING) / red (ERROR) notice is also kept, newest
@@ -5360,6 +5362,7 @@ function gmTools() {
   return `<div class="g3" style="margin:0 0 4px;grid-template-columns:1fr 1fr 1fr">
     <button id="gmDay" class="sbtn" title="Combat and utility uses back, invocations / spell points refilled, everyone's COP back to 0">☀ NEW DAY</button><button id="gmCop" class="sbtn" title="Everyone's COP to full (CALL FOR INITIATIVE does this too)">⚡ FILL COP</button><button id="gmCop0" class="sbtn" title="Everyone's COP to 0">○ EMPTY COP</button></div>
     <button id="gmTgt" hidden class="sbtn" style="width:100%;margin-bottom:4px" title="Off: whoever rolls Adroitness next defends (fast). On: select the target token(s) on the map before you roll a monster's attack, and only they defend. Just for you.">TARGET LOCK: …</button>
+    <button id="gmGame" class="sbtn" style="width:100%;margin-bottom:4px" title="Which game this room is: New Scolos or Orb Psalm. Orb Psalm gives the add-on its gothic look (black and crimson, Castlevania colours) for everyone in this room. Same rules for now.">GAME: …</button>
     <button id="gmSkipKo" class="sbtn" style="width:100%;margin-bottom:4px" title="On: initiative skips the turn of anyone KO'd (monsters and characters), like it skips the dead. Off: only the dead are skipped.">SKIP KO'D TURNS: …</button>
     <button id="gmCam" class="sbtn" style="width:100%;margin-bottom:4px" title="On: during a fight, your map moves to whoever's turn it is (monster or character). Just for you; each player has their own switch on their sheet.">CAMERA FOLLOW: …</button>
     <button id="gmRespec" class="sbtn" style="width:100%;margin-bottom:4px" title="On: players can RESPEC their characters (rebuild attributes and skills) in Manage Character. Off: only you can. NPCs can always be respecced. For everyone in this room.">PLAYER RESPEC: …</button>
@@ -5402,6 +5405,8 @@ function bindGmTools() {
   try { fxDraw(); } catch {}
   if ($("gmTgt")) { drawTgt(); $("gmTgt").onclick = flipTgt; }
   if ($("gmCam")) { drawCam(); $("gmCam").onclick = flipCam; }
+  if ($("gmGame")) { const d = () => { const o = gameNow() === "orb"; $("gmGame").textContent = "GAME: " + (o ? "ORB PSALM" : "NEW SCOLOS"); };
+    d(); $("gmGame").onclick = async () => { await setGame(OBR, gameNow() === "orb" ? "scolos" : "orb").catch(() => {}); d(); }; addEventListener("storage", (e) => { if (e.key === "ns.game") d(); }); }
   if ($("gmRespec")) { const d = () => { $("gmRespec").textContent = "PLAYER RESPEC: " + (respecOff ? "OFF" : "ON"); $("gmRespec").classList.toggle("on", !respecOff); };
     d(); $("gmRespec").onclick = async () => { respecOff = !respecOff; d(); try { await OBR.room.setMetadata({ [RESPEC_OFF]: respecOff }); } catch {} }; }
   if ($("gmSkipKo")) { const d = () => { $("gmSkipKo").textContent = "SKIP KO'D TURNS: " + (skipKoOn() ? "ON" : "OFF"); $("gmSkipKo").classList.toggle("on", skipKoOn()); };
@@ -6138,7 +6143,7 @@ function gmLayout() {
   day.append(row($("gmDay"), $("gmCop"), $("gmCop0"))); take(day, $("gmMsg"));
   xp.append(row($("gmXp"), $("gmGive"))); take(xp, $("xpBox")); take(xp, $("giveBox")); take(xp, $("dropBox"));
   const clean = mk("gclean", "CLEAN UP"), stas = mk("gstas", "STASIS CHAMBER"), set = mk("gset", "SETTINGS", true);
-  take(set, $("gmRespec")); take(set, $("gmTgt")); take(set, $("gmSkipKo")); take(set, $("gmCam"));
+  take(set, $("gmGame")); take(set, $("gmRespec")); take(set, $("gmTgt")); take(set, $("gmSkipKo")); take(set, $("gmCam"));
   ["flipGo", "flipKoGo", "flipMsg", "cwResetGo", "cwResetMsg"].forEach(i => take(set, $(i))); take(set, $("adWrap"));
   take(clean, $("gmRoom")); take(clean, $("nukeSet")); take(stas, $("stBox"));
   [clean, stas].forEach(sec => sec.querySelectorAll(".sec").forEach(h => h.remove())); // their old headings say the same thing again
