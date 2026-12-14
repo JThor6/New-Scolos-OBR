@@ -6,16 +6,58 @@ import { jumpHtml } from "./jump.js";
 // The tab names to try, in order (Dec 2: one notes tab per session sheet, "Adventure Notes")
 export const NOTES_TABS = ["Adventure Notes", "Notes", "Session Notes"];
 
-// rows (the tab's values) -> [{ h, t, title }]. Empty rows are dropped; each row's first filled cell is its heading,
+// rows (the tab's values) -> [{ h, t, title, clk? }]. Empty rows are dropped; each row's first filled cell is its heading,
 // the rest (joined with line breaks) its text.
+// CLOCKS (Jake, Dec 14 2026): a row with two or more checkboxes side by side after its heading is a clock. The bridge
+// sends a checkbox as "TRUE" / "FALSE". clk: { key, row, col, boxes } with the sheet row and the first box's column
+// (both 1-based: the tab is read from A1), so a tick can be written back. Anything after the boxes (the sheet's
+// "2 / 4" counter) is left out.
+const isBox = (c) => /^(true|false)$/i.test(c);
 export function notesFrom(rows) {
   const out = [];
-  for (const r of Array.isArray(rows) ? rows : []) {
-    const cells = (r || []).map(c => String(c ?? "").trim()).filter(Boolean);
-    if (!cells.length) continue;
+  (Array.isArray(rows) ? rows : []).forEach((r, ri) => {
+    const all = (r || []).map(c => String(c ?? "").trim());
+    let run = -1; // first of 2+ checkboxes in a row, after a heading
+    for (let j = 1; j < all.length - 1; j++) if (isBox(all[j]) && isBox(all[j + 1]) && all.slice(0, j).some(c => c && !isBox(c))) { run = j; break; }
+    if (run >= 0) {
+      let end = run; while (end < all.length && isBox(all[end])) end++;
+      const words = all.slice(0, run).filter(Boolean);
+      out.push({ h: words[0], t: words.slice(1).join("\n"), title: !out.length,
+        clk: { key: `r${ri + 1}c${run + 1}`, row: ri + 1, col: run + 1, boxes: all.slice(run, end).map(c => /^true$/i.test(c)) } });
+      return;
+    }
+    const cells = all.filter(Boolean);
+    if (!cells.length) return;
     out.push({ h: cells[0], t: cells.slice(1).join("\n"), title: !out.length });
-  }
+  });
   return out;
+}
+// A tap on box k (1-based): tick every box up to it; tapping the last ticked box unticks it. Ticks are counted, so boxes
+// ticked out of order in the sheet line up from the left.
+export function clockTick(boxes, k) {
+  const n = boxes.length, on = boxes.filter(Boolean).length, to = k === on ? k - 1 : k;
+  return Array.from({ length: n }, (_, i) => i < Math.max(0, Math.min(n, to)));
+}
+// The blocks with one clock's boxes changed (after a tick)
+export const notesWithClock = (blocks, key, boxes) => (blocks || []).map(b => b.clk?.key === key ? { ...b, clk: { ...b.clk, boxes: boxes.slice() } } : b);
+const SPARE = /^spare clock\b/i, CLOCKS_HEAD = /^clocks?$/i;
+// One clock card: a dial (a pie cut into the clock's segments) and a row of big boxes, both tappable (data-k), the
+// count, the reminder text, and the "Full: …" part on its own line (lit up once the clock is full)
+export function clockHtml(b) {
+  const bx = b.clk.boxes, n = bx.length, on = bx.filter(Boolean).length, full = on === n;
+  const esc = (x) => String(x ?? "").replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+  const m = /\bfull\s*:\s*/i.exec(b.t || ""), desc = m ? b.t.slice(0, m.index).trim() : (b.t || ""), when = m ? b.t.slice(m.index + m[0].length).trim() : "";
+  const pt = (a) => { const r = a * Math.PI / 180; return `${(32 + 27 * Math.cos(r)).toFixed(2)} ${(32 + 27 * Math.sin(r)).toFixed(2)}`; };
+  const wedges = bx.map((v, i) => { const a0 = -90 + i * 360 / n, a1 = a0 + 360 / n;
+    return `<path class="w${v ? " on" : ""}" data-k="${i + 1}" d="M32 32 L${pt(a0)} A27 27 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${pt(a1)} Z"><title>Tick ${i + 1}</title></path>`; }).join("");
+  const dial = `<svg class="nclk-dial" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" class="rim"/>${wedges}</svg>`;
+  const boxes = bx.map((v, i) => `<button class="nclk-b${v ? " on" : ""}" data-k="${i + 1}" title="${v && i + 1 === on ? "Untick" : "Tick to " + (i + 1)}" aria-label="Box ${i + 1}"></button>`).join("");
+  return `<div class="nclk${full ? " full" : ""}" data-clk="${esc(b.clk.key)}" data-row="${b.clk.row}" data-col="${b.clk.col}">${dial}<div class="nclk-main">`
+    + `<div class="nclk-top"><span class="nclk-name">${notesText(b.h)}</span><span class="nclk-ct">${full ? "FULL" : `${on} / ${n}`}</span></div>`
+    + `<div class="nclk-row">${boxes}</div>`
+    + (desc ? `<div class="nclk-desc">${notesText(desc)}</div>` : "")
+    + (when ? `<div class="nclk-when"><b>WHEN FULL</b> ${notesText(when)}</div>` : "")
+    + `<div class="nclk-msg"></div></div></div>`;
 }
 
 // Safe HTML for one block of text: escaped, **bold** kept, line breaks kept, ☐ boxes left as they are
@@ -32,17 +74,51 @@ export const notesChip = (h) => String(h || "").replace(/\s*\([^)]*\)\s*/g, " ")
 export function notesHtml(blocks) {
   if (!blocks || !blocks.length) return `<div class="nempty">This session sheet's notes tab is empty.</div>`;
   const esc = (x) => String(x ?? "").replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
-  const body = blocks.filter(b => !b.title && b.t), chips = body.map((b, i) => ["n" + i, notesChip(b.h)]);
+  // Dec 14: every clock goes in one CLOCKS section (one chip), where the first clock (or a CLOCKS heading) sits. The
+  // CLOCKS heading's own text is how-to for the sheet and a "Spare clock" row is a blank to copy: neither shows here.
+  const clocks = blocks.filter(b => b.clk && b.h && !SPARE.test(b.h));
+  const items = []; let put = false;
+  for (const b of blocks) {
+    if (b.title) continue;
+    if (b.clk || (clocks.length && CLOCKS_HEAD.test(b.h))) { if (!put && clocks.length) { put = true; items.push({ h: "CLOCKS", html: `<div class="nblk nclks"><div class="nh">CLOCKS</div>${clocks.map(clockHtml).join("")}</div>` }); } continue; }
+    if (b.t) items.push({ h: b.h, html: `<div class="nblk"><div class="nh">${notesText(b.h)}</div><div class="ntx">${notesText(b.t)}</div></div>` });
+  }
+  const chips = items.map((b, i) => ["n" + i, notesChip(b.h)]);
   const top = blocks.filter(b => b.title).map(b => `<div class="ntitle">${notesText(b.h)}</div>${b.t ? `<div class="ntx nlead">${notesText(b.t)}</div>` : ""}`).join("");
-  return jumpHtml(chips, [...(top ? [{ keys: "*", html: top }] : []), ...body.map((b, i) => ({ keys: ["n" + i],
-    html: `<div class="nblk"><div class="nh">${notesText(b.h)}</div>${b.t ? `<div class="ntx">${notesText(b.t)}</div>` : ""}</div>` }))], esc);
+  return jumpHtml(chips, [...(top ? [{ keys: "*", html: top }] : []), ...items.map((b, i) => ({ keys: ["n" + i], html: b.html }))], esc);
 }
 export const NOTES_CSS = `.ntitle { font:800 14px system-ui; letter-spacing:1px; color:#e4dcff; margin:2px 0 4px; }
   .nlead { color:#c9c3e0; margin-bottom:8px; }
   .nblk { margin:0 0 9px; padding:7px 9px; border-radius:8px; background:rgba(26,23,41,.85); border:1px solid #34304d; }
   .nh { font:800 11px system-ui; letter-spacing:.8px; color:#b8aef0; margin-bottom:3px; text-transform:uppercase; }
   .ntx { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12.5px; line-height:1.38; color:#e8eaf5; }
-  .ntx b { color:#fff; } .nempty { font-size:12px; color:#9aa0b8; }`;
+  .ntx b { color:#fff; } .nempty { font-size:12px; color:#9aa0b8; }
+  .nclks .nh { margin-bottom:6px; }
+  .nclk { display:flex; gap:12px; align-items:flex-start; padding:10px; border-radius:10px; background:rgba(12,10,22,.6); border:1px solid #3b3560; margin-top:7px; transition:border-color .2s, background .2s, box-shadow .2s; }
+  .nclk:first-of-type { margin-top:0; }
+  .nclk-dial { width:58px; height:58px; flex:none; cursor:pointer; }
+  .nclk-dial .rim { fill:#120f22; stroke:#4a4373; stroke-width:2; }
+  .nclk-dial .w { fill:#211d38; stroke:#120f22; stroke-width:2.2; transition:fill .18s; }
+  .nclk-dial .w:hover { fill:#3a3366; }
+  .nclk-dial .w.on { fill:#a88cff; } .nclk-dial .w.on:hover { fill:#c2b0ff; }
+  .nclk-main { flex:1; min-width:0; }
+  .nclk-top { display:flex; align-items:baseline; gap:8px; }
+  .nclk-name { flex:1; font:800 14px system-ui; color:#efeaff; letter-spacing:.2px; }
+  .nclk-ct { font:800 12px system-ui; color:#b8aef0; background:#2a2547; border-radius:20px; padding:2px 9px; white-space:nowrap; }
+  .nclk-row { display:flex; flex-wrap:wrap; gap:6px; margin:7px 0 6px; }
+  .nclk-b { width:28px; height:28px; padding:0; border-radius:7px; border:2px solid #5b5390; background:#16132a; cursor:pointer; position:relative; transition:background .15s, border-color .15s, transform .08s; }
+  .nclk-b:hover { border-color:#a88cff; } .nclk-b:active { transform:scale(.92); }
+  .nclk-b.on { background:#a88cff; border-color:#a88cff; }
+  .nclk-b.on::after { content:""; position:absolute; left:8px; top:3px; width:7px; height:13px; border:solid #16132a; border-width:0 3px 3px 0; transform:rotate(45deg); }
+  .nclk-desc { font-size:12.5px; line-height:1.38; color:#d6d8e8; }
+  .nclk-when { font-size:12px; line-height:1.38; color:#a9a3c8; margin-top:4px; }
+  .nclk-when b { font-size:10px; letter-spacing:.8px; color:#8f86c4; margin-right:4px; }
+  .nclk-msg { font-size:11px; color:#ff8a8a; } .nclk-msg:empty { display:none; }
+  .nclk.busy .nclk-ct { opacity:.6; }
+  .nclk.full { border-color:#e0566b; background:rgba(70,14,26,.55); box-shadow:0 0 0 1px rgba(224,86,107,.35), 0 0 14px rgba(224,86,107,.25); }
+  .nclk.full .nclk-ct { background:#e0566b; color:#fff; }
+  .nclk.full .nclk-dial .w.on, .nclk.full .nclk-b.on { fill:#ff7a8c; background:#ff7a8c; border-color:#ff7a8c; }
+  .nclk.full .nclk-when { color:#ffd9de; } .nclk.full .nclk-when b { color:#ff9aa8; }`;
 
 // The session sheets the encounter list already knows (used until the Sheet Bridge can list every sheet): one per
 // sheet, named by the part before " › ", newest first as the list has them. "Misc" encounter sheets are left out.

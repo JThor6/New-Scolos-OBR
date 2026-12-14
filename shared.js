@@ -2,6 +2,7 @@ import { spotPlan, spotTop } from "./logic/spot.js";
 import { msgsFor, msgLabel } from "./logic/msgs.js";
 import { feelResult } from "./logic/feeling.js";
 import { roomFit } from "./logic/room.js";
+import { clockTick, notesWithClock, notesHtml } from "./logic/notes.js";
 // Shared roll storage: each player keeps their own last rolls in room metadata.
 // Per-player keys mean two people rolling at once never overwrite each other.
 export const NS = "com.newscolos.dice";
@@ -482,4 +483,63 @@ export function msgHistHtml(list, me, isGM) {
   const time = (ts) => { try { return new Date(ts).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }); } catch { return ""; } };
   return l.length ? l.map(m => `<div class="mhx ${m.to === "all" ? "" : "priv"}"><small>${m.to === "all" ? "" : "PRIVATE · "}${esc(msgLabel(m, me, isGM))} · ${time(m.ts)}</small><div>${esc(m.text)}</div></div>`).join("")
     : `<div class="empty">No messages yet. The GM's messages to everyone show up here, and your private ones.</div>`;
+}
+
+// ---------------- CLOCKS on the Session Notes (Jake, Dec 14 2026) ----------------
+// A clock row on the notes tab (heading, reminder, checkboxes) shows as a card with a dial and boxes (logic/notes.js
+// clockHtml). Tapping a box ticks it straight away; the boxes are written to the sheet a moment later (taps in a row are
+// one write). The GM tab and the pop-out both show the notes: whichever was tapped tells the other through ns.notesView,
+// which also keeps the saved copy right, so a redraw never brings an old count back.
+const CLOCK_BRIDGE = "https://script.google.com/macros/s/AKfycbx5cjtXVGyFeoQx0EzJ-47gk4uXT6mXdgs90zaBmUB-zctUFm6OxD8fyWZWWuUQT0ua/exec";
+export function clockPaint(card, boxes) {
+  if (!card) return;
+  const n = boxes.length, on = boxes.filter(Boolean).length, full = n > 0 && on === n;
+  card.classList.toggle("full", full);
+  card.querySelectorAll(".nclk-b").forEach((b, i) => { b.classList.toggle("on", !!boxes[i]); b.title = boxes[i] && i + 1 === on ? "Untick" : "Tick to " + (i + 1); });
+  card.querySelectorAll(".nclk-dial .w").forEach((w, i) => w.classList.toggle("on", !!boxes[i]));
+  const ct = card.querySelector(".nclk-ct"); if (ct) ct.textContent = full ? "FULL" : `${on} / ${n}`;
+  card._boxes = boxes.slice();
+}
+const cardBoxes = (card) => card._boxes || [...card.querySelectorAll(".nclk-b")].map(b => b.classList.contains("on"));
+// Keep this browser's copies in step: the published view (the pop-out reads it) and the saved copy of that sheet's notes
+export function clockStore(sid, key, boxes) {
+  const upd = (k, extra) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); if (!v || !Array.isArray(v.blocks) || (v.sid && v.sid !== sid)) return;
+    v.blocks = notesWithClock(v.blocks, key, boxes); v.html = notesHtml(v.blocks); Object.assign(v, extra); localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  upd("ns.notesView", { clk: { key, boxes, ts: Date.now() } });
+  upd("ns.cache.notes." + sid, {});
+}
+async function clockSave(ctx, card, boxes) {
+  const body = { code: localStorage.getItem("ns.code") || "", id: ctx.sid, clock: 1, tab: ctx.tab || "Adventure Notes",
+    row: +card.dataset.row, col: +card.dataset.col, boxes };
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 30e3);
+  try { const r = await (await fetch(CLOCK_BRIDGE, { method: "POST", body: JSON.stringify(body), signal: ac.signal })).json();
+    if (!r?.ok) throw new Error(/nothing to change|main sheet|could not find/i.test(r?.error || "") ? "The Sheet Bridge needs its new version (Dec 14) to save clocks." : r?.error || "no answer");
+  } catch (e) { throw new Error(e?.name === "AbortError" ? "The Sheet Bridge didn't answer." : e?.message || String(e)); }
+  finally { clearTimeout(t); }
+}
+// Wire the clocks inside root. ctx(): { sid, tab } of the notes shown. onTick(key, boxes): the page keeps its own copy.
+export function clockBind(root, ctx, onTick) {
+  if (!root || root._clk) return; root._clk = true;
+  root.addEventListener("click", (e) => {
+    const hit = e.target.closest("[data-k]"), card = hit?.closest(".nclk"); if (!card || !root.contains(card)) return;
+    e.preventDefault(); e.stopPropagation();
+    const c = ctx() || {}; if (!c.sid) return;
+    const was = cardBoxes(card), now = clockTick(was, +hit.dataset.k), key = card.dataset.clk;
+    if (!card._saved) card._saved = was.slice();
+    clockPaint(card, now); clockStore(c.sid, key, now); onTick?.(key, now);
+    const msg = card.querySelector(".nclk-msg"); if (msg) msg.textContent = "";
+    clearTimeout(card._t); card._t = setTimeout(async () => {
+      const send = cardBoxes(card); card.classList.add("busy");
+      try { await clockSave(c, card, send); card._saved = send.slice(); }
+      catch (er) { const back = card._saved || was; clockPaint(card, back); clockStore(c.sid, key, back); onTick?.(key, back);
+        if (msg) msg.textContent = "Didn't save: " + (er?.message || er); }
+      finally { card.classList.remove("busy"); }
+    }, 450);
+  });
+}
+// The other page ticked a clock: paint that card here without redrawing the notes (keeps the open section and scroll)
+export function clockFollow(root, v) {
+  if (!root || !v?.clk) return false;
+  const card = [...root.querySelectorAll(".nclk")].find(c => c.dataset.clk === v.clk.key); if (!card) return false;
+  clockPaint(card, v.clk.boxes); return true;
 }

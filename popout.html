@@ -58,7 +58,7 @@ import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
 import { themeWatch } from "./theme.js?v=20261213h"; themeWatch(OBR);
 import { SECTIONS, REF_GROUPS, sectionHtml, esc2 } from "./rules.js?v=20261213h";
 import { NOTES_CSS } from "./logic/notes.js";
-import { allRolls, rollLine, ROLL_CSS, rollLog, LOG_MAX, clearBtn, bindClear, CLEAR_CSS, bindReroll, replacedIds, askReroll, spotWant, spotApply, spotHideUnder, msgHistHtml, MSG_HIST_CSS } from "./shared.js";
+import { allRolls, rollLine, ROLL_CSS, rollLog, LOG_MAX, clearBtn, bindClear, CLEAR_CSS, bindReroll, replacedIds, askReroll, spotWant, spotApply, spotHideUnder, msgHistHtml, MSG_HIST_CSS, clockBind, clockFollow } from "./shared.js";
 document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}${MSG_HIST_CSS}${NOTES_CSS}</style>`);
 let gm = false; // the GM gets a CLEAR HISTORY button
 // Roll History is one of the choices here too (live: new rolls show up as they happen)
@@ -68,7 +68,11 @@ let rolls = [], cur = "", msgs = [], me = ""; // Message History (Dec 10): the r
 const drawNotes = () => { if (cur !== "__notes") return; let v = null; try { v = JSON.parse(localStorage.getItem("ns.notesView") || "null"); } catch {}
   if (!pick.querySelector('option[value="__notes"]')) pick.insertAdjacentHTML("afterbegin", `<option value="__notes">Session Notes</option>`); pick.value = "__notes";
   document.getElementById("m").innerHTML = v?.html || `<div class="empty">Open SESSION NOTES on the GM tab (TOOLS) first.</div>`; };
-window.addEventListener("storage", (e) => { if (e.key === "ns.notesView") drawNotes(); });
+// Dec 14: a clock ticked in the GM panel only paints that card (a full redraw would jump back to ALL)
+window.addEventListener("storage", (e) => { if (e.key !== "ns.notesView") return; let v = null; try { v = JSON.parse(e.newValue || "null"); } catch {}
+  if (cur === "__notes" && v?.clk && clockFollow(document.getElementById("m"), v)) return; drawNotes(); });
+// clocks in the notes: tap a box to tick it (saved to the sheet; the GM panel follows)
+clockBind(document.getElementById("m"), () => { if (cur !== "__notes") return null; try { const v = JSON.parse(localStorage.getItem("ns.notesView") || "null"); return { sid: v?.sid, tab: v?.tab }; } catch { return null; } });
 const drawMsgs = () => { if (cur === "__msgs") document.getElementById("m").innerHTML = msgHistHtml(msgs, me, gm); };
 const roomNow = () => { try { return OBR.isAvailable ? OBR.room.id || "" : ""; } catch { return ""; } }; // before Owlbear is ready there is no room yet
 const detail = () => { try { return localStorage.getItem("ns.histDetail") === "on"; } catch { return false; } };

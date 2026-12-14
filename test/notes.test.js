@@ -61,3 +61,46 @@ test("notes: a heading with nothing under it gets no chip and no block (Jake, De
   assert.ok(!h.includes(">Run order<") && !h.includes("Run order"));
   assert.ok(h.includes(">PLAYER GLOSSARY<") && h.includes(">1 · OPENING<"));
 });
+
+// CLOCKS (Jake, Dec 14): a row with checkboxes on the notes tab is a clock: heading, description, then the boxes
+import { clockTick, notesWithClock } from "../logic/notes.js";
+const clkRows = [
+  ["", "12/16/2026 · CAPTAIN THRUUN'S GAMBIT", "Arc 2."],
+  ["", "CLOCKS", "Click a box to tick it; untick to undo. The row turns red when the clock fills."],
+  ["", "Thruun's Read", "Ticks as he works out who's soft. Full: he knows all three. Say it out loud.", "TRUE", "FALSE", "FALSE", "FALSE", "", "", "", "", "1 / 4"],
+  ["", "Spare clock", "Rename and describe: what ticks it, and what happens when it fills.", "FALSE", "FALSE", "FALSE", "FALSE", "FALSE", "FALSE", "", "", "0 / 6"],
+  ["", "2 · THE TOAST", "Thruun raises a glass. TRUE story."],
+];
+test("clocks: a row of checkboxes becomes a clock (sheet row and first box column kept); the counter after it is ignored", () => {
+  const b = notesFrom(clkRows), c = b.find(x => x.h === "Thruun's Read");
+  assert.deepEqual(c.clk, { key: "r3c4", row: 3, col: 4, boxes: [true, false, false, false] });
+  assert.equal(c.t, "Ticks as he works out who's soft. Full: he knows all three. Say it out loud.");
+  assert.equal(b.find(x => x.h === "2 · THE TOAST").clk, undefined); // TRUE inside text is just text
+});
+test("clocks: drawn as boxes, not TRUE / FALSE text; the spare row and the CLOCKS how-to are left out; one CLOCKS chip", () => {
+  const h = notesHtml(notesFrom(clkRows));
+  assert.doesNotMatch(h, /FALSE|TRUE<|Spare clock|Click a box to tick/);
+  assert.match(h, /data-clk="r3c4"/);
+  assert.equal((h.match(/data-k="\d"/g) || []).length, 4 * 2); // 4 boxes + 4 dial wedges
+  assert.match(h, /1 \/ 4/);
+  assert.match(h, /class="wipchip" data-s="[^"]+">CLOCKS</);
+  assert.doesNotMatch(h, />Thruun's Read<\/button>/); // no chip of its own
+  assert.match(h, /WHEN FULL/); // the "Full: …" part shown on its own line
+});
+test("clocks: a full clock is marked full", () => {
+  const rows = [["", "T", ""], ["", "Alarm", "Guards come.", "TRUE", "TRUE"]];
+  assert.match(notesHtml(notesFrom(rows)), /nclk full/);
+});
+test("clock ticks: tap the next box to tick up to it; tap the last ticked box to untick it", () => {
+  const f = [false, false, false, false];
+  assert.deepEqual(clockTick(f, 1), [true, false, false, false]);
+  assert.deepEqual(clockTick(f, 3), [true, true, true, false]); // a jump fills everything before it
+  assert.deepEqual(clockTick([true, true, false, false], 2), [true, false, false, false]);
+  assert.deepEqual(clockTick([true, true, false, false], 1), [true, false, false, false]);
+  assert.deepEqual(clockTick([true, false, true, false], 3), [true, true, true, false]); // odd ticks in the sheet: counted (2), so box 3 ticks up to 3
+});
+test("clocks: a tick updates the blocks so the page can be redrawn", () => {
+  const b = notesWithClock(notesFrom(clkRows), "r3c4", [true, true, false, false]);
+  assert.deepEqual(b.find(x => x.clk?.key === "r3c4").clk.boxes, [true, true, false, false]);
+  assert.match(notesHtml(b), /2 \/ 4/);
+});

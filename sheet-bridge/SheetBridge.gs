@@ -8,7 +8,7 @@
  */
 
 const TABLE_CODE = 'CHANGE-ME';                          // pick a code; players type it once in Owlbear
-const BRIDGE_VER = '2026-12-11a';                       // bumped with each bridge change; the extension checks it
+const BRIDGE_VER = '2026-12-14a';                       // bumped with each bridge change; the extension checks it
 const CHARACTER_FOLDER_ID = '1AGoMytVf6xI8DWzMewiEtZF65M9kie88';
 // Folders the bridge may open: characters, plus the GM's encounter sheets
 const ENCOUNTER_FOLDER_ID = '1UQ_Zq4skyRzjUcaly95g98C2figf6tQs'; // Game Master > <campaign> > session sheets (Jake's layout, Dec 6)
@@ -1101,6 +1101,19 @@ function doPost(e) {
           if (k > 0 && n.slice(0, k) !== safe) f.setName(safe + n.slice(k)); } catch (e) {}
       });
       return json({ ok: true, name: name, old: old });
+    }
+    if (b.clock) { // Dec 14 (Jake): a clock on a session sheet's notes tab. Writes only to cells that are checkboxes.
+      openMain(b.id); // folder check
+      const tabName = String(b.tab || '');
+      if (!/notes/i.test(tabName)) throw new Error('Clocks only live on the notes tab.');
+      const t = SpreadsheetApp.openById(b.id).getSheetByName(tabName);
+      if (!t) throw new Error('No tab named ' + tabName);
+      const row = Math.round(Number(b.row)), col = Math.round(Number(b.col)), boxes = Array.isArray(b.boxes) ? b.boxes : [];
+      if (!(row >= 1 && row <= 300 && col >= 1 && col <= 40 && boxes.length >= 1 && boxes.length <= 20)) throw new Error('That is not a clock.');
+      const rg = t.getRange(row, col, 1, boxes.length), dv = rg.getDataValidations()[0];
+      dv.forEach(function (v) { if (!v || v.getCriteriaType() !== SpreadsheetApp.DataValidationCriteria.CHECKBOX) throw new Error('Those cells are not checkboxes any more. Reload the notes.'); });
+      rg.setValues([boxes.map(function (x) { return !!x; })]);
+      return json({ ok: true });
     }
     const sh = openMain(b.id);
     if (b.tracker) { // GM monster tracker: wound boxes (columns M-S) and Dead (column T) on the Extension Tracker tab
