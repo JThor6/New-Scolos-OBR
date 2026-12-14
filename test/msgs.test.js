@@ -53,3 +53,13 @@ test("a new message to everyone replaces the banner, even one that fades (Dec 10
   assert.equal(msgPinned(l, ""), null); // the newest is a fading one: nothing stays up
   assert.equal(msgPinned([M("p", "gm", "p1", true), M("s1", "gm", "all", true)], "").id, "s1"); // a private one doesn't count
 });
+
+// Dec 14 (Jake): the envelope shows how many messages are unread (an orange badge), not just a faint dot
+import { msgUnread } from "../logic/msgs.js";
+test("unread count: messages from others newer than the last look; your own never count", () => {
+  const l = [{ from: "gm", ts: 5 }, { from: "p1", ts: 9 }, { from: "gm", ts: 12 }, { from: "me", ts: 20 }];
+  assert.equal(msgUnread(l, "me", 8), 2);
+  assert.equal(msgUnread(l, "me", 0), 3);
+  assert.equal(msgUnread(l, "me", 99), 0);
+  assert.equal(msgUnread(null, "me", 0), 0);
+});

@@ -32,3 +32,5 @@ export function msgPinned(list, downId) {
 export const msgTargetOk = (to, isGM) => isGM ? !!to && to !== "gm" : to === "gm";
 // "2:05 PM"-style time for the history, from a timestamp and a locale clock (passed in, no clock here)
 export const msgLabel = (m, me, isGM) => m.to === "all" ? "To everyone" : m.to === "gm" ? (isGM ? `Private from ${m.fromName}` : "Private to the GM") : (isGM ? `Private to ${m.toName}` : "Private from the GM");
+// How many messages are unread (Dec 14, the orange badge on the envelope): from someone else, after the last look
+export const msgUnread = (list, mine, seen) => (Array.isArray(list) ? list : []).filter(m => m && m.from !== mine && m.ts > (+seen || 0)).length;
