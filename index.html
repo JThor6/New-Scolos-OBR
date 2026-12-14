@@ -696,8 +696,8 @@
   .mapgrid { width:100%; margin-top:6px; } .mapsug { display:flex; flex-wrap:wrap; gap:4px; margin:4px 0 6px; } .mapsug small { opacity:.7; font-weight:600; }
   /* MESSAGES (Dec 10) */
   #msgBtn { position:relative; display:inline-flex; align-items:center; } #msgBtn.on { color:#e4dcff; border-color:#6b5aa0; }
-  /* Dec 14 (Jake): unread messages: an orange badge with the count on the envelope (the old purple dot was lost on the purple button) */
-  .msgdot { position:absolute; top:-7px; right:-10px; min-width:16px; height:16px; padding:0 4px; box-sizing:border-box; border-radius:8px; background:#ff8a1f; color:#1a0f00; font:900 10.5px/16px system-ui; font-style:normal; text-align:center; box-shadow:0 0 0 2px #000, 0 0 8px rgba(255,138,31,.7); pointer-events:none; }
+  /* Dec 14 (Jake): unread messages: a soft purple badge with the count on the envelope (orange was too strong) */
+  .msgdot { position:absolute; top:-6px; right:-9px; min-width:15px; height:15px; padding:0 4px; box-sizing:border-box; border-radius:8px; background:#9b82f0; color:#15112a; font:800 10px/15px system-ui; font-style:normal; text-align:center; box-shadow:0 0 0 2px #000; pointer-events:none; }
   #msgBtn { position:relative; overflow:visible; }
   .msgshade { position:fixed; left:0; right:0; top:var(--hdrH, 64px); bottom:0; z-index:39; background:rgba(4,4,8,.78); backdrop-filter:blur(2px); cursor:pointer; }
   .mdots { margin-left:auto; display:flex; gap:5px; align-items:center; } .mdot { width:11px; height:11px; padding:0; border-radius:50%; border:1.5px solid rgba(255,255,255,.28); cursor:pointer; }
@@ -2602,10 +2602,9 @@ function msgDotDraw() {
   const d = $("msgDot"); if (!d) return; const mine = isGM ? "gm" : me;
   const l = msgsFor(msgMd[MSGS], me, isGM).filter(m => m.from !== mine), seen = +store.get(msgSeenKey()) || 0;
   let rd = []; try { rd = JSON.parse(localStorage.getItem("ns.msgRead") || "[]"); } catch {} // read on their cards on the map (msg.html)
-  const n = msgOpen ? 0 : msgUnread(l, mine, seen, rd), was = +d.dataset.n || 0;
+  const n = msgOpen ? 0 : msgUnread(l, mine, seen, rd);
   d.hidden = !n; d.textContent = n > 9 ? "9+" : String(n || ""); d.dataset.n = n;
   $("msgBtn").title = n ? `${n} unread message${n === 1 ? "" : "s"}` : "Messages: the table's messages, and a private line to the GM";
-  if (n > was) d.animate([{ transform: "scale(1)" }, { transform: "scale(1.45)" }, { transform: "scale(1)" }], { duration: 420, easing: "ease-out" }); // once, on a new message only
 }
 window.addEventListener("storage", (e) => { if (e.key === "ns.msgRead") msgDotDraw(); }); // a card was closed on the map: the badge drops at once
 async function msgToggle() {
