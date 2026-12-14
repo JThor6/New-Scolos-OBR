@@ -33,4 +33,8 @@ export const msgTargetOk = (to, isGM) => isGM ? !!to && to !== "gm" : to === "gm
 // "2:05 PM"-style time for the history, from a timestamp and a locale clock (passed in, no clock here)
 export const msgLabel = (m, me, isGM) => m.to === "all" ? "To everyone" : m.to === "gm" ? (isGM ? `Private from ${m.fromName}` : "Private to the GM") : (isGM ? `Private to ${m.toName}` : "Private from the GM");
 // How many messages are unread (Dec 14, the orange badge on the envelope): from someone else, after the last look
-export const msgUnread = (list, mine, seen) => (Array.isArray(list) ? list : []).filter(m => m && m.from !== mine && m.ts > (+seen || 0)).length;
+// Dec 14 fix: read = the envelope was opened after it came in (seen), or its own card was closed / faded out (readIds)
+export const msgUnread = (list, mine, seen, readIds) => { const rd = new Set(Array.isArray(readIds) ? readIds : []);
+  return (Array.isArray(list) ? list : []).filter(m => m && m.from !== mine && m.ts > (+seen || 0) && !rd.has(m.id)).length; };
+// The ids of messages read on their cards, newest first, at most 300 (kept per browser)
+export const msgReadAdd = (ids, add) => [...new Set([...(add || []), ...(Array.isArray(ids) ? ids : [])])].slice(0, 300);

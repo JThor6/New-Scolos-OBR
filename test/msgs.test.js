@@ -63,3 +63,23 @@ test("unread count: messages from others newer than the last look; your own neve
   assert.equal(msgUnread(l, "me", 99), 0);
   assert.equal(msgUnread(null, "me", 0), 0);
 });
+
+// Dec 14 bug (Jake): a player read a message on the map card and closed it with ✕, and the badge still said unread.
+// A message counts as read once it's been seen: its card closed (or faded out), or the envelope opened.
+import { msgReadAdd } from "../logic/msgs.js";
+test("unread count: a message whose card was closed is read, the others still count", () => {
+  const l = [{ id: "a", from: "gm", ts: 10 }, { id: "b", from: "gm", ts: 11 }];
+  assert.equal(msgUnread(l, "me", 0, ["a"]), 1);
+  assert.equal(msgUnread(l, "me", 0, ["a", "b"]), 0);
+});
+test("read list: adds ids once, keeps the newest 300", () => {
+  assert.deepEqual(msgReadAdd(["a"], ["b", "a"]), ["b", "a"]);
+  assert.equal(msgReadAdd(Array.from({ length: 300 }, (_, i) => "x" + i), ["new"]).length, 300);
+  assert.equal(msgReadAdd(Array.from({ length: 300 }, (_, i) => "x" + i), ["new"])[0], "new");
+  assert.deepEqual(msgReadAdd(null, ["q"]), ["q"]);
+});
+test("unread count: a sender's clock running ahead can't keep a message unread once it's marked read by id", () => {
+  const l = [{ id: "fut", from: "gm", ts: 9e15 }];
+  assert.equal(msgUnread(l, "me", Date.now()), 1); // time alone isn't enough
+  assert.equal(msgUnread(l, "me", Date.now(), msgReadAdd([], l.map(m => m.id))), 0);
+});

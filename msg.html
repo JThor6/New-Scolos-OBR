@@ -31,6 +31,7 @@
 <script type="module">
   import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
 import { themeWatch } from "./theme.js?v=20261213h"; themeWatch(OBR);
+import { msgReadAdd } from "./logic/msgs.js";
   // One message on the map (Jake, Dec 10). ?id= popover id · kind= all | priv · from= · text= · mid= message id ·
   // gm=1 (this screen is the GM's) · fade=ms (a fading message; hover keeps it up)
   const q = new URLSearchParams(location.search), id = q.get("id"), kind = q.get("kind"), gm = q.get("gm") === "1", fade = +q.get("fade") || 0, mid = q.get("mid") || "";
@@ -46,7 +47,10 @@ import { themeWatch } from "./theme.js?v=20261213h"; themeWatch(OBR);
   // never grow the card or cut the text off: shrink the font until it fits (scroll only past the smallest size)
   for (let f = 16; f >= 11; f--) { tx.style.fontSize = f + "px"; if (tx.scrollHeight <= tx.clientHeight + 1) break; if (f === 11) tx.classList.add("scroll"); }
   const ready = new Promise(r => OBR.isAvailable ? OBR.onReady(r) : r());
-  const close = () => { c.classList.add("out"); setTimeout(() => ready.then(() => OBR.isAvailable && OBR.popover.close(id).catch(() => {})), 280); };
+  // Dec 14 (Jake): closing a card (✕) or letting a fading one play out counts as reading it, so the envelope's unread
+  // badge clears like any messaging app. Kept per browser (ns.msgRead); the panel's badge listens for it.
+  const markRead = () => { if (!mid) return; try { localStorage.setItem("ns.msgRead", JSON.stringify(msgReadAdd(JSON.parse(localStorage.getItem("ns.msgRead") || "[]"), [mid]))); } catch {} };
+  const close = () => { markRead(); c.classList.add("out"); setTimeout(() => ready.then(() => OBR.isAvailable && OBR.popover.close(id).catch(() => {})), 280); };
   // the table banner: the GM takes it down for everyone (tap twice); a player hides it on their own screen
   const banner = kind === "all" && !fade;
   // Dec 10 (Jake): a plain little ✕ box on every card. On the table banner the GM's ✕ takes it down for everyone; a

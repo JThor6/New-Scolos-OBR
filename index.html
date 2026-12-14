@@ -1242,7 +1242,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}${M
 import { GM_VIEWS, gmViewOf, gmViewForDrag } from "./logic/gmview.js";
 import { encSheets, encSheetOf, encFirstOn, encRenamed } from "./logic/encpick.js";
 import { NOTES_TABS, notesFrom, notesHtml, notesWithClock, NOTES_CSS, sessionsFromEnc } from "./logic/notes.js";
-import { msgUnread, msgText, msgAdd, msgsFor, msgPinned, msgTargetOk } from "./logic/msgs.js";
+import { msgUnread, msgReadAdd, msgText, msgAdd, msgsFor, msgPinned, msgTargetOk } from "./logic/msgs.js";
 import { giftOf, giveItem, bagEntry, bagAdd, bagTake, agoText, encounterLoot, creditsOf, parseNotesLoot } from "./logic/items.js";
 import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml, rulesLines, ORB } from "./rules.js?v=20261213h";
 // Orb Psalm (Dec 13): the rules sheet's Conversion tab (A New Scolos word, B Orb Psalm word) feeds the on-screen word swap
@@ -2601,15 +2601,19 @@ function msgHistDraw() { const box = $("refMsgs"); if (!box || !box.closest("det
 function msgDotDraw() {
   const d = $("msgDot"); if (!d) return; const mine = isGM ? "gm" : me;
   const l = msgsFor(msgMd[MSGS], me, isGM).filter(m => m.from !== mine), seen = +store.get(msgSeenKey()) || 0;
-  const n = msgOpen ? 0 : msgUnread(l, mine, seen), was = +d.dataset.n || 0;
+  let rd = []; try { rd = JSON.parse(localStorage.getItem("ns.msgRead") || "[]"); } catch {} // read on their cards on the map (msg.html)
+  const n = msgOpen ? 0 : msgUnread(l, mine, seen, rd), was = +d.dataset.n || 0;
   d.hidden = !n; d.textContent = n > 9 ? "9+" : String(n || ""); d.dataset.n = n;
   $("msgBtn").title = n ? `${n} unread message${n === 1 ? "" : "s"}` : "Messages: the table's messages, and a private line to the GM";
   if (n > was) d.animate([{ transform: "scale(1)" }, { transform: "scale(1.45)" }, { transform: "scale(1)" }], { duration: 420, easing: "ease-out" }); // once, on a new message only
 }
+window.addEventListener("storage", (e) => { if (e.key === "ns.msgRead") msgDotDraw(); }); // a card was closed on the map: the badge drops at once
 async function msgToggle() {
   msgOpen = !msgOpen; $("msgBtn").classList.toggle("on", msgOpen); const p = $("msgPane");
   const sh = $("msgShade"); // Dec 10 (Jake): everything behind the open messages goes dark, so the eye isn't pulled two ways
-  if (msgOpen) { store.set(msgSeenKey(), String(Date.now())); if (isGM) msgPlayers = (await OBR.party.getPlayers().catch(() => [])).filter(x => x.role !== "GM"); msgDraw(); p.hidden = false; sh.hidden = false;
+  if (msgOpen) { store.set(msgSeenKey(), String(Date.now()));
+    // Dec 14: also mark each message read by id, so a sender whose clock runs ahead can't leave one "unread" after a look
+    try { localStorage.setItem("ns.msgRead", JSON.stringify(msgReadAdd(JSON.parse(localStorage.getItem("ns.msgRead") || "[]"), msgsFor(msgMd[MSGS], me, isGM).map(m => m.id)))); } catch {} if (isGM) msgPlayers = (await OBR.party.getPlayers().catch(() => [])).filter(x => x.role !== "GM"); msgDraw(); p.hidden = false; sh.hidden = false;
     p.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], { duration: 160, easing: "ease-out" });
     sh.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: "ease-out" }); }
   else { p.hidden = true; sh.hidden = true; }
