@@ -8,7 +8,7 @@
  */
 
 const TABLE_CODE = 'CHANGE-ME';                          // pick a code; players type it once in Owlbear
-const BRIDGE_VER = '2026-12-14a';                       // bumped with each bridge change; the extension checks it
+const BRIDGE_VER = '2026-12-14b';                       // bumped with each bridge change; the extension checks it
 const CHARACTER_FOLDER_ID = '1AGoMytVf6xI8DWzMewiEtZF65M9kie88';
 // Folders the bridge may open: characters, plus the GM's encounter sheets
 const ENCOUNTER_FOLDER_ID = '1UQ_Zq4skyRzjUcaly95g98C2figf6tQs'; // Game Master > <campaign> > session sheets (Jake's layout, Dec 6)
@@ -80,6 +80,7 @@ function campaignSessions(campaign) {
     if (!folder) return;
     const files = folder.getFilesByType(MimeType.GOOGLE_SHEETS);
     while (files.hasNext()) { const f = files.next(), t = f.getLastUpdated().getTime(); if (depth > 0 && t < since) continue;
+      if (/^player notes$/i.test(f.getName().trim())) continue; // Dec 14: the players' notes sheet isn't a session sheet
       // Dec 10 (Jake: "only the tab that is the session notes... detect which one is the notes"): only sheets with a notes
       // tab are listed, with that tab's name ("Adventure Notes" first, else any tab with "Notes" in its name)
       let tab = '';
@@ -91,6 +92,18 @@ function campaignSessions(campaign) {
   scan(root, 0);
   try { cache.put(key, JSON.stringify(out), 120); } catch (e) {}
   return out;
+}
+// PLAYER SESSION NOTES (Dec 14, Jake): the GM's notes for the players live in a "Player Notes" sheet in the campaign's
+// folder (first tab: ID | Title | Note | Date; new notes go at the bottom; Jake can edit it by hand). Made on first use.
+const PNOTES_NAME = 'Player Notes';
+function pnotesSheet(campaign, make) {
+  const folder = campaignFolder(ENCOUNTER_FOLDER_ID, campaign); if (!folder) throw new Error('No folder for this campaign.');
+  const it = folder.getFilesByName(PNOTES_NAME);
+  if (it.hasNext()) return SpreadsheetApp.openById(it.next().getId()).getSheets()[0];
+  if (!make) return null;
+  const ss = SpreadsheetApp.create(PNOTES_NAME); DriveApp.getFileById(ss.getId()).moveTo(folder);
+  const t = ss.getSheets()[0]; t.setName(PNOTES_NAME); t.getRange(1, 1, 1, 4).setValues([['ID', 'Title', 'Note', 'Date']]).setFontWeight('bold'); t.setFrozenRows(1);
+  return t;
 }
 function sheetsIn(folder) {
   const out = [];
@@ -1044,6 +1057,10 @@ function doGet(e) {
     if (p.shops) { if (p.fresh) CacheService.getScriptCache().remove('shops2'); return json({ ok: true, shops: shopsList() }); } // Dec 6: every shop the GM can open
     // Dec 7: the sheet id comes as shopid (Google refuses any request with a parameter called sid: 400 Page Not Found)
     if (p.shop) return json({ ok: true, values: shopRows(p.shopid || '', p.tab || '') }); // one shop (default: Flicker Surplus)
+    if (p.pnotes) { // Dec 14: the GM's notes for the players (empty until the first one)
+      const t = pnotesSheet(p.campaign, false), last = t ? Math.min(t.getLastRow(), 500) : 0;
+      return json({ ok: true, values: last ? t.getRange(1, 1, last, 4).getDisplayValues() : [] });
+    }
     if (p.tab) { // a whole tab, e.g. Combat Options or Priest (used by the Rules tab)
       openMain(p.id); // folder check
       const t = SpreadsheetApp.openById(p.id).getSheetByName(p.tab);
@@ -1101,6 +1118,22 @@ function doPost(e) {
           if (k > 0 && n.slice(0, k) !== safe) f.setName(safe + n.slice(k)); } catch (e) {}
       });
       return json({ ok: true, name: name, old: old });
+    }
+    if (b.pnote) { // Dec 14: the GM adds a note for the players
+      const title = String(b.pnote.title || '').trim().slice(0, 80) || 'From the GM', text = String(b.pnote.text || '').trim().slice(0, 2000);
+      if (!text && !b.pnote.title) throw new Error('Nothing to save.');
+      const safe = function (x) { return /^[=+\-@]/.test(x) ? "'" + x : x; }; // never read as a formula
+      const lock = LockService.getScriptLock(); lock.waitLock(10000);
+      try { const t = pnotesSheet(b.campaign, true), id = Utilities.getUuid().slice(0, 8);
+        t.appendRow([id, safe(title), safe(text), Utilities.formatDate(new Date(), 'America/Los_Angeles', 'MMM d yyyy')]);
+        return json({ ok: true, id: id }); } finally { lock.releaseLock(); }
+    }
+    if (b.pnoteDel) { // Dec 14: the GM removes one (by its ID, or "row<n>" for a row typed by hand with no ID)
+      const t = pnotesSheet(b.campaign, false); if (!t) return json({ ok: true });
+      const lock = LockService.getScriptLock(); lock.waitLock(10000);
+      try { const ids = t.getRange(1, 1, Math.max(1, t.getLastRow()), 1).getDisplayValues(), want = String(b.pnoteDel), m = /^row(\d+)$/.exec(want);
+        for (let r = ids.length; r >= 2; r--) if (String(ids[r - 1][0]).trim() === want || (m && !String(ids[r - 1][0]).trim() && r === +m[1])) { t.deleteRow(r); break; }
+        return json({ ok: true }); } finally { lock.releaseLock(); }
     }
     if (b.clock) { // Dec 14 (Jake): a clock on a session sheet's notes tab. Writes only to cells that are checkboxes.
       openMain(b.id); // folder check

@@ -3,6 +3,7 @@ import { msgsFor, msgLabel } from "./logic/msgs.js";
 import { feelResult } from "./logic/feeling.js";
 import { roomFit } from "./logic/room.js";
 import { clockTick, notesWithClock, notesHtml } from "./logic/notes.js";
+import { myNotesAdd } from "./logic/pnotes.js";
 // Shared roll storage: each player keeps their own last rolls in room metadata.
 // Per-player keys mean two people rolling at once never overwrite each other.
 export const NS = "com.newscolos.dice";
@@ -481,10 +482,13 @@ export const MSG_HIST_CSS = `.mhx { padding:6px 8px; margin:0 0 5px; border-radi
   .mhx.priv { border-style:dashed; border-color:#3b7f8b; background:rgba(16,35,42,.9); }
   .mhx small { display:block; font:700 10px system-ui; letter-spacing:.5px; color:#9d97bb; margin-bottom:2px; } .mhx.priv small { color:#8fe3f0; }
   .mhx div { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12.5px; line-height:1.3; color:#e8eaf5; }`;
-export function msgHistHtml(list, me, isGM) {
+// Dec 14: each message has SAVE TO MY NOTES (saved: the button says so); one the GM saved to Session Notes says that too
+export function msgHistHtml(list, me, isGM, saved) {
   const l = msgsFor(list, me, isGM), esc = (x) => String(x ?? "").replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
   const time = (ts) => { try { return new Date(ts).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }); } catch { return ""; } };
-  return l.length ? l.map(m => `<div class="mhx ${m.to === "all" ? "" : "priv"}"><small>${m.to === "all" ? "" : "PRIVATE · "}${esc(msgLabel(m, me, isGM))} · ${time(m.ts)}</small><div>${esc(m.text)}</div></div>`).join("")
+  const got = new Set((saved || []).map(n => n?.mid).filter(Boolean));
+  return l.length ? l.map(m => `<div class="mhx ${m.to === "all" ? "" : "priv"}"><small>${m.to === "all" ? "" : "PRIVATE · "}${esc(msgLabel(m, me, isGM))} · ${time(m.ts)}${m.pn ? ` · <span class="mhpn">IN SESSION NOTES</span>` : ""}</small><div>${esc(m.text)}</div>`
+    + (saved ? `<button class="mhsave" data-msave="${esc(m.id)}" ${got.has(m.id) ? "disabled" : ""}>${got.has(m.id) ? "✓ IN MY NOTES" : "SAVE TO MY NOTES"}</button>` : "") + `</div>`).join("")
     : `<div class="empty">No messages yet. The GM's messages to everyone show up here, and your private ones.</div>`;
 }
 
@@ -546,4 +550,18 @@ export function clockFollow(root, v) {
   if (!root || !v?.clk) return false;
   const card = [...root.querySelectorAll(".nclk")].find(c => c.dataset.clk === v.clk.key); if (!card) return false;
   clockPaint(card, v.clk.boxes); return true;
+}
+
+// ---------------- MY NOTES (Dec 14, Jake): each player's own notes, kept in their browser per room ----------------
+export const myNotesKey = (room) => "ns.myNotes@" + (room || "");
+export function myNotesGet(room) { try { const v = JSON.parse(localStorage.getItem(myNotesKey(room)) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } }
+export function myNotesSet(room, l) { try { localStorage.setItem(myNotesKey(room), JSON.stringify(l)); return true; } catch { return false; } }
+// SAVE TO MY NOTES buttons in Message History (panel and pop-out): list() gives the messages shown
+export function msgSaveBind(root, room, list, redraw) {
+  if (!root) return;
+  root.querySelectorAll("[data-msave]").forEach(b => b.onclick = () => {
+    const m = (list() || []).find(x => x.id === b.dataset.msave); if (!m) return;
+    const t = Date.now(); myNotesSet(room, myNotesAdd(myNotesGet(room), { id: "n" + t.toString(36), mid: m.id, t, title: m.fromName ? "From " + m.fromName : "", text: m.text }));
+    redraw?.();
+  });
 }

@@ -17,9 +17,9 @@ export const TYPES = ORB ? ORB_TYPES : NS_TYPES; // easiest to hardest; the pick
 export const SECTIONS = [["Your Turn & Movement", "turn"], ["Power Timing: Action or Not", "timing"], ["Attacking & Damage", "attack"], ["Combat Options", "tab:Combat Options"],
   ["Skill List", "tab:Skill List"], ["Dice Odds", "odds"], ["Setting the Difficulty", "difficulty"], ["The Gods", "gods"], ...(ORB ? [] : [["Planets", "planets"]]), ["Schools of Magic", "schools"], ["Spell Book", "spellbook"], ...TYPES.map(t => [t.trim(), "tab:" + t]), ...(ORB ? [] : [["New Scolos Rules Work in Progress", "wip"]])];
 // REFERENCE is shown in these groups (tab and pop-out dropdown). "__rolls" is Roll History, "__sdh" Success Delta
-// History, "__msgs" Message History (Dec 10).
+// History, "__msgs" Message History (Dec 10), "__pnotes" the players' Session Notes (Dec 14).
 export const REF_GROUPS = [
-  ["Playing", ["__rolls", "__sdh", "__msgs", "turn", "attack", "timing", "tab:Combat Options", "odds", "difficulty"]],
+  ["Playing", ["__rolls", "__sdh", "__msgs", "__pnotes", "turn", "attack", "timing", "tab:Combat Options", "odds", "difficulty"]],
   ["Lists", ["tab:Skill List", "gods", ...(ORB ? [] : ["planets"]), "schools", "spellbook"]],
   ["Character Types", TYPES.map(t => "tab:" + t)],
   ...(ORB ? [] : [["Draft Rules WIP", ["wip"]]]),

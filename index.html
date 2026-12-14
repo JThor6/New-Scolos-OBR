@@ -1229,7 +1229,8 @@
 import OBR, { buildImage, buildImageUpload, buildLabel, buildShape } from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
 import { themeWatch, setGame, gameNow, saveTerms } from "./theme.js?v=20261213h";
 themeWatch(OBR);
-import { NS, KEEP, looseName, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, CWSTATE, CWNO, askReroll, POWER_CARDS, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, memOf, HIDDEN, guardRoom, SPOT_KEYS, spotOpened, spotWant, spotApply, spotStartH, spotHideUnder, msgHistHtml, MSG_HIST_CSS, clockBind, clockFollow } from "./shared.js";
+import { NS, KEEP, looseName, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, CWSTATE, CWNO, askReroll, POWER_CARDS, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, memOf, HIDDEN, guardRoom, SPOT_KEYS, spotOpened, spotWant, spotApply, spotStartH, spotHideUnder, msgHistHtml, MSG_HIST_CSS, clockBind, clockFollow, myNotesGet, myNotesSet, msgSaveBind } from "./shared.js";
+import { pnotesFromRows, pnoteSplit, myNotesAdd, myNotesDel, pnotesHtml, PNOTES_CSS } from "./logic/pnotes.js";
 guardRoom(OBR, (t) => OBR.player.getRole().then(r => { if (r === "GM") OBR.notification.show(t, "ERROR"); }).catch(() => {}));
 // Dec 6 (Jake: orange messages vanish too fast to read): every orange (WARNING) / red (ERROR) notice is also kept, newest
 // first, in this browser (last 20). The GM tab shows them under RECENT WARNINGS at the bottom.
@@ -1238,7 +1239,7 @@ const msgLog = () => { try { return JSON.parse(localStorage.getItem(MSGLOG) || "
 try { const show0 = OBR.notification.show.bind(OBR.notification);
   OBR.notification.show = (m, k) => { if (!/^⚔ (Your turn|On deck)/.test(String(m))) { try { const l = msgLog(); l.unshift({ t: Date.now(), k, m: String(m).slice(0, 800) }); localStorage.setItem(MSGLOG, JSON.stringify(l.slice(0, 20))); } catch {} } return show0(m, k); }; } catch {}
 const noteMs = (k, ms) => (k === "WARNING" || k === "ERROR") ? 12000 : ms; // orange / red notices stay up 12 s (others as before)
-document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}${MSG_HIST_CSS}${NOTES_CSS}</style>`);
+document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}${MSG_HIST_CSS}${NOTES_CSS}${PNOTES_CSS}</style>`);
 import { GM_VIEWS, gmViewOf, gmViewForDrag } from "./logic/gmview.js";
 import { encSheets, encSheetOf, encFirstOn, encRenamed } from "./logic/encpick.js";
 import { NOTES_TABS, notesFrom, notesHtml, notesWithClock, NOTES_CSS, sessionsFromEnc } from "./logic/notes.js";
@@ -2597,12 +2598,68 @@ async function notesLoad(fresh) {
 const MSGS = "com.newscolos/msgs", MSGDOWN = "com.newscolos/msgdown";
 // message card colours on the map (msg.html has the same names): gray is the default
 const MSG_THEMES = [["gray", "#3a3f52"], ["purple", "#6b5aa0"], ["blue", "#3f6ea8"], ["green", "#3f8a66"], ["amber", "#a07a3a"], ["black", "#0b0b10"]];
+let msgPn = false; // Dec 14: the GM's message to everyone is also saved to the players' Session Notes (off after each send)
 let msgMd = {}, msgOpen = false, msgTo = new Set(["all"]), msgStay = store.get("ns.msgFade") !== "1", msgDraft = "", msgSay = "", msgErr = false, msgBusy = false, msgPlayers = [];
 const msgSeenKey = () => "ns.msgSeen:" + (OBR.room?.id || "");
-function msgSync(md) { const was = JSON.stringify([msgMd[MSGS], msgMd[MSGDOWN]]); msgMd = md || {}; if (JSON.stringify([msgMd[MSGS], msgMd[MSGDOWN]]) === was) return msgDotDraw();
+function msgSync(md) { pnWatch(md); const was = JSON.stringify([msgMd[MSGS], msgMd[MSGDOWN]]); msgMd = md || {}; if (JSON.stringify([msgMd[MSGS], msgMd[MSGDOWN]]) === was) return msgDotDraw();
   msgDotDraw(); if (msgOpen) msgDraw(); msgHistDraw(); }
 // REFERENCE → Playing → Message History (the one history; the envelope panel links to it)
-function msgHistDraw() { const box = $("refMsgs"); if (!box || !box.closest("details")?.open) return; box.innerHTML = msgHistHtml(msgMd[MSGS], me, isGM); }
+function msgHistDraw() { const box = $("refMsgs"); if (!box || !box.closest("details")?.open) return; const room = roomSafe();
+  box.innerHTML = msgHistHtml(msgMd[MSGS], me, isGM, myNotesGet(room)); msgSaveBind(box, room, () => msgsFor(msgMd[MSGS], me, isGM), () => { msgHistDraw(); pnDraw(); }); }
+// ---------------- PLAYER SESSION NOTES (Jake, Dec 14 2026) ----------------
+// REFERENCE → Playing → Session Notes ("Player Session Notes" for the GM): FROM THE GM (the campaign's "Player Notes" sheet,
+// through the Sheet Bridge) and MY NOTES (this browser, per room). logic/pnotes.js draws it. A copy goes to ns.pnotesView
+// for the pop-out (read-only there).
+const PN = { gm: null, err: "", at: 0, busy: false, arm: {} };
+const pnCacheKey = () => ck("pn");
+function pnDraw() {
+  const box = $("refPn"); const room = roomSafe(), mine = myNotesGet(room);
+  try { localStorage.setItem("ns.pnotesView", JSON.stringify({ html: pnotesHtml(PN.gm, mine, { live: false, err: PN.err }), room, ts: Date.now() })); } catch {}
+  if (!box || !box.closest("details")?.open) return;
+  const keepX = $("pmX")?.value || "", keepT = $("pnT")?.value || "", keepG = $("pnX")?.value || "";
+  box.innerHTML = pnotesHtml(PN.gm, mine, { isGM, err: PN.err });
+  if ($("pmX")) $("pmX").value = keepX; if ($("pnT")) $("pnT").value = keepT; if ($("pnX")) $("pnX").value = keepG;
+  $("pnRe").onclick = () => pnLoad(true);
+  $("pmGo").onclick = () => { const t = Date.now(), x = $("pmX").value; if (!x.trim()) return; $("pmX").value = "";
+    myNotesSet(room, myNotesAdd(myNotesGet(room), { id: "n" + t.toString(36), t, text: x })); pnDraw(); msgHistDraw(); };
+  box.querySelectorAll("[data-pmdel]").forEach(b => b.onclick = () => { const k = "m" + b.dataset.pmdel, r = tapTwice(PN.arm[k] || 0, Date.now()); PN.arm[k] = r.armedAt;
+    if (!r.run) { b.textContent = "Sure?"; b.classList.add("sure"); return; }
+    myNotesSet(room, myNotesDel(myNotesGet(room), b.dataset.pmdel)); pnDraw(); msgHistDraw(); });
+  if (!isGM) return;
+  box.querySelectorAll("[data-pgdel]").forEach(b => b.onclick = async () => { const k = "g" + b.dataset.pgdel, r = tapTwice(PN.arm[k] || 0, Date.now()); PN.arm[k] = r.armedAt;
+    if (!r.run) { b.textContent = "Sure?"; b.classList.add("sure"); return; }
+    b.disabled = true; const res = await bridgePost({ pnoteDel: b.dataset.pgdel, campaign }).catch(e => ({ ok: false, error: String(e?.message || e) }));
+    if (!res?.ok) { b.disabled = false; b.textContent = "✕"; b.classList.remove("sure"); obrNote("Couldn't remove it: " + pnErr(res?.error), "WARNING"); return; }
+    PN.gm = (PN.gm || []).filter(n => n.id !== b.dataset.pgdel); cache.set(pnCacheKey(), PN.gm); pnDraw(); pnPing(); });
+  $("pnGo").onclick = async () => { const title = $("pnT").value.trim(), text = $("pnX").value.trim(); if (!title && !text) return;
+    const r = await pnAdd(title, text, $("pnSay")); if (r) { $("pnT").value = ""; $("pnX").value = ""; } };
+}
+const pnErr = (e) => /nothing to change|main sheet|could not find|unknown|invalid argument|no id/i.test(e || "") ? "the Sheet Bridge needs its new version (Dec 14)" : (e || "no answer") + " (if this keeps happening, the Sheet Bridge may need its new version)";
+// the GM adds a note (from the section, or a message saved to Session Notes); say: where to show how it went
+async function pnAdd(title, text, say) {
+  if (say) { say.className = "pnsay"; say.textContent = "Saving…"; }
+  const r = await bridgePost({ pnote: { title, text }, campaign }).catch(e => ({ ok: false, error: String(e?.message || e) }));
+  if (!r?.ok || !r.id) { if (say) { say.className = "pnsay err"; say.textContent = "Didn't save: " + pnErr(r?.error); } return false; }
+  const d = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }).replace(",", "");
+  PN.gm = [{ id: r.id, title: title || "From the GM", text, date: d }, ...(PN.gm || [])]; cache.set(pnCacheKey(), PN.gm);
+  if (say) say.textContent = "✓ The players can see it."; pnDraw(); pnPing(); return true;
+}
+// tell the players' screens to read the notes again (a tiny time stamp in the room)
+const PNPING = "com.newscolos/pnotes";
+function pnPing() { if (!standalone) OBR.room.setMetadata({ [PNPING]: Date.now() }).catch(() => {}); }
+let pnSeen = 0;
+function pnWatch(md) { const t = +md?.[PNPING] || 0; if (!t || t === pnSeen) return; const first = !pnSeen; pnSeen = t; if (!first) { PN.at = 0; if ($("refPn")?.closest("details")?.open) pnLoad(true); } }
+async function pnLoad(fresh) {
+  if (PN.gm == null) PN.gm = cache.get(pnCacheKey());
+  pnDraw();
+  if (standalone || PN.busy || (!fresh && PN.gm && Date.now() - PN.at < 60e3)) return;
+  PN.busy = true; PN.err = "";
+  const r = await bridgeGet({ pnotes: 1 }).catch(e => ({ ok: false, error: String(e?.message || e) }));
+  PN.busy = false;
+  if (r?.ok && Array.isArray(r.values)) { PN.gm = pnotesFromRows(r.values); PN.at = Date.now(); cache.set(pnCacheKey(), PN.gm); }
+  else if (PN.gm == null) PN.err = "Couldn't read the GM's notes: " + pnErr(r?.error);
+  pnDraw();
+}
 function msgDotDraw() {
   const d = $("msgDot"); if (!d) return; const mine = isGM ? "gm" : me;
   const l = msgsFor(msgMd[MSGS], me, isGM).filter(m => m.from !== mine), seen = +store.get(msgSeenKey()) || 0;
@@ -2631,6 +2688,7 @@ function msgDraw() {
   p.innerHTML = `<div class="mhd"><b>MESSAGES</b><span class="mdots" title="How messages look on your map (just for you)">${MSG_THEMES.map(([t, col]) => `<button class="mdot ${th === t ? "on" : ""}" data-mth="${t}" title="${t[0].toUpperCase() + t.slice(1)}" style="background:${col}"></button>`).join("")}</span><button class="gbtn" id="msgX" title="Close">✕</button></div>
     <textarea id="msgTx" maxlength="${max}" placeholder="${isGM ? (all ? "To everyone: read-aloud text, an offer to remember…" : "Private: only who you pick sees it") : "Private to the GM: only the GM sees this"}">${esc2(msgDraft)}</textarea>
     ${isGM ? `<div class="mto"><small>TO</small><button class="xpc ${all ? "on" : ""}" data-mto="all">${all ? "✓ " : ""}Everyone</button>${msgPlayers.map(x => `<button class="xpc ${msgTo.has(x.id) ? "on" : ""}" data-mto="${esc2(x.id)}">${msgTo.has(x.id) ? "✓ " : ""}${esc2(x.name)}</button>`).join("")}${msgPlayers.length ? "" : `<span class="mcount">No players in the room right now</span>`}</div>
+      ${all ? `<div class="mto"><small>SESSION NOTES</small><button class="xpc ${msgPn ? "on" : ""}" data-mpn="1" title="Also keep it in the players' Session Notes (REFERENCE), so they can read it again">${msgPn ? "✓ " : ""}Save to Session Notes</button></div>` : ""}
       ${all ? `<div class="mto"><small>ON THE MAP</small><button class="xpc ${msgStay ? "on" : ""}" data-mst="1">${msgStay ? "✓ " : ""}Stays up</button><button class="xpc ${msgStay ? "" : "on"}" data-mst="">${msgStay ? "" : "✓ "}Fades</button></div>` : ""}` : ""}
     <div class="mrowb"><button class="sbtn" id="msgGo" ${msgBusy ? "disabled" : ""}>${isGM ? (all ? "SEND TO EVERYONE" : `SEND PRIVATELY (${[...msgTo].length})`) : "SEND TO THE GM"}</button><span class="mcount" id="msgN">${msgDraft.length} / ${max}</span></div>
     ${msgSay ? `<div class="msay ${msgErr ? "err" : ""}">${esc2(msgSay)}</div>` : ""}
@@ -2642,6 +2700,7 @@ function msgDraw() {
   p.querySelectorAll("[data-mto]").forEach(b => b.onclick = () => { const k = b.dataset.mto;
     if (k === "all") msgTo = new Set(["all"]); else { msgTo.delete("all"); msgTo.has(k) ? msgTo.delete(k) : msgTo.add(k); if (!msgTo.size) msgTo.add("all"); }
     msgDraw(); });
+  p.querySelectorAll("[data-mpn]").forEach(b => b.onclick = () => { msgPn = !msgPn; msgDraw(); });
   p.querySelectorAll("[data-mst]").forEach(b => b.onclick = () => { msgStay = !!b.dataset.mst; store.set("ns.msgFade", msgStay ? "" : "1"); msgDraw(); });
   $("msgGo").onclick = msgSend;
   $("msgHist").onclick = () => { msgToggle(); popOut("__msgs"); };
@@ -2655,9 +2714,12 @@ async function msgSend() {
   try { const who = isGM ? "GM" : [myChar(), await OBR.player.getName().catch(() => "")].filter(Boolean).join(" · ") || "A player";
     const md = await OBR.room.getMetadata(); let l = md[MSGS];
     for (const to of targets) { const toName = to === "all" ? "everyone" : to === "gm" ? "GM" : msgPlayers.find(x => x.id === to)?.name || "a player";
-      l = msgAdd(l, { id: crypto.randomUUID().slice(0, 8), ts: Date.now(), from: isGM ? "gm" : me, fromName: who, to, toName, text, stay: to === "all" ? msgStay : true }); }
+      l = msgAdd(l, { id: crypto.randomUUID().slice(0, 8), ts: Date.now(), from: isGM ? "gm" : me, fromName: who, to, toName, text, stay: to === "all" ? msgStay : true, ...(isGM && to === "all" && msgPn ? { pn: 1 } : {}) }); }
     await OBR.room.setMetadata({ [MSGS]: l, ...(isGM && targets[0] === "all" && msgStay ? { [MSGDOWN]: "" } : {}) });
     msgDraft = ""; msgErr = false; msgSay = isGM ? (targets[0] === "all" ? (msgStay ? "✓ Up on the map for everyone." : "✓ Sent to everyone (it fades).") : `✓ Sent privately to ${targets.length}.`) : "✓ Sent to the GM. Only the GM sees it.";
+    // Dec 14: saved to the players' Session Notes too (the message itself is already out)
+    if (isGM && targets[0] === "all" && msgPn) { const sp = pnoteSplit(text), ok = await pnAdd(sp.title, sp.text, null); msgPn = false;
+      msgSay += ok ? " Saved to Session Notes." : " (Not saved to Session Notes: the Sheet Bridge didn't take it.)"; if (!ok) msgErr = true; }
   } catch (x) { msgErr = true; msgSay = "Didn't send: " + (x?.message || x); }
   msgBusy = false; msgMd = await OBR.room.getMetadata().catch(() => msgMd); msgDraw();
 }
@@ -7487,9 +7549,9 @@ function showRules() {
   if (!store.get("ns.code")) { $("ru").innerHTML = `<div class="empty">Open the CHARACTER SHEET tab and enter the table code first.</div>`; return; }
   if ($("ru").dataset.ready) return;
   $("ru").dataset.ready = "1";
-  const title = (k) => k === "__rolls" ? "Roll History" : k === "__sdh" ? "Success Delta History" : k === "__msgs" ? "Message History" : (SECTIONS.find(x => x[1] === k) || [k])[0];
-  const item = (k) => `<details class="rs" data-k="${k}"><summary>${esc2(title(k).toUpperCase())}<button class="pop" data-k="${k}" title="Pop out">${POP_ICON}</button></summary><div class="rb" ${k === "__rolls" ? 'id="refRolls"' : k === "__sdh" ? 'id="refSdh"' : k === "__msgs" ? 'id="refMsgs"' : ""}></div></details>`;
-  $("ru").innerHTML = REF_GROUPS.map(([g, keys]) => `<div class="rgh">${esc2(g.toUpperCase())}</div>` + keys.filter(k => k === "__rolls" || k === "__sdh" || k === "__msgs" || SECTIONS.some(x => x[1] === k)).map(item).join("")).join("");
+  const title = (k) => k === "__rolls" ? "Roll History" : k === "__sdh" ? "Success Delta History" : k === "__msgs" ? "Message History" : k === "__pnotes" ? (isGM ? "Player Session Notes" : "Session Notes") : (SECTIONS.find(x => x[1] === k) || [k])[0];
+  const item = (k) => `<details class="rs" data-k="${k}"><summary>${esc2(title(k).toUpperCase())}<button class="pop" data-k="${k}" title="Pop out">${POP_ICON}</button></summary><div class="rb" ${k === "__rolls" ? 'id="refRolls"' : k === "__sdh" ? 'id="refSdh"' : k === "__msgs" ? 'id="refMsgs"' : k === "__pnotes" ? 'id="refPn"' : ""}></div></details>`;
+  $("ru").innerHTML = REF_GROUPS.map(([g, keys]) => `<div class="rgh">${esc2(g.toUpperCase())}</div>` + keys.filter(k => k === "__rolls" || k === "__sdh" || k === "__msgs" || k === "__pnotes" || SECTIONS.some(x => x[1] === k)).map(item).join("")).join("");
   document.querySelectorAll(".pop").forEach(b => b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); popOut(b.dataset.k); });
   // POP OUT PARTY (Jake, Dec 10): a small button on the right of the first heading, above Roll History. Everyone gets
   // it; the pop-out shows each person their own Party view (players: the player version, the GM: the GM version)
@@ -7501,6 +7563,7 @@ function showRules() {
     if (d.dataset.k === "__rolls") return render(lastRolls);
     if (d.dataset.k === "__sdh") return sdHistDraw();
     if (d.dataset.k === "__msgs") return msgHistDraw();
+    if (d.dataset.k === "__pnotes") { if (d.open) pnLoad(false); return; }
     if (!d.open || body.dataset.done) return;
     body.innerHTML = `<div class="rr">Loading…</div>`;
     try { body.innerHTML = await sectionHtml(d.dataset.k) || "<div class='rr'>Nothing here yet.</div>"; if (d.dataset.k !== "wip") body.dataset.done = "1"; } // the rules draft re-reads every time it's opened

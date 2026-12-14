@@ -58,11 +58,12 @@ import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
 import { themeWatch } from "./theme.js?v=20261213h"; themeWatch(OBR);
 import { SECTIONS, REF_GROUPS, sectionHtml, esc2 } from "./rules.js?v=20261213h";
 import { NOTES_CSS } from "./logic/notes.js";
-import { allRolls, rollLine, ROLL_CSS, rollLog, LOG_MAX, clearBtn, bindClear, CLEAR_CSS, bindReroll, replacedIds, askReroll, spotWant, spotApply, spotHideUnder, msgHistHtml, MSG_HIST_CSS, clockBind, clockFollow } from "./shared.js";
-document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}${MSG_HIST_CSS}${NOTES_CSS}</style>`);
+import { allRolls, rollLine, ROLL_CSS, rollLog, LOG_MAX, clearBtn, bindClear, CLEAR_CSS, bindReroll, replacedIds, askReroll, spotWant, spotApply, spotHideUnder, msgHistHtml, MSG_HIST_CSS, clockBind, clockFollow, myNotesGet, msgSaveBind } from "./shared.js";
+import { PNOTES_CSS } from "./logic/pnotes.js";
+document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}${MSG_HIST_CSS}${NOTES_CSS}${PNOTES_CSS}</style>`);
 let gm = false; // the GM gets a CLEAR HISTORY button
 // Roll History is one of the choices here too (live: new rolls show up as they happen)
-const ALL = [["Roll History", "__rolls"], ["Success Delta History", "__sdh"], ["Message History", "__msgs"], ["Session Notes", "__notes"], ...SECTIONS];
+const ALL = [["Roll History", "__rolls"], ["Success Delta History", "__sdh"], ["Message History", "__msgs"], ["Session Notes", "__pnotes"], ["Session Notes", "__notes"], ...SECTIONS];
 let rolls = [], cur = "", msgs = [], me = ""; // Message History (Dec 10): the room's messages; this player's id
 // SESSION NOTES (GM, Dec 10): what the GM's panel last drew; it follows along when the panel reloads them
 const drawNotes = () => { if (cur !== "__notes") return; let v = null; try { v = JSON.parse(localStorage.getItem("ns.notesView") || "null"); } catch {}
@@ -73,7 +74,12 @@ window.addEventListener("storage", (e) => { if (e.key !== "ns.notesView") return
   if (cur === "__notes" && v?.clk && clockFollow(document.getElementById("m"), v)) return; drawNotes(); });
 // clocks in the notes: tap a box to tick it (saved to the sheet; the GM panel follows)
 clockBind(document.getElementById("m"), () => { if (cur !== "__notes") return null; try { const v = JSON.parse(localStorage.getItem("ns.notesView") || "null"); return { sid: v?.sid, tab: v?.tab }; } catch { return null; } });
-const drawMsgs = () => { if (cur === "__msgs") document.getElementById("m").innerHTML = msgHistHtml(msgs, me, gm); };
+const drawMsgs = () => { if (cur !== "__msgs") return; const m = document.getElementById("m"), room = roomNow();
+  m.innerHTML = msgHistHtml(msgs, me, gm, myNotesGet(room)); msgSaveBind(m, room, () => msgs.filter(x => x && (gm || x.to === "all" || x.to === me || x.from === me)), drawMsgs); };
+// Dec 14: the players' Session Notes, read-only here (what the panel last drew; written and edited in the panel)
+const drawPn = () => { if (cur !== "__pnotes") return; let v = null; try { v = JSON.parse(localStorage.getItem("ns.pnotesView") || "null"); } catch {}
+  document.getElementById("m").innerHTML = (v?.html || `<div class="empty">Open REFERENCE → Session Notes in the panel first.</div>`) + `<div class="empty" style="font-size:11px">To add a note, use Session Notes in the panel.</div>`; };
+window.addEventListener("storage", (e) => { if (e.key === "ns.pnotesView") drawPn(); if (e.key && e.key.startsWith("ns.myNotes@")) drawMsgs(); });
 const roomNow = () => { try { return OBR.isAvailable ? OBR.room.id || "" : ""; } catch { return ""; } }; // before Owlbear is ready there is no room yet
 const detail = () => { try { return localStorage.getItem("ns.histDetail") === "on"; } catch { return false; } };
 function drawRolls() {
@@ -89,6 +95,7 @@ window.addEventListener("storage", (e) => { try { if (OBR.room.id && e.key === "
 window.addEventListener("storage", (e) => { try { if (e.key && e.key.startsWith("ns.rollLog@") && OBR.room.id && e.key === "ns.rollLog@" + OBR.room.id) { rolls = rollLog(OBR.room.id, []); drawRolls(); } } catch {} });
 if (OBR.isAvailable) OBR.onReady(async () => {
   gm = (await OBR.player.getRole()) === "GM";
+  if (gm) { const e = ALL.find(x => x[1] === "__pnotes"); e[0] = "Player Session Notes"; const o = pick.querySelector('option[value="__pnotes"]'); if (o) o.textContent = e[0]; } // GM: the players' notes, not the GM's own Session Notes
   // re-roll (⚙ on a Success Delta line, anyone): the GM's New Scolos panel does the work (wounds, the room)
   bindReroll(document.getElementById("m"), (id, side) => askReroll(OBR, id, side, "").catch(() => {}));
   me = await OBR.player.getId();
@@ -128,6 +135,7 @@ async function show(k) {
   document.getElementById("t").textContent = (ALL.find(s => s[1] === k)?.[0] || "Reference").toUpperCase();
   if (k === "__rolls" || k === "__sdh") return drawRolls();
   if (k === "__msgs") return drawMsgs();
+  if (k === "__pnotes") return drawPn();
   if (k === "__notes") return drawNotes();
   const m = document.getElementById("m");
   m.innerHTML = `<div class="rr">Loading…</div>`;
