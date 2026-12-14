@@ -104,3 +104,15 @@ test("clocks: a tick updates the blocks so the page can be redrawn", () => {
   assert.deepEqual(b.find(x => x.clk?.key === "r3c4").clk.boxes, [true, true, false, false]);
   assert.match(notesHtml(b), /2 \/ 4/);
 });
+
+// Dec 14 storage sweep: custom marks typed into the marks pop-up were kept in the room forever (one room ~16 kB for
+// everything). The newest 30 stay; the default marks aren't stored at all.
+import { marksAdd } from "../shared.js";
+test("custom marks: added once, newest 30 kept, defaults not stored", () => {
+  const many = Array.from({ length: 30 }, (_, i) => "m" + i);
+  const r = marksAdd(many, "new");
+  assert.equal(r.length, 30); assert.equal(r[r.length - 1], "new"); assert.ok(!r.includes("m0"));
+  assert.deepEqual(marksAdd(["a"], "a"), ["a"]);
+  assert.deepEqual(marksAdd([], "Dead ☠️"), []);
+  assert.deepEqual(marksAdd(null, "b"), ["b"]);
+});

@@ -1709,7 +1709,8 @@ $("handbtn").onclick = () => { const h = $("hand"); h.hidden = !h.hidden; $("han
 const BRIDGE = "https://script.google.com/macros/s/AKfycbx5cjtXVGyFeoQx0EzJ-47gk4uXT6mXdgs90zaBmUB-zctUFm6OxD8fyWZWWuUQT0ua/exec";
 // Browser storage is ~5 MB per site. Saved pictures (ns.cache.pt.*, ns.cache.ma.*) are only copies of what's in Drive,
 // so when storage is full they're dropped to make room: settings like the table code must always save.
-function lsFree() { try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (/^ns\.cache\.(pt|ma)\./.test(k)) localStorage.removeItem(k); } } catch {} }
+// Browser storage full: drop copies that come back from Google on their own (portraits, monster art, Dec 14: session notes)
+function lsFree() { try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (/^ns\.cache\.(pt|ma|notes)\./.test(k)) localStorage.removeItem(k); } } catch {} }
 function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch { lsFree(); try { localStorage.setItem(k, v); return true; } catch { return false; } } }
 const store = { get: (k) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } }, set: (k, v) => { lsSet(k, v); } };
 const TIPS_ON = false; // Jake, Nov 26: first-time tips are off for now (they got in the way). true brings them and the switch back.
@@ -2566,12 +2567,16 @@ function notesDraw() {
 window.addEventListener("storage", (e) => { if (e.key !== "ns.notesView" || !e.newValue) return; let v = null; try { v = JSON.parse(e.newValue); } catch {}
   if (!v?.clk || !Array.isArray(v.blocks) || v.sid !== NOTES.sid) return;
   NOTES.blocks = v.blocks; NOTES.html = v.html; clockFollow($("notesBox"), v); });
+// Dec 14 storage sweep: one saved copy per sheet, blocks only (the page is rebuilt from them); the 6 newest sheets kept
+function notesKeep(sid, v) { cache.set("notes." + sid, v);
+  try { const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^ns\.cache\.notes\./.test(k)) ks.push([k, JSON.parse(localStorage.getItem(k) || "{}")?.at || 0]); }
+    ks.sort((a, b) => b[1] - a[1]).slice(6).forEach(([k]) => localStorage.removeItem(k)); } catch {} }
 function notesPublish() { try { localStorage.setItem("ns.notesView", JSON.stringify({ title: NOTES.title, html: NOTES.html || `<div class="nempty">${esc2(NOTES.err || "No notes yet.")}</div>`, ts: Date.now(), sid: NOTES.sid, tab: NOTES.tab, blocks: NOTES.blocks })); } catch {} }
 async function notesLoad(fresh) {
   const sid = notesPicked(); if (sid !== NOTES.sid) { NOTES.y = 0; NOTES.html = ""; NOTES.blocks = null; NOTES.tab = ""; } NOTES.sid = sid; NOTES.err = "";
   if (!sid) { NOTES.html = ""; return notesDraw(); }
   const saved = cache.get("notes." + sid);
-  if (saved && !NOTES.html) { NOTES.html = saved.html; NOTES.title = saved.title; NOTES.blocks = saved.blocks || null; NOTES.tab = saved.tab || ""; }
+  if (saved && !NOTES.html) { NOTES.blocks = saved.blocks || null; NOTES.html = NOTES.blocks ? notesHtml(NOTES.blocks) : saved.html || ""; NOTES.title = saved.title; NOTES.tab = saved.tab || ""; }
   // read in the last 5 minutes (Dec 14: a copy saved before clocks, with no blocks, is read again so clocks show)
   if (saved && saved.blocks && !fresh && Date.now() - (saved.at || 0) < 5 * 60e3) { notesDraw(); notesPublish(); return; }
   NOTES.busy = true; notesDraw();
@@ -2580,7 +2585,7 @@ async function notesLoad(fresh) {
   for (const tab of [...new Set([found, ...NOTES_TABS].filter(Boolean))]) { const r = await bridgeGet({ id: sid, tab }).catch(e => ({ ok: false, error: String(e?.message || e) }));
     if (r?.ok) { got = r.values; gotTab = tab; break; } last = r?.error || "no answer"; if (!/no tab/i.test(last)) break; }
   NOTES.busy = false; if (sid !== NOTES.sid) return;
-  if (got) { const b = notesFrom(got); NOTES.blocks = b; NOTES.tab = gotTab; NOTES.html = notesHtml(b); NOTES.title = b[0]?.h || "Session Notes"; cache.set("notes." + sid, { html: NOTES.html, title: NOTES.title, at: Date.now(), blocks: b, tab: gotTab }); }
+  if (got) { const b = notesFrom(got); NOTES.blocks = b; NOTES.tab = gotTab; NOTES.html = notesHtml(b); NOTES.title = b[0]?.h || "Session Notes"; notesKeep(sid, { title: NOTES.title, at: Date.now(), blocks: b, tab: gotTab }); }
   else NOTES.err = /no tab/i.test(last) ? `This sheet has no notes tab. Pick another sheet above.` : `Couldn't read the notes: ${last}`;
   notesDraw(); notesPublish();
 }

@@ -23,7 +23,7 @@
 <script type="module">
 import OBR, { buildLabel } from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
 import { themeWatch } from "./theme.js?v=20261213h"; themeWatch(OBR);
-import { MARKS, MARK_ITEM, DEFAULT_MARKS, markList, guardRoom } from "./shared.js";
+import { MARKS, MARK_ITEM, DEFAULT_MARKS, markList, marksAdd, guardRoom } from "./shared.js";
 guardRoom(OBR);
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -75,7 +75,7 @@ async function draw() {
   document.querySelectorAll(".m").forEach(b => b.onclick = async (e) => {
     if (b.dataset.say) { const m = (await marksOn(sel[0])).filter(k => k.metadata[MARK_ITEM].text === b.dataset.say); if (m.length) await OBR.scene.items.deleteItems(m.map(k => k.id)); draw(); return; }
     const x = e.target.dataset.x;
-    if (x != null) { e.stopPropagation(); const nl = list.filter((_, j) => j !== +x); await OBR.room.setMetadata({ [MARKS]: nl }); return; }
+    if (x != null) { e.stopPropagation(); const nl = list.filter((m, j) => j !== +x && !DEFAULT_MARKS.includes(m)).slice(-30); await OBR.room.setMetadata({ [MARKS]: nl }); return; }
     toggle(list[+b.dataset.i]);
   });
 }
@@ -83,7 +83,7 @@ async function draw() {
 async function addCustom() {
   const t = $("txt").value.trim(); if (!t) return;
   $("txt").value = "";
-  if (!list.includes(t)) await OBR.room.setMetadata({ [MARKS]: [...list, t] }); // saved for everyone to reuse
+  if (!list.includes(t)) await OBR.room.setMetadata({ [MARKS]: marksAdd((await OBR.room.getMetadata())[MARKS], t) }); // saved for everyone to reuse (newest 30)
   list = list.includes(t) ? list : [...list, t];
   await toggle(t);
 }

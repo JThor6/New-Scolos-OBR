@@ -34,7 +34,7 @@
 <script type="module">
   import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
 import { themeWatch } from "./theme.js?v=20261213h"; themeWatch(OBR);
-  import { sameName } from "./shared.js";
+  import { sameName, guardRoom } from "./shared.js"; guardRoom(OBR); // Dec 14 sweep: its one write goes through the room-size guard like every other page
   import { gmDefParty } from "./logic/npc.js";
   import { roomPick } from "./logic/feeling.js";
   const ID = "com.newscolos.gmdef", $ = (i) => document.getElementById(i);
