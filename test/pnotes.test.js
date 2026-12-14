@@ -40,3 +40,36 @@ test("section: ALL / FROM THE GM / MY NOTES buttons, each part its own section",
   assert.match(h, /class="wipsec" data-s="pg"><div class="pnsh">FROM THE GM/);
   assert.match(h, /class="wipsec" data-s="pm"><div class="pnsh">MY NOTES/);
 });
+
+test("GM tools: edit changes title and text, keeps the date; unknown id changes nothing; blank title says From the GM", async () => {
+  const { pnoteEdit } = await import("../logic/pnotes.js");
+  const l = [{ id: "a", title: "Offer", text: "100,000", date: "Dec 14" }, { id: "b", title: "B", text: "x", date: "" }];
+  const e = pnoteEdit(l, "a", " Offer: Thruun ", "200,000 credits");
+  assert.deepEqual(e[0], { id: "a", title: "Offer: Thruun", text: "200,000 credits", date: "Dec 14" });
+  assert.deepEqual(e[1], l[1]);
+  assert.deepEqual(pnoteEdit(l, "zz", "t", "x"), l);
+  assert.equal(pnoteEdit(l, "b", "  ", "y")[1].title, "From the GM");
+});
+test("GM tools: cards look like the players' (title, date, text) with EDIT and ✕; the open one is a form; escaped", async () => {
+  const { pnotesToolsHtml } = await import("../logic/pnotes.js");
+  const gm = [{ id: "a", title: "Offer <Ix>", text: "1 million", date: "Dec 14" }, { id: "b", title: "Names", text: "Blur", date: "" }];
+  const h = pnotesToolsHtml(gm, { camp: "New Scolos Origins" });
+  assert.match(h, /Offer &lt;Ix&gt;/); assert.match(h, /data-ptedit="a"/); assert.match(h, /data-ptdel="b"/); assert.match(h, /id="ptGo"/);
+  assert.match(h, /class="pnc"/); // same card as REFERENCE
+  const e = pnotesToolsHtml(gm, { edit: { id: "a", t: "Offer \"Ix\"", x: "2 million" } });
+  assert.match(e, /data-ptsave="a"/); assert.match(e, /value="Offer &quot;Ix&quot;"/); assert.match(e, />2 million<\/textarea>/);
+  assert.doesNotMatch(e, /data-ptedit="a"/); assert.match(e, /data-ptedit="b"/);
+  assert.match(pnotesToolsHtml(null, {}), /Reading the notes/);
+  assert.match(pnotesToolsHtml([], {}), /Nothing for the players yet/);
+  assert.match(pnotesToolsHtml(gm, { sheet: "https://docs.google.com/spreadsheets/d/X" }), /Open the sheet/);
+});
+
+test("players remove the GM's notes from their own screen; bring back; the GM's view ignores it", async () => {
+  const { pnHideAdd } = await import("../logic/pnotes.js");
+  const gm = [{ id: "a", title: "A", text: "x" }, { id: "b", title: "B", text: "y" }];
+  const h = pnHideAdd(pnHideAdd([], "a"), "a"); assert.deepEqual(h, ["a"]);
+  const p = pnotesHtml(gm, [], { isGM: false, hidden: h });
+  assert.doesNotMatch(p, /<b>A<\/b>/); assert.match(p, /data-pghide="b"/); assert.match(p, /BRING BACK REMOVED \(1\)/);
+  assert.match(pnotesHtml(gm, [], { isGM: false, hidden: ["a", "b"] }), /You removed all of them/);
+  const g = pnotesHtml(gm, [], { isGM: true, hidden: ["a"] }); assert.match(g, /<b>A<\/b>/); assert.doesNotMatch(g, /pghide|BRING BACK/);
+});

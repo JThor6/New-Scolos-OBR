@@ -1230,7 +1230,7 @@ import OBR, { buildImage, buildImageUpload, buildLabel, buildShape } from "https
 import { themeWatch, setGame, gameNow, saveTerms } from "./theme.js?v=20261213h";
 themeWatch(OBR);
 import { NS, KEEP, looseName, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, CWSTATE, CWNO, askReroll, POWER_CARDS, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, memOf, HIDDEN, guardRoom, SPOT_KEYS, spotOpened, spotWant, spotApply, spotStartH, spotHideUnder, msgHistHtml, MSG_HIST_CSS, clockBind, clockFollow, myNotesGet, myNotesSet, msgSaveBind, pnTabKeep } from "./shared.js";
-import { pnotesFromRows, pnoteSplit, myNotesAdd, myNotesDel, pnotesHtml, PNOTES_CSS } from "./logic/pnotes.js";
+import { pnotesFromRows, pnoteSplit, myNotesAdd, myNotesDel, pnotesHtml, PNOTES_CSS, pnoteEdit, pnotesToolsHtml, PNOTES_TOOLS_CSS, pnHideAdd } from "./logic/pnotes.js";
 guardRoom(OBR, (t) => OBR.player.getRole().then(r => { if (r === "GM") OBR.notification.show(t, "ERROR"); }).catch(() => {}));
 // Dec 6 (Jake: orange messages vanish too fast to read): every orange (WARNING) / red (ERROR) notice is also kept, newest
 // first, in this browser (last 20). The GM tab shows them under RECENT WARNINGS at the bottom.
@@ -1239,7 +1239,7 @@ const msgLog = () => { try { return JSON.parse(localStorage.getItem(MSGLOG) || "
 try { const show0 = OBR.notification.show.bind(OBR.notification);
   OBR.notification.show = (m, k) => { if (!/^⚔ (Your turn|On deck)/.test(String(m))) { try { const l = msgLog(); l.unshift({ t: Date.now(), k, m: String(m).slice(0, 800) }); localStorage.setItem(MSGLOG, JSON.stringify(l.slice(0, 20))); } catch {} } return show0(m, k); }; } catch {}
 const noteMs = (k, ms) => (k === "WARNING" || k === "ERROR") ? 12000 : ms; // orange / red notices stay up 12 s (others as before)
-document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}${MSG_HIST_CSS}${NOTES_CSS}${PNOTES_CSS}</style>`);
+document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}${MSG_HIST_CSS}${NOTES_CSS}${PNOTES_CSS}${PNOTES_TOOLS_CSS}</style>`);
 import { GM_VIEWS, gmViewOf, gmViewForDrag } from "./logic/gmview.js";
 import { encSheets, encSheetOf, encFirstOn, encRenamed } from "./logic/encpick.js";
 import { NOTES_TABS, notesFrom, notesHtml, notesWithClock, NOTES_CSS, sessionsFromEnc } from "./logic/notes.js";
@@ -2612,12 +2612,17 @@ function msgHistDraw() { const box = $("refMsgs"); if (!box || !box.closest("det
 // for the pop-out (read-only there).
 const PN = { gm: null, err: "", at: 0, busy: false, arm: {} };
 const pnCacheKey = () => ck("pn");
+// Dec 14 (Jake): the GM's notes a player removed from their own screen (this browser, per room)
+const pnHidGet = (room) => { try { const v = JSON.parse(localStorage.getItem("ns.pnHide@" + room) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
+const pnHidSet = (room, l) => { try { localStorage.setItem("ns.pnHide@" + room, JSON.stringify(l)); } catch {} };
 function pnDraw() {
   const box = $("refPn"); const room = roomSafe(), mine = myNotesGet(room);
-  try { localStorage.setItem("ns.pnotesView", JSON.stringify({ html: pnotesHtml(PN.gm, mine, { live: false, err: PN.err }), room, ts: Date.now() })); } catch {}
+  const hidden = pnHidGet(room);
+  try { localStorage.setItem("ns.pnotesView", JSON.stringify({ html: pnotesHtml(PN.gm, mine, { live: false, err: PN.err, isGM, hidden }), room, ts: Date.now() })); } catch {}
+  ptDraw(); // the GM's TOOLS copy (Dec 14)
   if (!box || !box.closest("details")?.open) return;
   const keepX = $("pmX")?.value || "", keepT = $("pnT")?.value || "", keepG = $("pnX")?.value || "";
-  box.innerHTML = pnotesHtml(PN.gm, mine, { isGM, err: PN.err });
+  box.innerHTML = pnotesHtml(PN.gm, mine, { isGM, err: PN.err, hidden });
   pnTabKeep(box); // the ALL / FROM THE GM / MY NOTES pick stays put through redraws
   if ($("pmX")) $("pmX").value = keepX; if ($("pnT")) $("pnT").value = keepT; if ($("pnX")) $("pnX").value = keepG;
   $("pnRe").onclick = () => pnLoad(true);
@@ -2626,6 +2631,10 @@ function pnDraw() {
   box.querySelectorAll("[data-pmdel]").forEach(b => b.onclick = () => { const k = "m" + b.dataset.pmdel, r = tapTwice(PN.arm[k] || 0, Date.now()); PN.arm[k] = r.armedAt;
     if (!r.run) { b.textContent = "Sure?"; b.classList.add("sure"); return; }
     myNotesSet(room, myNotesDel(myNotesGet(room), b.dataset.pmdel)); pnDraw(); msgHistDraw(); });
+  box.querySelectorAll("[data-pghide]").forEach(b => b.onclick = () => { const k = "h" + b.dataset.pghide, r = tapTwice(PN.arm[k] || 0, Date.now()); PN.arm[k] = r.armedAt;
+    if (!r.run) { b.textContent = "Sure?"; b.classList.add("sure"); return; }
+    pnHidSet(room, pnHideAdd(pnHidGet(room), b.dataset.pghide)); pnDraw(); });
+  if ($("pnBack")) $("pnBack").onclick = () => { pnHidSet(room, []); pnDraw(); };
   if (!isGM) return;
   box.querySelectorAll("[data-pgdel]").forEach(b => b.onclick = async () => { const k = "g" + b.dataset.pgdel, r = tapTwice(PN.arm[k] || 0, Date.now()); PN.arm[k] = r.armedAt;
     if (!r.run) { b.textContent = "Sure?"; b.classList.add("sure"); return; }
@@ -2657,9 +2666,53 @@ async function pnLoad(fresh) {
   PN.busy = true; PN.err = "";
   const r = await bridgeGet({ pnotes: 1 }).catch(e => ({ ok: false, error: String(e?.message || e) }));
   PN.busy = false;
-  if (r?.ok && Array.isArray(r.values)) { PN.gm = pnotesFromRows(r.values); PN.at = Date.now(); cache.set(pnCacheKey(), PN.gm); }
+  if (r?.ok && Array.isArray(r.values)) { PN.gm = pnotesFromRows(r.values); PN.at = Date.now(); cache.set(pnCacheKey(), PN.gm); if (r.sheet) PN.sheet = r.sheet; }
   else if (PN.gm == null) PN.err = "Couldn't read the GM's notes: " + pnErr(r?.error);
   pnDraw();
+}
+// ---------------- GM TOOLS: PLAYER SESSION NOTES (Jake, Dec 14 2026) ----------------
+// TOOLS, under Session Notes and above Shops: the notes exactly as the players see them in REFERENCE → Session Notes,
+// with EDIT and ✕ on each and an add form on top. Same data as REFERENCE (PN), so there's one version. The GM tab is
+// rebuilt often (every wound), so the section is one element kept between rebuilds, and typing lives in PT.
+const PT = { edit: null, draft: { t: "", x: "" }, busy: "", say: "", sayErr: false, y: 0, el: null };
+function ptSect() {
+  let d = PT.el;
+  const a = d && d.contains(document.activeElement) ? document.activeElement : null, sel = a && "selectionStart" in a ? [a.selectionStart, a.selectionEnd] : null;
+  if (!d) { d = PT.el = document.createElement("div"); d.className = "glay gpnotes";
+    d.innerHTML = `<div class="gsec">PLAYER SESSION NOTES<button class="gscrbtn" id="ptRe" title="Read the players' notes from Google again">↻ Reload</button></div><div id="ptBox"></div>`;
+    d.querySelector("#ptRe").onclick = () => { PT.say = ""; pnLoad(true); }; }
+  setTimeout(() => { if (!d.isConnected) return; if (!PT.drawn) { PT.drawn = 1; ptDraw(); pnLoad(false); }
+    if (a && d.contains(a) && document.activeElement !== a) { a.focus(); if (sel) try { a.setSelectionRange(sel[0], sel[1]); } catch {} } }, 0);
+  return d;
+}
+function ptDraw() {
+  const box = PT.el?.querySelector("#ptBox"); if (!box || !isGM) return;
+  const old = box.querySelector(".pnlist"); if (old) PT.y = old.scrollTop;
+  box.innerHTML = pnotesToolsHtml(PN.gm, { err: PN.err, busy: PT.busy, edit: PT.edit, draft: PT.draft, say: PT.say, sayErr: PT.sayErr, sheet: PN.sheet, camp: campaign });
+  const l = box.querySelector(".pnlist"); if (l) { l.scrollTop = PT.y; l.onscroll = () => { PT.y = l.scrollTop; }; }
+  const q = (s) => box.querySelector(s), say = (t, err) => { PT.say = t; PT.sayErr = !!err; };
+  q("#ptT").oninput = (e) => { PT.draft.t = e.target.value; }; q("#ptX").oninput = (e) => { PT.draft.x = e.target.value; };
+  q("#ptGo").onclick = async () => { const t = PT.draft.t.trim(), x = PT.draft.x.trim(); if ((!t && !x) || PT.busy) return;
+    PT.busy = "add"; say(""); ptDraw();
+    const sy = {}, ok = await pnAdd(t, x, sy); PT.busy = "";
+    if (ok) { PT.draft = { t: "", x: "" }; say("✓ Added. The players can see it."); } else say(sy.textContent || "Didn't save.", true);
+    ptDraw(); };
+  if (q(".pteT")) { q(".pteT").oninput = (e) => { PT.edit.t = e.target.value; }; q(".pteX").oninput = (e) => { PT.edit.x = e.target.value; }; }
+  box.querySelectorAll("[data-ptedit]").forEach(b => b.onclick = () => { const n = (PN.gm || []).find(x => x.id === b.dataset.ptedit); if (!n) return;
+    PT.edit = { id: n.id, t: n.title, x: n.text }; say(""); ptDraw(); box.querySelector(".pteX")?.focus(); });
+  box.querySelectorAll("[data-ptcancel]").forEach(b => b.onclick = () => { PT.edit = null; ptDraw(); });
+  box.querySelectorAll("[data-ptsave]").forEach(b => b.onclick = async () => { const e = PT.edit; if (!e || PT.busy) return;
+    PT.busy = e.id; ptDraw();
+    const r = await bridgePost({ pnoteEdit: { id: e.id, title: e.t, text: e.x }, campaign }).catch(x => ({ ok: false, error: String(x?.message || x) }));
+    PT.busy = "";
+    if (!r?.ok) { say("Didn't change it: " + (/gone/i.test(r?.error || "") ? r.error : pnErr(r?.error)), true); return ptDraw(); }
+    PN.gm = pnoteEdit(PN.gm, e.id, e.t, e.x); cache.set(pnCacheKey(), PN.gm); PT.edit = null; say("✓ Changed. The players see the new version.");
+    pnDraw(); pnPing(); });
+  box.querySelectorAll("[data-ptdel]").forEach(b => b.onclick = async () => { const id = b.dataset.ptdel, k = "t" + id, r = tapTwice(PN.arm[k] || 0, Date.now()); PN.arm[k] = r.armedAt;
+    if (!r.run) { b.textContent = "Sure?"; b.classList.add("sure"); return; }
+    b.disabled = true; const res = await bridgePost({ pnoteDel: id, campaign }).catch(e => ({ ok: false, error: String(e?.message || e) }));
+    if (!res?.ok) { say("Couldn't remove it: " + pnErr(res?.error), true); return ptDraw(); }
+    PN.gm = (PN.gm || []).filter(n => n.id !== id); cache.set(pnCacheKey(), PN.gm); if (PT.edit?.id === id) PT.edit = null; say("✓ Removed for everyone."); pnDraw(); pnPing(); });
 }
 function msgDotDraw() {
   const d = $("msgDot"); if (!d) return; const mine = isGM ? "gm" : me;
@@ -6190,6 +6243,7 @@ let gmView = gmViewOf(store.get("ns.gmView")); const gmScroll = {};
 function gmViewSet(k) {
   if (k === gmView) return; const el = $("mo") ? scrollParent($("mo")) : null;
   if (el) gmScroll[gmView] = el.scrollTop; gmView = k; store.set("ns.gmView", k); requestAnimationFrame(() => encFit());
+  if (k === "prep" && PT.drawn) pnLoad(false); // Dec 14: the players' notes, fresh if over a minute old
   document.querySelectorAll("#mo .gview").forEach(v => { v.hidden = v.dataset.v !== k; });
   document.querySelectorAll("#mo .gvbtn").forEach(b => b.classList.toggle("on", b.dataset.v === k));
   const sc = el || ($("mo") ? scrollParent($("mo")) : null); if (sc) { const y = gmScroll[k] || 0; sc.scrollTop = y; requestAnimationFrame(() => { sc.scrollTop = y; }); }
@@ -6253,7 +6307,7 @@ function gmLayout() {
   // Dec 10 (Jake): PARTY in order of use: XP & items, New Day & COP, campaign, the party, clean-up, Stasis, Settings,
   // then RECENT MESSAGES (the extension's own warnings: a debug list, moved off the fight view)
   const log = mons.querySelector("#msgLogBox") || $("msgLogBox"); // Dec 10 fix: by now it's inside MONSTERS, which isn't on the page yet ($ found nothing, so it stayed on FIGHT)
-  mo.append(sw, view("run", fight, mons), view("party", xp, day, ...[camp].filter(Boolean), tbl, clean, stas, set, ...[log].filter(Boolean)), view("prep", notesSect(), shops, mapSect()));
+  mo.append(sw, view("run", fight, mons), view("party", xp, day, ...[camp].filter(Boolean), tbl, clean, stas, set, ...[log].filter(Boolean)), view("prep", notesSect(), ptSect(), shops, mapSect()));
   gShopBarDraw(); gmSwTop(); offChipsDraw(); dropDraw(); if (giveOpen) giveDraw();
   mo.querySelectorAll(".g3:empty, .grow:empty").forEach(e => e.remove());
 }

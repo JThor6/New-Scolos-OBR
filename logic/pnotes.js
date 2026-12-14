@@ -35,6 +35,7 @@ export function myNotesAdd(list, note) {
   if (note.mid && l.some(n => n.mid === note.mid)) return l;
   return [{ ...note, text }, ...l].slice(0, MYNOTES_MAX);
 }
+export const pnHideAdd = (list, id) => [...new Set([...(Array.isArray(list) ? list : []), String(id)])].slice(-300);
 export const myNotesDel = (list, id) => (Array.isArray(list) ? list : []).filter(n => n?.id !== id);
 
 // The whole section. gm: the GM's notes (null while loading), mine: this player's notes, o: { isGM, err, add (show the
@@ -43,9 +44,12 @@ export function pnotesHtml(gm, mine, o = {}) {
   const live = o.live !== false;
   const day = (t) => { try { return new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); } catch { return ""; } };
   const card = (n, del) => `<div class="pnc"><div class="pnh"><b>${esc(n.title)}</b>${n.date ? `<small>${esc(n.date)}</small>` : ""}${del}</div>${n.text ? `<div class="pnt">${esc(n.text)}</div>` : ""}</div>`;
+  // Dec 14 (Jake): a player can remove any of the GM's notes from their own screen (o.hidden: ids they removed; this
+  // browser only, the sheet keeps them); BRING BACK shows them again
+  const hid = !o.isGM && o.hidden ? new Set(o.hidden) : null, shown = gm && hid ? gm.filter(n => !hid.has(n.id)) : gm, nHid = gm && hid ? gm.length - shown.length : 0;
   const gmPart = gm == null ? `<div class="pne">${o.err ? esc(o.err) : "Reading the GM's notes…"}</div>`
-    : gm.length ? gm.map(n => card(n, live && o.isGM ? `<button class="pnx" data-pgdel="${esc(n.id)}" title="Remove for everyone (tap twice)">✕</button>` : "")).join("")
-    : `<div class="pne">Nothing from the GM yet.</div>`;
+    : (shown.length ? shown.map(n => card(n, !live ? "" : o.isGM ? `<button class="pnx" data-pgdel="${esc(n.id)}" title="Remove for everyone (tap twice)">✕</button>` : `<button class="pnx" data-pghide="${esc(n.id)}" title="Remove from my notes (tap twice)">✕</button>`)).join("")
+    : `<div class="pne">${nHid ? "You removed all of them." : "Nothing from the GM yet."}</div>`) + (live && nHid ? `<button class="mhsave" id="pnBack">BRING BACK REMOVED (${nHid})</button>` : "");
   const gmAdd = live && o.isGM ? `<div class="pnadd"><input id="pnT" maxlength="80" placeholder="Title (e.g. Offer: Councilwoman Ix)"><textarea id="pnX" maxlength="2000" placeholder="What the players should remember"></textarea><button class="sbtn" id="pnGo">ADD FOR THE PLAYERS</button><span class="pnsay" id="pnSay"></span></div>` : "";
   const myPart = (mine || []).length ? mine.map(n => card({ title: n.title || day(n.t), date: n.title ? day(n.t) : "", text: n.text }, live ? `<button class="pnx" data-pmdel="${esc(n.id)}" title="Delete (tap twice)">✕</button>` : "")).join("")
     : `<div class="pne">Nothing saved yet. Write something below, or tap SAVE TO MY NOTES on a message in Message History.</div>`;
@@ -71,3 +75,33 @@ export const PNOTES_CSS = `.pns { font-size:12.5px; }
   .pnsay { font-size:11px; color:#9aa0b8; } .pnsay.err { color:#ff8a8a; }
   .mhsave { margin-top:4px; background:transparent; border:1px solid #444a66; color:#c9cde0; border-radius:5px; font:700 10px system-ui; letter-spacing:.4px; padding:1px 7px; cursor:pointer; }
   .mhsave:disabled { opacity:.55; cursor:default; } .mhpn { color:#b8aef0; font-weight:700; }`;
+
+// ---------------- GM TOOLS → PLAYER SESSION NOTES (Jake, Dec 14 2026) ----------------
+// On the GM tab (TOOLS, under Session Notes, above Shops): the GM's notes exactly as the players see them, with EDIT
+// (fix a number, a spelling, something let slip) and ✕ on each, and an add form on top. Saved to the Player Notes sheet.
+
+// One note changed in the list (title / text); the date stays. Unknown id: the list as it was.
+export function pnoteEdit(list, id, title, text) {
+  return (Array.isArray(list) ? list : []).map(n => n?.id === id ? { ...n, title: String(title ?? "").trim() || "From the GM", text: String(text ?? "").trim() } : n);
+}
+
+// o: { err, busy, edit: { id, t, x } (the note open for editing), draft: { t, x } (the add form), say, sayErr, sheet (link
+// to the Player Notes sheet), camp }
+export function pnotesToolsHtml(gm, o = {}) {
+  const ed = o.edit || null, dr = o.draft || {};
+  const add = `<div class="pnadd"><input id="ptT" maxlength="80" placeholder="Title (e.g. Offer: Captain Thruun)" value="${esc(dr.t)}"><textarea id="ptX" maxlength="2000" placeholder="What the players should see">${esc(dr.x)}</textarea><button class="sbtn" id="ptGo" ${o.busy === "add" ? "disabled" : ""}>${o.busy === "add" ? "SAVING" : "ADD FOR THE PLAYERS"}</button></div>`;
+  const card = (n) => ed && ed.id === n.id
+    ? `<div class="pnc pned"><input class="pteT" maxlength="80" value="${esc(ed.t)}" placeholder="Title"><textarea class="pteX" maxlength="2000" placeholder="Note">${esc(ed.x)}</textarea><div class="pterow"><button class="sbtn" data-ptsave="${esc(n.id)}" ${o.busy === n.id ? "disabled" : ""}>${o.busy === n.id ? "SAVING" : "SAVE"}</button><button class="sbtn" data-ptcancel="1">CANCEL</button></div></div>`
+    : `<div class="pnc"><div class="pnh"><b>${esc(n.title)}</b>${n.date ? `<small>${esc(n.date)}</small>` : ""}<button class="pnx pted" data-ptedit="${esc(n.id)}" title="Change what the players see">EDIT</button><button class="pnx" data-ptdel="${esc(n.id)}" title="Remove for everyone (tap twice)">✕</button></div>${n.text ? `<div class="pnt">${esc(n.text)}</div>` : ""}</div>`;
+  const list = gm == null ? `<div class="pne">${o.err ? esc(o.err) : "Reading the notes…"}</div>`
+    : gm.length ? gm.map(card).join("") : `<div class="pne">Nothing for the players yet.</div>`;
+  const say = o.say ? `<div class="pnsay ${o.sayErr ? "err" : ""}">${esc(o.say)}</div>` : "";
+  const top = `<div class="ptsub">What the players see in REFERENCE → Session Notes${o.camp ? ` (${esc(o.camp)})` : ""}. Changes show on their screens right away.${o.sheet ? ` <a href="${esc(o.sheet)}" target="_blank" rel="noopener">Open the sheet</a>` : ""}</div>`;
+  return top + add + say + (gm && gm.length && o.err ? `<div class="pne">${esc(o.err)}</div>` : "") + `<div class="pnlist">${list}</div>`;
+}
+export const PNOTES_TOOLS_CSS = `.ptsub { color:#9aa0b8; font-size:11.5px; margin:0 0 6px; line-height:1.35; } .ptsub a { color:#b8aef0; }
+  .pted { font:700 10px system-ui; letter-spacing:.4px; border:1px solid #444a66 !important; border-radius:5px; padding:0 6px !important; color:#c9cde0 !important; }
+  .pned { display:flex; flex-direction:column; gap:5px; }
+  .pned input, .pned textarea { background:rgba(15,17,28,.7); color:#f1f3f9; border:1px solid #444a66; border-radius:6px; padding:5px 7px; font:12.5px system-ui; }
+  .pned textarea { min-height:70px; resize:vertical; } .pterow { display:flex; gap:6px; }
+  .gpnotes .pnlist { max-height:58vh; overflow-y:auto; padding-right:2px; }`;

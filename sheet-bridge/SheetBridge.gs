@@ -8,7 +8,7 @@
  */
 
 const TABLE_CODE = 'CHANGE-ME';                          // pick a code; players type it once in Owlbear
-const BRIDGE_VER = '2026-12-14b';                       // bumped with each bridge change; the extension checks it
+const BRIDGE_VER = '2026-12-14c';                       // bumped with each bridge change; the extension checks it
 const CHARACTER_FOLDER_ID = '1AGoMytVf6xI8DWzMewiEtZF65M9kie88';
 // Folders the bridge may open: characters, plus the GM's encounter sheets
 const ENCOUNTER_FOLDER_ID = '1UQ_Zq4skyRzjUcaly95g98C2figf6tQs'; // Game Master > <campaign> > session sheets (Jake's layout, Dec 6)
@@ -1059,7 +1059,7 @@ function doGet(e) {
     if (p.shop) return json({ ok: true, values: shopRows(p.shopid || '', p.tab || '') }); // one shop (default: Flicker Surplus)
     if (p.pnotes) { // Dec 14: the GM's notes for the players (empty until the first one)
       const t = pnotesSheet(p.campaign, false), last = t ? Math.min(t.getLastRow(), 500) : 0;
-      return json({ ok: true, values: last ? t.getRange(1, 1, last, 4).getDisplayValues() : [] });
+      return json({ ok: true, values: last ? t.getRange(1, 1, last, 4).getDisplayValues() : [], sheet: t ? t.getParent().getUrl() : '' }); // sheet: Dec 14c, the GM's "Open the sheet" link
     }
     if (p.tab) { // a whole tab, e.g. Combat Options or Priest (used by the Rules tab)
       openMain(p.id); // folder check
@@ -1127,6 +1127,16 @@ function doPost(e) {
       try { const t = pnotesSheet(b.campaign, true), id = Utilities.getUuid().slice(0, 8);
         t.appendRow([id, safe(title), safe(text), Utilities.formatDate(new Date(), 'America/Los_Angeles', 'MMM d yyyy')]);
         return json({ ok: true, id: id }); } finally { lock.releaseLock(); }
+    }
+    if (b.pnoteEdit) { // Dec 14c (Jake): the GM changes a note the players see (title / note; the date stays)
+      const t = pnotesSheet(b.campaign, false); if (!t) throw new Error('That note is gone. Reload the notes.');
+      const e = b.pnoteEdit, title = String(e.title || '').trim().slice(0, 80) || 'From the GM', text = String(e.text || '').trim().slice(0, 2000);
+      const safe = function (x) { return /^[=+\-@]/.test(x) ? "'" + x : x; }; // never read as a formula
+      const lock = LockService.getScriptLock(); lock.waitLock(10000);
+      try { const ids = t.getRange(1, 1, Math.max(1, t.getLastRow()), 1).getDisplayValues(), want = String(e.id || ''), m = /^row(\d+)$/.exec(want);
+        for (let r = ids.length; r >= 2; r--) if (want && (String(ids[r - 1][0]).trim() === want || (m && !String(ids[r - 1][0]).trim() && r === +m[1]))) {
+          t.getRange(r, 2, 1, 2).setValues([[safe(title), safe(text)]]); return json({ ok: true }); }
+        throw new Error('That note is gone. Reload the notes.'); } finally { lock.releaseLock(); }
     }
     if (b.pnoteDel) { // Dec 14: the GM removes one (by its ID, or "row<n>" for a row typed by hand with no ID)
       const t = pnotesSheet(b.campaign, false); if (!t) return json({ ok: true });
