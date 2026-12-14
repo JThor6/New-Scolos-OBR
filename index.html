@@ -1229,7 +1229,7 @@
 import OBR, { buildImage, buildImageUpload, buildLabel, buildShape } from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
 import { themeWatch, setGame, gameNow, saveTerms } from "./theme.js?v=20261213h";
 themeWatch(OBR);
-import { NS, KEEP, looseName, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, CWSTATE, CWNO, askReroll, POWER_CARDS, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, memOf, HIDDEN, guardRoom, SPOT_KEYS, spotOpened, spotWant, spotApply, spotStartH, spotHideUnder, msgHistHtml, MSG_HIST_CSS, clockBind, clockFollow, myNotesGet, myNotesSet, msgSaveBind } from "./shared.js";
+import { NS, KEEP, looseName, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, CWSTATE, CWNO, askReroll, POWER_CARDS, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, memOf, HIDDEN, guardRoom, SPOT_KEYS, spotOpened, spotWant, spotApply, spotStartH, spotHideUnder, msgHistHtml, MSG_HIST_CSS, clockBind, clockFollow, myNotesGet, myNotesSet, msgSaveBind, pnTabKeep } from "./shared.js";
 import { pnotesFromRows, pnoteSplit, myNotesAdd, myNotesDel, pnotesHtml, PNOTES_CSS } from "./logic/pnotes.js";
 guardRoom(OBR, (t) => OBR.player.getRole().then(r => { if (r === "GM") OBR.notification.show(t, "ERROR"); }).catch(() => {}));
 // Dec 6 (Jake: orange messages vanish too fast to read): every orange (WARNING) / red (ERROR) notice is also kept, newest
@@ -2618,6 +2618,7 @@ function pnDraw() {
   if (!box || !box.closest("details")?.open) return;
   const keepX = $("pmX")?.value || "", keepT = $("pnT")?.value || "", keepG = $("pnX")?.value || "";
   box.innerHTML = pnotesHtml(PN.gm, mine, { isGM, err: PN.err });
+  pnTabKeep(box); // the ALL / FROM THE GM / MY NOTES pick stays put through redraws
   if ($("pmX")) $("pmX").value = keepX; if ($("pnT")) $("pnT").value = keepT; if ($("pnX")) $("pnX").value = keepG;
   $("pnRe").onclick = () => pnLoad(true);
   $("pmGo").onclick = () => { const t = Date.now(), x = $("pmX").value; if (!x.trim()) return; $("pmX").value = "";

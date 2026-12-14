@@ -27,6 +27,16 @@ test("section: players see the GM's notes with no delete or add; the GM gets bot
   assert.match(p, /Offer &lt;Ix&gt;/); assert.doesNotMatch(p, /data-pgdel|pnGo/); assert.match(p, /pmGo/);
   const g = pnotesHtml(gm, [], { isGM: true });
   assert.match(g, /data-pgdel="a"/); assert.match(g, /pnGo/);
-  assert.doesNotMatch(pnotesHtml(gm, [{ id: "m", text: "x", t: 1 }], { live: false }), /<button|<textarea/); // the pop-out copy is read-only
+  assert.doesNotMatch(pnotesHtml(gm, [{ id: "m", text: "x", t: 1 }], { live: false }), /pnx|<textarea|pnGo|pmGo|pnRe/); // the pop-out copy is read-only (only the switch buttons)
   assert.match(pnotesHtml(null, [], { err: "Sheet Bridge needs its new version" }), /Sheet Bridge needs/);
+});
+
+// Dec 14 (Jake): two purple buttons at the top switch between the GM's notes and my notes, so nobody scrolls past one
+// to reach the other (ALL shows both, as before)
+test("section: ALL / FROM THE GM / MY NOTES buttons, each part its own section", () => {
+  const h = pnotesHtml([{ id: "a", title: "Offer: Ix", text: "1M" }], [{ id: "m", text: "x", t: 1 }], {});
+  assert.match(h, /class="wipchip on" data-s="all">ALL</);
+  assert.match(h, /data-s="pg">FROM THE GM</); assert.match(h, /data-s="pm">MY NOTES</);
+  assert.match(h, /class="wipsec" data-s="pg"><div class="pnsh">FROM THE GM/);
+  assert.match(h, /class="wipsec" data-s="pm"><div class="pnsh">MY NOTES/);
 });

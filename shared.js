@@ -565,3 +565,12 @@ export function msgSaveBind(root, room, list, redraw) {
     redraw?.();
   });
 }
+
+// Session Notes switch (Dec 14): remember ALL / FROM THE GM / MY NOTES per browser, and put it back after every redraw
+export function pnTabKeep(root) {
+  if (!root) return; let want = "all"; try { want = localStorage.getItem("ns.pnTab") || "all"; } catch {}
+  const chips = root.querySelectorAll(".wipchip"); if (!chips.length) return;
+  if (![...chips].some(c => c.dataset.s === want)) want = "all";
+  chips.forEach(c => { c.classList.toggle("on", c.dataset.s === want); c.addEventListener("click", () => { try { localStorage.setItem("ns.pnTab", c.dataset.s); } catch {} }); });
+  root.querySelectorAll(".wipsec").forEach(sec => { sec.hidden = want !== "all" && !sec.dataset.s.split(" ").includes(want); });
+}

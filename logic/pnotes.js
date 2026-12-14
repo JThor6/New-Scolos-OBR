@@ -5,6 +5,7 @@
 //  - MY NOTES: each player's own notes, kept in their browser (per room). A message can be saved here from Message History.
 // Pure: no page, no Owlbear, no storage.
 
+import { jumpHtml } from "./jump.js";
 const esc = (x) => String(x ?? "").replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
 
 // The sheet's rows -> [{ id, title, text, date }], newest first (new notes are added at the bottom of the sheet).
@@ -49,8 +50,11 @@ export function pnotesHtml(gm, mine, o = {}) {
   const myPart = (mine || []).length ? mine.map(n => card({ title: n.title || day(n.t), date: n.title ? day(n.t) : "", text: n.text }, live ? `<button class="pnx" data-pmdel="${esc(n.id)}" title="Delete (tap twice)">✕</button>` : "")).join("")
     : `<div class="pne">Nothing saved yet. Write something below, or tap SAVE TO MY NOTES on a message in Message History.</div>`;
   const myAdd = live ? `<div class="pnadd"><textarea id="pmX" maxlength="${MYNOTE_CHARS}" placeholder="A name, a clue, an offer: only you see your notes"></textarea><button class="sbtn" id="pmGo">SAVE NOTE</button></div>` : "";
-  return `<div class="pns"><div class="pnsh">FROM THE GM${live ? `<button class="pnre" id="pnRe" title="Read the GM's notes again">↻</button>` : ""}</div>${gmPart}${gmAdd}`
-    + `<div class="pnsh">MY NOTES</div>${myAdd}${myPart}</div>`;
+  // Dec 14 (Jake): purple buttons on top switch between the two parts (ALL shows both). Same chips as REFERENCE's jump
+  // buttons (rules.js handles the tap), so they look and work the same everywhere.
+  return jumpHtml([["pg", "FROM THE GM"], ["pm", "MY NOTES"]], [
+    { keys: ["pg"], html: `<div class="pnsh">FROM THE GM${live ? `<button class="pnre" id="pnRe" title="Read the GM's notes again">↻</button>` : ""}</div>${gmPart}${gmAdd}` },
+    { keys: ["pm"], html: `<div class="pnsh">MY NOTES</div>${myAdd}${myPart}` }], esc).replace(/^<div class="jmp">/, '<div class="jmp pns">');
 }
 export const PNOTES_CSS = `.pns { font-size:12.5px; }
   .pnsh { display:flex; align-items:center; gap:6px; font:800 11px system-ui; letter-spacing:.8px; color:#b8aef0; margin:8px 0 5px; }
