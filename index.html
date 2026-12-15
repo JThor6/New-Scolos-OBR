@@ -4777,6 +4777,11 @@ function goSkills(n) {
     rows.forEach(el => { el.classList.remove("skgo"); void el.offsetWidth; el.classList.add("skgo"); setTimeout(() => el.classList.remove("skgo"), 2400); });
   }, 150);
 }
+// Bug check Dec 14: only one ongoing power fits at a time. Starting a second one used to wipe the first without a word
+// (Corpse Walk then Spirit Walk left the corpse stuck). Now it stops and says so; nothing is spent.
+function actBusy(n, el) { const a = actGet(); if (!a || a.n === n) return false;
+  const nm = ACTIVE[a.n]?.t || a.n.toUpperCase(), msg = `${nm} is still on. End it with ✕ on the bar first, then use this. Nothing was spent.`;
+  if (el) el.insertAdjacentHTML("afterend", `<div class="pwused">${esc2(msg)}</div>`); else obrNote(msg, "WARNING"); return true; }
 function startActive(n, extra = {}) {
   const st = actMd?.[INIT];
   setActive(n, { sid: ACTIVE[n].until === "combat" && st?.open ? st.sid : "", ...extra });
@@ -4978,10 +4983,12 @@ async function fillPowers() {
       box.querySelectorAll(".bsaura").forEach(b => b.onclick = (e) => { e.stopPropagation();
         if (actGet()?.n === "bullet stop") return endActive();
         if (powerUsed(kd)) return;
+        if (actBusy("bullet stop", b)) return;
         { const st = (actMd || lastMd)?.[INIT]; markPowerUsed(kd); startActive("bullet stop", { bat: { sid: st?.open ? st.sid : "", r: st?.round || 1 } }); } drawSheet(); });
       box.querySelectorAll(".pwuse").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (powerUsed(kd) || pwUseBusy) return;
         // Dec 2 bug check: a double tap used to open two pickers (two Corpse Walks); one at a time now
         pwUseBusy = true; setTimeout(() => { pwUseBusy = false; }, 1500); try {
+        if ((b.dataset.act || b.dataset.k === "corpse walk") && actBusy(b.dataset.act || b.dataset.k, b)) return;
         // Mind Touch (Jake, Dec 9): pick the target on the TARGET row, tap Mind Touch, one window decides the rest.
         // Backing out of it spends nothing. A Machine has no mind.
         if (b.dataset.k === "mind touch" && !standalone) { const got = await feelAsk(true); if (!got) return;
