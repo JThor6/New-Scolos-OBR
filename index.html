@@ -3430,6 +3430,10 @@ function bindNpcConvert() {
         return gmNote("Couldn't convert: " + (/nothing to change|unknown|no action/i.test(r?.error || "") || !r?.error ? "the Sheet Bridge needs its new version (Dec 15). Deploy it, then try again." : r.error), "ERROR"); }
       const md = await OBR.room.getMetadata();
       await OBR.room.setMetadata({ [NPC]: npcList(md).includes(r.id) ? npcList(md) : [...npcList(md), r.id].slice(-40) }).catch(() => {});
+      // the monster's pog becomes theirs (Dec 15, Jake: "the pog is what I'm going to use"). The newest bridge hands it over
+      // itself (r.pog); an older one doesn't, so the pog is copied across here.
+      if (r.pog) cache.set("pogid." + r.id, r.pog);
+      else if (c.art) { try { const mp = await bridgeGet({ monpog: monKey(b.dataset.n) }); if (mp?.ok && !mp.none && mp.data) { const sp = await bridgePost({ id: r.id, pog: mp.data }); if (sp?.ok && sp.pogId) cache.set("pogid." + r.id, sp.pogId); } } catch {} }
       cache.set(ck("chars"), null);
       b.textContent = "✓ " + r.name + " IS AN NPC";
       gmNote(`${r.name} is a character now, tagged NPC${r.art ? ", with the card's art as the portrait" : ""}. Open them from the CHARACTER SHEET tab to check stats, type and power. Untag NPC on their Party card when the players should run them.`, "SUCCESS");

@@ -8,7 +8,7 @@
  */
 
 const TABLE_CODE = 'CHANGE-ME';                          // pick a code; players type it once in Owlbear
-const BRIDGE_VER = '2026-12-15c';                       // bumped with each bridge change; the extension checks it
+const BRIDGE_VER = '2026-12-15d';                       // bumped with each bridge change; the extension checks it
 const CHARACTER_FOLDER_ID = '1AGoMytVf6xI8DWzMewiEtZF65M9kie88';
 // Folders the bridge may open: characters, plus the GM's encounter sheets
 const ENCOUNTER_FOLDER_ID = '1UQ_Zq4skyRzjUcaly95g98C2figf6tQs'; // Game Master > <campaign> > session sheets (Jake's layout, Dec 6)
@@ -238,13 +238,13 @@ function quickCharacter(c, campaign) {
   // only the type's own tab (none for a Hireling / NPC)
   ss.getSheets().forEach(function (s) { const t = s.getName().trim(); if (TYPE_TABS.indexOf(t) >= 0 && t !== type && ss.getSheets().length > 1) ss.deleteSheet(s); });
   // the monster's art as the portrait (borrowed: changing pictures on the NPC never trashes the monster's files)
-  let art = false;
+  let art = false, pog = '';
   if (c.art) { try { const mi = monInfo(monKey(c.art)); if (mi && liveFile(mi.full) && liveFile(mi.small)) { const t = Date.now();
     // Dec 15 (Jake): the same framing and the same pog as the monster, so nothing needs adjusting again
     const pic = { full: mi.full, small: mi.small, t: t }; if (mi.f) pic.f = mi.f;
-    const pi = { pics: [pic], cur: mi.full, t: t, n: 1, borrowed: true }; if (mi.pog && liveFile(mi.pog)) pi.pog = mi.pog;
+    const pi = { pics: [pic], cur: mi.full, t: t, n: 1, borrowed: true }; if (mi.pog && liveFile(mi.pog)) { pi.pog = mi.pog; pog = mi.pog; }
     portraitSaveInfo(file.getId(), pi); art = true; } } catch (e) {} }
-  return { ok: true, id: file.getId(), name: fname, art: art };
+  return { ok: true, id: file.getId(), name: fname, art: art, pog: pog };
 }
 // ---------------- GEAR (Dec 6): Loadout, Stash House, Flicker Surplus & Salvage ----------------
 // Each character sheet gets a "Gear" tab: Item | Where (Armor, Right hand, Left hand, Loadout, Stash House) |
