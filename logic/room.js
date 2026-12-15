@@ -17,11 +17,25 @@ export function roomGroups(m, n = 5) { const g = new Map();
     const x = g.get(kind) || [kind, 0, 0]; x[1] += b; x[2] += 1; g.set(kind, x); }
   return [...g.values()].sort((a, b) => b[1] - a[1]).slice(0, n); }
 export const roomBig = (m, n = 3) => Object.entries(m || {}).map(([k, v]) => [k.replace(/^com\.newscolos[./]/, ""), bytesOf(v)]).sort((a, b) => b[1] - a[1]).slice(0, n);
+// Initiative entries from older fights (Jake, Dec 15: swept, still full: init/p ×18, 2.7 kB). END COMBAT only marks the
+// fight closed, and every fight adds new player entries, so they piled up. The last fight's entries stay (END COMBAT can
+// be undone for 30 minutes); anything from an older fight, or with no fight state at all, goes.
+const INITK = "com.newscolos.init";
+export function staleInit(md) {
+  const p = {}, sid = md?.[INITK]?.sid || null;
+  for (const [k, v] of Object.entries(md || {})) if (k.startsWith(INITK + "/p/") && (!sid || v?.sid !== sid)) p[k] = null;
+  const ms = md?.[INITK + "/m"];
+  if (Array.isArray(ms)) { const keep = sid ? ms.filter(e => e?.sid === sid) : []; if (keep.length !== ms.length) p[INITK + "/m"] = keep.length ? keep : null; }
+  return p;
+}
 const LOOTDONE = "com.newscolos/lootDone", XPLOG = "com.newscolos/xplog", LIVE = "com.newscolos.live/", COFX = "com.newscolos.cofx";
 export function roomFit(md, patch, limit = ROOM_LIMIT, now = Date.now()) {
   let p = { ...(patch || {}) }, size = bytesOf(merged(md, p)), trimmed = false;
   const done = () => size > limit ? { patch: p, size, trimmed, full: true, big: roomBig(merged(md, p)) } : { patch: p, size, trimmed, full: false };
   if (size <= limit) return done();
+  // old fights' initiative entries first: nobody reads them (the patch's own keys are never touched)
+  for (const [k, v] of Object.entries(staleInit(merged(md, p)))) if (!(k in (patch || {}))) { p[k] = v; trimmed = true; }
+  size = bytesOf(merged(md, p)); if (size <= limit) return done();
   for (const keep of [6, 3, 1]) {
     const m = merged(md, p);
     for (const [k, v] of Object.entries(m)) if (k.startsWith(ROLLS) && Array.isArray(v) && v.length > keep) { p[k] = v.slice(0, keep); trimmed = true; }
@@ -58,5 +72,6 @@ export function roomClean(md, now = Date.now()) {
     else if (k.startsWith(LIVE) && v?.saved && now - (v.st || v.t || 0) > 60e3) p[k] = null;
   }
   const x = md?.[XPLOG]; if (Array.isArray(x) && x.length > 3) p[XPLOG] = x.slice(0, 3);
+  Object.assign(p, staleInit(md));
   return p;
 }

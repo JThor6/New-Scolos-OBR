@@ -1277,7 +1277,7 @@ import { fxAlive, fxMine, fxPlan, fxAct, fxStack, holdFree, saveDone, saveTurnCl
 import { attrStartCost, attrFixCells, skillFixCells, xpFixCells } from "./logic/fix.js";
 import { checkSkills, checkAttrs, guessStarts, respecSummary, START_SLOTS, setOf, applySet, swapInSet, specSplit, specName, specErrors } from "./logic/respec.js";
 import { cellQueue, withTimeout, limiter } from "./logic/queue.js";
-import { roomClean, bytesOf } from "./logic/room.js";
+import { roomClean, bytesOf, staleInit } from "./logic/room.js";
 import { liveOf, liveApply, liveDiff, liveFresh, isLiveBody, liveWins } from "./logic/live.js";
 import { findGrid, guessSquares, suggestSizes, withAcross, mapPlace, mapName } from "./logic/maps.js";
 import { NPC, npcList, npcToggle, forPlayer, mustRepick } from "./logic/npc.js";
@@ -6848,10 +6848,11 @@ async function initStep(d) {
 async function callInitiative(force = false) {
   // A second tap within a minute, before turns start, keeps the same initiative instead of wiping everyone's rolls
   // (a double tap or "tap again" used to start a new one, and rolls already made for the first one were lost)
-  const old = (await OBR.room.getMetadata())[INIT];
+  const md0 = await OBR.room.getMetadata(), old = md0[INIT];
   if (!force && old?.open && !old.cur && Date.now() - (old.at || 0) < 60e3) { gmNote("Initiative is already called: waiting for rolls."); return; }
-  const sid = crypto.randomUUID().slice(0, 8);
-  await OBR.room.setMetadata({ [INIT]: { sid, open: true, cur: "", round: 1, removed: [], at: Date.now() }, [INIT + "/m"]: [] });
+  const sid = crypto.randomUUID().slice(0, 8), st = { sid, open: true, cur: "", round: 1, removed: [], at: Date.now() };
+  // Dec 15: a new fight clears every player entry from older fights (they piled up: 18 of them filled the room)
+  await OBR.room.setMetadata({ ...staleInit({ ...md0, [INIT]: st }), [INIT]: st, [INIT + "/m"]: [] });
 }
 // by: which button ended it (Jake, Nov 30: combat "turned off by itself"; now the GM tab says what ended it, with an undo)
 async function endInitiative(by = "GM tab END COMBAT") {
