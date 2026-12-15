@@ -704,6 +704,7 @@
   .mdots { margin-left:auto; display:flex; gap:5px; align-items:center; } .mdot { width:11px; height:11px; padding:0; border-radius:50%; border:1.5px solid rgba(255,255,255,.28); cursor:pointer; }
   .mdot.on { border-color:#fff; box-shadow:0 0 0 1.5px rgba(255,255,255,.3); } .msgpane .mhd .mdots + .gbtn { margin-left:8px; }
   .msgpane { position:fixed; left:0; right:0; top:var(--hdrH, 64px); z-index:40; max-height:calc(100vh - var(--hdrH, 64px) - 10px); overflow-y:auto; box-sizing:border-box; padding:10px 12px 12px; background:#15131f; border-bottom:1px solid #3a3560; box-shadow:0 10px 24px rgba(0,0,0,.5); }
+  .msgpane .mpopb { display:inline-flex; align-items:center; justify-content:center; width:24px; height:22px; padding:0; border-radius:6px; border:1px solid #4a4466; background:#1e1830; color:#c9b8f5; cursor:pointer; margin-left:-2px; } .msgpane .mpopb:hover { border-color:#bb99ff; color:#fff; }
   .msgpane .mhd { display:flex; align-items:center; gap:8px; margin-bottom:8px; } .msgpane .mhd b { font:800 12px system-ui; letter-spacing:1.2px; color:#a99be0; } .msgpane .mhd .gbtn { margin-left:auto; }
   .msgpane textarea { width:100%; box-sizing:border-box; min-height:74px; resize:vertical; padding:7px 8px; border-radius:8px; border:1px solid #3a3d55; background:#141626; color:#e8eaf5; font:13px system-ui; }
   .msgpane .mto { display:flex; flex-wrap:wrap; gap:4px; margin:6px 0; align-items:center; } .msgpane .mto small { font:800 10px system-ui; letter-spacing:.8px; color:var(--dim); margin-right:2px; }
@@ -2796,7 +2797,7 @@ function msgDraw() {
   const list = msgsFor(msgMd[MSGS], me, isGM), pin = msgPinned(msgMd[MSGS], msgMd[MSGDOWN] || ""), hid = store.get("ns.msgHide");
   const all = msgTo.has("all"), max = isGM ? 1000 : 300;
   const th = store.get("ns.msgTheme") || "gray";
-  p.innerHTML = `<div class="mhd"><b>MESSAGES</b><span class="mdots" title="How messages look on your map (just for you)">${MSG_THEMES.map(([t, col]) => `<button class="mdot ${th === t ? "on" : ""}" data-mth="${t}" title="${t[0].toUpperCase() + t.slice(1)}" style="background:${col}"></button>`).join("")}</span><button class="gbtn" id="msgX" title="Close">✕</button></div>
+  p.innerHTML = `<div class="mhd"><b>MESSAGES</b><button class="mpopb" id="msgPop" title="Pop the messages out beside the map (Message History, live)">${POP_ICON}</button><span class="mdots" title="How messages look on your map (just for you)">${MSG_THEMES.map(([t, col]) => `<button class="mdot ${th === t ? "on" : ""}" data-mth="${t}" title="${t[0].toUpperCase() + t.slice(1)}" style="background:${col}"></button>`).join("")}</span><button class="gbtn" id="msgX" title="Close">✕</button></div>
     <textarea id="msgTx" maxlength="${max}" placeholder="${isGM ? (all ? "To everyone: read-aloud text, an offer to remember… (or just send a picture)" : "Private: only who you pick sees it") : "Private to the GM: only the GM sees this"}">${esc2(msgDraft)}</textarea>
     ${isGM ? `<div class="mpicrow" id="msgPicRow">${msgPic ? `<img src="${msgPic.prev}" alt=""><span class="mpst ${msgPic.err ? "err" : ""}">${msgPic.err ? esc2(msgPic.err) : msgPic.busy ? "Saving the picture…" : "✓ Picture ready. It goes with this message."}</span><button class="gbtn" id="msgPicX" title="Take the picture off">✕</button>`
       : `<button class="gbtn" id="msgPicB" title="Send a picture to the table (or to who you pick). Players can open it full size, download it and save it to their notes.">📷 ADD A PICTURE</button><span class="mpst">or drop / paste one here</span>`}<input type="file" id="msgPicF" accept="image/*" hidden></div>` : ""}
@@ -2824,6 +2825,7 @@ function msgDraw() {
     p.ondragleave = () => row?.classList.remove("drag");
     p.ondrop = (e) => { const fl = [...(e.dataTransfer?.files || [])].find(x => /^image\//.test(x.type)); if (!fl) return; e.preventDefault(); row?.classList.remove("drag"); msgPicLoad(fl); }; }
   $("msgHist").onclick = () => { msgToggle(); popOut("__msgs"); };
+  $("msgPop").onclick = () => { msgToggle(); popOut("__msgs"); }; // Dec 15 (Jake): a pop-out button right by the word MESSAGES
   if ($("msgShow")) $("msgShow").onclick = () => { store.set("ns.msgHide", ""); try { localStorage.setItem("ns.msgShow", String(Date.now())); } catch {} msgDraw(); };
   if ($("msgDown")) $("msgDown").onclick = async () => { await OBR.room.setMetadata({ [MSGDOWN]: pin.id }).catch(() => {}); };
 }
