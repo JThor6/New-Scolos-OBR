@@ -707,6 +707,13 @@
   .msgpane .mhd { display:flex; align-items:center; gap:8px; margin-bottom:8px; } .msgpane .mhd b { font:800 12px system-ui; letter-spacing:1.2px; color:#a99be0; } .msgpane .mhd .gbtn { margin-left:auto; }
   .msgpane textarea { width:100%; box-sizing:border-box; min-height:74px; resize:vertical; padding:7px 8px; border-radius:8px; border:1px solid #3a3d55; background:#141626; color:#e8eaf5; font:13px system-ui; }
   .msgpane .mto { display:flex; flex-wrap:wrap; gap:4px; margin:6px 0; align-items:center; } .msgpane .mto small { font:800 10px system-ui; letter-spacing:.8px; color:var(--dim); margin-right:2px; }
+  .gtok.drag { outline:2px dashed #8a6bc9; outline-offset:2px; }
+  .tokwrap { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-start; } .tokwrap .pted { width:200px; } .tokwrap .ptedc { width:170px; height:170px; }
+  .tokhint { color:var(--dim); font-size:10.5px; }
+  .tokside { flex:1 1 200px; display:flex; flex-direction:column; gap:6px; min-width:0; } .tokside input { width:100%; box-sizing:border-box; }
+  .tokrow { display:flex; flex-wrap:wrap; align-items:center; gap:4px; } .tokrow small { width:34px; color:var(--dim); font-size:10px; font-weight:800; letter-spacing:.5px; }
+  .tokrow .xpc { margin:0; } .tokdot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px; vertical-align:0; }
+  .tokclr { opacity:.75; } .tokmsg { font-size:11.5px; color:#bfe8c9; min-height:14px; } .tokmsg.err { color:#ff9aa8; }
   .msgpane .mpicrow { display:flex; align-items:center; gap:8px; margin:0 0 8px; padding:6px 8px; border:1.5px dashed #3d3a58; border-radius:8px; color:var(--dim); font-size:11px; }
   .msgpane .mpicrow.drag { border-color:#8a6bc9; background:rgba(107,90,160,.15); } .msgpane .mpicrow .gbtn { margin:0; }
   .msgpane .mpicrow img { width:64px; height:48px; object-fit:cover; border-radius:5px; border:1px solid #3a3d58; flex:none; }
@@ -1285,7 +1292,7 @@ import { xpRows, xpAward, attendFrom, groupOk, sessionSheet, attendWho } from ".
 import { isBag, isHeel, heelOn, inHeel, hideInHeel, LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, gearUndoOk, GEAR_UNDO_MS, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, CREDITS_MAX, keepPins, healItemTap, isHealItem, healItemSteps, healItemOk, healUsedUp, ZERO_SHOP, isSpareSec, SPARE_NOTE, shopSections } from "./logic/gear.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow, initReorder } from "./logic/turns.js";
 import { withinFt, untilNextTurn } from "./logic/area.js";
-import { isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList , swapPlan} from "./logic/tokens.js";
+import { TOKEN_RINGS, TOKEN_FT, tokenName, tokenKey, isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList , swapPlan} from "./logic/tokens.js";
 
 const $ = (id) => document.getElementById(id);
 let mod = 0, me = null, standalone = !OBR.isAvailable, localRolls = [];
@@ -6178,6 +6185,97 @@ async function hideApply(names, on) { // those monsters' tokens hidden or shown 
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-hide]"); if (!b) return; e.preventDefault(); e.stopPropagation();
   const n = b.dataset.hide, l = toggleHidden(hidList(), n); hidSave(l); hideDraw(); hideApply([n], isHidden(l, n)); }, true);
 window.addEventListener("storage", (e) => { if (e.key === HID) hideDraw(); });
+// ---------------- GM: TOKEN MAKER (Jake, Dec 14 2026) ----------------
+// TOOLS, right above MAPS: drop, paste or pick any art and make a pog from it, no character or stat block needed. Frame it
+// (drag, zoom), pick the ring and the size, then PUT ON THE TABLE (saved in Drive: Game Assets -> Tokens, shared by link,
+// because Owlbear loads a token from an address), SAVE TO OWLBEAR (your Owlbear Characters) or DOWNLOAD the PNG.
+// The GM tab is rebuilt often, so the section is one element kept between rebuilds (like Player Session Notes).
+const TOK = { el: null, open: true, art: "", name: "", ring: "enemy", ft: 5, f: { z: 1, x: 50, y: 50 }, busy: "", msg: "", err: false, saved: {} };
+function tokSect() {
+  if (TOK.el) return TOK.el;
+  const d = TOK.el = document.createElement("details"); d.className = "glay gtok"; d.open = TOK.open;
+  d.innerHTML = `<summary class="gsec">TOKEN MAKER</summary><div id="tokBox"></div>`;
+  d.ontoggle = () => { TOK.open = d.open; };
+  d.onpointerenter = () => { TOK.hot = true; }; d.onpointerleave = () => { TOK.hot = false; };
+  const files = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
+  d.ondragover = (e) => { if (!files(e)) return; e.preventDefault(); if (!d.open) { d.open = true; TOK.open = true; } d.classList.add("drag"); };
+  d.ondragleave = () => d.classList.remove("drag");
+  d.ondrop = (e) => { d.classList.remove("drag"); if (!files(e)) return; e.preventDefault(); e.stopPropagation(); tokLoad([...e.dataTransfer.files].find(f => /^image\//.test(f.type))); };
+  tokDraw(); return d;
+}
+const tokSay = (t, err) => { TOK.msg = t; TOK.err = !!err; const m = TOK.el?.querySelector(".tokmsg"); if (m) { m.textContent = t; m.classList.toggle("err", !!err); } };
+async function tokLoad(file) {
+  if (!file) return;
+  if (!/^image\//.test(file.type)) return tokSay("That isn't a picture. Use a JPG, PNG or WebP.", true);
+  let bmp; try { bmp = await createImageBitmap(file); } catch { return tokSay("Chrome can't open that picture. Save it as a JPG or PNG and try again.", true); }
+  const e = await ptEncode(bmp, 1600, file.type === "image/jpeg" ? "image/jpeg" : "image/png", 0.92);
+  TOK.art = `data:${e.mime};base64,${e.data}`; TOK.f = { z: 1, x: 50, y: 50 };
+  if (!TOK.name) TOK.name = String(file.name || "").replace(/\.[a-z0-9]+$/i, "").replace(/^(image|pasted picture|screenshot.*)$/i, "").replace(/[_-]+/g, " ").trim().slice(0, 60);
+  tokSay(""); tokDraw();
+}
+function tokDraw() {
+  const box = TOK.el?.querySelector("#tokBox"); if (!box) return;
+  if (!TOK.art) {
+    box.innerHTML = `<label class="mapdrop"><b>Tap here to pick art</b><small>or drop it here, or copy a picture and paste it (Ctrl+V). Any picture: a monster, an NPC, a crate, a ship.</small><input type="file" id="tokFile" accept="image/*" hidden></label><div class="tokmsg ${TOK.err ? "err" : ""}">${esc2(TOK.msg)}</div>`;
+    box.querySelector("#tokFile").onchange = (e) => tokLoad(e.target.files?.[0]); return; }
+  const ring = (POG_STYLES[TOK.ring] || POG_STYLES.enemy).a, busy = !!TOK.busy;
+  box.innerHTML = `<div class="tokwrap"><div class="pted"><div class="ptedc tokc" style="border-color:${ring};box-shadow:0 0 10px ${ring}66"><img src="${TOK.art}" alt=""></div>
+      <div class="ptzoom"><button class="sbtn" data-tz="-1" title="Zoom out">−</button><input type="range" min="1" max="5" step="0.01" value="${TOK.f.z}" title="Zoom"><button class="sbtn" data-tz="1" title="Zoom in">+</button></div>
+      <small class="tokhint">Drag to move · zoom with the slider${matchMedia("(pointer:fine)").matches ? " or mouse wheel" : ""}</small></div>
+    <div class="tokside"><input id="tokName" maxlength="60" placeholder="Name (shows under the token)" value="${esc2(TOK.name)}">
+      <div class="tokrow"><small>RING</small>${TOKEN_RINGS.map(([k, l]) => `<button class="xpc ${TOK.ring === k ? "on" : ""}" data-tr="${k}"><i class="tokdot" style="background:${POG_STYLES[k].a}"></i>${l}</button>`).join("")}</div>
+      <div class="tokrow"><small>SIZE</small>${TOKEN_FT.map(n => `<button class="xpc ${TOK.ft === n ? "on" : ""}" data-tf="${n}">${n} ft</button>`).join("")}</div>
+      <button class="sbtn on" id="tokTable" ${busy ? "disabled" : ""}>${TOK.busy === "table" ? "PUTTING IT ON…" : "⬇ PUT ON THE TABLE"}</button>
+      <div class="g2"><button class="sbtn" id="tokLib" ${busy ? "disabled" : ""} title="Keep it in your Owlbear Characters (Owlbear opens an upload window)">${TOK.busy === "lib" ? "SAVING…" : "⬆ SAVE TO OWLBEAR"}</button><button class="sbtn" id="tokDl" ${busy ? "disabled" : ""}>⬇ DOWNLOAD</button></div>
+      <button class="sbtn tokclr" id="tokNew" title="Start over with new art">NEW TOKEN</button>
+      <div class="tokmsg ${TOK.err ? "err" : ""}">${esc2(TOK.msg)}</div></div></div>`;
+  const c = box.querySelector(".tokc"), im = c.querySelector("img"), rng = box.querySelector(".ptzoom input");
+  const draw = () => { rng.value = TOK.f.z; ptPlace(im, TOK.f); };
+  const zoom = (z) => { TOK.f.z = Math.min(5, Math.max(1, Math.round(z * 100) / 100)); draw(); };
+  draw();
+  rng.oninput = () => zoom(+rng.value);
+  box.querySelectorAll("[data-tz]").forEach(b => b.onclick = () => zoom(TOK.f.z * (+b.dataset.tz > 0 ? 1.15 : 1 / 1.15)));
+  c.addEventListener("wheel", (e) => { e.preventDefault(); zoom(TOK.f.z * (e.deltaY < 0 ? 1.08 : 1 / 1.08)); }, { passive: false });
+  let drag = null;
+  c.onpointerdown = (e) => { drag = { x: e.clientX, y: e.clientY }; c.setPointerCapture(e.pointerId); };
+  c.onpointermove = (e) => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag = { x: e.clientX, y: e.clientY };
+    const C = c.clientWidth, W = im.offsetWidth, H = im.offsetHeight;
+    if (W > C + 0.5) TOK.f.x = Math.min(100, Math.max(0, TOK.f.x + dx / (C - W) * 100));
+    if (H > C + 0.5) TOK.f.y = Math.min(100, Math.max(0, TOK.f.y + dy / (C - H) * 100));
+    draw(); };
+  c.onpointerup = c.onpointercancel = () => { drag = null; };
+  box.querySelector("#tokName").oninput = (e) => { TOK.name = e.target.value; };
+  box.querySelectorAll("[data-tr]").forEach(b => b.onclick = () => { TOK.ring = b.dataset.tr; tokDraw(); });
+  box.querySelectorAll("[data-tf]").forEach(b => b.onclick = () => { TOK.ft = +b.dataset.tf; tokDraw(); });
+  box.querySelector("#tokNew").onclick = () => { TOK.art = ""; TOK.name = ""; TOK.f = { z: 1, x: 50, y: 50 }; tokSay(""); tokDraw(); };
+  const pogCanvas = async () => drawPog(await loadImg(TOK.art), TOK.f, TOK.ring, 512);
+  const run = async (kind, fn) => { if (TOK.busy) return; TOK.busy = kind; tokSay(""); tokDraw();
+    try { await fn(); } catch (e) { tokSay((kind === "table" ? "Couldn't put it on the table: " : "Couldn't save it: ") + (e?.message || e), true); }
+    TOK.busy = ""; tokDraw(); };
+  box.querySelector("#tokTable").onclick = () => run("table", async () => {
+    const name = tokenName(TOK.name), key = tokenKey(TOK.art, TOK.f, TOK.ring, name);
+    let id = TOK.saved[key];
+    if (!id) { const png = (await pogCanvas()).toDataURL("image/png").split(",")[1];
+      const r = await bridgePost({ token: { name, data: png } });
+      if (!r?.ok || !r.pogId) throw new Error(/nothing to change|main sheet|could not find|unknown/i.test(r?.error || "") ? "the Sheet Bridge needs its new version (Dec 14d)" : ptBridgeMsg(r?.error || "it didn't save"));
+      id = TOK.saved[key] = r.pogId; }
+    await pogDrop(id, name, { ft: TOK.ft });
+    tokSay(`✓ ${name} is on the table, in the middle of your screen (${TOK.ft} ft). Saved in Drive: Game Assets → Tokens.`); });
+  box.querySelector("#tokLib").onclick = () => run("lib", async () => {
+    const name = tokenName(TOK.name), blob = await new Promise(res => pogCanvas().then(cv => cv.toBlob(res, "image/png")));
+    obrNote("Owlbear is opening an upload window. Click UPLOAD in it.");
+    await pogToOwlbear(blob, name); tokSay(`✓ ${name} is saved in your Owlbear Characters.`); });
+  box.querySelector("#tokDl").onclick = async () => { try { const cv = await pogCanvas(), a = document.createElement("a");
+      a.href = cv.toDataURL("image/png"); a.download = tokenName(TOK.name) + " - Pog.png"; document.body.append(a); a.click(); a.remove(); }
+    catch (e) { tokSay("Couldn't make the picture: " + (e?.message || e), true); } };
+}
+// paste art (Ctrl+V) while TOKEN MAKER is open. Both TOKEN MAKER and MAPS open: the one the mouse is over takes it
+document.addEventListener("paste", (e) => {
+  const d = TOK.el; if (!isGM || !d || !d.offsetParent || !d.open || msgOpen) return;
+  if (!TOK.hot && $("mapBox")?.offsetParent && $("mapBox").closest("details")?.open) return; // MAPS is open and the mouse isn't on TOKEN MAKER
+  const f = [...(e.clipboardData?.files || [])].find(x => /^image\//.test(x.type)); if (!f) return;
+  e.preventDefault(); tokLoad(new File([f], f.name && f.name !== "image.png" ? f.name : "Pasted picture.png", { type: f.type }));
+});
 // ---------------- GM: MAPS (Jake, Dec 9 2026) ----------------
 // Drop a battle map in (or paste it, or pick a file). The add-on finds the map's grid, shows it over the picture so
 // the GM can check it, and puts the map on the open scene at one map square = one 5 ft Owlbear square, its grid
@@ -6317,7 +6415,7 @@ async function mapGo(where) {
 }
 // paste a map (Ctrl+V) while the GM tab's MAPS section is open
 document.addEventListener("paste", (e) => {
-  const box = $("mapBox"); if (!box || !box.offsetParent || !box.closest("details")?.open) return;
+  const box = $("mapBox"); if (!box || !box.offsetParent || !box.closest("details")?.open || TOK.hot || msgOpen) return;
   const f = [...(e.clipboardData?.files || [])].find(f => /^image\//.test(f.type)); if (!f) return;
   e.preventDefault(); mapLoad(new File([f], f.name && f.name !== "image.png" ? f.name : "Pasted map.png", { type: f.type }));
 });
@@ -6392,7 +6490,7 @@ function gmLayout() {
   // Dec 10 (Jake): PARTY in order of use: XP & items, New Day & COP, campaign, the party, clean-up, Stasis, Settings,
   // then RECENT MESSAGES (the extension's own warnings: a debug list, moved off the fight view)
   const log = mons.querySelector("#msgLogBox") || $("msgLogBox"); // Dec 10 fix: by now it's inside MONSTERS, which isn't on the page yet ($ found nothing, so it stayed on FIGHT)
-  mo.append(sw, view("run", fight, mons), view("party", xp, day, ...[camp].filter(Boolean), tbl, clean, stas, set, ...[log].filter(Boolean)), view("prep", notesSect(), ptSect(), shops, mapSect()));
+  mo.append(sw, view("run", fight, mons), view("party", xp, day, ...[camp].filter(Boolean), tbl, clean, stas, set, ...[log].filter(Boolean)), view("prep", notesSect(), ptSect(), shops, tokSect(), mapSect()));
   gShopBarDraw(); gmSwTop(); offChipsDraw(); dropDraw(); if (giveOpen) giveDraw();
   mo.querySelectorAll(".g3:empty, .grow:empty").forEach(e => e.remove());
 }

@@ -808,6 +808,19 @@ function saveMsgPic(m) {
   sharePog(f);
   return { ok: true, picId: f.getId(), name: f.getName() };
 }
+// ---------------- TOKEN MAKER (GM, Dec 14 2026) ----------------
+// TOOLS -> TOKEN MAKER: a pog made from any art, no character or stat block needed. Saved in Game Assets -> Tokens as
+// "<name> - Pog.png", shared by link like the other pogs so Owlbear can put it on the map. Never replaced or trashed:
+// tokens already on a map keep loading from their address.
+const TOKEN_FOLDER = 'Tokens';
+function saveToken(t) {
+  const bytes = Utilities.base64Decode(String(t && t.data || ''));
+  if (!bytes.length || bytes.length > 5 * 1024 * 1024) throw new Error('The token did not come through. Try again.');
+  const name = (String(t.name || '').replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim() || 'Token').slice(0, 60);
+  const f = subFolder(DriveApp.getFolderById(GAME_ASSETS_ID), TOKEN_FOLDER).createFile(Utilities.newBlob(bytes, 'image/png', name + ' - Pog.png'));
+  sharePog(f);
+  return { ok: true, pogId: f.getId(), name: f.getName() };
+}
 // ---------------- MONSTER ART (GM) ----------------
 // One picture per monster NAME (the add-on drops trailing numbers, so "Hive Runner 1" and "Hive Runner 3" share it,
 // in every encounter). Saved in Character Portraits -> Monster Art: "<Name> - Art", a small copy, and "<Name> - Pog.png"
@@ -1106,6 +1119,7 @@ function doPost(e) {
     if (b.pog) return json(savePog(b.id, b.pog));
     if (b.map) return json(saveMap(b.map));
     if (b.msgPic) return json(saveMsgPic(b.msgPic));
+    if (b.token) return json(saveToken(b.token));
     if (b.monArt) return json(saveMonArt(b.monArt));
     if (b.monArtRemove) return json(removeMonArt(b.monArtRemove));
     if (b.monPog) return json(saveMonPog(b.monPog));

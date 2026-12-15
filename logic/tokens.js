@@ -171,3 +171,13 @@ export function swapPlan(items, me, ally) {
   if (!a) return { err: `No token for ${me} on the map.` }; if (!b) return { err: `No token for ${ally} on the map.` };
   return { moves: [{ id: a.id, position: { ...b.position } }, { id: b.id, position: { ...a.position } }] };
 }
+
+// ---- TOKEN MAKER (Jake, Dec 14 2026): GM TOOLS, a pog from any art, no stat block needed ----
+// Ring colours offered (the same pog styles the extension already draws): enemies red, the rest for allies and NPCs
+export const TOKEN_RINGS = [["enemy", "Enemy"], ["neon", "Ally"], ["violet", "Violet"], ["acid", "Acid"], ["amber", "Amber"]];
+// Pog sizes in feet, as the encounter tabs use them (Dec 6): small drones 3, mooks 4, standard 5, captains 6, Large 10, Huge 15
+export const TOKEN_FT = [3, 4, 5, 6, 10, 15];
+export const tokenName = (n) => String(n || "").replace(/[\\/:*?"<>|]/g, "").replace(/\s+/g, " ").trim().slice(0, 60) || "Token";
+// What makes a saved pog different: the art, how it's framed, the ring and the name. Same key = reuse the saved pog
+// (PUT ON THE TABLE twice doesn't save it to Drive twice); the size isn't part of it (Owlbear scales the same file).
+export const tokenKey = (art, f, ring, name) => [String(art || "").length, String(art || "").slice(-48), f?.z ?? 1, f?.x ?? 50, f?.y ?? 50, ring, tokenName(name)].join("|");
