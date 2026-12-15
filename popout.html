@@ -52,13 +52,14 @@
   /* Dec 15 (Jake): MESSAGES | NOTES band, to flip between the two without the dropdown */
   #band { display:flex; gap:4px; padding:6px 10px 0; position:sticky; top:40px; z-index:1; }
   #band button { flex:1; padding:6px 0; border-radius:8px 8px 0 0; border:1px solid #444a66; border-bottom:0; background:rgba(15,17,28,.6); color:#9aa0b8; font:800 11px system-ui; letter-spacing:1px; cursor:pointer; }
+  #band button.svb { flex:0 0 auto; padding:6px 8px; font-size:10px; letter-spacing:.4px; }
   #band button.on { background:#3a3166; color:#fff; border-color:#6b5aa0; } #band button:not(.on):hover { color:#e2d8ff; }
   body.solid #band button:not(.on) { background:#1a1d2c; }
   #clk { font-size:15px; line-height:1; } #clk.on { border-color:#a88cff; color:#e2d8ff; background:rgba(168,140,255,.18); }
 </style></head>
 <body>
 <header><h1 id="t">REFERENCE</h1><select id="pick"></select><button id="clk" class="hb" title="Clocks: slide them out beside the notes" hidden>◷</button><button id="op" class="hb" title="See-through / solid">◐</button><button id="x" title="Close">✕</button></header>
-<div id="band" hidden><button data-bk="__msgs">MESSAGES</button><button data-bk="__pnotes">NOTES</button></div><main id="m"><div class="rr">Loading…</div></main>
+<div id="band" hidden><button data-bk="__msgs">MESSAGES</button><button data-bk="__pnotes">NOTES</button><button id="sv" class="svb" title="Save what's here to your computer as a text file">⬇ SAVE</button><button id="cp" class="svb" title="Copy what's here, to paste anywhere">COPY</button></div><main id="m"><div class="rr">Loading…</div></main>
 <script type="module">
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
 import { themeWatch } from "./theme.js?v=20261213h"; themeWatch(OBR);
@@ -180,7 +181,19 @@ async function show(k) {
 }
 pick.onchange = () => show(pick.value);
 { const hd = document.querySelector("header"), bd = document.getElementById("band"), put = () => { bd.style.top = hd.offsetHeight + "px"; }; put(); new ResizeObserver(put).observe(hd); }
-document.querySelectorAll("#band button").forEach(b => b.onclick = () => { if (cur !== b.dataset.bk) show(b.dataset.bk); });
+document.querySelectorAll("#band button[data-bk]").forEach(b => b.onclick = () => { if (cur !== b.dataset.bk) show(b.dataset.bk); });
+// Dec 15 (Jake): keep them for good. Messages drop off the room after about 40, and MY NOTES live in this browser only,
+// so ⬇ SAVE writes what's showing to a text file on your computer (COPY if a download is blocked).
+const plainNow = () => { const c = document.getElementById("m").cloneNode(true); c.querySelectorAll("button, input, textarea, select, style, script").forEach(e => e.remove());
+  c.style.cssText = "position:fixed;left:-9999px;top:0;width:320px;white-space:normal"; document.body.appendChild(c); const t = c.innerText.replace(/\n{3,}/g, "\n\n").trim(); c.remove();
+  const what = cur === "__msgs" ? "Messages" : "Session Notes"; return `New Scolos · ${what} · saved ${new Date().toLocaleString()}\n\n${t}\n`; };
+document.getElementById("sv").onclick = () => { const b = document.getElementById("sv");
+  try { const a = document.createElement("a"), d = new Date(); a.href = URL.createObjectURL(new Blob([plainNow()], { type: "text/plain" }));
+    a.download = `New Scolos ${cur === "__msgs" ? "Messages" : "Session Notes"} ${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}.txt`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); b.textContent = "✓ SAVED"; }
+  catch { b.textContent = "USE COPY"; } setTimeout(() => { b.textContent = "⬇ SAVE"; }, 2500); };
+document.getElementById("cp").onclick = async () => { const b = document.getElementById("cp");
+  try { await navigator.clipboard.writeText(plainNow()); b.textContent = "✓ COPIED"; } catch { b.textContent = "✕ BLOCKED"; } setTimeout(() => { b.textContent = "COPY"; }, 2500); };
 // See-through by default; ◐ switches to a solid gray background (remembered)
 const solid = (on) => { document.body.classList.toggle("solid", on); try { localStorage.setItem("ns.popSolid", on ? "1" : ""); } catch {} };
 try { solid(localStorage.getItem("ns.popSolid") === "1"); } catch {}
