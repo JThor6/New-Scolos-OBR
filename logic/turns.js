@@ -50,3 +50,20 @@ export function stillToRoll(names, entries) {
 // Test mode (Jake, Dec 6): the GM's NEXT TURN on the character sheet shows after he rolls for the character whose turn
 // it is, on the Character Sheet tab, until the turn moves. rolledK = the turn he last rolled in, key = the turn now.
 export const gmNextShow = ({ test, rolledK, key, onSheet }) => !!(test && onSheet && key && rolledK === key);
+// The GM moves someone one spot up (d = -1) or down (d = 1) in the initiative order (Jake, Dec 14: Hive Link, or anyone
+// he needs to shuffle). list: initEntries(md), already in order. Returns { id: k } for every entry whose sort key changes:
+// keys go strictly down the new order and never drop below an entry's own key, so someone who rolls later still lands
+// about where their total puts them. Returns null when there's nowhere to move.
+export function initReorder(list, id, d) {
+  const i = (list || []).findIndex(e => e.id === id), j = i + (d < 0 ? -1 : 1);
+  if (i < 0 || j < 0 || j >= list.length) return null;
+  const L = list.slice(); [L[i], L[j]] = [L[j], L[i]];
+  const key = (e) => typeof e.k === "number" ? e.k : e.total, out = {};
+  let below = null;
+  for (let x = L.length - 1; x >= 0; x--) {
+    let k = key(L[x]); if (below !== null && k <= below) k = Math.round((below + 0.01) * 100) / 100;
+    if (k !== key(L[x]) || (x === i || x === j)) out[L[x].id] = k;
+    below = k;
+  }
+  return out;
+}

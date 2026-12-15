@@ -363,3 +363,30 @@ export function coPick(kind, targets, list, me) {
   return hits.length ? [hits[0]] : kind === "one" ? [me] : [];
 }
 export const pickerExtras = (o = {}, isGM = false, me = "") => ({ self: !o.bodyOnly && !isGM && !!me, none: !o.bodyOnly });
+// ---- Two ongoing powers at once (Jake, Dec 14) ----
+// One combat power and one utility power can be on together. Which slot a power lives in:
+const ACT_UTILITY = new Set(["disappear completely", "mind over matter", "steady hold", "spirit walk", "hive link"]);
+export const actSlot = (n) => ACT_UTILITY.has(String(n || "").trim().toLowerCase()) ? "u" : "c";
+// What the powers that are on do together. names: the powers on; defs: the ACTIVE table.
+// Armor adds up; the unseen bonus counts once (Hit and Fade over Corpse Walk over Disappear Completely);
+// hold / hurt if either has it; armT: the title of the power giving the armor.
+export function actMerge(names, defs) {
+  const ds = (names || []).map(n => defs[n]).filter(Boolean); if (!ds.length) return null;
+  if (ds.length === 1) return ds[0];
+  const sd = ds.find(d => d.strike && d.every) || ds.find(d => d.strike && d.keep) || ds.find(d => d.strike) || ds[0];
+  const m = { ...sd }, arm = ds.filter(d => d.armor);
+  delete m.armor; if (arm.length) { m.armor = arm.reduce((a, d) => a + d.armor, 0); m.armT = arm.map(d => d.t).join(" + "); }
+  const sk = ds.find(d => d.skill); if (sk) m.skill = sk.skill; else delete m.skill;
+  if (ds.some(d => d.hold)) m.hold = true;
+  if (ds.some(d => d.hurt)) m.hurt = true;
+  return m;
+}
+// A player's published powers ({ name, n, bat, n2 }) as one entry per power, for the Party view, Faded labels and auras
+export const actSplit = (list) => (list || []).flatMap(p => !p ? [] : p.n2 ? [{ name: p.name, n: p.n, ...(p.bat ? { bat: p.bat } : {}) }, { name: p.name, n: p.n2 }] : [p]);
+// Hijack → Overclock the crew (Jake, Dec 14): every ally's weapon +2 Damage Bonus for one round, then the gear smokes.
+// In a fight it ends when the Hacker's turn comes round again; out of a fight it lasts until someone taps ✕.
+export const overclockFx = (inFight) => ({ t: "OVERCLOCK", x: "+2 Damage Bonus on every weapon for one round, then the gear smokes", on: "dmg", v: 2, ...(inFight ? { end: "rounds", n: 1 } : { end: "turn" }) });
+// the crew it goes on: everyone in the party, once each, the Hacker too
+export const overclockCrew = (names, me = "") => { const seen = new Set(), out = [];
+  for (const n of [me, ...(names || [])]) { const k = String(n || "").trim().toLowerCase(); if (k && !seen.has(k)) { seen.add(k); out.push(String(n).trim()); } }
+  return out; };

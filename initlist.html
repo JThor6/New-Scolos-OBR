@@ -10,6 +10,8 @@
   body.full { height:calc(100vh / 0.85); }
   header { display:flex; align-items:center; gap:6px; background:#000; padding:7px 10px; position:sticky; top:0; border-radius:12px 12px 0 0; }
   header h1 { flex:1; margin:0; font-family:'Bangers', Impact, sans-serif; font-weight:400; font-size:20px; letter-spacing:1px; color:#bb99ff; }
+  .mv { display:inline-flex; flex-direction:column; margin-left:4px; } .mv button { background:transparent; border:none; color:#8a90ad; cursor:pointer; font-size:13px; line-height:1; padding:2px 6px; }
+  .mv button:hover:not(:disabled) { color:#c9b8ff; } .mv button:disabled { opacity:.25; cursor:default; }
   #x { background:transparent; border:2px solid #444a66; color:#f1f3f9; border-radius:6px; width:26px; height:26px; cursor:pointer; font-weight:800; }
   .row { display:flex; align-items:center; gap:8px; padding:8px 12px; border-bottom:1px solid #333a55; font-size:15px; }
   .row .n { color:#9aa0b8; width:20px; font-weight:700; }
@@ -25,7 +27,7 @@
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
 import { themeWatch } from "./theme.js?v=20261213h"; themeWatch(OBR);
 import { INIT, initEntries, HIDDEN, spotWant, spotApply, SPOT_KEYS, spotHideUnder } from "./shared.js";
-import { visibleBar } from "./logic/turns.js";
+import { visibleBar, initReorder } from "./logic/turns.js";
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const fmt = (n) => (n > 0 ? "+" : "") + n;
 function draw(md) {
@@ -34,8 +36,17 @@ function draw(md) {
   const list = st.open ? (vb ? vb.list : initEntries(md)) : [];
   document.getElementById("t").textContent = "INITIATIVE · ROUND " + (st.round || 1);
   document.getElementById("list").innerHTML = list.length ? list.map((e, i) =>
-    `<div class="row ${e.id === st.cur ? "cur" : ""}"><span class="n">${i + 1}</span><b>${esc(e.name)}</b><small>${e.pc ? "player" : ""}</small><span class="t">${fmt(e.total)}</span></div>`).join("")
+    `<div class="row ${e.id === st.cur ? "cur" : ""}"><span class="n">${i + 1}</span><b>${esc(e.name)}</b><small>${e.pc ? "player" : ""}</small><span class="t">${fmt(e.total)}</span>${isGm ? `<span class="mv"><button class="up" data-id="${esc(e.id)}" title="Move up one spot (Hive Link: the crew on the best initiative)" ${i ? "" : "disabled"}>▲</button><button class="dn" data-id="${esc(e.id)}" title="Move down one spot" ${i < list.length - 1 ? "" : "disabled"}>▼</button></span>` : ""}</div>`).join("")
     : `<div class="empty">No combat right now.</div>`;
+  // GM ▲ / ▼ (Jake, Dec 14): move someone one spot; the rolled number stays, only the order changes, on every screen
+  document.querySelectorAll("#list .up,#list .dn").forEach(b => b.onclick = async () => {
+    document.querySelectorAll("#list .up,#list .dn").forEach(x => x.disabled = true);
+    try { const m = await OBR.room.getMetadata(), ch = initReorder(initEntries(m), b.dataset.id, b.classList.contains("up") ? -1 : 1); if (!ch) return;
+      const up = {};
+      for (const [k, v] of Object.entries(m)) if (k.startsWith(INIT + "/p/") && v?.id && ch[v.id] !== undefined) up[k] = { ...v, k: ch[v.id] };
+      const ms = m[INIT + "/m"]; if (Array.isArray(ms) && ms.some(e => e && ch[e.id] !== undefined)) up[INIT + "/m"] = ms.map(e => e && ch[e.id] !== undefined ? { ...e, k: ch[e.id] } : e);
+      await OBR.room.setMetadata(up);
+    } catch { draw(await OBR.room.getMetadata()); } });
   fit();
 }
 // The popover's height follows the list: as tall as the rows need, never more than half the screen

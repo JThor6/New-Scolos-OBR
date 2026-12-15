@@ -433,6 +433,7 @@
   .irow .n { color:var(--dim); width:16px; } .irow b { flex:0 1 auto; } .irow small { color:var(--dim); flex:1; font-size:10px; }
   .irow .t { font-family:'Luckiest Guy', 'Bangers', Impact, sans-serif; font-size:16px; padding-top:2px; }
   .ix { background:transparent; border:none; color:var(--dim); cursor:pointer; font-weight:900; }
+  .imv { display:inline-flex; flex-direction:column; margin:0 2px; } .imv button { background:transparent; border:none; color:var(--dim); cursor:pointer; font-size:12px; line-height:1; padding:2px 5px; } .imv button:hover:not(:disabled) { color:#c9b8ff; } .imv button:disabled { opacity:.25; cursor:default; }
   .iadd { display:grid; grid-template-columns:1fr 54px 40px auto; gap:5px; margin-top:6px; }
   .iadd input { padding:4px 6px; }
   .help { font-size:11px; color:var(--dim); line-height:1.35; margin:3px 0 2px; }
@@ -1253,7 +1254,7 @@ import { powerKey } from "./logic/orbterms.js?v=20261213h";
 import { num, sgn, nm, tc, pCell , encSplit, encFix, fitFont, errText } from "./logic/util.js";
 import { downNow, liveTrack, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, monWoundBox, isLightMook, undoPick, monSnap, monSnapDiff, pcMarksToRestore, withPending, woundSaid, trackOf, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF, monMarkState, marksToRestore } from "./logic/wounds.js";
 import { SPELL_SIZES, castOdds, schoolsFromNotes, spellMath, spellFx, holdOf, holdLabel, HOLD_MARK, saveOf, saveLabel, SAVE_MARK } from "./logic/spells.js";
-import { coKey, coDef, copLeftOf, copLadder, copMaxOf, W_MEL, W_RNG, KS_ATTACK, ksWeapon, tierRoll, kindOfName, defAttr, canDefend, monRowOf, partyMatch, pickToggle, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monLineFor, SAY, deathBurstWound, fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, heroTargets, encounterWith, turnSkipTags, attackKind, pickerExtras, coPick } from "./logic/combat.js";
+import { actSlot, actMerge, actSplit, overclockFx, overclockCrew, coKey, coDef, copLeftOf, copLadder, copMaxOf, W_MEL, W_RNG, KS_ATTACK, ksWeapon, tierRoll, kindOfName, defAttr, canDefend, monRowOf, partyMatch, pickToggle, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monLineFor, SAY, deathBurstWound, fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, heroTargets, encounterWith, turnSkipTags, attackKind, pickerExtras, coPick } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct, fxStack, holdFree, saveDone, saveTurnClears } from "./logic/effects.js";
 import { attrStartCost, attrFixCells, skillFixCells, xpFixCells } from "./logic/fix.js";
 import { checkSkills, checkAttrs, guessStarts, respecSummary, START_SLOTS, setOf, applySet, swapInSet, specSplit, specName, specErrors } from "./logic/respec.js";
@@ -1271,7 +1272,7 @@ import { FITS, feelMod, feelLabel, feelBanner, parseFeel, cleanFeel, FEEL_MAX } 
 import { bulkRun, bulkSettle, slowTwice } from "./logic/bulk.js";
 import { xpRows, xpAward, attendFrom, groupOk, sessionSheet, attendWho } from "./logic/xp.js";
 import { isBag, isHeel, heelOn, inHeel, hideInHeel, LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, gearUndoOk, GEAR_UNDO_MS, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, CREDITS_MAX, keepPins, healItemTap, isHealItem, healItemSteps, healItemOk, healUsedUp, ZERO_SHOP, isSpareSec, SPARE_NOTE, shopSections } from "./logic/gear.js";
-import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow } from "./logic/turns.js";
+import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow, initReorder } from "./logic/turns.js";
 import { withinFt, untilNextTurn } from "./logic/area.js";
 import { isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList , swapPlan} from "./logic/tokens.js";
 
@@ -1471,22 +1472,24 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
   const ks = !whoName && !proxy && ksArmed() && ksWeapon(label); // Dec 9: not Unconventional Weapons / grenades
   if (ks) { label = "KILL SHOT · " + label; setKS(false); fillPowers(); setTimeout(() => markPowerUsed("combat"), 0); }
   // A power that's on can change the roll: Avatar's +1 Spellcasting, the Wraith's unseen first strike (+1, then they reappear)
-  const pxAct = proxy ? partyAct.find(p => sameName(p.name, proxy.name)) : null; // the GM rolling for a Faded Wraith (Nov 30)
-  const ad = !whoName ? (proxy ? (pxAct?.n === "hit and fade" || (pxAct?.n === "corpse walk" && cwFor(cwMd, proxy.name)) ? ACTIVE[pxAct.n] : null) : actDef()) : null;
+  const pxActs = proxy ? partyAct.filter(p => sameName(p.name, proxy.name)) : []; // the GM rolling for a Faded Wraith (Nov 30)
+  const pxAct = pxActs.find(p => p.n === "hit and fade" || (p.n === "corpse walk" && cwFor(cwMd, proxy.name))) || null;
+  const ad = !whoName ? (proxy ? (pxAct ? ACTIVE[pxAct.n] : null) : actDef()) : null;
   if (ad?.skill && ad.skill[0].test(label)) { m += ad.skill[1]; label = `${label} · ${ad.t} +${ad.skill[1]}`; }
-  const aa = !whoName && !proxy ? actGet() : null;
+  const aa = !whoName && !proxy ? actGet("corpse walk") : null;
   const blindT = blindTarget(pickTg, pTgt, [], isGM && !pUse(), (n) => tagged("blind", n)); // Dec 1: this attack's targets only // a Blind target doesn't care about being unseen (Jake, Nov 30)
   let pb = null; // a power's attack bonus, saved on the roll so Roll History shows it even when a long label cuts it off (Nov 30)
   const nt = []; // notes for the Success Delta breakdown: things nobody can see on the roll itself (Dec 1 bug hunt)
   if (ad?.strike && ad.every && KS_ATTACK.test(label) && blindT) { label = `${label} · ${blindT} is blind: no unseen bonus`; nt.push(`${blindT} is Blind: no Hit and Fade +${ad.strike}`); }
-  else if (ad?.strike && !ad.keep && !ad.every && KS_ATTACK.test(label) && blindT) { nt.push(`${blindT} is Blind: no unseen bonus`); label = `FROM THE SHADOWS · ${label} · ${blindT} is blind: no bonus`; setTimeout(() => endActive("You strike and reappear."), 0); }
-  else if (ad?.strike && ad.every && KS_ATTACK.test(label)) { m += ad.strike; pb = ["Hit and Fade (unseen)", ad.strike]; label = `${ad.t} · ${label} +${ad.strike} unseen`; } // Hit and Fade: every attack, stays on
+  else if (ad?.strike && !ad.keep && !ad.every && KS_ATTACK.test(label) && blindT) { nt.push(`${blindT} is Blind: no unseen bonus`); label = `FROM THE SHADOWS · ${label} · ${blindT} is blind: no bonus`; setTimeout(() => endActive("You strike and reappear.", "disappear completely"), 0); }
+  else if (ad?.strike && ad.every && KS_ATTACK.test(label)) { m += ad.strike; pb = ["Hit and Fade (unseen)", ad.strike]; label = `${ad.t} · ${label} +${ad.strike} unseen`;
+    if (!proxy && actGet("disappear completely")) setTimeout(() => endActive("You strike: Disappear Completely ends (Hit and Fade keeps you faded).", "disappear completely"), 0); } // Hit and Fade: every attack, stays on
   else if (ad?.strike && ad.keep && KS_ATTACK.test(label) && !(proxy ? cwStruck(proxy.name) : aa?.st || cwStruck(myChar()))) { // Corpse Walk: first attack after rising only, the power keeps going
     m += ad.strike; pb = ["Corpse Walk (risen)", ad.strike]; label = `${ad.t} · ${label} +${ad.strike} risen`;
     // the room's corpse entry remembers the first strike, so it counts once whether the player or the GM (Party view) rolls it (Nov 30)
     const cwWho = proxy ? proxy.name : myChar(); cwSend({ op: "strike", who: cwWho, corpse: cwFor(cwMd, cwWho)?.corpse || aa?.corpse || "" });
     if (!proxy) { setActive(aa.n, { ...aa, st: 1 }); setTimeout(() => updateActive(), 0); } }
-  else if (ad?.strike && !ad.keep && KS_ATTACK.test(label)) { m += ad.strike; pb = ["From the Shadows (unseen)", ad.strike]; label = `FROM THE SHADOWS · ${label} +${ad.strike} unseen`; setTimeout(() => endActive("You strike and reappear."), 0); }
+  else if (ad?.strike && !ad.keep && KS_ATTACK.test(label)) { m += ad.strike; pb = ["From the Shadows (unseen)", ad.strike]; label = `FROM THE SHADOWS · ${label} +${ad.strike} unseen`; setTimeout(() => endActive("You strike and reappear.", "disappear completely"), 0); }
   if (nb) label = `${label || "Roll"} · ${nb > 0 ? "+" + nb + " bonus" : nb + " penalty"}`;
   const dice = ks ? [1, 1, 1, 1] : real || [rollDie(), rollDie(), rollDie(), rollDie()];
   if (real) label = (String(label || "Roll").slice(0, 46) + " · analog").trim(); // rolled with physical dice, typed in
@@ -1507,7 +1510,7 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
   // Combat numbers for the Success Delta card (background.html pairs an attack with the defender's next Adroitness roll)
   // atk: this was an attack roll. db: its damage bonus (melee or ranged). ab: this roller's Armor Bonus (with any armor power on)
   if (!whoName) {
-    const ab = num(V("H25")); if (ab != null) r.ab = ab + (proxy ? (ACTIVE[partyAct.find(p => sameName(p.name, proxy.name))?.n]?.armor || 0) : actDef()?.armor || 0);
+    const ab = num(V("H25")); if (ab != null) r.ab = ab + (proxy ? partyAct.filter(p => sameName(p.name, proxy.name)).reduce((t, p) => t + (ACTIVE[p.n]?.armor || 0), 0) : actDef()?.armor || 0);
     const cwE = cwFor(cwMd, proxy ? proxy.name : myChar()); if (cwE) r.ab = num(String(cwE.armor)) ?? 0; // inside a corpse: the corpse's armor counts
     if (r.ab != null && /adroitness/i.test(r.label)) { const au = await auraArmor(proxy ? proxy.name : myChar()); // Dec 9: inside a Bullet Stop ring
       if (au) { r.ab += au.n; r.nt = [...(r.nt || []), `Bullet Stop: +${au.n} Armor (inside ${au.from}'s 10 ft)`].slice(0, 3); } }
@@ -1930,7 +1933,7 @@ function liveSync(md) {
     const hurtN = (v) => liveOf(v).w.split("").filter(x => x === "1").length, wasN = hurtN(sheetVals);
     sheetVals = liveApply(sheetVals, liveMd[id]);
     // took a hit: Spirit Walk / Disappear Completely end (what the old "hurt" ping did)
-    if (!isGM && hurtN(sheetVals) > wasN) { const ad = actDef(); if (ad?.hurt) { setActive(""); endActive(ad.c === "rv" ? "Your body was hit. Your spirit snaps back." : "You took damage and reappear."); } } cache.set("sheet." + id, sheetVals); if (!mgrOn) drawSheet(); fadeCheck(); } } catch {}
+    if (!isGM && hurtN(sheetVals) > wasN) { actHurt(); } cache.set("sheet." + id, sheetVals); if (!mgrOn) drawSheet(); fadeCheck(); } } catch {}
   try { if (proxy?.vals && changed.includes(proxy.id)) proxy.vals = withLive(proxy.id, proxy.vals); } catch {}
   try { const ch = cache.get(ck("chars")); if (Array.isArray(ch)) { cache.set(ck("chars"), ch.map(c => changed.includes(c.id) ? { ...c, values: withLive(c.id, c.values) } : c)); }
     if (Array.isArray(lastParty)) lastParty.forEach(c => { if (changed.includes(c.id)) c.values = withLive(c.id, c.values); });
@@ -2043,7 +2046,7 @@ function drawSheet() {
     <div id="pwd" class="gpow pwd" hidden></div>
     ${V("E13") && !ptInEP() ? `<div class="g2">${ptMaxV() ? F(esc2(/\d/.test(V("G13")) || !V("G13") ? "Max " + V("E13") : V("G13")), ptMaxV()) : ""}<div class="fld"><small>${esc2(V("E13"))}</small>${ptCtl()}</div></div>` : ""}
     <div class="stabrow"><div class="stab">COMBAT</div><span class="stabbtns">${pUse() ? ptBtn() : ""}${camBtn()}${isGM ? tgtBtn() : ""}</span></div>${pUse() ? `<div id="ptgt" class="ptgt" ${pTgtOn() && pTgtHtml ? "" : "hidden"}>${pTgtOn() ? pTgtHtml : ""}</div>` : ""}
-    <div class="gcb3">${F("Melee Damage Bonus", V("H23"), "c", "cb:Melee Damage Bonus")}${F("Ranged Damage Bonus", V("H24"), "c", "cb:Ranged Damage Bonus")}${actDef()?.armor ? `<div class="fld c actarm ${actDef().c}"><small class="inft" data-inf="cb:Armor Bonus" data-sec="combat">Armor Bonus</small><div>${esc2(V("H25"))}<span class="actp ${actDef().c}" title="${esc2(actDef().t)}">+${actDef().armor}</span><button class="actarmx" title="Turn the +${actDef().armor} off (combat's over)">✕</button></div><em class="actnote">${esc2(POWER_CARDS[actGet().n]?.n || actDef().t)}: add +${actDef().armor}</em></div>` : F("Armor Bonus", V("H25"), "c", "cb:Armor Bonus")}</div>
+    <div class="gcb3">${F("Melee Damage Bonus", V("H23"), "c", "cb:Melee Damage Bonus")}${F("Ranged Damage Bonus", V("H24"), "c", "cb:Ranged Damage Bonus")}${actDef()?.armor ? `<div class="fld c actarm ${actDef().c}"><small class="inft" data-inf="cb:Armor Bonus" data-sec="combat">Armor Bonus</small><div>${esc2(V("H25"))}<span class="actp ${actDef().c}" title="${esc2(actDef().armT || actDef().t)}">+${actDef().armor}</span><button class="actarmx" title="Turn the +${actDef().armor} off (combat's over)">✕</button></div><em class="actnote">${esc2(actAll().filter(x => ACTIVE[x.n]?.armor).map(x => POWER_CARDS[x.n]?.n || ACTIVE[x.n].t).join(" + ") || actDef().t)}: add +${actDef().armor}</em></div>` : F("Armor Bonus", V("H25"), "c", "cb:Armor Bonus")}</div>
     <div class="gcop"><div class="fld"><small>Combat Options</small><div class="cowrap"><div class="copl">${opts.length ? opts.map(o => `<button class="cob" data-inf="co:${esc2(o)}" data-sec="combat">${esc2(tc(o))}</button>`).join("<br>") : `<span class="dimn2">None yet</span>`}</div><div class="codesc" hidden></div></div></div>
       <div class="fld c"><small class="inft" data-inf="cop" data-sec="combat">COP${copMaxT !== "" ? ` <span class="dimn">/ ${esc2(copMaxT)}</span>` : ""}</small><div class="ctl"><button id="copm" title="Use a point">−</button><b id="copv" title="Points left this combat">${esc2((m => isNaN(m) ? (V("H29") || "0") : String(Math.max(0, m - (parseInt(V("H29")) || 0))))(parseInt(copMaxT)))}</b><button id="copp" title="Give a point back">+</button></div></div></div>
     ${coUndoOn() ? `<button id="coUndo" class="coundo" title="Gives the point back and takes the effect off">↶ Undo ${esc2(coLast.nm)}${coLast.two ? " (first attack)" : ""}</button>` : ""}
@@ -2061,7 +2064,7 @@ function drawSheet() {
   fillPowers(); bindInfo(); updateKS(); updateActive(); publishActive(); bindPt(); pogQuick(); fxDraw(); bindGear();
   if ("BCDEFG".split("").some(c => V(c + "16"))) tip("wound", "You're hurt. Wound penalties are added to your rolls for you. HEAL moves wounds back to the left.");
   if (spellPk) { if (spellPk.id !== sheetId() || !/^mage$/i.test(V("C4").trim())) closeSpell(); else if (spellPk.sp !== V("F13")) { spellPk.sp = V("F13"); drawSpell(); } }
-  document.querySelectorAll("#shbody .actarmx").forEach(b => b.onclick = (e) => { e.stopPropagation(); endActive(); });
+  document.querySelectorAll("#shbody .actarmx").forEach(b => b.onclick = (e) => { e.stopPropagation(); endActive("", actAll().find(a => ACTIVE[a.n]?.armor)?.n || ""); });
   document.querySelectorAll("#shbody .rd").forEach(b => b.onclick = (e) => { e.stopPropagation();
     if (/^mage$/i.test(V("C4").trim()) && /^spellcasting/i.test(b.dataset.l || "")) return openSpell(); // Mages pick a spell first
     quickRoll(b.dataset.m, b.dataset.l, "", b.dataset.b); });
@@ -2110,7 +2113,7 @@ function drawSheet() {
     let w = +b.dataset.w; const on = !b.classList.contains("x");
     if (w < 3) { const lw = [0, 1, 2].map(i => !!V("BCD"[i] + "16")); w = on ? lw.indexOf(false) : lw.lastIndexOf(true); if (w < 0) return; }
     healUndo.delete(sheetId());
-    const ad = actDef(); if (on && ad?.hurt) { setActive(""); endActive(ad.c === "rv" ? "Your body was hit. Your spirit snaps back." : "You took damage and reappear."); }
+    if (on) actHurt();
     save({ wound: w, on }, () => setCell("BCDEFGH"[w] + "16", on ? "X" : "")).then(condReport);
   });
   $("heal").onclick = () => heal(1);
@@ -4668,18 +4671,29 @@ const ACTIVE = {
   "corpse walk": { t: "CORPSE WALK", x: "You're in the corpse for the scene: your skills and attributes, its body. Wounds go on the corpse, not you, and it ignores wound penalties until it reaches Dead. Its first attack after rising gets +2. When it's destroyed, a death burst hits everyone next to it (Damage Bonus +3), and you reform beside it. You can also set it off on purpose: it takes your action (no attacking and bursting on the same turn).", until: "manual", strike: 2, keep: true },
 };
 for (const [k, d] of Object.entries(ACTIVE)) d.c = POWER_CARDS[k]?.c || "bs";
-const actKey = () => ck("ns.active." + sheetId());
-const actGet = () => { try { const a = JSON.parse(store.get(actKey()) || "null"); return a && ACTIVE[a.n] ? a : null; } catch { return null; } };
-const actDef = () => { const a = actGet(); return a ? ACTIVE[a.n] : null; };
+// Two slots (Jake, Dec 14): one combat power and one utility power can be on at once (Hit and Fade + Disappear Completely,
+// Corpse Walk + Spirit Walk, Bullet Stop + Mind Over Matter, Flash Forward + Hive Link). Slot "c" keeps the old key.
+const actSlotOf = (n) => actSlot(n);
+const actKey = (sl = "c") => ck("ns.active." + sheetId() + (sl === "u" ? "~u" : ""));
+const actRead = (sl) => { try { const a = JSON.parse(store.get(actKey(sl)) || "null"); return a && ACTIVE[a.n] ? a : null; } catch { return null; } };
+const actAll = () => ["c", "u"].map(actRead).filter(Boolean);
+// actGet(): the first power that's on (combat first); actGet(n): that power if it's on
+const actGet = (n) => { const l = actAll(); return (n ? l.find(a => a.n === n) : l[0]) || null; };
+const actDef = () => actMerge(actAll().map(a => a.n), ACTIVE);
 // whose power it is: the sheet this window has open (never a character the GM is rolling for from the Party view)
 const ownName = () => String(sheetVals?.[2]?.[2] || "").trim().slice(0, 30);
-function setActive(n, extra = {}) { store.set(actKey(), n ? JSON.stringify({ n, sid: "", who: ownName(), at: Date.now(), ...extra }) : ""); publishActive(); }
+// setActive(n): turn n on in its slot. setActive("", {}, n): turn n off. setActive(""): turn everything off.
+function setActive(n, extra = {}, off = "") {
+  if (n) store.set(actKey(actSlotOf(n)), JSON.stringify({ n, sid: "", who: ownName(), at: Date.now(), ...extra }));
+  else if (off) { if (actGet(off)) store.set(actKey(actSlotOf(off)), ""); }
+  else { store.set(actKey("c"), ""); store.set(actKey("u"), ""); }
+  publishActive(); }
 // Everyone else sees it in the Party view (and the GM while working out damage): the character's name and the power
 const ACT_MD = NS + "/active";
 let actPub = "";
 function publishActive() {
   if (standalone || sheetOverride) return; // a window showing someone else's sheet never speaks for this player (Nov 30: Faded blinked on two pogs)
-  const a = actGet(), who = a ? a.who || ownName() : "", v = a && who ? { name: who, n: a.n, ...(a.bat ? { bat: a.bat } : {}) } : null, j = JSON.stringify(v);
+  const l = actAll(), a = l[0], b = l[1], who = a ? a.who || ownName() : "", v = a && who ? { name: who, n: a.n, ...(a.bat ? { bat: a.bat } : {}), ...(b ? { n2: b.n } : {}) } : null, j = JSON.stringify(v);
   if (a && !who) return; // sheet not loaded yet: don't publish a nameless power
   if (j === actPub) return; actPub = j; OBR.player.setMetadata({ [ACT_MD]: v }).catch(() => {}); setTimeout(fadeSync, 0); auraSoon(); // the Faded label on/off
 }
@@ -4691,7 +4705,7 @@ let selfAct = null; // this player's own published power (player metadata), the 
 // GM's windows (panel, GM screen, pop-out) agree and stop taking each other's label off.
 const lsEntries = () => { const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith("ns.active.")) out.push([k, localStorage.getItem(k)]); } } catch {} return out; };
 const fadedNames = (power = "hit and fade") => fadedWho(isGM ? [...partyAct, ...storedActs(lsEntries(), campaign, (a) => { const st = actMd?.[INIT];
-  return ACTIVE[a.n]?.until !== "combat" || (!!st?.open && (!a.sid || a.sid === st.sid)); })] : partyAct, selfAct, actGet(), ownName(), power);
+  return ACTIVE[a.n]?.until !== "combat" || (!!st?.open && (!a.sid || a.sid === st.sid)); })] : partyAct, selfAct ? actSplit([selfAct]).find(x => x.n === power) || null : null, actGet(power), ownName(), power);
 window.addEventListener("storage", (e) => { if (e.key && e.key.startsWith("ns.active.")) setTimeout(fadeSync, 100); });
 // GM window: a "Faded 🌫️" label on every Wraith with Hit and Fade on, off again when it ends (Jake, Nov 30)
 let fadeBusy = false, fadeKey = "";
@@ -4728,7 +4742,7 @@ async function fadeSync() {
 // stuck to the token, so it moves with it. Allies inside it get Bullet Stop's +2 automatically on their defense rolls.
 const AURA_MD = "com.newscolos.aura";
 const AURAS = { "bullet stop": { ft: 10, color: "#b38cff" } };
-const auraUsers = () => { const me2 = actGet(), list = me2 ? [...partyAct, { name: me2.who || ownName(), n: me2.n, bat: me2.bat }] : partyAct.slice();
+const auraUsers = () => { const list = [...partyAct, ...actAll().map(me2 => ({ name: me2.who || ownName(), n: me2.n, bat: me2.bat }))];
   const seen = new Set(); return list.filter(x => x?.name && AURAS[x.n] && !seen.has(nm(x.name)) && seen.add(nm(x.name))); };
 async function gridFt() { let mult = 5; try { const sc = await OBR.scene.grid.getScale(); if (sc?.parsed?.multiplier) mult = sc.parsed.multiplier; } catch {} return { dpi: await OBR.scene.grid.getDpi().catch(() => 150), mult }; }
 let auraT = 0, auraBusy = false, auraAgain = false;
@@ -4761,9 +4775,9 @@ async function auraArmor(who) {
       if (withinFt(dist, 10, tb.width / dpi, mb.width / dpi, mult)) return { n: 2, from: u.name }; }
   } catch {} return null;
 }
-const actBadge = (name) => { const me2 = actGet(), list = me2 ? [...partyAct, { name: me2.who || ownName(), n: me2.n }] : partyAct;
-  const f = list.find(x => x.name && x.name.toLowerCase() === String(name).trim().toLowerCase() && ACTIVE[x.n]); if (!f) return "";
-  const d = ACTIVE[f.n]; return `<div><span class="pact ${d.c}">${esc2(d.t)}${d.armor ? ` · +${d.armor} ARMOR BONUS` : ""}</span></div>`; };
+const actBadge = (name) => { const list = [...partyAct, ...actAll().map(me2 => ({ name: me2.who || ownName(), n: me2.n }))], seen = new Set();
+  const fs = list.filter(x => x.name && x.name.toLowerCase() === String(name).trim().toLowerCase() && ACTIVE[x.n] && !seen.has(x.n) && seen.add(x.n)); if (!fs.length) return "";
+  return `<div>${fs.map(f => { const d = ACTIVE[f.n]; return `<span class="pact ${d.c}">${esc2(d.t)}${d.armor ? ` · +${d.armor} ARMOR BONUS` : ""}</span>`; }).join(" ")}</div>`; };
 let actMd = null; // the last room metadata seen (the combat and its round)
 // A power that's used on the next attack (Kill Shot, Vanish, Corpse Walk, Death Mark; Avatar: Spellcasting) scrolls the
 // sheet to the skills that use it and gives them a soft glow, so the next tap is right there (Jake, Nov 29)
@@ -4777,9 +4791,9 @@ function goSkills(n) {
     rows.forEach(el => { el.classList.remove("skgo"); void el.offsetWidth; el.classList.add("skgo"); setTimeout(() => el.classList.remove("skgo"), 2400); });
   }, 150);
 }
-// Bug check Dec 14: only one ongoing power fits at a time. Starting a second one used to wipe the first without a word
+// Bug check Dec 14: one ongoing power per slot (combat / utility). Starting a second one used to wipe the first without a word
 // (Corpse Walk then Spirit Walk left the corpse stuck). Now it stops and says so; nothing is spent.
-function actBusy(n, el) { const a = actGet(); if (!a || a.n === n) return false;
+function actBusy(n, el) { const a = actRead(actSlotOf(n)); if (!a || a.n === n) return false;
   const nm = ACTIVE[a.n]?.t || a.n.toUpperCase(), msg = `${nm} is still on. End it with ✕ on the bar first, then use this. Nothing was spent.`;
   if (el) el.insertAdjacentHTML("afterend", `<div class="pwused">${esc2(msg)}</div>`); else obrNote(msg, "WARNING"); return true; }
 function startActive(n, extra = {}) {
@@ -4787,25 +4801,38 @@ function startActive(n, extra = {}) {
   setActive(n, { sid: ACTIVE[n].until === "combat" && st?.open ? st.sid : "", ...extra });
   announcePower(n); goSkills(n);
 }
-function endActive(note) {
-  const was = actGet();
-  setActive("");
+// Damage breaks the powers that break on damage (Spirit Walk, Disappear Completely); the other one stays on
+function actHurt() { for (const a of actAll()) { const d = ACTIVE[a.n]; if (!d?.hurt) continue;
+  endActive(d.c === "rv" ? "Your body was hit. Your spirit snaps back." : "You took damage and reappear.", a.n); } }
+// endActive(note, n): end power n (no n: the first one that's on)
+function endActive(note, n = "") {
+  const was = actGet(n || undefined);
+  if (!was) { if (sheetVals) drawSheet(); return; }
+  setActive("", {}, was.n);
   if (was?.n === "corpse walk" && was.corpse) cwSend({ op: "end", who: myChar(), corpse: was.corpse }); // the Revenant reforms by the corpse
   if (note && !standalone) OBR.notification.show(note, "WARNING").then(id => setTimeout(() => OBR.notification.close(id).catch(() => {}), noteMs("WARNING", 4000))).catch(() => {});
   if (sheetVals) drawSheet();
 }
 function updateActive() {
   const bar = $("actbar"); if (!bar) return;
-  let a = actGet();
-  if (a && a.n !== "corpse walk" && !powerUsed(kindOf(a.n)) && ACTIVE[a.n].until !== "combat") { setActive(""); a = null; } // New Day ends the scene-long ones; combat ones last until the combat ends
+  let bar2 = $("actbar2"); if (!bar2) { bar.insertAdjacentHTML("afterend", `<div id="actbar2" class="actbar" hidden></div>`); bar2 = $("actbar2"); }
+  // New Day ends the scene-long ones; combat ones last until the combat ends
+  for (const a0 of actAll()) if (a0.n !== "corpse walk" && !powerUsed(kindOf(a0.n)) && ACTIVE[a0.n].until !== "combat") setActive("", {}, a0.n);
+  let a = actRead("c");
   try { a = cwActive(a, cwMd, myChar()); } catch {} // Dec 3: Corpse Walk follows the room (the bar was missing in a window that hadn't started it)
-  if (a?.n === "corpse walk" && !cwFor(cwMd, myChar()) && !actGet()) a = null;
-  const d = a && ACTIVE[a.n];
-  bar.className = "actbar " + (d ? d.c : ""); bar.hidden = !d;
+  if (a?.n === "corpse walk" && !cwFor(cwMd, myChar()) && !actRead("c")) a = null;
+  const u = actRead("u"), cw0 = actGet("corpse walk") || (a?.n === "corpse walk" ? a : null);
+  const d = actMerge([a?.n, u?.n].filter(Boolean), ACTIVE);
   document.querySelectorAll("#shbody .skc").forEach(b => { const l = b.querySelector(".rd")?.dataset.l || "";
-    b.classList.toggle("acthold", !!d?.hold); b.classList.toggle("actstrike", !!d?.strike && !(d.keep && (a?.st || cwStruck(myChar()))) && KS_ATTACK.test(l));
+    b.classList.toggle("acthold", !!d?.hold); b.classList.toggle("actstrike", !!d?.strike && !(d.keep && (cw0?.st || cwStruck(myChar()))) && KS_ATTACK.test(l));
     const has = b.querySelector(".actb"), want = d?.skill && d.skill[0].test(l);
     if (want && !has) b.querySelector("b")?.insertAdjacentHTML("afterend", `<i class="actb" title="${esc2(d.t)}">+${d.skill[1]}</i>`); else if (!want && has) has.remove(); });
+  actBar(bar, a); actBar(bar2, u);
+}
+// One power's bar under the sheet (two when a combat and a utility power are both on)
+function actBar(bar, a) {
+  const d = a && ACTIVE[a.n];
+  bar.className = "actbar " + (d ? d.c : ""); bar.hidden = !d;
   if (!d) { bar.innerHTML = ""; return; }
   const st = actMd?.[INIT], rnd = st?.open ? String(st.round || 1) : "x", rr = !!d.reroll && a.fr === rnd;
   // Out of combat, a power with "scene" gives that many rerolls for the scene (a.sl = how many are spent)
@@ -4816,7 +4843,7 @@ function updateActive() {
   const cw = a.n === "corpse walk" && a.corpse ? `<br><b>In: ${esc2(a.corpse)}</b><button class="cwboom" title="Takes your action. Blow the corpse apart: pick who's next to it for the death burst, then you reform beside it. Tap twice.">💥 ACTIVATE DEATH BURST <small>(takes your action)</small></button>` : "";
   bar.innerHTML = `<span><b>${esc2(d.t)}</b><br>${esc2(d.x)}${cw}${rrBtn}</span><button class="actx" title="End it">✕</button>`;
   bar.querySelector(".actx").onclick = () => { // a Corpse Walk this window didn't start still ends the normal way (Dec 3)
-    if (!actGet() && a.n === "corpse walk") { cwSend({ op: "end", who: myChar(), corpse: a.corpse }); return; } endActive(); };
+    if (!actGet("corpse walk") && a.n === "corpse walk") { cwSend({ op: "end", who: myChar(), corpse: a.corpse }); return; } endActive("", a.n); };
   // Jake, Dec 1: set the burst off on purpose (tap twice, so a stray tap can't blow up the corpse)
   const cb = bar.querySelector(".cwboom"); if (cb) cb.onclick = (ev) => { ev.stopPropagation();
     // takes your action (Jake, Dec 1): in a fight, only on your own turn
@@ -4837,11 +4864,12 @@ function updateActive() {
   const ub = bar.querySelector(".actun"); if (ub) ub.onclick = () => { setActive(a.n, { ...a, sl: Math.max(0, (a.sl || 0) - 1) }); updateActive(); };
 }
 function actSync(md) {
-  actMd = md; const a = actGet(); if (!a) return; const d = ACTIVE[a.n], st = md?.[INIT];
-  if (d.until === "combat") {
-    if (!a.sid) { if (st?.open) setActive(a.n, { ...a, sid: st.sid }); }
-    else if (!st?.open || st.sid !== a.sid) return endActive();
-  }
+  actMd = md; const l = actAll(); if (!l.length) return; const st = md?.[INIT];
+  for (const a of l) { const d = ACTIVE[a.n];
+    if (d.until === "combat") {
+      if (!a.sid) { if (st?.open) setActive(a.n, { ...a, sid: st.sid }); }
+      else if (!st?.open || st.sid !== a.sid) endActive("", a.n);
+    } }
   updateActive(); // new round: the reroll tracker resets
 }
 async function announcePower(n, name = "") {
@@ -4858,7 +4886,8 @@ async function announcePower(n, name = "") {
 // follow: rolls the power itself calls for once it's running (they unlock after it's used and don't count as a new use).
 // Plain skill rolls the power only mentions in passing (Sneak to stay quiet, Acting when someone tests you) stay on the skill list.
 const POWER_ROLLS = {
-  "tapping the quietwire": { act: [{ k: "Streetwise", t: "Roll Streetwise" }] },
+  // Dec 14 (Jake): tier buttons like Meltdown. The place sets the difficulty; the GM tells you which, you tap it and roll
+  "tapping the quietwire": { act: [{ k: "Streetwise", t: "+2 Friendly place (locals, allies, your own turf)", l: "Friendly place +2 (Streetwise)" }, { k: "Streetwise", t: "+4 Neutral place (strangers)", l: "Neutral place +4 (Streetwise)" }, { k: "Streetwise", t: "+6 Hostile place (enemy ground)", l: "Hostile place +6 (Streetwise)" }, { k: "Streetwise", t: "+8 Enemy's inner circle", l: "Inner circle +8 (Streetwise)" }] },
   // Priest (Master, Priest tab): ask one question (no roll), or in combat a free Smite that costs no invocations
   "commune": { act: [{ k: "Prayer", t: "In combat: free Smite (roll Prayer, no invocations)", l: "Free Smite (Prayer)" }], use: "Or ask your god one question (no roll):", ut: "Ask one question" },
   "bullet stop": "aura", // one button: +2 Armor Bonus until the combat ends (✕ or the GM's END COMBAT ends it); doesn't take your action
@@ -4877,7 +4906,7 @@ const POWER_ROLLS = {
   "mind over matter": { fn: "Something big, like flying the whole crew or tearing a wall open? Ask the GM for the tier, then tap it.", follow: [{ k: "Telekinesis", t: "Big feat +2 (within limits)", l: "Big feat +2 (Telekinesis)" }, { k: "Telekinesis", t: "Big feat +4 (pushing it)", l: "Big feat +4 (Telekinesis)" }, { k: "Telekinesis", t: "Big feat +6 (way beyond)", l: "Big feat +6 (Telekinesis)" }, { k: "Telekinesis", t: "Big feat +8 (past all limits)", l: "Big feat +8 (Telekinesis)" }] },
   "steady hold": { fn: "Something huge, like a building section or a docked ship? Ask the GM for the tier, then tap it.", follow: [{ k: "Telekinesis", t: "Big feat +2 (within limits)", l: "Big feat +2 (Telekinesis)" }, { k: "Telekinesis", t: "Big feat +4 (pushing it)", l: "Big feat +4 (Telekinesis)" }, { k: "Telekinesis", t: "Big feat +6 (way beyond)", l: "Big feat +6 (Telekinesis)" }, { k: "Telekinesis", t: "Big feat +8 (past all limits)", l: "Big feat +8 (Telekinesis)" }] },
   // Hacker's combat power: pick one. Burn their gear / Take the sentry roll Hacking; Overclock the crew is a Use (no roll)
-  "hijack": { act: [{ k: "Hacking", t: "Burn their gear: roll Hacking (vs their Intellect)", l: "Burn their gear (Hacking)" }, { k: "Hacking", t: "Take the sentry: roll Hacking", l: "Take the sentry (Hacking)" }], use: "Or, no roll:", ut: "Overclock the crew: +2 Damage Bonus for one round" },
+  "hijack": { act: [{ k: "Hacking", t: "Burn their gear: roll Hacking (vs their Intellect)", l: "Burn their gear (Hacking)" }, { k: "Hacking", t: "Take the sentry: roll Hacking", l: "Take the sentry (Hacking)" }], use: "Or, no roll:", ut: "Overclock the crew: +2 Damage Bonus for everyone for one round (added for you)" },
   "disappear completely": { fn: "Near enemies, or they're searching?", fl: "Stay quiet", follow: [{ k: "Sneak", t: "Stay quiet: roll Sneak" }] },
   "borrowed face": { fn: "Someone who knows them is testing you?", fl: "Pass the test", follow: [{ k: "Acting / Impersonation", t: "Pass the test: roll Acting / Impersonation" }] },
   // Dec 9 (Jake): pick the target, tap Mind Touch, one window: type the feeling, fits +1 / against -2, or push it (room)
@@ -4933,15 +4962,15 @@ function powerRollBtns(name) {
     const tot = pm.m + (r.x || 0);
     return `<button class="pwroll ${cls}" ${dis ? "disabled" : ""} data-m="${tot}" data-l="${esc2(`⚡ ${name} · ${lbl ? lbl + " (" + (r.l || r.k) + ")" : r.l || r.k}${r.x ? ` ${r.x}` : ""}${pm.un ? " untrained" : ""}`)}" data-b="${esc2(r.x ? "" : pm.br)}">${ROLL_ICON}<span>${esc2(r.t)}${pm.un ? " (untrained)" : ""}</span><b>${tot >= 0 ? "+" : ""}${tot}</b></button>`; };
   if (e === "arm") return `<div class="pwrolls">${usedNote}<button class="pwroll ksarm ${ksArmed() ? "on" : ""}" ${on && !ksArmed() ? "disabled" : ""}><span>${ksArmed() ? "Kill Shot is armed. Tap to cancel" : "Arm Kill Shot: your next attack roll is +, +, +, +"}</span></button></div>`;
-  if (e === "aura") { const a = actGet()?.n === "bullet stop"; // Jake, Nov 24: using Bullet Stop always gives the +2 Armor Bonus
+  if (e === "aura") { const a = !!actGet("bullet stop"); // Jake, Nov 24: using Bullet Stop always gives the +2 Armor Bonus
     return `<div class="pwrolls">${usedNote}<button class="pwroll bsaura ${a ? "on" : ""}" ${on && !a ? "disabled" : ""}>⚡<span>${a ? "Bullet Stop is on: +2 Armor Bonus. Tap to end it" : on ? "Used Today" : "Use Bullet Stop: +2 Armor Bonus until the combat ends (checks Used Today)"}</span></button>` +
       `<div class="pwtn">Use it on your turn. It doesn't take your action, so you can still fight. The +2 ends when the GM ends the combat, or with ✕. Using Bullet Stop spends your Meltdown for today.</div></div>`; }
-  const useBtn = (lbl) => `<button class="pwroll pwuse" data-act="${ACTIVE[key] ? esc2(key) : ""}" data-k="${esc2(key)}" data-n="${esc2(name)}" ${on ? "disabled" : ""}>⚡<span>${on ? (actGet()?.n === key ? "On now. End it with ✕ on the bar" : "Used Today") : lbl || `Use ${esc2(name)}: checks Used Today`}</span></button>`;
+  const useBtn = (lbl) => `<button class="pwroll pwuse" data-act="${ACTIVE[key] ? esc2(key) : ""}" data-k="${esc2(key)}" data-n="${esc2(name)}" ${on ? "disabled" : ""}>⚡<span>${on ? (actGet(key) ? "On now. End it with ✕ on the bar" : "Used Today") : lbl || `Use ${esc2(name)}: checks Used Today`}</span></button>`;
   const start = e.act ? e.act.map(r => btn(r, "", on)).join("") + (e.use ? `<div class="pwtn">${esc2(e.use)}</div>` + useBtn(esc2(e.ut)) : "") : useBtn();
   const alt = e.alt ? `<div class="pwtn">${esc2(e.an)}</div>` + e.alt.map(r => btn(r, "", on)).join("") : "";
   const follow = e.follow ? `<div class="pwtn">${esc2(e.fn)} ${on ? "Roll it here:" : "These rolls unlock once you use it."}</div>` + e.follow.map(r => btn(r, r.feel ? "pwtether pwfeel" : "pwtether", !on, e.fl)).join("") : "";
   if (e.pick) { // Meltdown (Dec 9): pick one of three, each spends the combat use
-    const bs = (myDaily || []).some(n => /^bullet stop$/i.test(n)) ? "" : (() => { const a = actGet()?.n === "bullet stop";
+    const bs = (myDaily || []).some(n => /^bullet stop$/i.test(n)) ? "" : (() => { const a = !!actGet("bullet stop");
       return `<div class="pwtn"><b>Bullet Stop:</b> +2 Armor Bonus for the rest of this combat (allies within 10 ft +2 until your next turn). Doesn't take your action.</div><button class="pwroll bsaura ${a ? "on" : ""}" ${on && !a ? "disabled" : ""}>⚡<span>${a ? "Bullet Stop is on: +2 Armor Bonus. Tap to end it" : on ? "Used Today" : "Bullet Stop: +2 Armor Bonus until the combat ends"}</span></button>`; })();
     return `<div class="pwrolls">${usedNote}<div class="pwtn"><b>Pick one.</b> Surge, Shockwave or Bullet Stop: any of them spends today's combat use.</div><div class="pwtn"><b>Surge:</b> one big act. Tell the GM what you\'re doing, the GM calls the tier, then tap that tier to roll.</div>${start}<div class="pwtn"><b>${esc2(e.an)}</b></div>${e.alt.map(r => btn(r, "", on)).join("")}${bs}</div>`; }
   return `<div class="pwrolls">${usedNote}${start}${alt}${follow}</div>`;
@@ -4981,7 +5010,7 @@ async function fillPowers() {
       const kd = x.kind || "combat";
       box.querySelectorAll(".ksarm").forEach(b => b.onclick = (e) => { e.stopPropagation(); if (powerUsed(kd) && !ksArmed()) return; const arming = !ksArmed(); setKS(arming); if (arming) announcePower("kill shot", "Kill Shot"); show(); if (arming) goSkills("kill shot"); });
       box.querySelectorAll(".bsaura").forEach(b => b.onclick = (e) => { e.stopPropagation();
-        if (actGet()?.n === "bullet stop") return endActive();
+        if (actGet("bullet stop")) return endActive("", "bullet stop");
         if (powerUsed(kd)) return;
         if (actBusy("bullet stop", b)) return;
         { const st = (actMd || lastMd)?.[INIT]; markPowerUsed(kd); startActive("bullet stop", { bat: { sid: st?.open ? st.sid : "", r: st?.round || 1 } }); } drawSheet(); });
@@ -5007,6 +5036,12 @@ async function fillPowers() {
           if (!pick || !pick.length) return;
           if (tagged("machine", pick[0])) { b.insertAdjacentHTML("afterend", `<div class="pwused">${esc2(pick[0])} is a machine. Corpse Walk needs a body that was once alive. Nothing was spent.</div>`); return; }
           infOpen = ""; markPowerUsed(kd); startActive("corpse walk", { corpse: pick[0] }); cwSend({ op: "start", who: myChar(), corpse: pick[0], sid: sheetId() }); drawSheet(); return; }
+        // Hijack → Overclock the crew (Dec 14): +2 Damage Bonus for everyone in the party for one round, on everyone's strip
+        if (b.dataset.k === "hijack" && !standalone) { markPowerUsed(kd); infOpen = "";
+          const inFight = !!(actMd || lastMd)?.[INIT]?.open, crew = overclockCrew(partyNamesNow(), myChar());
+          await fxAdd("Overclock", overclockFx(inFight), crew).catch(() => {}); announcePower(b.dataset.k, "Overclock the crew");
+          obrNote(`Overclock: +2 Damage Bonus for ${crew.join(", ")}${inFight ? " until " + (myChar() || "the Hacker") + "'s next turn" : " (✕ on the strip when it's done)"}. Then the gear smokes.`, "INFO");
+          show(); return; }
         markPowerUsed(kd); infOpen = "";
         if (b.dataset.act) { startActive(b.dataset.act); drawSheet(); } else { announcePower(b.dataset.k, b.dataset.n); show(); }
         } finally { pwUseBusy = false; } }); // every daily gets a table card
@@ -6631,7 +6666,7 @@ function drawInitList() {
   const st = initMd[INIT], list = st?.open ? initEntries(initMd) : [];
   const ended = !st?.open && st?.endAt && Date.now() - st.endAt < 30 * 60e3;
   box.innerHTML = !st?.open ? `<div class="empty" style="font-size:12px">No combat running. Call for initiative to start.${ended ? `<br>Last fight ended by <b>${esc2(st.endBy || "an older version of the extension")}</b> at ${new Date(st.endAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}. <button id="iUndoEnd" class="sref hist" title="Open that fight again: same order, same round, same turn">↶ Undo end</button>` : ""}</div>`
-    : list.length ? list.map((e, i) => `<div class="irow ${e.id === st.cur ? "cur" : ""}"><span class="n">${i + 1}</span><b>${esc2(e.name)}</b><small>${e.pc ? "player" : ""}</small><span class="t">${big(e.total)}</span><button class="ix" data-id="${esc2(e.id)}" title="Remove">✕</button></div>`).join("")
+    : list.length ? list.map((e, i) => `<div class="irow ${e.id === st.cur ? "cur" : ""}"><span class="n">${i + 1}</span><b>${esc2(e.name)}</b><small>${e.pc ? "player" : ""}</small><span class="t">${big(e.total)}</span><span class="imv"><button class="iup" data-id="${esc2(e.id)}" title="Move up one spot (Hive Link: put the crew on the best initiative)" ${i ? "" : "disabled"}>▲</button><button class="idn" data-id="${esc2(e.id)}" title="Move down one spot" ${i < list.length - 1 ? "" : "disabled"}>▼</button></span><button class="ix" data-id="${esc2(e.id)}" title="Remove">✕</button></div>`).join("")
     : `<div class="empty" style="font-size:12px">Waiting for rolls… Players roll Adroitness on their CHARACTER SHEET tab.</div>`;
   if ($("iStep")) { $("iStep").hidden = !list.length; $("iRound").textContent = list.length ? "Round " + (st.round || 1) : ""; }
   if ($("iEnd")) $("iEnd").hidden = !st?.open; // combat-only (Jake's handoff, Nov 29)
@@ -6641,6 +6676,15 @@ function drawInitList() {
   // who at the table hasn't rolled yet (Jake, Nov 29)
   const still = $("iStill"); if (still) { const need = st?.open ? stillToRoll(partyNow().map(c => pCell(c.values || [], "C3") || c.name), list) : [];
     still.hidden = !need.length; still.innerHTML = need.length ? `<small>STILL TO ROLL</small> ${need.map(n => `<span>${esc2(n)}</span>`).join("")}` : ""; }
+  // ▲ / ▼ (Jake, Dec 14): move someone one spot; the rolled number stays, only the order changes, on every screen
+  box.querySelectorAll(".iup,.idn").forEach(b => b.onclick = async () => { if (!isGM) return;
+    box.querySelectorAll(".iup,.idn").forEach(x => x.disabled = true);
+    try { const md = await OBR.room.getMetadata(), ch = initReorder(initEntries(md), b.dataset.id, b.classList.contains("iup") ? -1 : 1); if (!ch) return;
+      const up = {};
+      for (const [k, v] of Object.entries(md)) if (k.startsWith(INIT + "/p/") && v?.id && ch[v.id] !== undefined) up[k] = { ...v, k: ch[v.id] };
+      const ms = md[INIT + "/m"]; if (Array.isArray(ms) && ms.some(e => e && ch[e.id] !== undefined)) up[INIT + "/m"] = ms.map(e => e && ch[e.id] !== undefined ? { ...e, k: ch[e.id] } : e);
+      await OBR.room.setMetadata(up);
+    } catch (e) { obrNote("Couldn't move them: " + (e?.message || e), "ERROR"); drawInitList(); } });
   box.querySelectorAll(".ix").forEach(b => b.onclick = async () => {
     const s = (await OBR.room.getMetadata())[INIT]; if (!s) return;
     await OBR.room.setMetadata({ [INIT]: { ...s, removed: [...(s.removed || []), b.dataset.id] } });
@@ -7432,13 +7476,13 @@ function gmStrip(v, cell) {
   const n = (a1) => num(cell(v, a1)), sg = (x) => x > 0 ? "+" + x : String(x);
   const name = cell(v, "C3"), type = cell(v, "C4");
   // an armor power that's on (Bullet Stop +2, Avatar +1) counts toward their Armor Bonus
-  const pw = partyAct.find(p => p.name === name), extra = (pw && ACTIVE[pw.n]?.armor) || 0;
+  const extra = partyAct.filter(p => p.name === name).reduce((t, p) => t + (ACTIVE[p.n]?.armor || 0), 0);
   const adr = n("C7"), arm = n("H25"), cop = n("H29"), copMax = copMaxOf(cell(v, "H28"), num(cell(v, "F5"))), pts = n("F13"), ptsMax = num(/^\d+$/.test(cell(v, "H13")) ? cell(v, "H13") : cell(v, "G13"));
   const cred = n("F7"), lvl = n("F5"), xp = n("F3"), pen = n("C12");
   const chip = (k, val, cls = "", tip = "") => `<span class="gmc ${cls}" ${tip ? `title="${esc2(tip)}"` : ""}><small>${k}</small><b>${val}</b></span>`;
   const out = [];
   if (adr != null) out.push(chip("ADR", sg(adr), "def", "Adroitness: what they defend with"));
-  if (arm != null) out.push(chip("ARMOR", sg(arm + extra) + (extra ? `<i>+${extra}</i>` : ""), "def" + (extra ? " pwr" : ""), extra ? `Armor Bonus ${sg(arm)}, plus ${extra} from ${ACTIVE[pw.n]?.t || "a power"}` : "Armor Bonus"));
+  if (arm != null) out.push(chip("ARMOR", sg(arm + extra) + (extra ? `<i>+${extra}</i>` : ""), "def" + (extra ? " pwr" : ""), extra ? `Armor Bonus ${sg(arm)}, plus ${extra} from ${partyAct.filter(p => p.name === name && ACTIVE[p.n]?.armor).map(p => ACTIVE[p.n].t).join(" + ") || "a power"}` : "Armor Bonus"));
   // H29 is points SPENT (since Nov 25), so left = max - spent
   if (copMax) { const cl = Math.max(0, copMax - (cop ?? 0)); out.push(chip("COP", `${cl}/${copMax}`, cl <= 0 ? "empty" : "", "Combat Option Points left")); }
   const pt = /mage/i.test(type) ? "SP" : /priest/i.test(type) ? "INV" : "";
@@ -7953,8 +7997,8 @@ let condSeen = {}, pingSeen = 0;
 // show a wound the GM's window just marked right away (row 16, columns B-H), before the sheet's reload comes back
 function markNow(i) { try { if (!sheetVals || i < 0 || i > 6) return; sheetVals[15] = sheetVals[15] || []; sheetVals[15][i + 1] = "X"; if (!mgrOn) drawSheet(); fadeCheck(); } catch {} }
 // Hit and Fade ends on a Critical Wound or worse (Nov 30: nothing ended it)
-function fadeCheck() { try { if (standalone || actGet()?.n !== "hit and fade") return;
-  if (fadeEnds("BCDEFGH".split("").map(c => !!V(c + "16")))) endActive("Critical Wound: you can't fade anymore. Hit and Fade ends."); } catch {} }
+function fadeCheck() { try { if (standalone || !actGet("hit and fade")) return;
+  if (fadeEnds("BCDEFGH".split("").map(c => !!V(c + "16")))) endActive("Critical Wound: you can't fade anymore. Hit and Fade ends.", "hit and fade"); } catch {} }
 function adMeta(md, first) {
   const hiChanged = JSON.stringify(lastMd?.[HEALIT] || {}) !== JSON.stringify(md?.[HEALIT] || {});
   lastMd = md; if (hiChanged) hiSync();
@@ -7965,7 +8009,7 @@ function adMeta(md, first) {
     if (p.id === "*" && !mgrOn) { partyOn ? showParty() : sheetVals && loadSheet(true); }
     else if (p.id && p.id !== sheetId() && partyOn) hurtRefresh("pc", p.id); // the Party list
     else if (p.id && p.id === sheetId() && !mgrOn) {
-      const ad = actDef(); if (p.hurt && ad?.hurt) { setActive(""); endActive(ad.c === "rv" ? "Your body was hit. Your spirit snaps back." : "You took damage and reappear."); }
+      if (p.hurt) actHurt();
       if (Number.isInteger(p.box)) markNow(p.box); loadSheet(true); } }
   if (!isGM || UPLINK) return;
   if ($("adLast")) $("adLast").textContent = adLast();
@@ -8028,7 +8072,7 @@ function cwStruck(name) { try { return !!cwFor(cwMd, name)?.st; } catch { return
 let cwNoSeen = "";
 function cwNoSync(md) { const q = md?.[CWNO]; if (!q?.t || String(q.t) === cwNoSeen) return; const first = !cwNoSeen; cwNoSeen = String(q.t);
   if (first && Date.now() - q.t > 60e3) return; if (!sameName(q.who, myChar())) return;
-  const a = actGet(); if (a?.n === "corpse walk" && sameName(a.corpse, q.corpse)) setActive("");
+  const a = actGet("corpse walk"); if (a && sameName(a.corpse, q.corpse)) setActive("", {}, "corpse walk");
   useToggle("combat", false); // the combat use comes back
   OBR.notification.show(`${q.corpse} is a machine. Corpse Walk needs a body that was once alive. Your combat use is back.`, "WARNING").catch(() => {}); }
 function cwSync(md) { try { cwNoSync(md); } catch {} try { liveSync(md); } catch {}
@@ -8039,7 +8083,7 @@ function cwSync(md) { try { cwNoSync(md); } catch {} try { liveSync(md); } catch
     try { if (isGM && JSON.stringify(md[MONTAGS]) !== montagsSent && monId() && md[MONTAGS].enc === monId()) { const c = cache.get("mon." + monId());
       if (Array.isArray(c) && JSON.stringify(c) !== JSON.stringify(monVals)) { monVals = c; montagsSent = JSON.stringify(md[MONTAGS]); drawMonsters(); } } } catch {} } const k = JSON.stringify(md?.[CWSTATE] || {}); if (k === cwKey) return; cwKey = k; const was = cwMd; cwMd = md?.[CWSTATE] || {};
   // the GM's Reset for Battle cleared it (Jake, Nov 30): this Revenant's Corpse Walk bar goes away too, quietly (no "end" sent)
-  try { const a = actGet(); if (a?.n === "corpse walk" && myChar() && cwEnded(was, cwMd, myChar())) { setActive(""); updateActive(); } } catch {}
+  try { const a = actGet("corpse walk"); if (a && myChar() && cwEnded(was, cwMd, myChar())) { setActive("", {}, "corpse walk"); updateActive(); } } catch {}
   // Dec 3: my corpse was just destroyed by a hit (auto damage in the GM's window): the death burst picker opens here, for me
   try { const me3 = myChar(); if (!isGM && me3 && cwNewlyDead(was, cwMd, me3)) { const e3 = cwFor(cwMd, me3);
     obrNote(`${e3.corpse} is destroyed. Pick who the death burst hits.`, "WARNING"); setTimeout(() => cwBurst(me3, e3.corpse).catch(() => {}), 300); } } catch {}
@@ -8060,7 +8104,7 @@ async function cwBurst(who, corpse, manual = false) { // manual: the 💥 ACTIVA
       : `${corpse} is destroyed. Tap 💥 on the Corpse Walk bar (or the Dead box again) for the death burst.`, manual ? "INFO" : "WARNING"); return; }
     const e2 = cwFor((await OBR.room.getMetadata())[CWSTATE] || {}, who); if (!e2) return; // another window did it meanwhile
     announcePower("death burst"); cwSend({ op: "burst", who, corpse, targets: pick || [] });
-    const a = actGet(); if (a?.n === "corpse walk" && sameName(myChar(), who)) setActive(""); // no "end": the burst does it
+    const a = actGet("corpse walk"); if (a && sameName(myChar(), who)) setActive("", {}, "corpse walk"); // no "end": the burst does it
     updateActive(); if (sheetVals) drawSheet();
     obrNote(`${corpse} bursts${pick.length ? ` (hits ${pick.join(", ")})` : ""}. ${who} reforms beside it.`, "WARNING");
   } finally { cwBursting = ""; }
@@ -8418,7 +8462,7 @@ async function undoTurn(snap, moveBack) {
 let undoSeen = 0;
 function undoTurnHear(md) {
   const q = md?.[UNDOTURN]; if (!q?.ts || q.ts === undoSeen) return; undoSeen = q.ts;
-  const a = actGet(); if (a && (a.at || 0) >= q.since) { setActive(""); if (sheetVals) drawSheet(); }
+  let ch = 0; for (const a of actAll()) if ((a.at || 0) >= q.since) { setActive("", {}, a.n); ch = 1; } if (ch && sheetVals) drawSheet();
 }
 let undoTurnBusy = false;
 async function undoTurnAsk() { if (undoTurnBusy) return; undoTurnBusy = true; try { await undoTurnAsk0(); } finally { undoTurnBusy = false; } } // one at a time (Dec 2)
@@ -9016,7 +9060,7 @@ if (standalone) {
     updateInitBanner(); actSync(await OBR.room.getMetadata()); try { cwSync(await OBR.room.getMetadata()); } catch {} try { fxSync(await OBR.room.getMetadata()); tipsRoom = (await OBR.room.getMetadata())[TIPS_MD] || []; } catch {} adMeta(await OBR.room.getMetadata(), true);
     if (!FULLSHEET) window.addEventListener("storage", (e) => { if (e.key === "ns.sd:" + OBR.room.id) { autoDamage(); taserTick(); } }); // the panel does it, not the full-screen copy
     if (isGM && !UPLINK && !FULLSHEET) { const beat = () => store.set("ns.adAlive:" + OBR.room.id, String(Date.now())); beat(); setInterval(beat, 2000); }
-    const readAct = (ps) => { partyAct = ps.map(p => p.metadata?.[ACT_MD]).filter(Boolean); fadeSync(); auraSoon(); if (partyOn && lastParty && $("shbody")) drawParty($("shbody"), lastParty); };
+    const readAct = (ps) => { partyAct = actSplit(ps.map(p => p.metadata?.[ACT_MD]).filter(Boolean)); fadeSync(); auraSoon(); if (partyOn && lastParty && $("shbody")) drawParty($("shbody"), lastParty); };
     readAct(await OBR.party.getPlayers()); OBR.party.onChange(readAct);
     const readSelf = (md) => { const v = md?.[ACT_MD] || null; if (JSON.stringify(v) !== JSON.stringify(selfAct)) { selfAct = v; fadeSync(); } };
     readSelf(await OBR.player.getMetadata()); OBR.player.onChange((p) => readSelf(p.metadata));

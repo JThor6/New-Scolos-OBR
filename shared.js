@@ -177,8 +177,10 @@ export const INIT = "com.newscolos.init";
 // Hidden monster names (the GM's HIDE list), shared so players' screens can leave them out (Nov 29, #41)
 export const HIDDEN = "com.newscolos.hidden";
 // Order: highest total first; ties go to higher Adroitness, then players before non-players, then random.
+// k: the GM moved them with ▲ / ▼ (Dec 14, Hive Link): a sort key in the same space as the totals; the shown number stays the roll
+const initKey = (e) => typeof e?.k === "number" ? e.k : e.total;
 export function initCompare(a, b) {
-  return (b.total - a.total) || ((b.adr || 0) - (a.adr || 0)) || ((b.pc ? 1 : 0) - (a.pc ? 1 : 0)) || (a.r - b.r);
+  return (initKey(b) - initKey(a)) || ((b.adr || 0) - (a.adr || 0)) || ((b.pc ? 1 : 0) - (a.pc ? 1 : 0)) || (a.r - b.r);
 }
 export function initEntries(md) {
   const st = md?.[INIT]; if (!st?.sid) return [];
