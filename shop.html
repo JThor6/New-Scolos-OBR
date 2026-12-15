@@ -51,6 +51,11 @@
   .shbuy { min-width:62px; padding:4px 6px; border-radius:6px; border:1px solid #6a7a2a; background:#1d2410; color:#e4ffa8; font:800 12px system-ui; cursor:pointer; }
   .shbuy:disabled { opacity:.35; cursor:default; } .shprice { color:#8a8f7a; font-size:11px; }
   .shopclosed { padding:10px 4px; color:#b0b4a0; font-size:13px; } .shopclosed small { color:#7d829c; }
+  /* HIRELINGS (Dec 15): days − / + beside HIRE */
+  .hdays { display:inline-flex; align-items:center; gap:2px; } .hdays small { color:#8a8f7a; font-size:10px; margin-left:2px; }
+  .hdm, .hdp { width:20px; height:22px; padding:0; border-radius:5px; border:1px solid #4d6a2a; background:#141a0e; color:#cfe9a0; font-weight:900; cursor:pointer; }
+  .hdin { width:28px; height:20px; text-align:center; border-radius:5px; border:1px solid #4d6a2a; background:#0e120a; color:#e4ffa8; font:800 12px system-ui; }
+  .shhire { min-width:92px; }
 </style>
 </head>
 <body>
@@ -71,6 +76,10 @@
   }
   document.addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b || b.disabled) return;
+    // HIRELINGS (Dec 15): − / + days beside HIRE (the button shows the total), HIRE sends the days
+    if (b.classList.contains("hdm") || b.classList.contains("hdp")) { const row = b.closest(".shopi"), inp = row.querySelector(".hdin");
+      inp.value = Math.max(1, Math.min(60, (parseInt(inp.value) || 1) + (b.classList.contains("hdp") ? 1 : -1))); hireLabel(row); return; }
+    if (b.dataset.hire) { const d = Math.max(1, Math.min(60, parseInt(b.closest(".shopi").querySelector(".hdin")?.value) || 1)); b.disabled = true; b.textContent = "HIRING…"; ask({ act: "hire", n: b.dataset.hire, days: d }); return; }
     if (b.dataset.sb) { b.disabled = true; ask({ act: "buy", n: b.dataset.sb }); }
     else if (b.dataset.cp) ask({ act: "cgAdd", n: b.dataset.cp }); // Character Creator → Finish (Dec 9)
     else if (b.dataset.cm) ask({ act: "cgRem", n: b.dataset.cm });
@@ -78,6 +87,10 @@
     else if (b.classList.contains("shopx")) { $("wrap").className = "out"; ask({ act: $("shop").querySelector("[data-cp],[data-cm]") ? "cgClose" : "close" }); }
   });
   window.addEventListener("storage", (e) => { if (e.key === VIEW) render(); });
+  // the HIRE button says what the days picked cost
+  function hireLabel(row) { const b = row.querySelector("[data-hire]"), d = Math.max(1, parseInt(row.querySelector(".hdin")?.value) || 1); if (!b) return;
+    const cost = (+b.dataset.price || 0) * d; b.textContent = `HIRE ${d}d · ${cost.toLocaleString()}`; }
+  document.addEventListener("input", (e) => { if (e.target.classList?.contains("hdin")) hireLabel(e.target.closest(".shopi")); });
   render(); requestAnimationFrame(() => requestAnimationFrame(() => $("wrap").className = "in"));
 </script>
 </body>

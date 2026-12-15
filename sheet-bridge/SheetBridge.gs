@@ -8,7 +8,7 @@
  */
 
 const TABLE_CODE = 'CHANGE-ME';                          // pick a code; players type it once in Owlbear
-const BRIDGE_VER = '2026-12-14d';                       // bumped with each bridge change; the extension checks it
+const BRIDGE_VER = '2026-12-15a';                       // bumped with each bridge change; the extension checks it
 const CHARACTER_FOLDER_ID = '1AGoMytVf6xI8DWzMewiEtZF65M9kie88';
 // Folders the bridge may open: characters, plus the GM's encounter sheets
 const ENCOUNTER_FOLDER_ID = '1UQ_Zq4skyRzjUcaly95g98C2figf6tQs'; // Game Master > <campaign> > session sheets (Jake's layout, Dec 6)
@@ -190,6 +190,50 @@ function createCharacter(c, campaign) {
   // view only (Jake, Nov 24 2026): new characters are changed only through the extension, never straight in Drive
   if (email) { try { file.addViewer(email); } catch (e) { return { ok: true, id: file.getId(), name: name, warn: 'Sheet made, but sharing with ' + email + ' failed: ' + e.message }; } }
   return { ok: true, id: file.getId(), name: name };
+}
+// ---------------- HIRELINGS and CONVERT TO NPC (Dec 15) ----------------
+// A quick character sheet with none of the Character Creator's rules (a hireling's -3s, a monster's +3s): name, type
+// (any text: "Hireling", "NPC"), four attributes (-4..+4), up to 12 skills at any level, damage / armor bonuses, notes and
+// gear. Optional art: a monster's art key, borrowed as the portrait (the monster keeps its own files). In the room's
+// campaign folder, like the Character Creator. The extension tags it (NPC) or lists it (hireling) in the room.
+function quickCharacter(c, campaign) {
+  const name = String(c.name || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  if (!name) throw new Error('Give the character a name.');
+  const A = ['Adroitness', 'Raw Strength', 'Intellect', 'Charm'];
+  const attrs = A.map(function (a) { const r = Math.round(Number(c.attrs && c.attrs[a])); if (!(r >= -4 && r <= 4)) throw new Error('Attributes go from -4 to +4.'); return r; });
+  const skills = (c.skills || []).slice(0, 12).map(function (s) { return { name: String(s.name || '').trim().slice(0, 60), attr: A.indexOf(s.attr) >= 0 ? s.attr : 'Adroitness', level: Math.max(-6, Math.min(8, Math.round(Number(s.level) || 0))) }; }).filter(function (s) { return s.name; });
+  const folder = campaignFolder(CHARACTER_FOLDER_ID, campaign);
+  if (!folder) throw new Error('No campaign folder named ' + campaign + ' in the characters folder.');
+  let fname = name, n = 1; while (folder.getFilesByName(fname).hasNext()) { n++; fname = name + ' ' + n; }
+  const file = DriveApp.getFileById(TEMPLATE_ID).makeCopy(fname, folder);
+  const ss = SpreadsheetApp.openById(file.getId()), sh = mainTab(ss);
+  const text = function (v) { v = String(v == null ? '' : v); return /^[=@+\-]/.test(v) && isNaN(Number(v)) ? "'" + v : v; };
+  const type = String(c.type || 'NPC').trim().slice(0, 30);
+  sh.getRange('C3').setValue(text(fname)); sh.getRange('C4').setValue(text(type)); sh.getRange('C5').setValue('');
+  attrs.forEach(function (r, i) { sh.getRange('C' + (7 + i)).setValue(r); });
+  sh.getRange('F3').setValue(0); sh.getRange('F4').setValue(0); sh.getRange('F6').setValue(false); sh.getRange('F8').setValue(false);
+  sh.getRange('F7').setValue(Math.max(0, Math.round(Number(c.credits) || 0))); sh.getRange('F10').setValue(0);
+  const col = sh.getRange('B1:B60').getDisplayValues().map(function (r) { return String(r[0]).trim().toLowerCase(); });
+  const tr = col.indexOf('trained skills') + 1;
+  if (!tr) throw new Error('The character sheet template has no Trained Skills section.');
+  skills.forEach(function (s, i) {
+    sh.getRange('B' + (tr + 1 + i)).setValue(text(s.name)); sh.getRange('C' + (tr + 1 + i)).setValue(s.attr); sh.getRange('E' + (tr + 1 + i)).setValue(s.level); sh.getRange('I' + (tr + 1 + i)).setValue(s.level);
+  });
+  const mel = Math.max(0, Math.min(8, Math.round(Number(c.melee) || 0))), rng = Math.max(0, Math.min(8, Math.round(Number(c.ranged) || 0))), arm = Math.max(0, Math.min(8, Math.round(Number(c.armor) || 0)));
+  sh.getRange('H23').setFormula('=MAX(0,' + mel + '+C8)'); sh.getRange('H24').setValue(rng); sh.getRange('H25').setFormula('=MAX(' + (arm ? 1 : 0) + ',' + arm + '+C8)');
+  const inv = col.indexOf('inventory') + 1 || 45;
+  (c.notes || []).slice(0, 20).forEach(function (t, i) { sh.getRange('G' + (inv + 1 + i)).setValue(text(String(t).slice(0, 300))); });
+  sh.getRange('E13:H13').clearContent();
+  const rows = [['Item', 'Where', 'Size', 'Qty', 'Notes']];
+  (c.gear || []).slice(0, 40).forEach(function (g) { if (g && g.n) rows.push([String(g.n).slice(0, 200), String(g.where || 'Stash House'), String(g.size || 'S'), Math.max(1, Math.round(Number(g.qty) || 1)), String(g.note || '').slice(0, 300)]); });
+  writeGearTab(ss, rows);
+  // only the type's own tab (none for a Hireling / NPC)
+  ss.getSheets().forEach(function (s) { const t = s.getName().trim(); if (TYPE_TABS.indexOf(t) >= 0 && t !== type && ss.getSheets().length > 1) ss.deleteSheet(s); });
+  // the monster's art as the portrait (borrowed: changing pictures on the NPC never trashes the monster's files)
+  let art = false;
+  if (c.art) { try { const mi = monInfo(monKey(c.art)); if (mi && liveFile(mi.full) && liveFile(mi.small)) { const t = Date.now();
+    portraitSaveInfo(file.getId(), { pics: [{ full: mi.full, small: mi.small, t: t }], cur: mi.full, t: t, n: 1, borrowed: true }); art = true; } } catch (e) {} }
+  return { ok: true, id: file.getId(), name: fname, art: art };
 }
 // ---------------- GEAR (Dec 6): Loadout, Stash House, Flicker Surplus & Salvage ----------------
 // Each character sheet gets a "Gear" tab: Item | Where (Armor, Right hand, Left hand, Loadout, Stash House) |
@@ -1112,6 +1156,7 @@ function doPost(e) {
     const b = JSON.parse(e.postData.contents);
     if (b.code !== TABLE_CODE) return json({ ok: false, error: 'Wrong table code.' });
     if (b.create) return json(createCharacter(b.create, b.campaign));
+    if (b.quickChar) return json(quickCharacter(b.quickChar, b.campaign)); // Dec 15: hirelings, Convert to NPC
     if (b.stasis) return json(moveToStasis(b.id));
     if (b.cloneTo) return json(cloneCharacter(b.id, b.cloneTo));
     if (b.deleteChar) return json(deleteCharacter(b.id));
