@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<script>/* Orb Psalm (Dec 13): hide the page until its Orb look is on, so pop-ups never flash the New Scolos colours */try{if(localStorage.getItem("ns.game")==="orb"){var s=document.createElement("style");s.id="nsOrbWait";s.textContent="html{visibility:hidden!important}";document.head.appendChild(s);var l=document.createElement("link");l.id="nsOrbFonts";l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family=Grenze:wght@500;600;700&family=Grenze+Gotisch:wght@500;600;700&display=block";document.head.appendChild(l);setTimeout(function(){s.remove()},2500)}}catch(e){}</script>
+<style>
+  /* CLOCK SLIDE-OUT (Jake, Dec 15 2026): the Session Notes pop-out's ◷ button slides the session's clocks out from
+     behind its left edge, small, and they stay there while he reads the notes. Tap a box to tick it (same as the notes). */
+  html, body { margin:0; background:transparent; overflow:hidden; }
+  body { color:#f1f3f9; font-family:system-ui, sans-serif; zoom:0.85; }
+  #s { box-sizing:border-box; margin-right:2px; background:rgba(24,27,42,.72); border:1px solid rgba(255,255,255,.12); border-radius:12px;
+    transform:translateX(105%); opacity:.4; transition:transform .28s ease-out, opacity .28s ease-out; }
+  #s.in { transform:none; opacity:1; }
+  #s.out { transform:translateX(105%); opacity:.4; transition:transform .22s ease-in, opacity .22s ease-in; }
+  body.solid #s { background:#222639; }
+  header { display:flex; align-items:center; gap:6px; padding:6px 8px 4px 10px; }
+  header b { flex:1; font:800 11px system-ui; letter-spacing:.8px; color:#b8aef0; }
+  #x { background:transparent; border:1px solid #444a66; color:#c9cde0; border-radius:6px; width:20px; height:20px; cursor:pointer; font-weight:800; font-size:11px; padding:0; }
+  main { padding:0 8px 8px; }
+  .empty { font-size:12px; color:#9aa0b8; padding:4px 2px 2px; }
+  /* compact clock cards (the notes' cards, smaller) */
+  .nclk { gap:8px !important; padding:7px 8px !important; margin-top:6px !important; }
+  .nclk:first-child { margin-top:0 !important; }
+  .nclk-dial { width:38px !important; height:38px !important; }
+  .nclk-name { font-size:12.5px !important; }
+  .nclk-ct { font-size:10.5px !important; padding:1px 7px !important; }
+  .nclk-row { gap:4px !important; margin:5px 0 3px !important; }
+  .nclk-b { width:20px !important; height:20px !important; border-radius:5px !important; }
+  .nclk-b.on::after { left:5px !important; top:1px !important; width:5px !important; height:10px !important; border-width:0 2.5px 2.5px 0 !important; }
+  .nclk-desc { font-size:11px !important; color:#b9bcd0 !important; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .nclk-when { display:none; font-size:11px !important; }
+  .nclk.full .nclk-when { display:block; }
+</style></head>
+<body>
+<div id="s"><header><b>CLOCKS</b><button id="x" title="Slide the clocks away">✕</button></header><main id="m"></main></div>
+<script type="module">
+import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
+import { themeWatch } from "./theme.js?v=20261213h"; themeWatch(OBR);
+import { NOTES_CSS, notesClocks, clockHtml } from "./logic/notes.js";
+import { clockBind, clockFollow } from "./shared.js";
+document.head.insertAdjacentHTML("afterbegin", `<style>${NOTES_CSS}</style>`);
+const ID = "com.newscolos.clocks", FLAG = "ns.clkPop";
+const m = document.getElementById("m"), s = document.getElementById("s");
+const view = () => { try { return JSON.parse(localStorage.getItem("ns.notesView") || "null"); } catch { return null; } };
+function draw() {
+  const c = notesClocks(view()?.blocks);
+  m.innerHTML = c.length ? c.map(clockHtml).join("") : `<div class="empty">No clocks in these notes.</div>`;
+  fit();
+}
+// tap a box: ticks it and saves to the sheet (the notes pop-out and the GM tab follow through ns.notesView)
+clockBind(m, () => { const v = view(); return v?.sid ? { sid: v.sid, tab: v.tab } : null; });
+// the notes changed (another page ticked a clock, or the GM loaded other notes)
+window.addEventListener("storage", (e) => {
+  if (e.key === "ns.notesView") { const v = view(); if (!(v?.clk && clockFollow(m, v))) draw(); }
+  if (e.key === "ns.popSolid") solid();
+  if (e.key === FLAG && e.newValue !== "1") away(); // the notes pop-out closed or its ◷ was tapped again
+});
+const solid = () => { try { document.body.classList.toggle("solid", localStorage.getItem("ns.popSolid") === "1"); } catch {} };
+solid();
+// the window is only as tall as the clocks need (never cut off: up to the screen's height)
+let fitT = 0;
+function fit() {
+  if (!OBR.isAvailable) return;
+  clearTimeout(fitT); fitT = setTimeout(async () => {
+    let vh = 800; try { vh = await OBR.viewport.getHeight(); } catch {}
+    const h = Math.ceil(s.getBoundingClientRect().height * 0.85) + 4;
+    OBR.popover.setHeight(ID, Math.max(60, Math.min(h, vh - 100))).catch(() => {});
+  }, 60);
+}
+new ResizeObserver(fit).observe(s);
+// slide out of the notes' edge; slide back in before the window goes away
+let gone = false;
+async function away() {
+  if (gone) return; gone = true;
+  try { localStorage.removeItem(FLAG); } catch {}
+  s.classList.remove("in"); s.classList.add("out");
+  setTimeout(() => { if (OBR.isAvailable) OBR.popover.close(ID).catch(() => {}); else window.close(); }, 230);
+}
+document.getElementById("x").onclick = away;
+draw();
+requestAnimationFrame(() => requestAnimationFrame(() => s.classList.add("in")));
+</script></body></html>

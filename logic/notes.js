@@ -41,6 +41,8 @@ export function clockTick(boxes, k) {
 // The blocks with one clock's boxes changed (after a tick)
 export const notesWithClock = (blocks, key, boxes) => (blocks || []).map(b => b.clk?.key === key ? { ...b, clk: { ...b.clk, boxes: boxes.slice() } } : b);
 const SPARE = /^spare clock\b/i, CLOCKS_HEAD = /^clocks?$/i;
+// The clocks worth showing (Dec 15, the clock slide-out beside the notes): every clock row except the "Spare clock" blank
+export const notesClocks = (blocks) => (Array.isArray(blocks) ? blocks : []).filter(b => b.clk && b.h && !SPARE.test(b.h));
 // One clock card: a dial (a pie cut into the clock's segments) and a row of big boxes, both tappable (data-k), the
 // count, the reminder text, and the "Full: …" part on its own line (lit up once the clock is full)
 export function clockHtml(b) {
