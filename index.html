@@ -2715,8 +2715,16 @@ async function pnAdd(title, text, say) {
 // tell the players' screens to read the notes again (a tiny time stamp in the room)
 const PNPING = "com.newscolos/pnotes";
 function pnPing() { if (!standalone) OBR.room.setMetadata({ [PNPING]: Date.now() }).catch(() => {}); }
-let pnSeen = 0;
-function pnWatch(md) { const t = +md?.[PNPING] || 0; if (!t || t === pnSeen) return; const first = !pnSeen; pnSeen = t; if (!first) { PN.at = 0; if ($("refPn")?.closest("details")?.open) pnLoad(true); } }
+// Dec 15 (Jake: "they don't show up until F5"): two bugs. The very first ping in a room was taken for the starting value
+// and ignored, and a ping only reloaded when REFERENCE → Session Notes was open in the panel (not the pop-out). Now
+// every GM change reloads right away in the main panel, which also refreshes the pop-out. No polling: the GM's
+// add / edit / remove (and a message saved to Session Notes) sends the ping, so it's one read per change.
+let pnSeen = 0, pnInit = false;
+function pnWatch(md) { const t = +md?.[PNPING] || 0;
+  if (!pnInit) { pnInit = true; pnSeen = t; return; }
+  if (!t || t === pnSeen) return; pnSeen = t;
+  if (typeof PARTYPOP !== "undefined" && (PARTYPOP || FULLSHEET || UPLINK)) return; // the main panel does it (and publishes to the pop-out)
+  PN.at = 0; pnLoad(true); }
 async function pnLoad(fresh) {
   if (PN.gm == null) PN.gm = cache.get(pnCacheKey());
   pnDraw();
