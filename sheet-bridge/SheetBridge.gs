@@ -8,7 +8,7 @@
  */
 
 const TABLE_CODE = 'CHANGE-ME';                          // pick a code; players type it once in Owlbear
-const BRIDGE_VER = '2026-12-15b';                       // bumped with each bridge change; the extension checks it
+const BRIDGE_VER = '2026-12-15c';                       // bumped with each bridge change; the extension checks it
 const CHARACTER_FOLDER_ID = '1AGoMytVf6xI8DWzMewiEtZF65M9kie88';
 // Folders the bridge may open: characters, plus the GM's encounter sheets
 const ENCOUNTER_FOLDER_ID = '1UQ_Zq4skyRzjUcaly95g98C2figf6tQs'; // Game Master > <campaign> > session sheets (Jake's layout, Dec 6)
@@ -125,8 +125,15 @@ const ATTR_COST = { '-3': 0, '-2': 1, '-1': 3, '0': 7, '1': 14, '2': 25, '3': 41
 const START_LEVELS = [1, 0, 0, 0, -2, -2, -3, -3];                              // Skill List: starting skill levels
 
 // Character Generator: copy the Master into the characters folder and fill it in
+// Dec 15 (Jake): two characters never share a name in the same folder. The second "Raxx" becomes "Raxx 2", then
+// "Raxx 3"... like the Danger Room clones. selfId: the sheet being renamed or moved (its own name doesn't count).
+function freeName(folder, name, selfId) {
+  const taken = function (n) { const it = folder.getFilesByName(n); while (it.hasNext()) if (it.next().getId() !== selfId) return true; return false; };
+  let out = name, n = 1; while (taken(out)) { n++; out = String(name).slice(0, 36) + ' ' + n; }
+  return out;
+}
 function createCharacter(c, campaign) {
-  const name = String(c.name || '').trim().slice(0, 60);
+  let name = String(c.name || '').trim().slice(0, 60);
   if (!name) throw new Error('Give the character a name.');
   const type = String(c.type || '').trim();
   if (TYPE_TABS.indexOf(type) < 0) throw new Error('Pick a character type.');
@@ -153,6 +160,7 @@ function createCharacter(c, campaign) {
   const sg = starterGearRows(c.equip || {}, c.buy || [], c.gear || []); // Dec 6: Gear tab + Flicker Surplus purchases (checked before the sheet is made)
   const folder = campaignFolder(CHARACTER_FOLDER_ID, campaign);
   if (!folder) throw new Error('No campaign folder named ' + campaign + ' in the characters folder.');
+  name = freeName(folder, name); // Dec 15: a second Raxx is Raxx 2
   const file = DriveApp.getFileById(TEMPLATE_ID).makeCopy(name, folder);
   const ss = SpreadsheetApp.openById(file.getId());
   const sh = mainTab(ss);
@@ -204,7 +212,7 @@ function quickCharacter(c, campaign) {
   const skills = (c.skills || []).slice(0, 12).map(function (s) { return { name: String(s.name || '').trim().slice(0, 60), attr: A.indexOf(s.attr) >= 0 ? s.attr : 'Adroitness', level: Math.max(-6, Math.min(8, Math.round(Number(s.level) || 0))) }; }).filter(function (s) { return s.name; });
   const folder = campaignFolder(CHARACTER_FOLDER_ID, campaign);
   if (!folder) throw new Error('No campaign folder named ' + campaign + ' in the characters folder.');
-  let fname = name, n = 1; while (folder.getFilesByName(fname).hasNext()) { n++; fname = name + ' ' + n; }
+  const fname = freeName(folder, name);
   const file = DriveApp.getFileById(TEMPLATE_ID).makeCopy(fname, folder);
   const ss = SpreadsheetApp.openById(file.getId()), sh = mainTab(ss);
   const text = function (v) { v = String(v == null ? '' : v); return /^[=@+\-]/.test(v) && isNaN(Number(v)) ? "'" + v : v; };
@@ -361,12 +369,15 @@ function moveToStasis(id) {
   const stasis = stasisFolder();
   let name = '';
   try { name = String(mainTab(SpreadsheetApp.openById(id)).getRange('C3').getDisplayValue()).trim(); } catch (e) {}
+  // Dec 15: a character of the same name already in Stasis: this one goes in numbered ("Raxx 2"), sheet name too
+  const sn = freeName(stasis, file.getName(), id);
+  if (sn !== file.getName()) { try { file.setName(sn); if (name) mainTab(SpreadsheetApp.openById(id)).getRange('C3').setValue(sn); } catch (e) {} }
   try { file.moveTo(stasis); } catch (e) { throw new Error('Google Drive would not move it. Drag it into "' + STASIS_PRIVATE + '" (in your My Drive) by hand.'); }
   const keep = function (f) { const gone = unshare(f); if (gone.length) { try { f.setDescription(('In Stasis since ' + new Date().toDateString() + '. Was shared with: ' + gone.join(', ')).slice(0, 4000)); } catch (e) {} } };
   keep(file);
   let pdfs = 0; // the character's exported PDF goes along with it
   if (name) { const old = from.getFilesByName(name + ' - New Scolos Sheet.pdf'); while (old.hasNext()) { try { const pdf = old.next(); pdf.moveTo(stasis); keep(pdf); pdfs++; } catch (e) {} } }
-  return { ok: true, name: name || file.getName(), pdfs: pdfs };
+  return { ok: true, name: sn !== name && sn ? sn : name || file.getName(), pdfs: pdfs };
 }
 
 // Dec 6 (Jake): delete a character for good, from the Stasis Chamber only. The sheet, its exported PDF, its portraits
@@ -1185,8 +1196,9 @@ function doPost(e) {
     }
     if (b.rename !== undefined) { // Manage Character -> Change name: the name on the sheet (C3) and the Google file's name
       const rs = openMain(b.id); // folder check
-      const name = String(b.rename || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+      let name = String(b.rename || '').replace(/\s+/g, ' ').trim().slice(0, 40);
       if (!name) throw new Error('Type a name.');
+      { const ps = DriveApp.getFileById(b.id).getParents(); if (ps.hasNext()) name = freeName(ps.next(), name, b.id); } // Dec 15: no two the same
       const old = String(rs.getRange('C3').getDisplayValue()).trim().replace(/[\\/:*?"<>|]/g, '').slice(0, 60);
       rs.getRange('C3').setValue(/^[=@+\-]/.test(name) ? "'" + name : name);
       DriveApp.getFileById(b.id).setName(name);
