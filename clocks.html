@@ -3,34 +3,54 @@
 <script>/* Orb Psalm (Dec 13): hide the page until its Orb look is on, so pop-ups never flash the New Scolos colours */try{if(localStorage.getItem("ns.game")==="orb"){var s=document.createElement("style");s.id="nsOrbWait";s.textContent="html{visibility:hidden!important}";document.head.appendChild(s);var l=document.createElement("link");l.id="nsOrbFonts";l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family=Grenze:wght@500;600;700&family=Grenze+Gotisch:wght@500;600;700&display=block";document.head.appendChild(l);setTimeout(function(){s.remove()},2500)}}catch(e){}</script>
 <style>
   /* CLOCK SLIDE-OUT (Jake, Dec 15 2026): the Session Notes pop-out's ◷ button slides the session's clocks out from
-     behind its left edge, small, and they stay there while he reads the notes. Tap a box to tick it (same as the notes). */
-  html, body { margin:0; background:transparent; overflow:hidden; }
-  body { color:#f1f3f9; font-family:system-ui, sans-serif; zoom:0.85; }
-  #s { box-sizing:border-box; margin-right:2px; background:rgba(24,27,42,.72); border:1px solid rgba(255,255,255,.12); border-radius:12px;
-    transform:translateX(105%); opacity:.4; transition:transform .28s ease-out, opacity .28s ease-out; }
-  #s.in { transform:none; opacity:1; }
-  #s.out { transform:translateX(105%); opacity:.4; transition:transform .22s ease-in, opacity .22s ease-in; }
-  body.solid #s { background:#222639; }
-  header { display:flex; align-items:center; gap:6px; padding:6px 8px 4px 10px; }
-  header b { flex:1; font:800 11px system-ui; letter-spacing:.8px; color:#b8aef0; }
-  #x { background:transparent; border:1px solid #444a66; color:#c9cde0; border-radius:6px; width:20px; height:20px; cursor:pointer; font-weight:800; font-size:11px; padding:0; }
-  main { padding:0 8px 8px; }
-  .empty { font-size:12px; color:#9aa0b8; padding:4px 2px 2px; }
-  /* compact clock cards (the notes' cards, smaller) */
-  .nclk { gap:8px !important; padding:7px 8px !important; margin-top:6px !important; }
-  .nclk:first-child { margin-top:0 !important; }
-  .nclk-dial { width:38px !important; height:38px !important; }
-  .nclk-name { font-size:12.5px !important; }
-  .nclk-ct { font-size:10.5px !important; padding:1px 7px !important; }
-  .nclk-row { gap:4px !important; margin:5px 0 3px !important; }
-  .nclk-b { width:20px !important; height:20px !important; border-radius:5px !important; }
-  .nclk-b.on::after { left:5px !important; top:1px !important; width:5px !important; height:10px !important; border-width:0 2.5px 2.5px 0 !important; }
-  .nclk-desc { font-size:11px !important; color:#b9bcd0 !important; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-  .nclk-when { display:none; font-size:11px !important; }
-  .nclk.full .nclk-when { display:block; }
+     behind its left edge and they stay there while he reads the notes. Tap a box to tick it (same as the notes).
+     Dec 15 (Jake: "a bit small… make it look cooler like the shop"): the shop's slide-out look (glow, scanlines, edge
+     bar) in a cool steel grey, bigger, and nothing overlaps when the text is resized: the name wraps, the window grows. */
+  html, body { margin:0; height:100%; background:transparent; overflow:hidden; }
+  body { font-family:system-ui, sans-serif; color:#eef2f8; font-size:14px; }
+  #wrap { position:absolute; inset:0 2px 0 0; display:flex; flex-direction:column; border-radius:14px; overflow:hidden;
+    background:linear-gradient(160deg, rgba(40,45,55,.97), rgba(17,19,25,.97)); border:1px solid #6e7789;
+    box-shadow:0 0 0 1px rgba(200,215,240,.12), 0 0 26px rgba(170,190,225,.16), 0 18px 40px rgba(0,0,0,.6);
+    transform:translateX(28px); opacity:0; transition:transform .32s cubic-bezier(.22,.61,.36,1), opacity .28s ease; }
+  #wrap.in { transform:none; opacity:1; }
+  #wrap.out { transform:translateX(28px); opacity:0; transition:transform .2s ease-in, opacity .2s ease-in; }
+  #wrap::after { content:""; position:absolute; right:0; top:0; bottom:0; width:3px; background:linear-gradient(#d8e2f2, transparent 75%); opacity:.75; pointer-events:none; }
+  #scan { position:absolute; inset:0; pointer-events:none; background:repeating-linear-gradient(0deg, rgba(220,230,250,.025) 0 1px, transparent 1px 3px); }
+  header { display:flex; align-items:center; gap:8px; padding:10px 12px 6px 14px; flex:none; }
+  header b { flex:1; font:900 15px system-ui; letter-spacing:2px; color:#e4ebf7; text-shadow:0 0 6px rgba(200,220,255,.45), 0 0 14px rgba(170,195,240,.2); }
+  #x { background:transparent; border:0; color:#8d96aa; font-size:15px; cursor:pointer; padding:0 2px; } #x:hover { color:#e4ebf7; }
+  #m { flex:1; overflow-y:auto; padding:2px 12px 12px; scrollbar-width:thin; scrollbar-color:#4a5262 transparent; }
+  .empty { font-size:13px; color:#9aa3b5; padding:6px 2px; }
+  #m .nclk { display:flex; gap:12px; align-items:flex-start; padding:11px 12px; margin:0 0 9px; border-radius:11px;
+    background:linear-gradient(180deg, #1f232c, #15171d); border:1px solid #3c4352; box-shadow:0 0 14px rgba(170,190,225,.07) inset; }
+  #m .nclk:last-child { margin-bottom:0; }
+  #m .nclk-dial { width:54px; height:54px; flex:none; cursor:pointer; filter:drop-shadow(0 0 5px rgba(190,210,240,.18)); }
+  #m .nclk-dial .rim { fill:#12141a; stroke:#5d6679; }
+  #m .nclk-dial .w { fill:#262b36; stroke:#12141a; } #m .nclk-dial .w:hover { fill:#3a4252; }
+  #m .nclk-dial .w.on { fill:#c8d4e6; } #m .nclk-dial .w.on:hover { fill:#e2eaf6; }
+  #m .nclk-main { flex:1; min-width:0; }
+  #m .nclk-top { display:flex; align-items:flex-start; gap:8px; }
+  #m .nclk-name { flex:1; min-width:0; overflow-wrap:break-word; font:800 15px/1.25 system-ui; color:#f2f5fb; letter-spacing:.3px; }
+  #m .nclk-ct { flex:none; font:800 12px system-ui; color:#dfe6f2; background:#2c323f; border:1px solid #4a5263; border-radius:20px; padding:2px 9px; white-space:nowrap; }
+  #m .nclk-row { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 6px; }
+  #m .nclk-b { width:27px; height:27px; padding:0; border-radius:7px; border:2px solid #5d6679; background:#14161c; cursor:pointer; position:relative; transition:background .15s, border-color .15s, box-shadow .15s, transform .08s; }
+  #m .nclk-b:hover { border-color:#c8d4e6; box-shadow:0 0 8px rgba(200,215,240,.3); } #m .nclk-b:active { transform:scale(.92); }
+  #m .nclk-b.on { background:#c8d4e6; border-color:#c8d4e6; box-shadow:0 0 8px rgba(200,215,240,.35); }
+  #m .nclk-b.on::after { content:""; position:absolute; left:8px; top:3px; width:6px; height:12px; border:solid #14161c; border-width:0 3px 3px 0; transform:rotate(45deg); }
+  #m .nclk-desc { font-size:12.5px; line-height:1.4; color:#aeb6c6; overflow-wrap:anywhere; }
+  #m .nclk-when { display:none; font-size:12.5px; line-height:1.4; color:#ffe3b8; margin-top:5px; overflow-wrap:anywhere; }
+  #m .nclk-when b { font-size:10px; letter-spacing:.8px; color:#ffc46b; margin-right:4px; }
+  #m .nclk-msg { font-size:11px; color:#ffb4a8; } #m .nclk-msg:empty { display:none; }
+  /* big text / narrow window: smaller dial, the dial and name share the top line, boxes and text get the full width */
+  @media (max-width:250px) { #m .nclk { flex-wrap:wrap; gap:8px; } #m .nclk-dial { width:38px; height:38px; } #m .nclk-main { flex-basis:100%; } #m .nclk-top { flex-wrap:wrap; } }
+  /* full: a warm amber glow, not red */
+  #m .nclk.full { border-color:#d9a24a; background:linear-gradient(180deg, #2b2416, #17140e); box-shadow:0 0 0 1px rgba(255,190,90,.25), 0 0 16px rgba(255,180,70,.22); }
+  #m .nclk.full .nclk-ct { background:#d9a24a; border-color:#d9a24a; color:#17140e; }
+  #m .nclk.full .nclk-dial .w.on { fill:#ffc46b; } #m .nclk.full .nclk-b.on { background:#ffc46b; border-color:#ffc46b; }
+  #m .nclk.full .nclk-when { display:block; }
 </style></head>
 <body>
-<div id="s"><header><b>CLOCKS</b><button id="x" title="Slide the clocks away">✕</button></header><main id="m"></main></div>
+<div id="wrap"><div id="scan"></div><header><b>CLOCKS</b><button id="x" title="Slide the clocks away">✕</button></header><main id="m"><div id="c"></div></main></div>
 <script type="module">
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
 import { themeWatch } from "./theme.js?v=20261213h"; themeWatch(OBR);
@@ -38,7 +58,7 @@ import { NOTES_CSS, notesClocks, clockHtml } from "./logic/notes.js";
 import { clockBind, clockFollow } from "./shared.js";
 document.head.insertAdjacentHTML("afterbegin", `<style>${NOTES_CSS}</style>`);
 const ID = "com.newscolos.clocks", FLAG = "ns.clkPop";
-const m = document.getElementById("m"), s = document.getElementById("s");
+const m = document.getElementById("c"), s = document.getElementById("wrap");
 const view = () => { try { return JSON.parse(localStorage.getItem("ns.notesView") || "null"); } catch { return null; } };
 function draw() {
   const c = notesClocks(view()?.blocks);
@@ -61,11 +81,11 @@ function fit() {
   if (!OBR.isAvailable) return;
   clearTimeout(fitT); fitT = setTimeout(async () => {
     let vh = 800; try { vh = await OBR.viewport.getHeight(); } catch {}
-    const h = Math.ceil(s.getBoundingClientRect().height * 0.85) + 4;
+    const h = Math.ceil(document.querySelector("header").offsetHeight + m.scrollHeight + 16); // header + clocks + padding
     OBR.popover.setHeight(ID, Math.max(60, Math.min(h, vh - 100))).catch(() => {});
   }, 60);
 }
-new ResizeObserver(fit).observe(s);
+new ResizeObserver(fit).observe(m); window.addEventListener("resize", fit);
 // slide out of the notes' edge; slide back in before the window goes away
 let gone = false;
 async function away() {

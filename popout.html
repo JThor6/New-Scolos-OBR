@@ -86,7 +86,7 @@ clkBtn.onclick = async () => {
   try { localStorage.setItem(CLKF, "1"); } catch {} clkBtn.classList.add("on");
   const vw = await OBR.viewport.getWidth(); let w = 340; try { w = +localStorage.getItem("ns.spotW.rules") || 340; } catch {}
   const u = new URL("go.html", location.href); u.searchParams.set("p", "clocks");
-  OBR.popover.open({ id: CLK, url: u.href, width: 250, height: 140,
+  OBR.popover.open({ id: CLK, url: u.href, width: 300, height: 170,
     anchorReference: "POSITION", anchorPosition: { left: vw - 70 - w - 4, top: 70 },
     anchorOrigin: { horizontal: "RIGHT", vertical: "TOP" }, transformOrigin: { horizontal: "RIGHT", vertical: "TOP" },
     disableClickAway: true, hidePaper: true }).catch(() => clkAway());
