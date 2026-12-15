@@ -79,6 +79,11 @@ export function hireNewDay(list) {
 }
 // Players don't pick hirelings from the character list (they flip to their own from their sheet). The GM sees everyone.
 export const hideHires = (chars, list, gm) => gm ? chars : (chars || []).filter(c => !(list || []).some(h => h.id === c?.id));
+// A hireling's day rate: what was paid when hired, else its tier's standard price
+export const hireRate = (h) => Math.max(0, Math.round(Number(h?.rate) || Object.values(HIRE_TIERS).find(t => t.label === h?.tier)?.day || 0));
+// Starting-gear shopping (the Zero Level Shop reminder) is for brand-new player characters only (Dec 15, Jake): never a
+// hireling, an NPC (tagged, or a converted monster typed NPC), or a character who already carries more than the free kit.
+export const starterShopFor = ({ type, npc, hire, gear }) => !hire && !npc && !/^(npc|hireling)$/i.test(String(type || "").trim()) && !(Array.isArray(gear) && gear.length > 3);
 export const hireCost = (price, days) => Math.max(0, Math.round(Number(price) || 0)) * Math.max(1, Math.round(Number(days) || 1));
 
 // ---------------- CONVERT TO NPC ----------------

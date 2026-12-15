@@ -1244,6 +1244,8 @@
   .hdin { width:28px; height:20px; text-align:center; border-radius:5px; border:1px solid #4d6a2a; background:#0e120a; color:#e4ffa8; font:800 12px system-ui; }
   body.hpopm { zoom:.9; } body.hpopm .fullx { top:6px; right:8px; padding:4px 9px; font-size:11px; }
   .hstbl { font:800 10px system-ui !important; letter-spacing:.4px; border-color:#5d6679 !important; } .hstbl.isoff { color:#9aa0b8 !important; opacity:.8; }
+  .hsasks { flex-direction:column; } .hsask { display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:7px 9px; border-radius:9px; border:1px solid #d9a24a; background:rgba(43,36,22,.9); font-size:12px; color:#ffe3b8; }
+  .hsask span { flex:1 1 100%; } .hsask i { color:#ffc46b; } .hsask.hsdead { border-color:#6e7789; background:rgba(28,32,40,.95); color:#cfd6e4; }
   .mnpcrow { display:flex; justify-content:flex-end; margin-top:5px; }
   .mnpc { padding:3px 9px; border-radius:6px; border:1px solid #444a66; background:transparent; color:#9aa0b8; font:800 10px system-ui; letter-spacing:.4px; cursor:pointer; }
   .mnpc:hover { border-color:#bb99ff; color:#d9ccff; } .mnpc.arm { border-color:#bb99ff; color:#e2d8ff; background:rgba(187,153,255,.12); } .mnpc:disabled { opacity:.7; cursor:default; }
@@ -1289,7 +1291,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}${M
 import { GM_VIEWS, gmViewOf, gmViewForDrag } from "./logic/gmview.js";
 import { encSheets, encSheetOf, encFirstOn, encRenamed } from "./logic/encpick.js";
 import { NOTES_TABS, notesFrom, notesHtml, notesWithClock, NOTES_CSS, sessionsFromEnc } from "./logic/notes.js";
-import { HIRE, hireList, hireAdd, hireOf, hiresFor, hireDrop, hireDays, hireNewDay, hideHires, hireCost, hireStats, hireSheet, hireName, isHireItem, isHireSheet, npcFromMonster } from "./logic/hire.js";
+import { HIRE, hireList, hireAdd, hireOf, hiresFor, hireDrop, hireDays, hireNewDay, hideHires, hireCost, hireStats, hireSheet, hireName, isHireItem, isHireSheet, hireRate, starterShopFor, npcFromMonster } from "./logic/hire.js";
 import { msgUnread, msgReadAdd, msgText, msgAdd, msgsFor, msgPinned, msgTargetOk, msgReady, msgImgOk } from "./logic/msgs.js";
 import { giftOf, giveItem, bagEntry, bagAdd, bagTake, agoText, encounterLoot, creditsOf, parseNotesLoot } from "./logic/items.js";
 import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml, rulesLines, ORB } from "./rules.js?v=20261213h";
@@ -2415,7 +2417,7 @@ function gearBase() { const g = gearNow(); if (Array.isArray(g)) return g;
   return upgradeFrom(eq, inv, shopV || []); }
 // Level 0 characters get a GO SHOPPING prompt until they say they're done (Jake, Dec 6); the shop is open for them
 const lvl0 = () => (num(V("F5")) ?? 0) === 0;
-const newShopper = () => lvl0() && !store.get("ns.shopDone:" + sheetId()) && !isHireSheet(hires, sheetId(), V("C4")); // Dec 15: hirelings never go starting-gear shopping
+const newShopper = () => lvl0() && !store.get("ns.shopDone:" + sheetId()) && starterShopFor({ type: V("C4"), npc: npcs.includes(sheetId()), hire: isHireSheet(hires, sheetId(), V("C4")), gear: gearNow() }); // Dec 15: brand-new player characters only (no hirelings, NPCs, or anyone already kitted out)
 const gearEdit = () => !standalone || !!store.get("ns.code"); // whoever has this sheet open (their own, or the GM)
 // a shop section heading; Weapons & Armor (spares) carry their note in parentheses (Dec 9)
 const shopSecHd = (sec) => `<div class="shopsec">${esc2(sec.toUpperCase())}</div>${isSpareSec(sec) ? `<div class="shopspare">${esc2(SPARE_NOTE)}</div>` : ""}`;
@@ -3302,7 +3304,7 @@ async function hireBuy(n, days) {
     if (!r?.ok || !r.id) return say("Couldn't hire: " + (/nothing to change|unknown|no action/i.test(r?.error || "") || !r?.error ? "the Sheet Bridge needs its new version (Dec 15). The GM deploys it, then try again." : r.error), true);
     const paid = await saveGear(gearBase(), cr - cost);
     const md = await OBR.room.getMetadata();
-    await hireSave(hireAdd(hireList(md), { id: r.id, name: r.name, owner, ownerName, days, tier: st.label, at: Date.now() }));
+    await hireSave(hireAdd(hireList(md), { id: r.id, name: r.name, owner, ownerName, days, tier: st.label, rate: it.price, at: Date.now() }));
     cache.set(ck("chars"), null);
     say(paid ? `✔ ${r.name} is hired for ${days} day${days === 1 ? "" : "s"}. Flip to them with ⇄ at the top of your sheet.` : `${r.name} is hired, but the credits didn't come off: ask the GM to take ${cost.toLocaleString()} off.`, !paid);
     announceCop(null, null, `🤝 ${ownerName} hired ${r.name}`, `${st.label} · ${days} day${days === 1 ? "" : "s"} · ${cost.toLocaleString()} credits`, true);
@@ -3315,6 +3317,23 @@ async function hireDayAll() {
   const r = hireNewDay(l); await hireSave(r.list);
   for (const h of r.ended) announceCop(null, null, `🤝 ${h.name}'s contract is up`, `Pay again or let them go (${h.ownerName || "their boss"})`, true);
 }
+// Let go / dismiss / remove: off the list, and tagged NPC so it leaves players' lists (the sheet stays in Drive for the GM)
+async function hireLetGo(m) {
+  const md = await OBR.room.getMetadata();
+  await OBR.room.setMetadata({ [HIRE]: hireDrop(hireList(md), m.id), [NPC]: npcList(md).includes(m.id) ? npcList(md) : npcToggle(npcList(md), m.id) }).catch(() => {});
+  announceCop(null, null, `🤝 ${m.name} is ${deadAny(m.name) ? "gone" : "let go"}`, `No longer working for ${m.ownerName || "the crew"}`, true);
+}
+// LOYALTY reminder (Jake, Dec 15: a prompt for the GM only): when a hireling takes a Critical Wound, or their boss goes
+// down, the GM gets a note to roll their Loyalty. Once per hireling per event (until it heals or the boss is back up).
+const loyalSeen = new Map();
+function hireLoyalCheck() {
+  if (!isGM || standalone || PARTYPOP || FULLSHEET || UPLINK || !hires.length) return;
+  const chars = cache.get(ck("chars")) || [], tr = (id) => { const c = chars.find(x => x?.id === id); try { return c ? liveTrack(c.values, liveMd[c.id]) : null; } catch { return null; } };
+  for (const h of hires) { if (!(h.days > 0)) continue; const t = tr(h.id), b = tr(h.owner); if (!t) continue;
+    const crit = !!(t[4] && !t[6]), down = !!(b && (b[5] || b[6])), k = `${crit ? 1 : 0}${down ? 1 : 0}`, was = loyalSeen.get(h.id) ?? "00"; loyalSeen.set(h.id, k);
+    if ((crit && was[0] === "0") || (down && was[1] === "0")) gmNote(`🤝 Loyalty check? ${h.name} ${crit ? "took a Critical Wound" : `just saw ${h.ownerName || "their boss"} go down`}. Roll their Loyalty.`, "WARNING"); }
+}
+setInterval(() => { try { hireLoyalCheck(); } catch {} }, 4000);
 // The flip: a quick turn of the sheet, then the other sheet loads
 function hireFlip(id) {
   const b = $("shbody"); if (b) { b.classList.remove("hflip"); void b.offsetWidth; b.classList.add("hflip"); }
@@ -3327,7 +3346,7 @@ function hireStripDraw() {
   if (me) {
     body.insertAdjacentHTML("afterbegin", `<div class="hirestrip hsme ${me.days > 0 ? "" : "hsup"}"><div class="hsl"><b>🤝 HIRELING</b><span>works for <b>${esc2(me.ownerName || "?")}</b> · <span class="hsd">${daysTxt(me.days)}</span></span></div>
       <div class="hsb"><button class="hsbtn hsback" title="Flip back to ${esc2(me.ownerName || "their boss")}">↩ ${esc2(String(me.ownerName || "Back").split(/\s+/)[0])}</button>${me.days > 0 ? `<button class="hsbtn" data-hd="-1" title="Count one day off">−1 DAY</button>` : ""}${isGM ? `<button class="hsbtn" data-hd="1" title="One more day (GM)">+1 DAY</button>` : ""}${HPOP ? "" : `<button class="hsbtn" id="hsPop" title="Pop this hireling's sheet out beside the map, to play them there">⧉ POP OUT</button>`}<button class="hsbtn hslet" title="Dead, or done with them: they stop working for ${esc2(me.ownerName || "them")} and come off the list. Tap twice">LET GO / REMOVE</button></div>
-      ${me.days > 0 ? "" : `<div class="hsnote">The contract's up. Pay them again at a shop that hires, or let them go.</div>`}</div>`);
+      ${me.days > 0 ? "" : `<div class="hsnote">The contract's up. ${HPOP ? "On" : "Flip back to"} ${esc2(me.ownerName || "their boss")}'s sheet to pay another day or dismiss them (ask the GM first).</div>`}</div>`);
     if (HPOP) body.querySelector(".hsback").remove(); else body.querySelector(".hsback").onclick = () => hireFlip(me.owner);
     if ($("hsPop")) $("hsPop").onclick = () => popOut("__hp:" + me.id);
     // no Extraordinary Power for hirelings: that block goes
@@ -3339,17 +3358,29 @@ function hireStripDraw() {
     body.querySelectorAll("[data-hd]").forEach(b => b.onclick = async () => { b.disabled = true; await hireSave(hireDays(hireList(await OBR.room.getMetadata()), me.id, +b.dataset.hd)).catch(() => {}); });
     const lg = body.querySelector(".hslet"); lg.onclick = async () => {
       if (!lg.classList.contains("arm")) { lg.classList.add("arm"); lg.textContent = "SURE?"; setTimeout(() => { if (lg.isConnected) { lg.classList.remove("arm"); lg.textContent = "LET GO"; } }, 4000); return; }
-      lg.disabled = true; const md = await OBR.room.getMetadata(); if (HPOP) { try { localStorage.removeItem("ns.popOpen"); } catch {} }
-      // gone from the crew: off the list, and tagged NPC so it leaves players' lists (the sheet stays in Drive for the GM)
-      await OBR.room.setMetadata({ [HIRE]: hireDrop(hireList(md), me.id), [NPC]: npcList(md).includes(me.id) ? npcList(md) : npcToggle(npcList(md), me.id) }).catch(() => {});
-      announceCop(null, null, `🤝 ${me.name} is let go`, `No longer working for ${me.ownerName || "the crew"}`, true);
+      lg.disabled = true; if (HPOP) { try { localStorage.removeItem("ns.popOpen"); } catch {} }
+      await hireLetGo(me);
       if (HPOP) { OBR.popover.close("com.newscolos.rules").catch(() => {}); return; } hireFlip(me.owner); };
     try { hirePublish(); } catch {}
     return;
   }
-  body.insertAdjacentHTML("afterbegin", `<div class="hirestrip">${mine.map(m => `<button class="hsflip ${m.days > 0 ? "" : "hsup"}" data-hf="${esc2(m.id)}" title="Flip your sheet over to ${esc2(m.name)}">⇄ <b>${esc2(m.name)}</b><small>${daysTxt(m.days)}</small></button>`).join("")}${mine.map(m => `<button class="hsflip hspop" data-hp="${esc2(m.id)}" title="Pop ${esc2(m.name)}'s sheet out beside the map, to play them there while your own sheet stays here">⧉</button>`).join("")}</div>`);
+  const deadOf = (m) => { const c = (cache.get(ck("chars")) || []).find(x => x?.id === m.id); try { return !!(c && liveTrack(c.values, liveMd[c.id])[6]); } catch { return false; } };
+  const cr = num(V("F7")) ?? 0;
+  // Dec 15 (Jake): contract up → PAY 1 MORE DAY or DISMISS right here (ask the GM first); died → REMOVE
+  const extra = mine.map(m => deadOf(m) ? `<div class="hsask hsdead"><span>💀 <b>${esc2(m.name)}</b> is dead.</span><button class="hsbtn" data-hrm="${esc2(m.id)}" title="Take them off your sheet. Tap twice">REMOVE</button></div>`
+    : m.days > 0 ? "" : `<div class="hsask"><span><b>${esc2(m.name)}</b>'s contract is up. <i>Ask the GM first.</i></span><button class="hsbtn" data-hpay="${esc2(m.id)}" ${hireRate(m) > cr ? "disabled" : ""} title="${hireRate(m) > cr ? "Not enough credits" : "Pay for one more day (8-hour shift)"}">PAY 1 MORE DAY · ${hireRate(m).toLocaleString()}</button><button class="hsbtn" data-hrm="${esc2(m.id)}" title="Let them go. Tap twice">DISMISS</button></div>`).join("");
+  body.insertAdjacentHTML("afterbegin", `<div class="hirestrip">${mine.map(m => `<button class="hsflip ${m.days > 0 && !deadOf(m) ? "" : "hsup"}" data-hf="${esc2(m.id)}" title="Flip your sheet over to ${esc2(m.name)}">⇄ <b>${esc2(m.name)}</b><small>${deadOf(m) ? "dead" : daysTxt(m.days)}</small></button>`).join("")}${mine.map(m => `<button class="hsflip hspop" data-hp="${esc2(m.id)}" title="Pop ${esc2(m.name)}'s sheet out beside the map, to play them there while your own sheet stays here">⧉</button>`).join("")}</div>`);
   body.querySelectorAll("[data-hf]").forEach(b => b.onclick = () => hireFlip(b.dataset.hf));
   body.querySelectorAll("[data-hp]").forEach(b => b.onclick = () => popOut("__hp:" + b.dataset.hp));
+  if (extra) body.querySelector(".hirestrip").insertAdjacentHTML("afterend", `<div class="hirestrip hsasks">${extra}</div>`);
+  body.querySelectorAll("[data-hpay]").forEach(b => b.onclick = async () => { const m = hireOf(hires, b.dataset.hpay); if (!m) return; b.disabled = true;
+    const rate = hireRate(m), c0 = num(V("F7")) ?? 0; if (rate > c0) return;
+    if (!(await saveGear(gearBase(), c0 - rate))) { b.disabled = false; return; }
+    await hireSave(hireDays(hireList(await OBR.room.getMetadata()), m.id, 1)).catch(() => {});
+    announceCop(null, null, `🤝 ${myChar() || "Someone"} paid ${m.name} another day`, `${rate.toLocaleString()} credits · GM, you good with that?`, true); });
+  body.querySelectorAll("[data-hrm]").forEach(b => b.onclick = async () => {
+    if (!b.classList.contains("arm")) { b.classList.add("arm"); b.dataset.t = b.textContent; b.textContent = "SURE?"; setTimeout(() => { if (b.isConnected) { b.classList.remove("arm"); b.textContent = b.dataset.t; } }, 4000); return; }
+    b.disabled = true; const m = hireOf(hires, b.dataset.hrm); if (m) await hireLetGo(m); });
   try { hirePublish(); } catch {}
 }
 // REFERENCE → Hireling (pop-out): a card of this player's hireling(s) — or the open hireling — from the saved sheets,

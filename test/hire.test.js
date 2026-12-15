@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hireTier, isHireItem, hireStats, hireSheet, hireNewDay, hireDays, hideHires, hireCost, hireAdd, npcFromMonster, isHireSheet } from "../logic/hire.js";
+import { hireTier, isHireItem, hireStats, hireSheet, hireNewDay, hireDays, hideHires, hireCost, hireAdd, npcFromMonster, isHireSheet, hireRate, starterShopFor } from "../logic/hire.js";
 
 test("hireling tiers by name, and which shop rows are hirelings", () => {
   assert.equal(hireTier("Hireling: Kid"), "novice"); assert.equal(hireTier("Hireling: Professional"), "pro"); assert.equal(hireTier("Hireling: Amateur"), "amateur");
@@ -44,4 +44,10 @@ test("convert to NPC: Captain Thruun's card", () => {
 
 test("a hireling's sheet: on the list, or typed Hireling", () => {
   assert.ok(isHireSheet([{ id: "h" }], "h", "")); assert.ok(isHireSheet([], "x", "Hireling")); assert.ok(!isHireSheet([], "x", "Mercenary"));
+});
+
+test("day rate and who gets the starting-gear shop", () => {
+  assert.equal(hireRate({ rate: 250 }), 250); assert.equal(hireRate({ tier: "Professional" }), 2000); assert.equal(hireRate({}), 0);
+  assert.ok(starterShopFor({ type: "Mercenary", gear: [1, 2, 3] })); assert.ok(!starterShopFor({ type: "NPC" })); assert.ok(!starterShopFor({ type: "Hireling" }));
+  assert.ok(!starterShopFor({ type: "Wraith", npc: true })); assert.ok(!starterShopFor({ type: "Wraith", gear: [1, 2, 3, 4] }));
 });
