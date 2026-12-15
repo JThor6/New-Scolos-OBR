@@ -14,13 +14,22 @@ const esc = (x) => String(x ?? "").replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<"
 export function pnotesFromRows(rows) {
   const out = [];
   (Array.isArray(rows) ? rows : []).slice(1).forEach((r, i) => {
-    const [id, title, text, date] = (r || []).map(c => String(c ?? "").trim());
-    if (!title && !text) return;
-    out.push({ id: id || "row" + (i + 2), title: title || "Note", text: text || "", date: date || "" });
+    const [id, title, raw, date] = (r || []).map(c => String(c ?? "").trim());
+    const { text, img } = pnotePic(raw);
+    if (!title && !text && !img) return;
+    out.push({ id: id || "row" + (i + 2), title: title || "Note", text: text || "", date: date || "", ...(img ? { img } : {}) });
   });
   return out.reverse();
 }
 
+// Pictures in GM notes (Dec 15, Jake: a picture message saved to Session Notes came out empty). The sheet keeps the
+// picture as a tag at the end of the note's text, "[pic:<Drive id>]"; reading takes it back out.
+export const pnotePicTag = (img) => img ? `[pic:${img}]` : "";
+export function pnotePic(raw) {
+  const s = String(raw ?? ""), m = s.match(/\[pic:([A-Za-z0-9_-]{10,})\]\s*$/);
+  return m ? { text: s.slice(0, m.index).trim(), img: m[1] } : { text: s.trim(), img: "" };
+}
+export const pnoteStore = (text, img) => [String(text ?? "").trim(), pnotePicTag(img)].filter(Boolean).join("\n");
 // A message to everyone saved as a note: a short first line followed by more text is the title; otherwise "From the GM"
 export function pnoteSplit(msg) {
   const s = String(msg ?? "").trim(), nl = s.indexOf("\n");
@@ -58,12 +67,13 @@ export function pnotesHtml(gm, mine, o = {}) {
   // Dec 14 (Jake): purple buttons on top switch between the two parts (ALL shows both). Same chips as REFERENCE's jump
   // buttons (rules.js handles the tap), so they look and work the same everywhere.
   return jumpHtml([["pg", "FROM THE GM"], ["pm", "MY NOTES"]], [
-    { keys: ["pg"], html: `<div class="pnsh">FROM THE GM${live ? `<button class="pnre" id="pnRe" title="Read the GM's notes again">↻</button>` : ""}</div>${gmPart}${gmAdd}` },
-    { keys: ["pm"], html: `<div class="pnsh">MY NOTES</div>${myAdd}${myPart}` }], esc).replace(/^<div class="jmp">/, '<div class="jmp pns">');
+    { keys: ["pg"], html: `<div class="pnsh">FROM THE GM<span class="pnsub">the session notes, for everyone</span>${live ? `<button class="pnre" id="pnRe" title="Read the GM's notes again">↻</button>` : ""}</div>${gmPart}${gmAdd}` },
+    { keys: ["pm"], html: `<div class="pnsh">MY NOTES<span class="pnsub">saved notes only you can see</span></div>${myAdd}${myPart}` }], esc).replace(/^<div class="jmp">/, '<div class="jmp pns">');
 }
 export const PNOTES_CSS = MSG_PIC_CSS + `.pns { font-size:12.5px; }
   .pnsh { display:flex; align-items:center; gap:6px; font:800 11px system-ui; letter-spacing:.8px; color:#b8aef0; margin:8px 0 5px; }
   .pnsh:first-child { margin-top:2px; }
+  .pnsub { font:400 11px system-ui; letter-spacing:0; text-transform:none; color:#9d8fd6; }
   .pnre { margin-left:auto; background:transparent; border:1px solid #444a66; color:#c9cde0; border-radius:5px; font-size:11px; padding:0 6px; cursor:pointer; }
   .pnc { padding:6px 8px; margin-bottom:6px; border-radius:7px; background:rgba(26,23,41,.85); border:1px solid #34304d; }
   .pnh { display:flex; align-items:baseline; gap:6px; } .pnh b { flex:1; color:#efeaff; font-size:12.5px; } .pnh small { color:#8d88a8; font-size:10.5px; white-space:nowrap; }
@@ -93,7 +103,7 @@ export function pnotesToolsHtml(gm, o = {}) {
   const add = `<div class="pnadd"><input id="ptT" maxlength="80" placeholder="Title (e.g. Offer: Captain Thruun)" value="${esc(dr.t)}"><textarea id="ptX" maxlength="2000" placeholder="What the players should see">${esc(dr.x)}</textarea><button class="sbtn" id="ptGo" ${o.busy === "add" ? "disabled" : ""}>${o.busy === "add" ? "SAVING" : "ADD FOR THE PLAYERS"}</button></div>`;
   const card = (n) => ed && ed.id === n.id
     ? `<div class="pnc pned"><input class="pteT" maxlength="80" value="${esc(ed.t)}" placeholder="Title"><textarea class="pteX" maxlength="2000" placeholder="Note">${esc(ed.x)}</textarea><div class="pterow"><button class="sbtn" data-ptsave="${esc(n.id)}" ${o.busy === n.id ? "disabled" : ""}>${o.busy === n.id ? "SAVING" : "SAVE"}</button><button class="sbtn" data-ptcancel="1">CANCEL</button></div></div>`
-    : `<div class="pnc"><div class="pnh"><b>${esc(n.title)}</b>${n.date ? `<small>${esc(n.date)}</small>` : ""}<button class="pnx pted" data-ptedit="${esc(n.id)}" title="Change what the players see">EDIT</button><button class="pnx" data-ptdel="${esc(n.id)}" title="Remove for everyone (tap twice)">✕</button></div>${n.text ? `<div class="pnt">${esc(n.text)}</div>` : ""}</div>`;
+    : `<div class="pnc"><div class="pnh"><b>${esc(n.title)}</b>${n.date ? `<small>${esc(n.date)}</small>` : ""}<button class="pnx pted" data-ptedit="${esc(n.id)}" title="Change what the players see">EDIT</button><button class="pnx" data-ptdel="${esc(n.id)}" title="Remove for everyone (tap twice)">✕</button></div>${n.text ? `<div class="pnt">${esc(n.text)}</div>` : ""}${msgImgHtml(n.img)}</div>`;
   const list = gm == null ? `<div class="pne">${o.err ? esc(o.err) : "Reading the notes…"}</div>`
     : gm.length ? gm.map(card).join("") : `<div class="pne">Nothing for the players yet.</div>`;
   const say = o.say ? `<div class="pnsay ${o.sayErr ? "err" : ""}">${esc(o.say)}</div>` : "";

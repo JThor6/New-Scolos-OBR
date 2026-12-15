@@ -73,3 +73,12 @@ test("players remove the GM's notes from their own screen; bring back; the GM's 
   assert.match(pnotesHtml(gm, [], { isGM: false, hidden: ["a", "b"] }), /You removed all of them/);
   const g = pnotesHtml(gm, [], { isGM: true, hidden: ["a"] }); assert.match(g, /<b>A<\/b>/); assert.doesNotMatch(g, /pghide|BRING BACK/);
 });
+
+import { pnotePic, pnoteStore } from "../logic/pnotes.js";
+test("Dec 15: a picture saved to Session Notes comes back as a picture", () => {
+  const id = "1AbCdEfGhIjKlMnOpQrStUv";
+  assert.equal(pnoteStore("", id), `[pic:${id}]`); assert.equal(pnoteStore("Look", id), `Look\n[pic:${id}]`); assert.equal(pnoteStore("Look", ""), "Look");
+  const n = pnotesFromRows([["ID", "Title", "Note", "Date"], ["a", "From the GM", `[pic:${id}]`, "Dec 15"], ["b", "Map", `The vault\n[pic:${id}]`, "Dec 15"]]);
+  assert.equal(n.length, 2); assert.equal(n[1].img, id); assert.equal(n[1].text, ""); assert.equal(n[0].text, "The vault"); assert.equal(n[0].img, id);
+  assert.deepEqual(pnotePic("no picture"), { text: "no picture", img: "" });
+});

@@ -1279,7 +1279,7 @@ import OBR, { buildImage, buildImageUpload, buildLabel, buildShape } from "https
 import { themeWatch, setGame, gameNow, saveTerms } from "./theme.js?v=20261213h";
 themeWatch(OBR);
 import { NS, KEEP, looseName, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, CWSTATE, CWNO, askReroll, POWER_CARDS, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, memOf, HIDDEN, guardRoom, SPOT_KEYS, spotOpened, spotWant, spotApply, spotStartH, spotHideUnder, msgHistHtml, MSG_HIST_CSS, clockBind, clockFollow, myNotesGet, myNotesSet, msgSaveBind, pnTabKeep } from "./shared.js";
-import { pnotesFromRows, pnoteSplit, myNotesAdd, myNotesDel, pnotesHtml, PNOTES_CSS, pnoteEdit, pnotesToolsHtml, PNOTES_TOOLS_CSS, pnHideAdd } from "./logic/pnotes.js";
+import { pnotesFromRows, pnoteSplit, myNotesAdd, myNotesDel, pnotesHtml, PNOTES_CSS, pnoteEdit, pnotesToolsHtml, PNOTES_TOOLS_CSS, pnHideAdd, pnoteStore } from "./logic/pnotes.js";
 guardRoom(OBR, (t) => OBR.player.getRole().then(r => { if (r === "GM") OBR.notification.show(t, "ERROR"); }).catch(() => {}));
 // Dec 6 (Jake: orange messages vanish too fast to read): every orange (WARNING) / red (ERROR) notice is also kept, newest
 // first, in this browser (last 20). The GM tab shows them under RECENT WARNINGS at the bottom.
@@ -2704,12 +2704,12 @@ function pnDraw() {
 }
 const pnErr = (e) => /nothing to change|main sheet|could not find|unknown|invalid argument|no id/i.test(e || "") ? "the Sheet Bridge needs its new version (Dec 14)" : (e || "no answer") + " (if this keeps happening, the Sheet Bridge may need its new version)";
 // the GM adds a note (from the section, or a message saved to Session Notes); say: where to show how it went
-async function pnAdd(title, text, say) {
+async function pnAdd(title, text, say, img = "") {
   if (say) { say.className = "pnsay"; say.textContent = "Saving…"; }
-  const r = await bridgePost({ pnote: { title, text }, campaign }).catch(e => ({ ok: false, error: String(e?.message || e) }));
+  const r = await bridgePost({ pnote: { title, text: pnoteStore(text, img) }, campaign }).catch(e => ({ ok: false, error: String(e?.message || e) }));
   if (!r?.ok || !r.id) { if (say) { say.className = "pnsay err"; say.textContent = "Didn't save: " + pnErr(r?.error); } return false; }
   const d = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }).replace(",", "");
-  PN.gm = [{ id: r.id, title: title || "From the GM", text, date: d }, ...(PN.gm || [])]; cache.set(pnCacheKey(), PN.gm);
+  PN.gm = [{ id: r.id, title: title || "From the GM", text, date: d, ...(img ? { img } : {}) }, ...(PN.gm || [])]; cache.set(pnCacheKey(), PN.gm);
   if (say) say.textContent = "✓ The players can see it."; pnDraw(); pnPing(); return true;
 }
 // tell the players' screens to read the notes again (a tiny time stamp in the room)
@@ -2769,7 +2769,7 @@ function ptDraw() {
   box.querySelectorAll("[data-ptcancel]").forEach(b => b.onclick = () => { PT.edit = null; ptDraw(); });
   box.querySelectorAll("[data-ptsave]").forEach(b => b.onclick = async () => { const e = PT.edit; if (!e || PT.busy) return;
     PT.busy = e.id; ptDraw();
-    const r = await bridgePost({ pnoteEdit: { id: e.id, title: e.t, text: e.x }, campaign }).catch(x => ({ ok: false, error: String(x?.message || x) }));
+    const r = await bridgePost({ pnoteEdit: { id: e.id, title: e.t, text: pnoteStore(e.x, (PN.gm || []).find(n => n.id === e.id)?.img) }, campaign }).catch(x => ({ ok: false, error: String(x?.message || x) }));
     PT.busy = "";
     if (!r?.ok) { say("Didn't change it: " + (/gone/i.test(r?.error || "") ? r.error : pnErr(r?.error)), true); return ptDraw(); }
     PN.gm = pnoteEdit(PN.gm, e.id, e.t, e.x); cache.set(pnCacheKey(), PN.gm); PT.edit = null; say("✓ Changed. The players see the new version.");
@@ -2849,7 +2849,7 @@ async function msgSend() {
     await OBR.room.setMetadata({ [MSGS]: l, ...(isGM && targets[0] === "all" && msgStay ? { [MSGDOWN]: "" } : {}) });
     msgDraft = ""; msgPic = null; msgErr = false; msgSay = isGM ? (targets[0] === "all" ? (msgStay ? "✓ Up on everyone's screen." : "✓ Sent to everyone (it fades).") : `✓ Sent privately to ${targets.length}.`) : "✓ Sent to the GM. Only the GM sees it.";
     // Dec 14: saved to the players' Session Notes too (the message itself is already out)
-    if (isGM && targets[0] === "all" && msgPn) { const sp = pnoteSplit(text), ok = await pnAdd(sp.title, sp.text, null); msgPn = false;
+    if (isGM && targets[0] === "all" && msgPn) { const sp = pnoteSplit(text), ok = await pnAdd(sp.title, sp.text, null, img); // Dec 15: the picture goes along msgPn = false;
       msgSay += ok ? " Saved to Session Notes." : " (Not saved to Session Notes: the Sheet Bridge didn't take it.)"; if (!ok) msgErr = true; }
   } catch (x) { msgErr = true; msgSay = "Didn't send: " + (x?.message || x); }
   msgBusy = false; msgMd = await OBR.room.getMetadata().catch(() => msgMd); msgDraw();
