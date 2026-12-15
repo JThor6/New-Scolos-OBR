@@ -713,7 +713,8 @@
   .tokside { flex:1 1 200px; display:flex; flex-direction:column; gap:6px; min-width:0; } .tokside input { width:100%; box-sizing:border-box; }
   .tokrow { display:flex; flex-wrap:wrap; align-items:center; gap:4px; } .tokrow small { width:34px; color:var(--dim); font-size:10px; font-weight:800; letter-spacing:.5px; }
   .tokrow .xpc { margin:0; } .tokdot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px; vertical-align:0; }
-  .tokclr { opacity:.75; } .tokmsg { font-size:11.5px; color:#bfe8c9; min-height:14px; } .tokmsg.err { color:#ff9aa8; }
+  .tokclr { opacity:.75; } .tokmade { display:flex; gap:6px; align-items:center; } .tokmade .sbtn { flex:1; margin:0; }
+  .tokmade .sbtn.done { color:#bfe8c9; border-color:#3f6b52; } .tokmade img { width:34px; height:34px; flex:none; } .tokmsg { font-size:11.5px; color:#bfe8c9; min-height:14px; } .tokmsg.err { color:#ff9aa8; }
   .msgpane .mpicrow { display:flex; align-items:center; gap:8px; margin:0 0 8px; padding:6px 8px; border:1.5px dashed #3d3a58; border-radius:8px; color:var(--dim); font-size:11px; }
   .msgpane .mpicrow.drag { border-color:#8a6bc9; background:rgba(107,90,160,.15); } .msgpane .mpicrow .gbtn { margin:0; }
   .msgpane .mpicrow img { width:64px; height:48px; object-fit:cover; border-radius:5px; border:1px solid #3a3d58; flex:none; }
@@ -6225,6 +6226,7 @@ function tokDraw() {
     <div class="tokside"><input id="tokName" maxlength="60" placeholder="Name (shows under the token)" value="${esc2(TOK.name)}">
       <div class="tokrow"><small>RING</small>${TOKEN_RINGS.map(([k, l]) => `<button class="xpc ${TOK.ring === k ? "on" : ""}" data-tr="${k}"><i class="tokdot" style="background:${POG_STYLES[k].a}"></i>${l}</button>`).join("")}</div>
       <div class="tokrow"><small>SIZE</small>${TOKEN_FT.map(n => `<button class="xpc ${TOK.ft === n ? "on" : ""}" data-tf="${n}">${n} ft</button>`).join("")}</div>
+      <div class="tokmade"><button class="sbtn" id="tokMake" ${busy ? "disabled" : ""} title="Draw the token and save it in Drive (Game Assets → Tokens)"></button><img id="tokPv" alt="" hidden></div>
       <button class="sbtn on" id="tokTable" ${busy ? "disabled" : ""}>${TOK.busy === "table" ? "PUTTING IT ON…" : "⬇ PUT ON THE TABLE"}</button>
       <div class="g2"><button class="sbtn" id="tokLib" ${busy ? "disabled" : ""} title="Keep it in your Owlbear Characters (Owlbear opens an upload window)">${TOK.busy === "lib" ? "SAVING…" : "⬆ SAVE TO OWLBEAR"}</button><button class="sbtn" id="tokDl" ${busy ? "disabled" : ""}>⬇ DOWNLOAD</button></div>
       <button class="sbtn tokclr" id="tokNew" title="Start over with new art">NEW TOKEN</button>
@@ -6244,7 +6246,13 @@ function tokDraw() {
     if (H > C + 0.5) TOK.f.y = Math.min(100, Math.max(0, TOK.f.y + dy / (C - H) * 100));
     draw(); };
   c.onpointerup = c.onpointercancel = () => { drag = null; };
-  box.querySelector("#tokName").oninput = (e) => { TOK.name = e.target.value; };
+  // ◎ MAKE TOKEN / ✓ TOKEN SAVED (Jake, Dec 15: wants to see it's been saved). Any change (art, frame, ring, name) means a new one
+  const keyNow = () => tokenKey(TOK.art, TOK.f, TOK.ring, tokenName(TOK.name));
+  const made = () => { const b = box.querySelector("#tokMake"), pv = box.querySelector("#tokPv"), k = keyNow(), ok = !!TOK.saved[k];
+    b.textContent = TOK.busy === "make" ? "MAKING THE TOKEN…" : ok ? "✓ TOKEN SAVED" : "◎ MAKE TOKEN"; b.classList.toggle("done", ok);
+    pv.hidden = !(ok && TOK.pv?.[k]); if (!pv.hidden) pv.src = TOK.pv[k]; };
+  made(); c.addEventListener("pointerup", made); rng.addEventListener("change", made); box.querySelectorAll("[data-tz]").forEach(b => b.addEventListener("click", made));
+  box.querySelector("#tokName").oninput = (e) => { TOK.name = e.target.value; made(); };
   box.querySelectorAll("[data-tr]").forEach(b => b.onclick = () => { TOK.ring = b.dataset.tr; tokDraw(); });
   box.querySelectorAll("[data-tf]").forEach(b => b.onclick = () => { TOK.ft = +b.dataset.tf; tokDraw(); });
   box.querySelector("#tokNew").onclick = () => { TOK.art = ""; TOK.name = ""; TOK.f = { z: 1, x: 50, y: 50 }; tokSay(""); tokDraw(); };
@@ -6252,13 +6260,17 @@ function tokDraw() {
   const run = async (kind, fn) => { if (TOK.busy) return; TOK.busy = kind; tokSay(""); tokDraw();
     try { await fn(); } catch (e) { tokSay((kind === "table" ? "Couldn't put it on the table: " : "Couldn't save it: ") + (e?.message || e), true); }
     TOK.busy = ""; tokDraw(); };
+  // the saved token's Drive id: made now if it isn't saved yet (same art, frame, ring and name = no second copy)
+  const tokSave = async () => { const name = tokenName(TOK.name), key = tokenKey(TOK.art, TOK.f, TOK.ring, name);
+    if (TOK.saved[key]) return TOK.saved[key];
+    const url = (await pogCanvas()).toDataURL("image/png");
+    const r = await bridgePost({ token: { name, data: url.split(",")[1] } });
+    if (!r?.ok || !r.pogId) throw new Error(/nothing to change|main sheet|could not find|unknown/i.test(r?.error || "") ? "the Sheet Bridge needs its new version (Dec 14d)" : ptBridgeMsg(r?.error || "it didn't save"));
+    TOK.pv = TOK.pv || {}; TOK.pv[key] = url; return (TOK.saved[key] = r.pogId); };
+  box.querySelector("#tokMake").onclick = () => { if (TOK.saved[keyNow()]) return; run("make", async () => {
+    await tokSave(); tokSay(`✓ Saved in Drive: Game Assets → Tokens → "${tokenName(TOK.name)} - Pog.png". PUT ON THE TABLE uses this one.`); }); };
   box.querySelector("#tokTable").onclick = () => run("table", async () => {
-    const name = tokenName(TOK.name), key = tokenKey(TOK.art, TOK.f, TOK.ring, name);
-    let id = TOK.saved[key];
-    if (!id) { const png = (await pogCanvas()).toDataURL("image/png").split(",")[1];
-      const r = await bridgePost({ token: { name, data: png } });
-      if (!r?.ok || !r.pogId) throw new Error(/nothing to change|main sheet|could not find|unknown/i.test(r?.error || "") ? "the Sheet Bridge needs its new version (Dec 14d)" : ptBridgeMsg(r?.error || "it didn't save"));
-      id = TOK.saved[key] = r.pogId; }
+    const name = tokenName(TOK.name), id = await tokSave();
     await pogDrop(id, name, { ft: TOK.ft });
     tokSay(`✓ ${name} is on the table, in the middle of your screen (${TOK.ft} ft). Saved in Drive: Game Assets → Tokens.`); });
   box.querySelector("#tokLib").onclick = () => run("lib", async () => {
