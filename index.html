@@ -5870,7 +5870,7 @@ async function monArtUpload(k, name, file) {
     monArt.set(k, a); cache.set("ma." + k, a); monArtChecked.add(k); ok = true;
   } catch (e) { monArtErr("Couldn't save the monster art: " + (e.message || e)); }
   finally { monArtBusy.delete(k); sync(-1); if ($("mo")) drawMonsters(); }
-  if (ok) monArtOffer(k, name);
+  if (ok) monPogAdjust(k, name, () => monArtOffer(k, name));
 }
 // Other monsters on screen with a similar name and no art yet ("Hive Runner Boss" after "Hive Runner"): offer the same art.
 // Names that only differ by a number ("Hive Runner 1/2/3") already share art automatically.
@@ -5901,8 +5901,10 @@ function monArtOffer(k, name) {
   };
 }
 // ✎ Adjust pog: zoom / move the art inside the red ring; the pog is redrawn from the full art and saved
-function monPogAdjust(k, name) {
-  const a = monArt.get(k); if (!a) return;
+// after: runs once when the editor closes (saved or not). Dec 15 (Jake): the editor opens by itself right after new art
+// is dropped or picked, since he always frames the art first; the "same art for these?" offer comes after it
+function monPogAdjust(k, name, after = null) {
+  const a = monArt.get(k); if (!a) { after?.(); return; }
   document.querySelector(".ptov")?.remove();
   const f = { z: a.f?.z || 1, x: a.f?.x ?? 50, y: a.f?.y ?? 50 };
   // other monster names on screen using the same art (linked with "Same art?")
@@ -5916,7 +5918,8 @@ function monPogAdjust(k, name) {
       <div class="ptbtns"><button class="sbtn" data-e="reset">RESET</button><button class="sbtn" data-e="cancel">CANCEL</button><button class="sbtn on" data-e="save">SAVE POG</button></div>
       <div class="ptmsg" style="color:var(--dim)">Drag to move · zoom with the slider${matchMedia("(pointer:fine)").matches ? " or mouse wheel" : ""}</div></div></div>`;
   document.body.append(ov);
-  const close = () => ov.remove();
+  let afterDone = false;
+  const close = () => { ov.remove(); if (!afterDone && after) { afterDone = true; setTimeout(after, 0); } };
   ov.onclick = (e) => { if (e.target === ov) close(); };
   ov.querySelector(".ptx").onclick = ov.querySelector('[data-e="cancel"]').onclick = close;
   const c = ov.querySelector(".ptedc"), im = c.querySelector("img"), rng = ov.querySelector(".ptzoom input"), msg = ov.querySelector(".ptmsg");
