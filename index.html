@@ -3262,6 +3262,7 @@ window.addEventListener("storage", (e) => { if (e.key !== SHOP_REQ || !e.newValu
   if (q.act === "cgAdd" || q.act === "cgRem" || q.act === "cgClose") return cgShopReq(q);
   if (q.act === "buy") shopBuy(q.n);
   else if (q.act === "hire") hireBuy(q.n, q.days);
+  else if (q.act === "gone") shopPopOn = false; // Dec 15 (Jake: tapping 🛒 Shop did nothing until a reload): the shop window closed some other way
   else if (q.act === "close") { shopOn = false; shopPopClose(); drawSheet(); }
   else if (q.act === "done") { store.set("ns.shopDone:" + sheetId(), "1"); shopOn = false; shopPopClose(); drawSheet(); } });
 async function shopDraw() {

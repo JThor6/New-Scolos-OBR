@@ -87,6 +87,8 @@
     else if (b.classList.contains("shopx")) { $("wrap").className = "out"; ask({ act: $("shop").querySelector("[data-cp],[data-cm]") ? "cgClose" : "close" }); }
   });
   window.addEventListener("storage", (e) => { if (e.key === VIEW) render(); });
+  // Dec 15: tell the panel this window is gone (closed any way at all), so its 🛒 Shop button can open it again
+  window.addEventListener("pagehide", () => ask({ act: "gone" }));
   // the HIRE button says what the days picked cost
   function hireLabel(row) { const b = row.querySelector("[data-hire]"), d = Math.max(1, parseInt(row.querySelector(".hdin")?.value) || 1); if (!b) return;
     const cost = (+b.dataset.price || 0) * d; b.textContent = `HIRE ${d}d · ${cost.toLocaleString()}`; }
