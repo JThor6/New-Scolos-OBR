@@ -7,7 +7,7 @@
   body { margin:0; color:#f1f3f9; font-family:system-ui, sans-serif; min-height:100vh; box-sizing:border-box;
     background:rgba(24,27,42,.72); border:1px solid rgba(255,255,255,.12); border-radius:12px; overflow:hidden auto; }
   body { zoom:0.85; }
-  header { display:flex; align-items:center; gap:6px; background:rgba(0,0,0,.55); border-radius:12px 12px 0 0; padding:7px 10px; position:sticky; top:0; }
+  header { display:flex; align-items:center; gap:6px; background:rgba(0,0,0,.55); border-radius:12px 12px 0 0; padding:7px 10px; position:sticky; top:0; z-index:2; }
   header h1 { flex:1; margin:0; font-family:'Bangers', Impact, sans-serif; font-weight:400; font-size:20px; letter-spacing:1px; color:#bb99ff; }
   select { background:rgba(15,17,28,.7); color:#f1f3f9; border:2px solid #444a66; border-radius:6px; padding:3px; max-width:130px; }
   body.solid { background:#222639; }
@@ -49,11 +49,16 @@
   .die.p { color:var(--plus); border-color:var(--plus); }
   .die.m { color:var(--minus); border-color:var(--minus); }
   .empty { padding:14px 2px; color:var(--dim); }
+  /* Dec 15 (Jake): MESSAGES | NOTES band, to flip between the two without the dropdown */
+  #band { display:flex; gap:4px; padding:6px 10px 0; position:sticky; top:40px; z-index:1; }
+  #band button { flex:1; padding:6px 0; border-radius:8px 8px 0 0; border:1px solid #444a66; border-bottom:0; background:rgba(15,17,28,.6); color:#9aa0b8; font:800 11px system-ui; letter-spacing:1px; cursor:pointer; }
+  #band button.on { background:#3a3166; color:#fff; border-color:#6b5aa0; } #band button:not(.on):hover { color:#e2d8ff; }
+  body.solid #band button:not(.on) { background:#1a1d2c; }
   #clk { font-size:15px; line-height:1; } #clk.on { border-color:#a88cff; color:#e2d8ff; background:rgba(168,140,255,.18); }
 </style></head>
 <body>
 <header><h1 id="t">REFERENCE</h1><select id="pick"></select><button id="clk" class="hb" title="Clocks: slide them out beside the notes" hidden>◷</button><button id="op" class="hb" title="See-through / solid">◐</button><button id="x" title="Close">✕</button></header>
-<main id="m"><div class="rr">Loading…</div></main>
+<div id="band" hidden><button data-bk="__msgs">MESSAGES</button><button data-bk="__pnotes">NOTES</button></div><main id="m"><div class="rr">Loading…</div></main>
 <script type="module">
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
 import { themeWatch } from "./theme.js?v=20261213h"; themeWatch(OBR);
@@ -160,6 +165,8 @@ window.addEventListener("pagehide", () => { mark(""); clkAway(); });
 window.addEventListener("storage", (e) => { if (OBR.isAvailable && e.key && /^ns\.(partyPop|initList|spotAt\.|spotWant\.)/.test(e.key)) spotApply(OBR); });
 async function show(k) {
   pick.value = k; cur = k; mark(k); clkShow();
+  { const band = document.getElementById("band"), on = k === "__msgs" || k === "__pnotes"; band.hidden = !on;
+    band.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.bk === k)); }
   document.getElementById("t").textContent = (ALL.find(s => s[1] === k)?.[0] || "Reference").toUpperCase();
   if (k === "__rolls" || k === "__sdh") return drawRolls();
   if (k === "__msgs") return drawMsgs();
@@ -172,6 +179,8 @@ async function show(k) {
   catch (e) { m.innerHTML = `<div class="rr err">Couldn't load: ${esc2(e.message || e)}</div>`; }
 }
 pick.onchange = () => show(pick.value);
+{ const hd = document.querySelector("header"), bd = document.getElementById("band"), put = () => { bd.style.top = hd.offsetHeight + "px"; }; put(); new ResizeObserver(put).observe(hd); }
+document.querySelectorAll("#band button").forEach(b => b.onclick = () => { if (cur !== b.dataset.bk) show(b.dataset.bk); });
 // See-through by default; ◐ switches to a solid gray background (remembered)
 const solid = (on) => { document.body.classList.toggle("solid", on); try { localStorage.setItem("ns.popSolid", on ? "1" : ""); } catch {} };
 try { solid(localStorage.getItem("ns.popSolid") === "1"); } catch {}

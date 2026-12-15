@@ -9414,7 +9414,8 @@ if (standalone) {
     isGM = (await OBR.player.getRole()) === "GM";
     campaign = String((await OBR.room.getMetadata())[CAMP] || "");
     try { const md0 = await OBR.room.getMetadata(); npcSync(md0); respecSync(md0); shopSync(md0); lootSync(md0); bagSync(md0); hireSync(md0); } catch {}
-    { const b = $("msgBtn"); b.hidden = PARTYPOP || UPLINK; b.onclick = msgToggle; $("msgShade").onclick = msgToggle; try { msgSync(await OBR.room.getMetadata()); } catch {} }
+    { const b = $("msgBtn"); b.hidden = PARTYPOP || UPLINK; b.onclick = msgToggle; $("msgShade").onclick = msgToggle; try { msgSync(await OBR.room.getMetadata()); } catch {}
+      if (!PARTYPOP && !UPLINK && !FULLSHEET) setTimeout(() => pnLoad(false).catch(() => {}), 3000); } // Dec 15: the notes ready for the MESSAGES | NOTES pop-out (one read)
     OBR.room.onMetadataChange((md) => { try { npcSync(md); } catch {} try { respecSync(md); } catch {} try { shopSync(md); } catch {} try { lootSync(md); } catch {} try { bagSync(md); } catch {} try { hireSync(md); } catch {} try { msgSync(md); } catch {} turnSnapTake(md).catch(() => {}); try { undoTurnHear(md); } catch {} });
     try { const m0 = await OBR.room.getMetadata(); undoSeen = m0[UNDOTURN]?.ts || 0; turnSnapTake(m0).catch(() => {}); } catch {}
     encList = cache.get(ck("encList")) || [];
