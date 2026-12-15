@@ -707,6 +707,10 @@
   .msgpane .mhd { display:flex; align-items:center; gap:8px; margin-bottom:8px; } .msgpane .mhd b { font:800 12px system-ui; letter-spacing:1.2px; color:#a99be0; } .msgpane .mhd .gbtn { margin-left:auto; }
   .msgpane textarea { width:100%; box-sizing:border-box; min-height:74px; resize:vertical; padding:7px 8px; border-radius:8px; border:1px solid #3a3d55; background:#141626; color:#e8eaf5; font:13px system-ui; }
   .msgpane .mto { display:flex; flex-wrap:wrap; gap:4px; margin:6px 0; align-items:center; } .msgpane .mto small { font:800 10px system-ui; letter-spacing:.8px; color:var(--dim); margin-right:2px; }
+  .msgpane .mpicrow { display:flex; align-items:center; gap:8px; margin:0 0 8px; padding:6px 8px; border:1.5px dashed #3d3a58; border-radius:8px; color:var(--dim); font-size:11px; }
+  .msgpane .mpicrow.drag { border-color:#8a6bc9; background:rgba(107,90,160,.15); } .msgpane .mpicrow .gbtn { margin:0; }
+  .msgpane .mpicrow img { width:64px; height:48px; object-fit:cover; border-radius:5px; border:1px solid #3a3d58; flex:none; }
+  .msgpane .mpicrow .mpst { flex:1; } .msgpane .mpicrow .mpst.err { color:#ff9aa8; }
   .msgpane .mrowb { display:flex; gap:6px; align-items:center; } .msgpane .mrowb .sbtn { flex:1 1 0; } .msgpane .mcount { font-size:10.5px; color:var(--dim); }
   .msgpane .mup { margin:8px 0; padding:7px 8px; border-radius:8px; border:1px solid #6b5aa0; background:#211c36; font-size:12px; display:flex; gap:8px; align-items:center; } .msgpane .mup span { flex:1; min-width:0; overflow-wrap:anywhere; }
   .msgpane .mhist { margin-top:10px; } .msgpane .mh { padding:6px 8px; margin-bottom:5px; border-radius:8px; border:1px solid #34304d; background:#1a1729; }
@@ -1251,7 +1255,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}${M
 import { GM_VIEWS, gmViewOf, gmViewForDrag } from "./logic/gmview.js";
 import { encSheets, encSheetOf, encFirstOn, encRenamed } from "./logic/encpick.js";
 import { NOTES_TABS, notesFrom, notesHtml, notesWithClock, NOTES_CSS, sessionsFromEnc } from "./logic/notes.js";
-import { msgUnread, msgReadAdd, msgText, msgAdd, msgsFor, msgPinned, msgTargetOk } from "./logic/msgs.js";
+import { msgUnread, msgReadAdd, msgText, msgAdd, msgsFor, msgPinned, msgTargetOk, msgReady, msgImgOk } from "./logic/msgs.js";
 import { giftOf, giveItem, bagEntry, bagAdd, bagTake, agoText, encounterLoot, creditsOf, parseNotesLoot } from "./logic/items.js";
 import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml, rulesLines, ORB } from "./rules.js?v=20261213h";
 // Orb Psalm (Dec 13): the rules sheet's Conversion tab (A New Scolos word, B Orb Psalm word) feeds the on-screen word swap
@@ -1840,7 +1844,7 @@ async function bridgePost(body) {
 }
 async function bridgePost1(body) {
   return BL.run(() => { const ac = new AbortController();
-  return withTimeout(fetch(BRIDGE, { method: "POST", signal: ac.signal, body: JSON.stringify({ code: store.get("ns.code"), id: sheetId(), ...body }) }).then(res => res.json()), body.map ? 120e3 : body.respec || body.respecUndo || body.gear || body.buyChar ? 70e3 : 25e3, "The Sheet Bridge").catch(e => { ac.abort(); throw e; }); }, true);
+  return withTimeout(fetch(BRIDGE, { method: "POST", signal: ac.signal, body: JSON.stringify({ code: store.get("ns.code"), id: sheetId(), ...body }) }).then(res => res.json()), body.map || body.msgPic ? 120e3 : body.respec || body.respecUndo || body.gear || body.buyChar ? 70e3 : 25e3, "The Sheet Bridge").catch(e => { ac.abort(); throw e; }); }, true);
 }
 
 // Saved copies so the last thing you saw shows instantly, while a fresh copy loads in the background
@@ -2609,6 +2613,9 @@ async function notesLoad(fresh) {
 const MSGS = "com.newscolos/msgs", MSGDOWN = "com.newscolos/msgdown";
 // message card colours on the map (msg.html has the same names): gray is the default
 const MSG_THEMES = [["gray", "#3a3f52"], ["purple", "#6b5aa0"], ["blue", "#3f6ea8"], ["green", "#3f8a66"], ["amber", "#a07a3a"], ["black", "#0b0b10"]];
+// Dec 14 (Jake): a picture with the message. Saved to Drive as soon as it's picked (so SEND is quick); the message keeps
+// only its file id. msgPic: { prev: small preview, id: Drive file id once saved, busy, err }
+let msgPic = null;
 let msgPn = false; // Dec 14: the GM's message to everyone is also saved to the players' Session Notes (off after each send)
 let msgMd = {}, msgOpen = false, msgTo = new Set(["all"]), msgStay = store.get("ns.msgFade") !== "1", msgDraft = "", msgSay = "", msgErr = false, msgBusy = false, msgPlayers = [];
 const msgSeenKey = () => "ns.msgSeen:" + (OBR.room?.id || "");
@@ -2751,11 +2758,13 @@ function msgDraw() {
   const all = msgTo.has("all"), max = isGM ? 1000 : 300;
   const th = store.get("ns.msgTheme") || "gray";
   p.innerHTML = `<div class="mhd"><b>MESSAGES</b><span class="mdots" title="How messages look on your map (just for you)">${MSG_THEMES.map(([t, col]) => `<button class="mdot ${th === t ? "on" : ""}" data-mth="${t}" title="${t[0].toUpperCase() + t.slice(1)}" style="background:${col}"></button>`).join("")}</span><button class="gbtn" id="msgX" title="Close">✕</button></div>
-    <textarea id="msgTx" maxlength="${max}" placeholder="${isGM ? (all ? "To everyone: read-aloud text, an offer to remember…" : "Private: only who you pick sees it") : "Private to the GM: only the GM sees this"}">${esc2(msgDraft)}</textarea>
+    <textarea id="msgTx" maxlength="${max}" placeholder="${isGM ? (all ? "To everyone: read-aloud text, an offer to remember… (or just send a picture)" : "Private: only who you pick sees it") : "Private to the GM: only the GM sees this"}">${esc2(msgDraft)}</textarea>
+    ${isGM ? `<div class="mpicrow" id="msgPicRow">${msgPic ? `<img src="${msgPic.prev}" alt=""><span class="mpst ${msgPic.err ? "err" : ""}">${msgPic.err ? esc2(msgPic.err) : msgPic.busy ? "Saving the picture…" : "✓ Picture ready. It goes with this message."}</span><button class="gbtn" id="msgPicX" title="Take the picture off">✕</button>`
+      : `<button class="gbtn" id="msgPicB" title="Send a picture to the table (or to who you pick). Players can open it full size, download it and save it to their notes.">📷 ADD A PICTURE</button><span class="mpst">or drop / paste one here</span>`}<input type="file" id="msgPicF" accept="image/*" hidden></div>` : ""}
     ${isGM ? `<div class="mto"><small>TO</small><button class="xpc ${all ? "on" : ""}" data-mto="all">${all ? "✓ " : ""}Everyone</button>${msgPlayers.map(x => `<button class="xpc ${msgTo.has(x.id) ? "on" : ""}" data-mto="${esc2(x.id)}">${msgTo.has(x.id) ? "✓ " : ""}${esc2(x.name)}</button>`).join("")}${msgPlayers.length ? "" : `<span class="mcount">No players in the room right now</span>`}</div>
       ${all ? `<div class="mto"><small>SESSION NOTES</small><button class="xpc ${msgPn ? "on" : ""}" data-mpn="1" title="Also keep it in the players' Session Notes (REFERENCE), so they can read it again">${msgPn ? "✓ " : ""}Save to Session Notes</button></div>` : ""}
       ${all ? `<div class="mto"><small>ON THE MAP</small><button class="xpc ${msgStay ? "on" : ""}" data-mst="1">${msgStay ? "✓ " : ""}Stays up</button><button class="xpc ${msgStay ? "" : "on"}" data-mst="">${msgStay ? "" : "✓ "}Fades</button></div>` : ""}` : ""}
-    <div class="mrowb"><button class="sbtn" id="msgGo" ${msgBusy ? "disabled" : ""}>${isGM ? (all ? "SEND TO EVERYONE" : `SEND PRIVATELY (${[...msgTo].length})`) : "SEND TO THE GM"}</button><span class="mcount" id="msgN">${msgDraft.length} / ${max}</span></div>
+    <div class="mrowb"><button class="sbtn" id="msgGo" ${msgBusy || msgPic?.busy ? "disabled" : ""}>${isGM ? (all ? "SEND TO EVERYONE" : `SEND PRIVATELY (${[...msgTo].length})`) : "SEND TO THE GM"}</button><span class="mcount" id="msgN">${msgDraft.length} / ${max}</span></div>
     ${msgSay ? `<div class="msay ${msgErr ? "err" : ""}">${esc2(msgSay)}</div>` : ""}
     ${pin ? `<div class="mup"><span><b>Up on the map:</b> ${esc2(pin.text.length > 90 ? pin.text.slice(0, 90).trim() + " (more on the map)" : pin.text)}</span>${isGM ? `<button class="gbtn" id="msgDown" title="Take it down for everyone">✕</button>` : hid === pin.id ? `<button class="gbtn" id="msgShow">SHOW IT AGAIN</button>` : ""}</div>` : ""}
     <button class="sbtn mhbtn" id="msgHist" title="Every message you can see, newest first (REFERENCE → Playing → Message History)">MESSAGE HISTORY (${list.length})</button>`;
@@ -2768,26 +2777,52 @@ function msgDraw() {
   p.querySelectorAll("[data-mpn]").forEach(b => b.onclick = () => { msgPn = !msgPn; msgDraw(); });
   p.querySelectorAll("[data-mst]").forEach(b => b.onclick = () => { msgStay = !!b.dataset.mst; store.set("ns.msgFade", msgStay ? "" : "1"); msgDraw(); });
   $("msgGo").onclick = msgSend;
+  if (isGM) { const row = $("msgPicRow"), f = $("msgPicF");
+    if ($("msgPicB")) $("msgPicB").onclick = () => f.click();
+    f.onchange = () => { if (f.files?.[0]) msgPicLoad(f.files[0]); };
+    if ($("msgPicX")) $("msgPicX").onclick = () => { msgPic = null; msgDraw(); };
+    p.ondragover = (e) => { if ([...(e.dataTransfer?.items || [])].some(i => i.kind === "file")) { e.preventDefault(); row?.classList.add("drag"); } };
+    p.ondragleave = () => row?.classList.remove("drag");
+    p.ondrop = (e) => { const fl = [...(e.dataTransfer?.files || [])].find(x => /^image\//.test(x.type)); if (!fl) return; e.preventDefault(); row?.classList.remove("drag"); msgPicLoad(fl); }; }
   $("msgHist").onclick = () => { msgToggle(); popOut("__msgs"); };
   if ($("msgShow")) $("msgShow").onclick = () => { store.set("ns.msgHide", ""); try { localStorage.setItem("ns.msgShow", String(Date.now())); } catch {} msgDraw(); };
   if ($("msgDown")) $("msgDown").onclick = async () => { await OBR.room.setMetadata({ [MSGDOWN]: pin.id }).catch(() => {}); };
 }
 async function msgSend() {
-  const text = msgText(msgDraft, isGM); if (!text || msgBusy) return;
+  const text = msgText(msgDraft, isGM), img = isGM && msgImgOk(msgPic?.id) ? msgPic.id : "";
+  if (!msgReady(text, img) || msgBusy || msgPic?.busy) return;
   const targets = isGM ? [...msgTo] : ["gm"]; if (!targets.every(t => msgTargetOk(t, isGM))) return;
   msgBusy = true; msgSay = ""; msgDraw();
   try { const who = isGM ? "GM" : [myChar(), await OBR.player.getName().catch(() => "")].filter(Boolean).join(" · ") || "A player";
     const md = await OBR.room.getMetadata(); let l = md[MSGS];
     for (const to of targets) { const toName = to === "all" ? "everyone" : to === "gm" ? "GM" : msgPlayers.find(x => x.id === to)?.name || "a player";
-      l = msgAdd(l, { id: crypto.randomUUID().slice(0, 8), ts: Date.now(), from: isGM ? "gm" : me, fromName: who, to, toName, text, stay: to === "all" ? msgStay : true, ...(isGM && to === "all" && msgPn ? { pn: 1 } : {}) }); }
+      l = msgAdd(l, { id: crypto.randomUUID().slice(0, 8), ts: Date.now(), from: isGM ? "gm" : me, fromName: who, to, toName, text, ...(img ? { img } : {}), stay: to === "all" ? msgStay : true, ...(isGM && to === "all" && msgPn ? { pn: 1 } : {}) }); }
     await OBR.room.setMetadata({ [MSGS]: l, ...(isGM && targets[0] === "all" && msgStay ? { [MSGDOWN]: "" } : {}) });
-    msgDraft = ""; msgErr = false; msgSay = isGM ? (targets[0] === "all" ? (msgStay ? "✓ Up on the map for everyone." : "✓ Sent to everyone (it fades).") : `✓ Sent privately to ${targets.length}.`) : "✓ Sent to the GM. Only the GM sees it.";
+    msgDraft = ""; msgPic = null; msgErr = false; msgSay = isGM ? (targets[0] === "all" ? (msgStay ? "✓ Up on the map for everyone." : "✓ Sent to everyone (it fades).") : `✓ Sent privately to ${targets.length}.`) : "✓ Sent to the GM. Only the GM sees it.";
     // Dec 14: saved to the players' Session Notes too (the message itself is already out)
     if (isGM && targets[0] === "all" && msgPn) { const sp = pnoteSplit(text), ok = await pnAdd(sp.title, sp.text, null); msgPn = false;
       msgSay += ok ? " Saved to Session Notes." : " (Not saved to Session Notes: the Sheet Bridge didn't take it.)"; if (!ok) msgErr = true; }
   } catch (x) { msgErr = true; msgSay = "Didn't send: " + (x?.message || x); }
   msgBusy = false; msgMd = await OBR.room.getMetadata().catch(() => msgMd); msgDraw();
 }
+// Pick, drop or paste a picture: shrink it (1600 px, JPG) and save it to Drive right away through the Sheet Bridge
+async function msgPicLoad(file) {
+  if (!isGM || !file || !/^image\//.test(file.type)) return;
+  let bmp; try { bmp = await createImageBitmap(file); } catch { msgPic = { prev: "", err: "Chrome can't open that picture. Save it as a JPG or PNG and try again." }; return msgDraw(); }
+  const pv = await ptEncode(bmp, 160, "image/jpeg", 0.8), mine = { prev: `data:${pv.mime};base64,${pv.data}`, busy: true };
+  msgPic = mine; msgDraw();
+  try { const big = await ptEncode(bmp, 1600, "image/jpeg", 0.86);
+    const r = await bridgePost({ msgPic: { mime: big.mime, data: big.data, name: file.name || "Picture" } });
+    if (msgPic !== mine) return; // taken off (or another picked) while it saved
+    if (!r?.ok || !msgImgOk(r.picId)) throw new Error(/nothing to change|main sheet|could not find|unknown/i.test(r?.error || "") ? "the Sheet Bridge needs its new version (Dec 14d)" : r?.error || "no answer");
+    msgPic = { prev: mine.prev, id: r.picId };
+  } catch (e) { if (msgPic === mine) msgPic = { prev: mine.prev, err: "Couldn't save the picture: " + (e?.message || e) }; }
+  if (msgOpen) msgDraw();
+}
+// paste a picture (Ctrl+V) while the GM's Messages panel is open
+document.addEventListener("paste", (e) => { if (!isGM || !msgOpen) return;
+  const f = [...(e.clipboardData?.files || [])].find(x => /^image\//.test(x.type)); if (!f) return;
+  e.preventDefault(); msgPicLoad(new File([f], f.name && f.name !== "image.png" ? f.name : "Pasted picture.png", { type: f.type })); });
 // ---- GIVE ITEMS and DROPPED ITEMS (Jake, Dec 10 2026) ----
 // GIVE ITEMS: the GM types an item (name, size, how many), taps who gets it, and it's written straight onto each sheet's
 // Gear tab: the Loadout if it fits, otherwise the Stash House (never refused). Works with the player away; their panel

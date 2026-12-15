@@ -38,3 +38,15 @@ export const msgUnread = (list, mine, seen, readIds) => { const rd = new Set(Arr
   return (Array.isArray(list) ? list : []).filter(m => m && m.from !== mine && m.ts > (+seen || 0) && !rd.has(m.id)).length; };
 // The ids of messages read on their cards, newest first, at most 300 (kept per browser)
 export const msgReadAdd = (ids, add) => [...new Set([...(add || []), ...(Array.isArray(ids) ? ids : [])])].slice(0, 300);
+// PICTURES (Jake, Dec 14): the GM can send a picture with a message. The picture lives in Drive (Game Assets → Message
+// Pictures, shared by link); the message only keeps its file id (m.img), so the room's small storage isn't used up.
+export const msgImgOk = (id) => typeof id === "string" && /^[\w-]{20,80}$/.test(id);
+export const msgImgUrl = (id, w = 0) => msgImgOk(id) ? `https://lh3.googleusercontent.com/d/${id}${w ? "=w" + w : ""}` : "";
+export const msgImgDl = (id) => msgImgOk(id) ? `https://drive.google.com/uc?export=download&id=${id}` : "";
+// A message can be a picture with no words
+export const msgReady = (text, img) => !!String(text || "").trim() || msgImgOk(img);
+// the picture inside a history entry or a saved note: tap for full size, DOWNLOAD saves it
+export const msgImgHtml = (id) => msgImgOk(id) ? `<div class="mpic"><a href="${msgImgUrl(id)}" target="_blank" rel="noopener" title="Open full size"><img src="${msgImgUrl(id, 600)}" alt="Picture from the GM" loading="lazy"></a><a class="mpdl" href="${msgImgDl(id)}" target="_blank" rel="noopener">⬇ DOWNLOAD</a></div>` : "";
+export const MSG_PIC_CSS = `.mpic { margin:4px 0 2px; } .mpic img { display:block; max-width:100%; max-height:240px; border-radius:6px; border:1px solid #3a3d58; object-fit:contain; background:#0d0e16; }
+  .mpic .mpdl { display:inline-block; margin-top:3px; font:800 10px system-ui; letter-spacing:.5px; color:#c9b8ff; text-decoration:none; padding:2px 7px; border:1px solid #4a4466; border-radius:5px; }
+  .mpic .mpdl:hover { color:#fff; border-color:#8a6bc9; }`;

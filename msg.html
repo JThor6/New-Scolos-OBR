@@ -24,14 +24,20 @@
   .x.arm { color:#efe9ff; border-color:#8a6bc9; background:#2c2548; }
   .tx { flex:1; min-height:0; overflow:hidden; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.32; font-size:16px; }
   .tx.scroll { overflow-y:auto; }
+  /* Dec 14 (Jake): a picture from the GM. Tap it for full size; DOWNLOAD saves it (it's also in Message History) */
+  .pic { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; align-items:center; gap:4px; margin-bottom:4px; }
+  .pic img { flex:1 1 auto; min-height:0; max-width:100%; object-fit:contain; border-radius:8px; cursor:zoom-in; background:rgba(0,0,0,.25); }
+  .pic .dl { flex:none; font:800 10.5px system-ui; letter-spacing:.6px; color:var(--ac); text-decoration:none; padding:2px 9px; border:1px solid var(--bd); border-radius:6px; }
+  .pic .dl:hover { color:#fff; }
+  .card.haspic .tx { flex:none; max-height:30%; }
   @keyframes in { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:none; } }
   .out { opacity:0; transition:opacity .3s; }
 </style></head>
-<body><div class="card" id="c"><div class="hd"><span class="tag" id="tag"></span><button class="x" id="x"></button></div><div class="tx" id="tx"></div></div>
+<body><div class="card" id="c"><div class="hd"><span class="tag" id="tag"></span><button class="x" id="x"></button></div><div class="pic" id="pic" hidden></div><div class="tx" id="tx"></div></div>
 <script type="module">
   import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
 import { themeWatch } from "./theme.js?v=20261213h"; themeWatch(OBR);
-import { msgReadAdd } from "./logic/msgs.js";
+import { msgReadAdd, msgImgOk, msgImgUrl, msgImgDl } from "./logic/msgs.js";
 import { guardRoom } from "./shared.js"; guardRoom(OBR); // Dec 14 sweep: the GM's take-down write goes through the room-size guard
   // One message on the map (Jake, Dec 10). ?id= popover id · kind= all | priv · from= · text= · mid= message id ·
   // gm=1 (this screen is the GM's) · fade=ms (a fading message; hover keeps it up)
@@ -44,6 +50,10 @@ import { guardRoom } from "./shared.js"; guardRoom(OBR); // Dec 14 sweep: the GM
   paint();
   document.getElementById("tag").innerHTML = kind === "priv" ? `<b>PRIVATE</b>${esc(q.get("from") || "")}` : esc(q.get("from") || "THE GM");
   tx.textContent = q.get("text") || "";
+  const img = q.get("img") || "";
+  if (msgImgOk(img)) { const pic = document.getElementById("pic"); pic.hidden = false; c.classList.add("haspic"); if (!tx.textContent) tx.hidden = true;
+    pic.innerHTML = `<img src="${msgImgUrl(img, 1200)}" alt="Picture from the GM" title="Tap for full size"><a class="dl" href="${msgImgDl(img)}" target="_blank" rel="noopener">⬇ DOWNLOAD</a>`;
+    pic.querySelector("img").onclick = () => window.open(msgImgUrl(img), "_blank", "noopener"); }
   function esc(s) { return String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch])); }
   // never grow the card or cut the text off: shrink the font until it fits (scroll only past the smallest size)
   for (let f = 16; f >= 11; f--) { tx.style.fontSize = f + "px"; if (tx.scrollHeight <= tx.clientHeight + 1) break; if (f === 11) tx.classList.add("scroll"); }

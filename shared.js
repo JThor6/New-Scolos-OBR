@@ -1,5 +1,5 @@
 import { spotPlan, spotTop } from "./logic/spot.js";
-import { msgsFor, msgLabel } from "./logic/msgs.js";
+import { msgsFor, msgLabel, msgImgHtml, MSG_PIC_CSS } from "./logic/msgs.js";
 import { feelResult } from "./logic/feeling.js";
 import { roomFit } from "./logic/room.js";
 import { clockTick, notesWithClock, notesHtml } from "./logic/notes.js";
@@ -480,7 +480,7 @@ export function spotWant(OBR, pane, h) {
 
 // MESSAGE HISTORY (Jake, Dec 10): REFERENCE → Playing, after Roll History and Success Delta History, in the tab and the
 // pop-out. Everyone sees the table's messages and their own private ones; the GM sees all of them. Newest first.
-export const MSG_HIST_CSS = `.mhx { padding:6px 8px; margin:0 0 5px; border-radius:8px; border:1px solid #34304d; background:rgba(26,23,41,.85); }
+export const MSG_HIST_CSS = MSG_PIC_CSS + `.mhx { padding:6px 8px; margin:0 0 5px; border-radius:8px; border:1px solid #34304d; background:rgba(26,23,41,.85); }
   .mhx.priv { border-style:dashed; border-color:#3b7f8b; background:rgba(16,35,42,.9); }
   .mhx small { display:block; font:700 10px system-ui; letter-spacing:.5px; color:#9d97bb; margin-bottom:2px; } .mhx.priv small { color:#8fe3f0; }
   .mhx div { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12.5px; line-height:1.3; color:#e8eaf5; }`;
@@ -489,7 +489,7 @@ export function msgHistHtml(list, me, isGM, saved) {
   const l = msgsFor(list, me, isGM), esc = (x) => String(x ?? "").replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
   const time = (ts) => { try { return new Date(ts).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }); } catch { return ""; } };
   const got = new Set((saved || []).map(n => n?.mid).filter(Boolean));
-  return l.length ? l.map(m => `<div class="mhx ${m.to === "all" ? "" : "priv"}"><small>${m.to === "all" ? "" : "PRIVATE · "}${esc(msgLabel(m, me, isGM))} · ${time(m.ts)}${m.pn ? ` · <span class="mhpn">IN SESSION NOTES</span>` : ""}</small><div>${esc(m.text)}</div>`
+  return l.length ? l.map(m => `<div class="mhx ${m.to === "all" ? "" : "priv"}"><small>${m.to === "all" ? "" : "PRIVATE · "}${esc(msgLabel(m, me, isGM))} · ${time(m.ts)}${m.pn ? ` · <span class="mhpn">IN SESSION NOTES</span>` : ""}</small>${m.text ? `<div>${esc(m.text)}</div>` : ""}${msgImgHtml(m.img)}`
     + (saved ? `<button class="mhsave" data-msave="${esc(m.id)}" ${got.has(m.id) ? "disabled" : ""}>${got.has(m.id) ? "✓ IN MY NOTES" : "SAVE TO MY NOTES"}</button>` : "") + `</div>`).join("")
     : `<div class="empty">No messages yet. The GM's messages to everyone show up here, and your private ones.</div>`;
 }
@@ -563,7 +563,7 @@ export function msgSaveBind(root, room, list, redraw) {
   if (!root) return;
   root.querySelectorAll("[data-msave]").forEach(b => b.onclick = () => {
     const m = (list() || []).find(x => x.id === b.dataset.msave); if (!m) return;
-    const t = Date.now(); myNotesSet(room, myNotesAdd(myNotesGet(room), { id: "n" + t.toString(36), mid: m.id, t, title: m.fromName ? "From " + m.fromName : "", text: m.text }));
+    const t = Date.now(); myNotesSet(room, myNotesAdd(myNotesGet(room), { id: "n" + t.toString(36), mid: m.id, t, title: m.fromName ? "From " + m.fromName : "", text: m.text || "", ...(m.img ? { img: m.img } : {}) }));
     redraw?.();
   });
 }

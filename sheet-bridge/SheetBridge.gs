@@ -8,7 +8,7 @@
  */
 
 const TABLE_CODE = 'CHANGE-ME';                          // pick a code; players type it once in Owlbear
-const BRIDGE_VER = '2026-12-14c';                       // bumped with each bridge change; the extension checks it
+const BRIDGE_VER = '2026-12-14d';                       // bumped with each bridge change; the extension checks it
 const CHARACTER_FOLDER_ID = '1AGoMytVf6xI8DWzMewiEtZF65M9kie88';
 // Folders the bridge may open: characters, plus the GM's encounter sheets
 const ENCOUNTER_FOLDER_ID = '1UQ_Zq4skyRzjUcaly95g98C2figf6tQs'; // Game Master > <campaign> > session sheets (Jake's layout, Dec 6)
@@ -791,6 +791,23 @@ function saveMap(m) {
   sharePog(f);
   return { ok: true, mapId: f.getId(), name: f.getName() };
 }
+// ---------------- MESSAGE PICTURES (GM, Dec 14 2026) ----------------
+// Messages -> PICTURE: the picture the GM sends with a message, saved in Game Assets -> Message Pictures and shared
+// "anyone with the link can view" like maps, so every player's screen loads it from https://lh3.googleusercontent.com/d/<id>
+// and can download it. Pictures are never replaced or trashed here: old messages still point at them.
+const MSG_PIC_FOLDER = 'Message Pictures';
+function saveMsgPic(m) {
+  const mime = String(m && m.mime || '');
+  if (!MAP_EXT[mime]) throw new Error('That picture type will not work. Use a JPG, PNG or WebP.');
+  const bytes = Utilities.base64Decode(String(m.data || ''));
+  if (!bytes.length) throw new Error('The picture did not come through. Try again.');
+  if (bytes.length > 10 * 1024 * 1024) throw new Error('That picture is too big (10 MB max).');
+  const stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HHmm');
+  const name = (String(m.name || '').replace(/\.[a-z0-9]+$/i, '').replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim() || 'Picture').slice(0, 60);
+  const f = subFolder(DriveApp.getFolderById(GAME_ASSETS_ID), MSG_PIC_FOLDER).createFile(Utilities.newBlob(bytes, mime, stamp + ' ' + name + '.' + MAP_EXT[mime]));
+  sharePog(f);
+  return { ok: true, picId: f.getId(), name: f.getName() };
+}
 // ---------------- MONSTER ART (GM) ----------------
 // One picture per monster NAME (the add-on drops trailing numbers, so "Hive Runner 1" and "Hive Runner 3" share it,
 // in every encounter). Saved in Character Portraits -> Monster Art: "<Name> - Art", a small copy, and "<Name> - Pog.png"
@@ -1088,6 +1105,7 @@ function doPost(e) {
     if (b.portrait) return json(savePortrait(b.id, b.portrait));
     if (b.pog) return json(savePog(b.id, b.pog));
     if (b.map) return json(saveMap(b.map));
+    if (b.msgPic) return json(saveMsgPic(b.msgPic));
     if (b.monArt) return json(saveMonArt(b.monArt));
     if (b.monArtRemove) return json(removeMonArt(b.monArtRemove));
     if (b.monPog) return json(saveMonPog(b.monPog));

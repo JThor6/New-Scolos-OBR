@@ -6,6 +6,7 @@
 // Pure: no page, no Owlbear, no storage.
 
 import { jumpHtml } from "./jump.js";
+import { msgImgHtml, MSG_PIC_CSS } from "./msgs.js";
 const esc = (x) => String(x ?? "").replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
 
 // The sheet's rows -> [{ id, title, text, date }], newest first (new notes are added at the bottom of the sheet).
@@ -31,7 +32,7 @@ export const MYNOTES_MAX = 100, MYNOTE_CHARS = 2000;
 // A player's own note: newest first, at most 100, each up to 2,000 characters; the same message isn't saved twice
 export function myNotesAdd(list, note) {
   const l = Array.isArray(list) ? list : [], text = String(note?.text ?? "").trim().slice(0, MYNOTE_CHARS);
-  if (!text) return l;
+  if (!text && !note?.img) return l; // Dec 14: a saved picture message can have no words
   if (note.mid && l.some(n => n.mid === note.mid)) return l;
   return [{ ...note, text }, ...l].slice(0, MYNOTES_MAX);
 }
@@ -43,7 +44,7 @@ export const myNotesDel = (list, id) => (Array.isArray(list) ? list : []).filter
 export function pnotesHtml(gm, mine, o = {}) {
   const live = o.live !== false;
   const day = (t) => { try { return new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); } catch { return ""; } };
-  const card = (n, del) => `<div class="pnc"><div class="pnh"><b>${esc(n.title)}</b>${n.date ? `<small>${esc(n.date)}</small>` : ""}${del}</div>${n.text ? `<div class="pnt">${esc(n.text)}</div>` : ""}</div>`;
+  const card = (n, del) => `<div class="pnc"><div class="pnh"><b>${esc(n.title)}</b>${n.date ? `<small>${esc(n.date)}</small>` : ""}${del}</div>${n.text ? `<div class="pnt">${esc(n.text)}</div>` : ""}${msgImgHtml(n.img)}</div>`;
   // Dec 14 (Jake): a player can remove any of the GM's notes from their own screen (o.hidden: ids they removed; this
   // browser only, the sheet keeps them); BRING BACK shows them again
   const hid = !o.isGM && o.hidden ? new Set(o.hidden) : null, shown = gm && hid ? gm.filter(n => !hid.has(n.id)) : gm, nHid = gm && hid ? gm.length - shown.length : 0;
@@ -51,7 +52,7 @@ export function pnotesHtml(gm, mine, o = {}) {
     : (shown.length ? shown.map(n => card(n, !live ? "" : o.isGM ? `<button class="pnx" data-pgdel="${esc(n.id)}" title="Remove for everyone (tap twice)">✕</button>` : `<button class="pnx" data-pghide="${esc(n.id)}" title="Remove from my notes (tap twice)">✕</button>`)).join("")
     : `<div class="pne">${nHid ? "You removed all of them." : "Nothing from the GM yet."}</div>`) + (live && nHid ? `<button class="mhsave" id="pnBack">BRING BACK REMOVED (${nHid})</button>` : "");
   const gmAdd = live && o.isGM ? `<div class="pnadd"><input id="pnT" maxlength="80" placeholder="Title (e.g. Offer: Councilwoman Ix)"><textarea id="pnX" maxlength="2000" placeholder="What the players should remember"></textarea><button class="sbtn" id="pnGo">ADD FOR THE PLAYERS</button><span class="pnsay" id="pnSay"></span></div>` : "";
-  const myPart = (mine || []).length ? mine.map(n => card({ title: n.title || day(n.t), date: n.title ? day(n.t) : "", text: n.text }, live ? `<button class="pnx" data-pmdel="${esc(n.id)}" title="Delete (tap twice)">✕</button>` : "")).join("")
+  const myPart = (mine || []).length ? mine.map(n => card({ title: n.title || day(n.t), date: n.title ? day(n.t) : "", text: n.text, img: n.img }, live ? `<button class="pnx" data-pmdel="${esc(n.id)}" title="Delete (tap twice)">✕</button>` : "")).join("")
     : `<div class="pne">Nothing saved yet. Write something below, or tap SAVE TO MY NOTES on a message in Message History.</div>`;
   const myAdd = live ? `<div class="pnadd"><textarea id="pmX" maxlength="${MYNOTE_CHARS}" placeholder="A name, a clue, an offer: only you see your notes"></textarea><button class="sbtn" id="pmGo">SAVE NOTE</button></div>` : "";
   // Dec 14 (Jake): purple buttons on top switch between the two parts (ALL shows both). Same chips as REFERENCE's jump
@@ -60,7 +61,7 @@ export function pnotesHtml(gm, mine, o = {}) {
     { keys: ["pg"], html: `<div class="pnsh">FROM THE GM${live ? `<button class="pnre" id="pnRe" title="Read the GM's notes again">↻</button>` : ""}</div>${gmPart}${gmAdd}` },
     { keys: ["pm"], html: `<div class="pnsh">MY NOTES</div>${myAdd}${myPart}` }], esc).replace(/^<div class="jmp">/, '<div class="jmp pns">');
 }
-export const PNOTES_CSS = `.pns { font-size:12.5px; }
+export const PNOTES_CSS = MSG_PIC_CSS + `.pns { font-size:12.5px; }
   .pnsh { display:flex; align-items:center; gap:6px; font:800 11px system-ui; letter-spacing:.8px; color:#b8aef0; margin:8px 0 5px; }
   .pnsh:first-child { margin-top:2px; }
   .pnre { margin-left:auto; background:transparent; border:1px solid #444a66; color:#c9cde0; border-radius:5px; font-size:11px; padding:0 6px; cursor:pointer; }

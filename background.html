@@ -528,9 +528,10 @@ OBR.onReady(async () => {
     let vw = 1200; try { vw = await OBR.viewport.getWidth(); } catch {}
     // Dec 10 (Jake: it covered the REFERENCE pop-out on the right): starts just right of the New Scolos panel
     const w = Math.min(640, Math.max(320, vw - LEFT - 110)), left = LEFT;
+    if (m.img) { let vh = 900; try { vh = await OBR.viewport.getHeight(); } catch {} h = Math.max(h, Math.min(460, vh - top - 40)); } // Dec 14: a picture gets a taller card
     const url = new URL("go.html", location.href); url.searchParams.set("p", "msg");
     const ref = new URLSearchParams(location.search).get("obrref"); if (ref) url.searchParams.set("obrref", ref);
-    Object.entries({ id: pid, kind, mid: m.id, text: m.text, gm: amGM ? "1" : "", fade: fade || "",
+    Object.entries({ id: pid, kind, mid: m.id, text: m.text || "", img: m.img || "", gm: amGM ? "1" : "", fade: fade || "",
       from: kind === "all" ? "THE GM" : m.from === "gm" ? "from the GM: only you see this" : `from ${m.fromName}: only you see this` }).forEach(([k, v]) => url.searchParams.set(k, v));
     await OBR.popover.close(pid).catch(() => {});
     await OBR.popover.open({ id: pid, url: url.href, width: w, height: h, anchorReference: "POSITION", anchorPosition: { left, top },
