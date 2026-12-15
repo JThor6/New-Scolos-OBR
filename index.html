@@ -713,6 +713,11 @@
   .tokside { flex:1 1 200px; display:flex; flex-direction:column; gap:6px; min-width:0; } .tokside input { width:100%; box-sizing:border-box; }
   .tokrow { display:flex; flex-wrap:wrap; align-items:center; gap:4px; } .tokrow small { width:34px; color:var(--dim); font-size:10px; font-weight:800; letter-spacing:.5px; }
   .tokrow .xpc { margin:0; } .tokdot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px; vertical-align:0; }
+  .fodds { margin:10px 0 4px; padding:8px 10px; border:1px solid #33354d; border-radius:10px; background:rgba(20,21,32,.6); font-size:12px; line-height:1.45; }
+  .fodh { font:800 11px system-ui; letter-spacing:1px; color:#a99fd6; margin-bottom:3px; display:flex; align-items:center; gap:8px; }
+  .fodr { font-size:10px; padding:1px 7px; border-radius:6px; border:1px solid; } .fodr.easy { color:#9fd8b4; border-color:#3f6b52; }
+  .fodr.medium { color:#d9c98f; border-color:#6b5f3a; } .fodr.hard { color:#e0ad8a; border-color:#7a5236; } .fodr.deadly { color:#e6a3c8; border-color:#7a3a5e; background:rgba(122,58,94,.18); }
+  .fodl b { color:#e6e3f5; } .fodl.dim { color:var(--dim); } .fodl.note { color:#c9b8ff; } .fodf { color:var(--dim); font-size:10.5px; margin-top:3px; }
   .tokclr { opacity:.75; } .tokmade { display:flex; gap:6px; align-items:center; } .tokmade .sbtn { flex:1; margin:0; }
   .tokmade .sbtn.done { color:#bfe8c9; border-color:#3f6b52; } .tokmade img { width:34px; height:34px; flex:none; } .tokmsg { font-size:11.5px; color:#bfe8c9; min-height:14px; } .tokmsg.err { color:#ff9aa8; }
   .msgpane .mpicrow { display:flex; align-items:center; gap:8px; margin:0 0 8px; padding:6px 8px; border:1.5px dashed #3d3a58; border-radius:8px; color:var(--dim); font-size:11px; }
@@ -1278,6 +1283,7 @@ import { fxAlive, fxMine, fxPlan, fxAct, fxStack, holdFree, saveDone, saveTurnCl
 import { attrStartCost, attrFixCells, skillFixCells, xpFixCells } from "./logic/fix.js";
 import { checkSkills, checkAttrs, guessStarts, respecSummary, START_SLOTS, setOf, applySet, swapInSet, specSplit, specName, specErrors } from "./logic/respec.js";
 import { cellQueue, withTimeout, limiter } from "./logic/queue.js";
+import { heroFromSheet, monstersFromTracker, simBrief, pctSpan } from "./logic/sim.js";
 import { roomClean, bytesOf, staleInit } from "./logic/room.js";
 import { liveOf, liveApply, liveDiff, liveFresh, isLiveBody, liveWins } from "./logic/live.js";
 import { findGrid, guessSquares, suggestSizes, withAcross, mapPlace, mapName } from "./logic/maps.js";
@@ -6540,6 +6546,26 @@ async function bossDown(n, line) {
   try { localStorage.setItem("ns.toastReq", JSON.stringify(r)); } catch {}
   saveRoll(r);
 }
+// FIGHT ODDS (Jake, Dec 15): under the monster cards, the fight simulator's verdict for this encounter against the
+// characters at the table, wounds as they are now. Short: rating, win / TPK / a hero dies, who's in danger, notes.
+// Worked out again only when the monsters or the party change (600 quick fights).
+let foddsK = "", foddsH = "";
+function fightOdds() {
+  try {
+    const party = partyNow().map(c => { const h = heroFromSheet(c.values); try { h.track = liveTrack(c.values, liveMd[c.id]).map(Boolean); } catch {} return h; });
+    const { monsters, warn } = monstersFromTracker(monVals || []), foes = monsters.filter(m => !cwIsCorpse(cwMd, m.name));
+    const k = JSON.stringify([party, foes, warn]); if (k === foddsK) return foddsH; foddsK = k;
+    const b = simBrief(party, foes, { warn });
+    if (!b) return (foddsH = "");
+    const sg = (n) => (n > 0 ? "+" : "") + n;
+    foddsH = `<div class="fodds"><div class="fodh">FIGHT ODDS <span class="fodr ${b.rating.toLowerCase()}">${b.rating.toUpperCase()}</span></div>
+      <div class="fodl">Party wins <b>${pctSpan(b.win)}</b> · TPK <b>${pctSpan(b.tpk)}</b> · a hero dies <b>${pctSpan(b.death)}</b> · about <b>${b.rounds}</b> rounds</div>
+      ${b.danger.length ? `<div class="fodl">In danger: ${b.danger.map(d => `<b>${esc2(d.name)}</b> ${[d.dead ? `dies ${d.dead}%` : "", d.ko ? `down ${d.ko}%` : ""].filter(Boolean).join(", ")}`).join(" · ")}</div>` : `<div class="fodl dim">Nobody's in real danger.</div>`}
+      ${b.notes.map(n => `<div class="fodl note">${esc2(n)}</div>`).join("")}
+      <div class="fodf">${b.runs} simulated fights, ${party.length} at the table vs ${foes.length} alive, wounds as they are now. Not counted: powers, Combat Options, spells, healing, cover.</div></div>`;
+    return foddsH;
+  } catch { return ""; }
+}
 function drawMonsters() {
   const v = monVals || [], c = (row, i) => String(v[row]?.[i] ?? "").trim();
   try { montagsPublish(v); } catch {}
@@ -6591,6 +6617,7 @@ function drawMonsters() {
   if (touchDev) html += `<div class="mlockrow"><button id="mLock" class="mlock ${locked ? "on" : ""}" title="${locked ? "Monsters locked (tap to unlock)" : "Lock monsters so they don't move"}">${locked ? LOCK_SVG : UNLOCK_SVG}</button></div>`;
   html += groupHideRow();
   html += `<div id="mlist" class="${locked ? "mlocked" : ""}">${cards.map(x => x[1]).join("")}</div>`;
+  html += fightOdds();
   $("mo").innerHTML = pickers() + html + adBox() + stasisBox();
   gmLayout();
   // living monsters on this encounter, for the GM's "defend with" bar over the map (gmdef.html)

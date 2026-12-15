@@ -134,3 +134,24 @@ export function rate(r) {
   if (r.win < 97 || r.anyDown >= 15 || r.anyDead >= 2) return "Medium";
   return "Easy";
 }
+
+// ---- FIGHT ODDS on the GM's FIGHT tab (Jake, Dec 15): short and to the point, only what matters.
+// party / foes: fighters as above. Plays `runs` fights for each party tactic (focus, boss, random) so the GM sees the
+// spread. Returns { rating, win: [lo, hi], tpk: [lo, hi], death: [lo, hi], rounds, danger: [{ name, dead, ko }], notes }.
+// TPK = every hero Down & KO'ed or Dead. Danger: a hero who dies in 5%+ of fights or drops in 25%+ (worst tactic).
+const RATE_ORDER = ["Easy", "Medium", "Hard", "Deadly"];
+export function simBrief(party, foes, opt = {}) {
+  const runs = opt.runs || 200, warn = opt.warn || [];
+  if (!party?.length || !foes?.length) return null;
+  const rs = ["focus", "boss", "random"].map(t => simulate(party, foes, { runs, seed: opt.seed ?? 7, party: t, foes: opt.foes || "random", maxRounds: opt.maxRounds }));
+  const span = (f) => { const v = rs.map(f); return [Math.min(...v), Math.max(...v)]; };
+  const rating = rs.map(r => r.rating).sort((a, b) => RATE_ORDER.indexOf(b) - RATE_ORDER.indexOf(a))[0];
+  const danger = party.map(h => { const hs = rs.map(r => r.heroes.find(x => x.name === h.name));
+      return { name: h.name, dead: Math.max(...hs.map(x => x.dead)), ko: Math.max(...hs.map(x => x.ko)) }; })
+    .filter(d => d.dead >= 5 || d.ko >= 25).sort((a, b) => (b.dead - a.dead) || (b.ko - a.ko));
+  const notes = [...warn];
+  const draw = Math.max(...rs.map(r => r.draw)); if (draw >= 10) notes.push(`${draw}% of fights still going after ${opt.maxRounds || 20} rounds: someone can barely be hurt (check Armor).`);
+  const noAtk = foes.filter(f => !f.atk).length; if (noAtk === foes.length) notes.push("No monster has an attack, so the party can't lose.");
+  return { rating, win: span(r => r.win), tpk: span(r => r.loss), death: span(r => r.anyDead), rounds: +(rs.reduce((t, r) => t + r.rounds, 0) / rs.length).toFixed(1), danger, notes, runs: runs * rs.length };
+}
+export const pctSpan = ([lo, hi]) => lo === hi ? `${lo}%` : `${lo}–${hi}%`;
