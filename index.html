@@ -1242,6 +1242,8 @@
   .hdays { display:inline-flex; align-items:center; gap:2px; } .hdays small { color:#8a8f7a; font-size:10px; margin-left:2px; }
   .hdm, .hdp { width:20px; height:22px; padding:0; border-radius:5px; border:1px solid #4d6a2a; background:#141a0e; color:#cfe9a0; font-weight:900; cursor:pointer; }
   .hdin { width:28px; height:20px; text-align:center; border-radius:5px; border:1px solid #4d6a2a; background:#0e120a; color:#e4ffa8; font:800 12px system-ui; }
+  body.hpopm { zoom:.9; } body.hpopm .fullx { top:6px; right:8px; padding:4px 9px; font-size:11px; }
+  .hstbl { font:800 10px system-ui !important; letter-spacing:.4px; border-color:#5d6679 !important; } .hstbl.isoff { color:#9aa0b8 !important; opacity:.8; }
   .mnpcrow { display:flex; justify-content:flex-end; margin-top:5px; }
   .mnpc { padding:3px 9px; border-radius:6px; border:1px solid #444a66; background:transparent; color:#9aa0b8; font:800 10px system-ui; letter-spacing:.4px; cursor:pointer; }
   .mnpc:hover { border-color:#bb99ff; color:#d9ccff; } .mnpc.arm { border-color:#bb99ff; color:#e2d8ff; background:rgba(187,153,255,.12); } .mnpc:disabled { opacity:.7; cursor:default; }
@@ -1287,7 +1289,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}${M
 import { GM_VIEWS, gmViewOf, gmViewForDrag } from "./logic/gmview.js";
 import { encSheets, encSheetOf, encFirstOn, encRenamed } from "./logic/encpick.js";
 import { NOTES_TABS, notesFrom, notesHtml, notesWithClock, NOTES_CSS, sessionsFromEnc } from "./logic/notes.js";
-import { HIRE, hireList, hireAdd, hireOf, hiresFor, hireDrop, hireDays, hireNewDay, hideHires, hireCost, hireStats, hireSheet, hireName, isHireItem, npcFromMonster } from "./logic/hire.js";
+import { HIRE, hireList, hireAdd, hireOf, hiresFor, hireDrop, hireDays, hireNewDay, hideHires, hireCost, hireStats, hireSheet, hireName, isHireItem, isHireSheet, npcFromMonster } from "./logic/hire.js";
 import { msgUnread, msgReadAdd, msgText, msgAdd, msgsFor, msgPinned, msgTargetOk, msgReady, msgImgOk } from "./logic/msgs.js";
 import { giftOf, giveItem, bagEntry, bagAdd, bagTake, agoText, encounterLoot, creditsOf, parseNotesLoot } from "./logic/items.js";
 import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml, rulesLines, ORB } from "./rules.js?v=20261213h";
@@ -2413,7 +2415,7 @@ function gearBase() { const g = gearNow(); if (Array.isArray(g)) return g;
   return upgradeFrom(eq, inv, shopV || []); }
 // Level 0 characters get a GO SHOPPING prompt until they say they're done (Jake, Dec 6); the shop is open for them
 const lvl0 = () => (num(V("F5")) ?? 0) === 0;
-const newShopper = () => lvl0() && !store.get("ns.shopDone:" + sheetId());
+const newShopper = () => lvl0() && !store.get("ns.shopDone:" + sheetId()) && !isHireSheet(hires, sheetId(), V("C4")); // Dec 15: hirelings never go starting-gear shopping
 const gearEdit = () => !standalone || !!store.get("ns.code"); // whoever has this sheet open (their own, or the GM)
 // a shop section heading; Weapons & Armor (spares) carry their note in parentheses (Dec 9)
 const shopSecHd = (sec) => `<div class="shopsec">${esc2(sec.toUpperCase())}</div>${isSpareSec(sec) ? `<div class="shopspare">${esc2(SPARE_NOTE)}</div>` : ""}`;
@@ -3324,24 +3326,30 @@ function hireStripDraw() {
   if (!me && !mine.length) return;
   if (me) {
     body.insertAdjacentHTML("afterbegin", `<div class="hirestrip hsme ${me.days > 0 ? "" : "hsup"}"><div class="hsl"><b>🤝 HIRELING</b><span>works for <b>${esc2(me.ownerName || "?")}</b> · <span class="hsd">${daysTxt(me.days)}</span></span></div>
-      <div class="hsb"><button class="hsbtn hsback" title="Flip back to ${esc2(me.ownerName || "their boss")}">↩ ${esc2(String(me.ownerName || "Back").split(/\s+/)[0])}</button>${me.days > 0 ? `<button class="hsbtn" data-hd="-1" title="Count one day off">−1 DAY</button>` : ""}${isGM ? `<button class="hsbtn" data-hd="1" title="One more day (GM)">+1 DAY</button>` : ""}<button class="hsbtn" id="hsPop" title="Pop this hireling out beside the map (REFERENCE)">⧉ POP OUT</button><button class="hsbtn hslet" title="End the contract: they stop working for ${esc2(me.ownerName || "them")}. Tap twice">LET GO</button></div>
+      <div class="hsb"><button class="hsbtn hsback" title="Flip back to ${esc2(me.ownerName || "their boss")}">↩ ${esc2(String(me.ownerName || "Back").split(/\s+/)[0])}</button>${me.days > 0 ? `<button class="hsbtn" data-hd="-1" title="Count one day off">−1 DAY</button>` : ""}${isGM ? `<button class="hsbtn" data-hd="1" title="One more day (GM)">+1 DAY</button>` : ""}${HPOP ? "" : `<button class="hsbtn" id="hsPop" title="Pop this hireling's sheet out beside the map, to play them there">⧉ POP OUT</button>`}<button class="hsbtn hslet" title="Dead, or done with them: they stop working for ${esc2(me.ownerName || "them")} and come off the list. Tap twice">LET GO / REMOVE</button></div>
       ${me.days > 0 ? "" : `<div class="hsnote">The contract's up. Pay them again at a shop that hires, or let them go.</div>`}</div>`);
-    body.querySelector(".hsback").onclick = () => hireFlip(me.owner);
-    $("hsPop").onclick = () => popOut("__hire");
+    if (HPOP) body.querySelector(".hsback").remove(); else body.querySelector(".hsback").onclick = () => hireFlip(me.owner);
+    if ($("hsPop")) $("hsPop").onclick = () => popOut("__hp:" + me.id);
+    // no Extraordinary Power for hirelings: that block goes
+    { const ep = $("pwname")?.closest(".g2b"); if (ep) ep.hidden = true; }
+    // ON / OFF TABLE beside ↻ (Jake): on the table = in initiative, targets and the party like an NPC; off = left out
+    if ($("reload") && !$("hsTbl")) { const off = offList().includes(me.id);
+      $("reload").insertAdjacentHTML("afterend", `<button id="hsTbl" class="ibtn hstbl ${off ? "isoff" : ""}" title="${off ? "Off the table: not in initiative or targets. Tap to bring them in" : "On the table: in initiative and targets. Tap to leave them out"}">${off ? "OFF TABLE" : "ON TABLE"}</button>`);
+      $("hsTbl").onclick = async () => { $("hsTbl").disabled = true; try { await offToggle(me.id); } catch {} hireStripDraw(); }; }
     body.querySelectorAll("[data-hd]").forEach(b => b.onclick = async () => { b.disabled = true; await hireSave(hireDays(hireList(await OBR.room.getMetadata()), me.id, +b.dataset.hd)).catch(() => {}); });
     const lg = body.querySelector(".hslet"); lg.onclick = async () => {
       if (!lg.classList.contains("arm")) { lg.classList.add("arm"); lg.textContent = "SURE?"; setTimeout(() => { if (lg.isConnected) { lg.classList.remove("arm"); lg.textContent = "LET GO"; } }, 4000); return; }
-      lg.disabled = true; const md = await OBR.room.getMetadata();
+      lg.disabled = true; const md = await OBR.room.getMetadata(); if (HPOP) { try { localStorage.removeItem("ns.popOpen"); } catch {} }
       // gone from the crew: off the list, and tagged NPC so it leaves players' lists (the sheet stays in Drive for the GM)
       await OBR.room.setMetadata({ [HIRE]: hireDrop(hireList(md), me.id), [NPC]: npcList(md).includes(me.id) ? npcList(md) : npcToggle(npcList(md), me.id) }).catch(() => {});
       announceCop(null, null, `🤝 ${me.name} is let go`, `No longer working for ${me.ownerName || "the crew"}`, true);
-      hireFlip(me.owner); };
+      if (HPOP) { OBR.popover.close("com.newscolos.rules").catch(() => {}); return; } hireFlip(me.owner); };
     try { hirePublish(); } catch {}
     return;
   }
-  body.insertAdjacentHTML("afterbegin", `<div class="hirestrip">${mine.map(m => `<button class="hsflip ${m.days > 0 ? "" : "hsup"}" data-hf="${esc2(m.id)}" title="Flip your sheet over to ${esc2(m.name)}">⇄ <b>${esc2(m.name)}</b><small>${daysTxt(m.days)}</small></button>`).join("")}<button class="hsflip hspop" id="hsPop" title="Pop your hireling out beside the map (REFERENCE)">⧉</button></div>`);
+  body.insertAdjacentHTML("afterbegin", `<div class="hirestrip">${mine.map(m => `<button class="hsflip ${m.days > 0 ? "" : "hsup"}" data-hf="${esc2(m.id)}" title="Flip your sheet over to ${esc2(m.name)}">⇄ <b>${esc2(m.name)}</b><small>${daysTxt(m.days)}</small></button>`).join("")}${mine.map(m => `<button class="hsflip hspop" data-hp="${esc2(m.id)}" title="Pop ${esc2(m.name)}'s sheet out beside the map, to play them there while your own sheet stays here">⧉</button>`).join("")}</div>`);
   body.querySelectorAll("[data-hf]").forEach(b => b.onclick = () => hireFlip(b.dataset.hf));
-  $("hsPop").onclick = () => popOut("__hire");
+  body.querySelectorAll("[data-hp]").forEach(b => b.onclick = () => popOut("__hp:" + b.dataset.hp));
   try { hirePublish(); } catch {}
 }
 // REFERENCE → Hireling (pop-out): a card of this player's hireling(s) — or the open hireling — from the saved sheets,
@@ -7956,20 +7964,21 @@ async function popOut(k) {
   // Same button again while that section is showing: close the pop-out instead
   let open = ""; try { open = localStorage.getItem("ns.popOpen") || ""; } catch {}
   if (open === k && !standalone) { try { localStorage.removeItem("ns.popOpen"); } catch {} refFull(); return OBR.popover.close("com.newscolos.rules").catch(() => {}); }
-  if (standalone) return window.open(k === "__uplink" ? "index.html?uplink=1" : "popout.html?k=" + encodeURIComponent(k));
-  const u = new URL("go.html", location.href); u.searchParams.set("p", k === "__uplink" ? "index" : "popout");
-  if (k === "__uplink") u.searchParams.set("uplink", "1");
+  const hp = k.startsWith("__hp:") ? k.slice(5) : ""; // Dec 15: a hireling's whole sheet
+  if (standalone) return window.open(k === "__uplink" ? "index.html?uplink=1" : hp ? "index.html?hpop=" + encodeURIComponent(hp) : "popout.html?k=" + encodeURIComponent(k));
+  const u = new URL("go.html", location.href); u.searchParams.set("p", k === "__uplink" || hp ? "index" : "popout");
+  if (k === "__uplink") u.searchParams.set("uplink", "1"); if (hp) u.searchParams.set("hpop", hp);
   const ref = new URLSearchParams(location.search).get("obrref"); if (ref) u.searchParams.set("obrref", ref);
   u.searchParams.set("k", k);
   const vw = await OBR.viewport.getWidth(), vh = await OBR.viewport.getHeight();
   // starts at the height of whatever's already in the corner (then sizes itself, and being on top, sets everyone's)
   // the Analog Dice Uplink needs room (Jake, Nov 30: "much taller"): most of the screen's height, whatever else is up
-  const hgt = k === "__uplink" ? Math.max(420, vh - 150) : spotStartH("rules", Math.max(300, Math.round(vh * 0.5)));
-  spotOpened("rules", k === "__uplink" ? 380 : 340); if (k === "__uplink") spotWant(OBR, "rules", hgt);
+  const big = k === "__uplink" || !!hp, hgt = big ? Math.max(420, vh - 150) : spotStartH("rules", Math.max(300, Math.round(vh * 0.5)));
+  spotOpened("rules", big ? 380 : 340); if (big) spotWant(OBR, "rules", hgt);
   // already open with another section: close it first so it opens fresh on top of the corner (the panes under the
   // top one are hidden, so the newest one really has to be the one on top)
   if (open) await OBR.popover.close("com.newscolos.rules").catch(() => {});
-  OBR.popover.open({ id: "com.newscolos.rules", url: u.href, width: k === "__uplink" ? 380 : 340, height: hgt,
+  OBR.popover.open({ id: "com.newscolos.rules", url: u.href, width: big ? 380 : 340, height: hgt,
     anchorReference: "POSITION", anchorPosition: { left: vw - 70, top: 70 },
     anchorOrigin: { horizontal: "RIGHT", vertical: "TOP" }, transformOrigin: { horizontal: "RIGHT", vertical: "TOP" },
     disableClickAway: true, hidePaper: true }).catch(() => {});
@@ -9320,7 +9329,10 @@ if (PARTYPOP) {
 // FULL SHEET (Jake, Dec 6): portrait circle → ⛶ DISPLAY FULL CHARACTER SHEET opens this page full screen (an Owlbear
 // modal) showing just that character's sheet, big. Everything on it works as usual; ✕ or Esc closes it.
 const FULL_ID = "com.newscolos.fullsheet";
-const FULLSHEET = new URLSearchParams(location.search).get("full") || "";
+// HIRELING POP-OUT (Jake, Dec 15): the hireling's whole sheet, playable, in the REFERENCE pane beside the map
+// (index.html?hpop=<id> in the corner pop-out): the same full-sheet mode, at pop-out size.
+const HPOP = new URLSearchParams(location.search).get("hpop") || "";
+const FULLSHEET = new URLSearchParams(location.search).get("full") || HPOP;
 function openFullSheet(id) {
   if (!id) return;
   if (standalone) return window.open("index.html?full=" + encodeURIComponent(id));
@@ -9330,9 +9342,11 @@ function openFullSheet(id) {
 }
 if (FULLSHEET) {
   sheetOverride = FULLSHEET;
-  document.body.classList.add("fullsh");
+  document.body.classList.add("fullsh"); if (HPOP) document.body.classList.add("hpopm");
   document.body.insertAdjacentHTML("beforeend", `<button id="fullx" class="fullx" title="Close (Esc)">✕ CLOSE</button>`);
-  const shut = () => standalone ? window.close() : OBR.modal.close(FULL_ID).catch(() => {});
+  const shut = () => standalone ? window.close() : HPOP ? (() => { try { localStorage.removeItem("ns.popOpen"); } catch {} spotApply(OBR, 0); OBR.popover.close("com.newscolos.rules").catch(() => {}); })() : OBR.modal.close(FULL_ID).catch(() => {});
+  if (HPOP) { try { localStorage.setItem("ns.popOpen", "__hp:" + HPOP); } catch {} if (!standalone) spotHideUnder("rules");
+    window.addEventListener("pagehide", () => { try { if (localStorage.getItem("ns.popOpen") === "__hp:" + HPOP) localStorage.removeItem("ns.popOpen"); } catch {} }); }
   $("fullx").onclick = shut;
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") shut(); });
 }

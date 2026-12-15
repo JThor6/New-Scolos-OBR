@@ -22,6 +22,8 @@ export function hireTier(name) {
   if (/\b(novice|kid|urchin|street|child|rookie)\b/.test(t)) return "novice";
   return "";
 }
+// A hireling's sheet (by the room's list, or a sheet typed Hireling)
+export const isHireSheet = (list, id, type) => !!hireOf(list, id) || /^hireling$/i.test(String(type || "").trim());
 // Is this shop item a hireling? Its name starts "Hireling" or its section is about hirelings.
 export const isHireItem = (it) => !!it && (/^hirelings?\b/i.test(String(it.n || "").trim()) || /hireling/i.test(String(it.sec || "")));
 const sg = (x) => { const n = Number(String(x).replace("−", "-").replace(/^\+/, "")); return Number.isFinite(n) ? n : null; };
@@ -34,19 +36,29 @@ export function hireStats(it) {
   set("adr", /\badr(?:oitness)?\s*:?\s*([+\-−]?\d+)/i); set("str", /\b(?:raw\s*)?str(?:ength)?\s*:?\s*([+\-−]?\d+)/i);
   set("int", /\bint(?:ellect)?\s*:?\s*([+\-−]?\d+)/i); set("cha", /\bcha(?:rm)?\s*:?\s*([+\-−]?\d+)/i);
   set("fight", /\bfight[^:\d+\-−]*:?\s*([+\-−]?\d+)/i); set("loyal", /\bloyal(?:ty)?\s*:?\s*([+\-−]?\d+)/i);
+  set("ranged", /\branged[^:\d+\-−]*:?\s*([+\-−]?\d+)/i); set("melee", /\bmelee[^:\d+\-−]*:?\s*([+\-−]?\d+)/i);
   const tm = t.match(/\btech(?:\s*skill)?\s*:\s*([A-Za-z][A-Za-z ]*?)\s*([+\-−]?\d+)/i); if (tm) { base.tech = tm[1].trim(); base.techT = sg(tm[2]); }
   return base;
 }
 const clampA = (n) => Math.max(-4, Math.min(4, Math.round(Number(n) || 0)));
-// What the bridge makes for a hireling: attributes, three skills (totals land where the stats say), a melee weapon
+// What the bridge makes for a hireling (Dec 15, Jake): attributes; a ranged and a melee skill (both at the tier's Fight
+// unless the notes say "Ranged +N" / "Melee +N"), the tech skill and Loyalty; standard gear for everyone: Standard
+// Armor (+2), a Laser Pistol (+4) and a Laser Knife (+2), the blanket gear rule. No Extraordinary Power.
+export const HIRE_GEAR = [
+  { n: "Standard Armor", where: "Armor", size: "Worn", qty: 1, note: "Hireling's kit (+2 Armor Bonus)" },
+  { n: "Laser Pistol", where: "Right hand", size: "M", qty: 1, note: "Hireling's kit (+4 Damage Bonus)" },
+  { n: "Laser Knife", where: "Left hand", size: "M", qty: 1, note: "Hireling's kit (+2 Damage Bonus)" },
+];
 export function hireSheet(st, name, owner) {
   const attrs = { Adroitness: clampA(st.adr), "Raw Strength": clampA(st.str), Intellect: clampA(st.int), Charm: clampA(st.cha) };
+  const rng = st.ranged ?? st.fight, mel = st.melee ?? st.fight;
   const skills = [
-    { name: "Fight (With Weapon)", attr: "Adroitness", level: st.fight - attrs.Adroitness },
+    { name: "Ranged Weapon: Laser Pistol", attr: "Adroitness", level: rng - attrs.Adroitness },
+    { name: "Melee Weapon: Laser Knife", attr: "Adroitness", level: mel - attrs.Adroitness },
     { name: st.tech || "Use Technology", attr: "Intellect", level: (st.techT ?? 0) - attrs.Intellect },
     { name: "Loyalty", attr: "Charm", level: st.loyal - attrs.Charm },
   ];
-  return { name, type: "Hireling", attrs, skills, melee: 2, ranged: 0, armor: 0,
+  return { name, type: "Hireling", attrs, skills, melee: 2, ranged: 4, armor: 2, gear: HIRE_GEAR.map(g => ({ ...g })),
     notes: [`Hireling (${st.label}) working for ${owner || "the crew"}.`, `Loyalty ${st.loyal >= 0 ? "+" : ""}${st.loyal}: the GM rolls it when things get dangerous.`] };
 }
 export const hireName = (owner, st) => `${String(owner || "Crew").split(/\s+/)[0]}'s ${st.label}`.slice(0, 40);

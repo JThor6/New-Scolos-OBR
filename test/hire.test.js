@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hireTier, isHireItem, hireStats, hireSheet, hireNewDay, hireDays, hideHires, hireCost, hireAdd, npcFromMonster } from "../logic/hire.js";
+import { hireTier, isHireItem, hireStats, hireSheet, hireNewDay, hireDays, hideHires, hireCost, hireAdd, npcFromMonster, isHireSheet } from "../logic/hire.js";
 
 test("hireling tiers by name, and which shop rows are hirelings", () => {
   assert.equal(hireTier("Hireling: Kid"), "novice"); assert.equal(hireTier("Hireling: Professional"), "pro"); assert.equal(hireTier("Hireling: Amateur"), "amateur");
@@ -14,7 +14,10 @@ test("stats: the tier's, with the notes on top", () => {
 test("the sheet: skill totals land on the stats", () => {
   const st = hireStats({ n: "Hireling: Kid" }), h = hireSheet(st, "Raxx's Novice", "Raxx");
   const tot = (n) => { const s = h.skills.find(x => x.name.startsWith(n)); return h.attrs[s.attr] + s.level; };
-  assert.equal(tot("Fight"), -3); assert.equal(tot("Computer"), -3); assert.equal(tot("Loyalty"), -4); assert.equal(h.type, "Hireling");
+  assert.equal(tot("Ranged"), -3); assert.equal(tot("Melee"), -3); assert.equal(tot("Computer"), -3); assert.equal(tot("Loyalty"), -4); assert.equal(h.type, "Hireling");
+  assert.deepEqual(h.gear.map(g => g.where), ["Armor", "Right hand", "Left hand"]); assert.deepEqual([h.melee, h.ranged, h.armor], [2, 4, 2]);
+  const p = hireSheet(hireStats({ n: "Hireling: Professional", note: "Melee +1" }), "X", "Raxx"), pt = (n) => { const s = p.skills.find(x => x.name.startsWith(n)); return p.attrs[s.attr] + s.level; };
+  assert.equal(pt("Ranged"), 2); assert.equal(pt("Melee"), 1);
 });
 test("days: New Day counts down, never under 0, says who ran out", () => {
   let l = hireAdd([], { id: "a", days: 2 }); l = hireAdd(l, { id: "b", days: 1 }); l = hireAdd(l, { id: "c", days: 0 });
@@ -37,4 +40,8 @@ test("convert to NPC: Captain Thruun's card", () => {
   assert.equal(n.gear.length, 2); assert.equal(n.gear[0].where, "Stash House");
   const h = npcFromMonster(hdr, ["Ceiling Man 1", "", "Elite", "1", "3", "1", "0", "5", "+3 Harpoon Gun (30 ft, up to 2 targets)", "1", "2", "", ...Array(9).fill(""), "Shock Prod +2"]);
   assert.deepEqual(h.skills.map(s => s.name), ["Ranged Weapon: Harpoon Gun", "Melee Weapon: Shock Prod"]); assert.equal(h.ranged, 3); assert.equal(h.melee, 2);
+});
+
+test("a hireling's sheet: on the list, or typed Hireling", () => {
+  assert.ok(isHireSheet([{ id: "h" }], "h", "")); assert.ok(isHireSheet([], "x", "Hireling")); assert.ok(!isHireSheet([], "x", "Mercenary"));
 });
