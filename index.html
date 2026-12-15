@@ -1655,13 +1655,13 @@ function drawHand() {
   if (hand.sent && (hand.pick || hand.set.some(Boolean))) hand.sent = false;
   const opts = handOptions(), o = opts.find(x => x.k === hand.pick);
   if (o && o.m != null) hand.mod = String(o.m);
-  const pen = sheetVals && !isGM ? sheetPen() : 0, modN = parseInt(String(hand.mod).replace("−", "-"), 10) || 0;
+  const pen = sheetVals && !isGM ? sheetPen() : 0, modRaw = String(hand.mod).trim().replace(/^\+/, "").replace("−", "-"), modNum = modRaw === "" ? 0 : Number(modRaw), modBad = !(Number.isInteger(modNum) && Math.abs(modNum) <= 30), modN = modBad ? 0 : modNum;
   // Modifiers row (Jake, Nov 30): NEXT ROLL −2…+2 (shared with the sheet) and a free EXTRA ± on top of any pick
   const ex = Number(hand.ex) || 0, nbv = standalone ? 0 : nbGet(handNbK());
   const done = hand.set.every(Boolean), tot = hand.dice.reduce((a, b) => a + b, 0) + modN + pen + ex + nbv;
   const groups = [...new Set(opts.map(x => x.g))];
   const face = (d, on) => !on ? "?" : d > 0 ? "+" : d < 0 ? "−" : "";
-  const ready = done && hand.pick, dsum = hand.dice.reduce((a, b) => a + b, 0);
+  const ready = done && hand.pick && !modBad, dsum = hand.dice.reduce((a, b) => a + b, 0);
   const sum = ready ? `<span class="hsum">${esc2(o ? (o.k === "other" ? "Something else" : o.n) : "")} ${modN >= 0 ? "+" : ""}${modN} · dice ${dsum >= 0 ? "+" : ""}${dsum}${pen ? ` · wounded ${pen}` : ""}${nbv ? ` · next roll ${nbv > 0 ? "+" : ""}${nbv}` : ""}${ex ? ` · extra ${ex > 0 ? "+" : ""}${ex}` : ""}</span>` : "";
   const send = `<div class="htot">${ready ? `Total <b>${tot >= 0 ? "+" : ""}${tot}</b>${sum}` : `<span>${!done && !hand.pick ? "Set your four dice and pick what you rolled" : !done ? "Set all four dice" : "Pick what you rolled"}</span>`}</div>
     <div class="hbtns"><button class="sbtn hSend" ${ready ? "" : "disabled"}>TRANSMIT TO THE TABLE</button><button class="sbtn hClr" title="Clear the dice and the pick">CLEAR</button></div>`;
@@ -1674,7 +1674,7 @@ function drawHand() {
     ${send}
     <label>What did you roll?</label>
     ${groups.map(g => `<div class="hgrp">${esc2(g)}</div><div class="hchips">${opts.filter(x => x.g === g).map(x => `<button class="hchip ${x.k === hand.pick ? "on" : ""}" data-k="${esc2(x.k)}" ${x.off ? "disabled" : ""}><span>${esc2(x.k === "other" ? "Something else" : x.n)}${x.off ? `<small>${x.start ? "used today" : "use the power first"}</small>` : ""}</span>${x.m != null ? `<b>${x.m >= 0 ? "+" : ""}${x.m}</b>` : ""}</button>`).join("")}</div>`).join("")}
-    ${hand.pick === "other" ? `<label>Modifier</label><input id="hMod" inputmode="numeric" value="${esc2(hand.mod)}" placeholder="0">` : ""}
+    ${hand.pick === "other" ? `<label>Modifier</label><input id="hMod" inputmode="numeric" value="${esc2(hand.mod)}" placeholder="0">${modBad ? `<div class="hsub">Whole number from −30 to +30, like 3 or −2</div>` : ""}` : ""}
     <label>Bonus / penalty <span class="hsub">(optional, added to the total)</span></label>
     <div class="hmods">${nbChips(handNbK())}<span class="hex ${ex ? "armed" : ""}" title="A free bonus or penalty for this roll: cover, a clever plan, the GM says so. Clears after you transmit."><span>EXTRA</span><button class="hexb" data-d="-1" title="Lower">−</button><b>${ex > 0 ? "+" : ex < 0 ? "−" : ""}${Math.abs(ex)}</b><button class="hexb" data-d="1" title="Raise">+</button>${ex ? `<button class="hexb hex0" data-d="0" title="Back to 0">✕</button>` : ""}</span></div>
     ${sheetVals && !isGM && hand.pick === "other" ? `<label class="hpw"><input type="checkbox" id="hPw" ${hand.pw ? "checked" : ""} ${powerUsed() && !hand.pw ? "disabled" : ""}> Combat power roll${powerUsed() ? " (already used today)" : " (checks Combat Used Today)"}</label>` : ""}
@@ -2417,7 +2417,7 @@ async function gShopBarDraw(force) {
 // (XP to spend + XP spent) as a bar, level beside it. Tick who gets it (or ALL), pick or type the amount, add a reason,
 // SEND: it goes on each sheet's XP to spend, their sheet reloads, the table sees it. Recent awards listed underneath.
 const XPLOG = "com.newscolos/xplog";
-let xpOpen = false, xpPick = new Set(), xpAmt = 25, xpWhy = "", xpBusy = false, xpMsg = ""; // xpMsg: what the last SEND did (Dec 9)
+let xpOpen = false, xpPick = new Set(), xpAmt = 0, xpWhy = "", xpBusy = false, xpMsg = ""; // xpMsg: what the last SEND did (Dec 9)
 // Dec 7 (Jake): XP comes two ways. 1) ATTENDANCE: +1 to each character whose player came last session, once per session
 // (ticks start from the session sheet's "Attendance & XP" tab, rightmost session column with names). 2) GROUP XP: 1-5 that
 // everyone gets for what the group got done, with what for. OTHER (any amount, pick who) stays for fixing mistakes.
@@ -2472,7 +2472,7 @@ async function xpDraw(fresh) {
     <details class="xpsec xpoth" ${xpPick.size ? "open" : ""}><summary>OTHER · any amount, pick who (fix a mistake with a minus)</summary>
       <div class="xpchips">${rows.map(r => `<button class="xpc ${xpPick.has(r.id) ? "on" : ""}" data-xp="${esc2(r.id)}">${xpPick.has(r.id) ? "✓ " : ""}${esc2(r.name)}</button>`).join("")}</div>
       <div class="xpamt"><input id="xpN" inputmode="numeric" value="${xpAmt}" title="Any amount (a minus number takes XP back)"><input id="xpWhy" placeholder="Why (optional)" value="${esc2(xpWhy)}"></div>
-      <button id="xpGo" class="sbtn" ${xpPick.size && !xpBusy ? "" : "disabled"}>⭐ SEND ${esc2(String(xpAmt))} XP${xpPick.size ? ` TO ${xpPick.size}` : ""}</button></details>
+      <button id="xpGo" class="sbtn" ${xpPick.size && xpAmt && !xpBusy ? "" : "disabled"}>⭐ SEND ${esc2(String(xpAmt))} XP${xpPick.size ? ` TO ${xpPick.size}` : ""}</button></details>
     ${log.length ? `<div class="xplog"><small>RECENT</small>${log.slice(0, 8).map(l => `<div>${l.n > 0 ? "+" : ""}${l.n} · ${l.kind === "att" ? "attendance · " : l.kind === "group" ? "group · " : ""}${esc2(l.who)}${l.why ? ` <i>${esc2(l.why)}</i>` : ""}</div>`).join("")}</div>` : ""}`;
   $("xpRe").onclick = () => xpDraw(true);
   box.querySelectorAll("[data-att]").forEach(b => b.onclick = () => { if (xpBusy) return; const s = new Set(xpAttPick || aPick); const id = b.dataset.att, on = !s.has(id); on ? s.add(id) : s.delete(id); xpAttPick = s;
@@ -2484,6 +2484,7 @@ async function xpDraw(fresh) {
   $("xpGWhy").oninput = () => { xpGrpWhy = $("xpGWhy").value.slice(0, 120); };
   box.querySelectorAll("[data-xp]").forEach(b => b.onclick = () => { xpPick.has(b.dataset.xp) ? xpPick.delete(b.dataset.xp) : xpPick.add(b.dataset.xp); xpDraw(); });
   $("xpN").onchange = () => { xpAmt = Math.round(Number($("xpN").value)) || 0; xpDraw(); };
+  $("xpN").oninput = () => { xpAmt = Math.round(Number($("xpN").value.replace("−", "-"))) || 0; const b = $("xpGo"); if (b) { b.disabled = !(xpPick.size && xpAmt && !xpBusy); b.textContent = `⭐ SEND ${xpAmt} XP${xpPick.size ? ` TO ${xpPick.size}` : ""}`; } };
   $("xpWhy").oninput = () => { xpWhy = $("xpWhy").value.slice(0, 80); };
   const go = async (btn, fn) => { if (xpBusy) return; xpBusy = true; box.querySelectorAll("#xpAttGo, #xpGGo, #xpGo").forEach(x => x.disabled = true); btn.textContent = "SENDING…";
     const prog = (d, n) => { btn.textContent = `SENDING… ${d} / ${n}`; }; try { await fn(prog); } catch (x) { xpMsg = "XP didn't go through: " + (x?.message || x); } finally { xpBusy = false; xpDraw(); } };
@@ -2493,8 +2494,8 @@ async function xpDraw(fresh) {
     xpAttPick = new Set(r.bad.map(x => x.id)); });
   $("xpGGo").onclick = () => go($("xpGGo"), async (prog) => { if (!groupOk(xpGrp)) return;
     const r = await xpSend(pcs, xpGrp, xpGrpWhy.trim(), "group", "", "", prog); if (!r.bad.length) { xpGrp = 0; xpGrpWhy = ""; } });
-  $("xpGo").onclick = () => go($("xpGo"), async (prog) => { const r = await xpSend(rows.filter(x => xpPick.has(x.id)), xpAmt, xpWhy, "", "", "", prog);
-    xpPick = new Set(r.bad.map(x => x.id)); if (!r.bad.length) xpWhy = ""; });
+  $("xpGo").onclick = () => go($("xpGo"), async (prog) => { if (!xpAmt) return; const r = await xpSend(rows.filter(x => xpPick.has(x.id)), xpAmt, xpWhy, "", "", "", prog);
+    xpPick = new Set(r.bad.map(x => x.id)); if (!r.bad.length) { xpWhy = ""; xpAmt = 0; } });
 }
 // ---------------- GM: SESSION NOTES (Jake, Dec 10 2026) ----------------
 // SHOPS & MAPS, at the top: the notes tab ("Adventure Notes") of the session sheet whose encounter is picked on FIGHT,
