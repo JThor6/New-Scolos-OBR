@@ -107,7 +107,7 @@ export const WOUND_STEPS = [
   { i: 5, n: "Dead", s: "Dead", r: "9+", c: "#ff2626" },
 ];
 export const woundFor = (dmg) => dmg >= 9 ? 5 : dmg >= 7 ? 4 : dmg >= 5 ? 3 : dmg >= 3 ? 2 : dmg >= 1 ? 1 : 0;
-export const BONUS_NAME = { melee: "Melee", ranged: "Ranged", offense: "Offense", spell: "Spell", power: "Power", smite: "Smite" }; // short: they label a number
+export const BONUS_NAME = { melee: "Melee", ranged: "Ranged", offense: "Offense", spell: "Spell", power: "Power", smite: "Smite", grenade: "Grenade" }; // short: they label a number
 // One Success Delta in plain words, used by the table card and Roll History.
 // e: { att, def, at, dt, delta, db?, dbk?, sp?, ab? }
 // Natural rolls (Jake's Dec 1 rule, built Dec 6: "like a natural 20"). From the two rolls' dice (e.ar.d / e.dr.d):

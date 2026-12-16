@@ -290,3 +290,15 @@ export function gearUndoOk(u, cur, now) {
   if (!u || !Array.isArray(u.prev) || now - (u.at || 0) > GEAR_UNDO_MS) return false;
   return JSON.stringify(cur || []) === JSON.stringify(u.after || []);
 }
+
+// Grenades (Jake, Dec 16): USE on a grenade throws it. Rolled with Unconventional Weapons; "Damage Bonus +N" in its text
+// is its damage (null: no damage, the roll just aims it). A GM-given grenade with no text: a frag/fire grenade is +2
+// (the basic grenade rule), the no-damage kinds (smoke, flash, stink...) stay null. "N ft radius" makes it an area attack.
+const NO_DMG_NAME = /smoke|stink|flash|noise|sleep|emp|holo|gravity|void rift/i;
+export const isThrownItem = (it) => consumable(it) && (/unconventional weapons/i.test(String(it?.note || "")) || /\b(grenade|bomb|flashbang)s?\b/i.test(String(it?.n || "")));
+export function grenadeInfo(it) {
+  const t = String(it?.note || ""), d = t.match(/damage bonus\s*\+?\s*(\d+)/i), rad = t.match(/(\d+)\s*ft\.?\s*radius/i);
+  let db = d ? Number(d[1]) : null;
+  if (db == null && !/unconventional weapons|no damage/i.test(t) && /\b(grenade|bomb)s?\b/i.test(String(it?.n || "")) && !NO_DMG_NAME.test(String(it?.n || ""))) db = 2;
+  return { db, radius: rad ? Number(rad[1]) : null, noArmor: /ignores armou?r/i.test(t) };
+}

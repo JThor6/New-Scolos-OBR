@@ -1339,7 +1339,7 @@ import { tapTwice } from "./logic/confirm.js";
 import { FITS, feelMod, feelLabel, feelBanner, parseFeel, cleanFeel, FEEL_MAX } from "./logic/feeling.js";
 import { bulkRun, bulkSettle, slowTwice } from "./logic/bulk.js";
 import { xpRows, xpAward, attendFrom, groupOk, sessionSheet, attendWho } from "./logic/xp.js";
-import { isBag, isHeel, heelOn, inHeel, hideInHeel, LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, gearUndoOk, GEAR_UNDO_MS, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, CREDITS_MAX, keepPins, healItemTap, isHealItem, healItemSteps, healItemOk, healUsedUp, ZERO_SHOP, isSpareSec, SPARE_NOTE, shopSections } from "./logic/gear.js";
+import { isThrownItem, grenadeInfo, isBag, isHeel, heelOn, inHeel, hideInHeel, LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, gearUndoOk, GEAR_UNDO_MS, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, CREDITS_MAX, keepPins, healItemTap, isHealItem, healItemSteps, healItemOk, healUsedUp, ZERO_SHOP, isSpareSec, SPARE_NOTE, shopSections } from "./logic/gear.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow, initReorder } from "./logic/turns.js";
 import { withinFt, bulletStopAllyOn } from "./logic/area.js";
 import { TOKEN_RINGS, TOKEN_FT, tokenName, tokenKey, isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, selTargetNames, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList , swapPlan} from "./logic/tokens.js";
@@ -1593,6 +1593,7 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
     const melt = /^⚡\s*meltdown/i.test(r.label) && !/·\s*surge\b/i.test(r.label); // Dec 9: Surge is a feat, not an attack
     const pf = parseFeel(r.label); // Mind Touch, Plant a Feeling (Dec 9): Insight vs the target's Intellect, no damage
     if (pf) { r.atk = 1; r.dfa = "Intellect"; r.fl = pf.feel; if (pf.room) r.flr = 1; }
+    else if (pendingGren && /^unconventional weapons · /i.test(r.label)) { if (pendingGren.db != null) { r.atk = 1; r.db = pendingGren.db; r.dbk = "grenade"; } } // Dec 16: a thrown grenade uses its own Damage Bonus, not the ranged +4; no-damage ones just aim
     else if (/\btaser\b/i.test(r.label)) { r.atk = 1; r.stn = 1; } // a taser (Dec 6): a hit stuns, no wounds
     else if (/^smite\b/i.test(r.label) || /^⚡\s*commune\b.*smite/i.test(r.label)) { r.atk = 1; r.db = 4; r.dbk = "smite"; } // Smite (and Commune's free Smite): Damage = Delta + 4
     else if (/^⚡\s*hijack\b.*burn their gear/i.test(r.label)) { r.atk = 1; r.db = 2; r.dbk = "power"; r.dfa = "Intellect"; } // Hacker: vs their Intellect, Damage Bonus +2
@@ -2242,7 +2243,7 @@ const SCHOOL_LOOK = { // window tint + a line of flavour per school (subtle, dee
 };
 const spLook = (s) => SCHOOL_LOOK[s] || ["#c9b8ff", "rgba(40,26,76,.96)", "The forces of the universe lean in to listen."];
 // 4 Fudge dice: chance the total meets or beats the difficulty
-let spellPk = null, pendingSpell = null;
+let spellPk = null, pendingSpell = null, pendingGren = null; // pendingGren: the grenade being thrown (Dec 16)
 function mageSchools() { // "Major school: Cryo" / "Minor school: Ion" lines in Notes (the Character Creator writes them)
   const L = layout(), cells = [];
   for (let i = L.notes[0]; i <= L.notes[1]; i++) cells.push(V(L.nc + i));
@@ -3274,6 +3275,18 @@ function bindGear() {
     gearMsg = swapNote(from, r.items[i].where); gearOpen = -1; await saveGearUndoable(r.items); });
   document.querySelectorAll("#shbody [data-gu]").forEach(b => b.onclick = async (e) => { e.stopPropagation();
     const g = gearNow() || [], it = g[+b.dataset.gu]; gearOpen = -1; gearMsg = `Used one ${it?.n || ""}.`;
+    if (it && isThrownItem(it)) { if (rollBusy) return; // Dec 16 (Jake): USE throws the grenade: Unconventional Weapons roll, its own Damage Bonus, then it's gone
+      const L = layout(); let best = null;
+      for (const [a, z] of [L.trained, L.untrained]) for (let r = a; r <= z; r++) { const n = V("B" + r); if (n && /unconventional/i.test(n)) { const t = num(V("F" + r)); if (t != null && (best == null || t > best)) best = t; } }
+      const gi = grenadeInfo(it), mod = best ?? ((num(V("C7")) ?? 0) - 4); // no Unconventional Weapons row: Adroitness, untrained (-4)
+      pendingGren = { db: gi.db, n: it.n };
+      const r = await quickRoll(String(mod), `Unconventional Weapons · ${it.n}${gi.radius ? ` (${gi.radius} ft radius)` : ""}`.slice(0, 60));
+      pendingGren = null; if (!r) return;
+      const g2 = gearNow() || [], k = g2.findIndex(x => x.n === it.n && x.where === it.where); if (k < 0) return;
+      if (gi.noArmor) obrNote(`${it.n} ignores Armor: add the target's Armor Bonus back onto the damage.`, "INFO");
+      if (gi.db == null) announceCop(null, null, `💥 ${myChar() || "Someone"} throws ${it.n}`, String(it.note || "").replace(/^.*?radius\.\s*/i, "").replace(/\s*1 use\.?$/i, "").slice(0, 140), true);
+      gearMsg = (it.qty || 1) > 1 ? `${it.n}: ${it.qty - 1} left.` : `${it.n} is gone.`;
+      return saveGearUndoable(useOne(g2, k)); }
     if (it) announceCop(null, null, `💥 ${myChar() || "Someone"} uses ${it.n}`, (it.qty || 1) > 1 ? `${it.qty - 1} left` : "that was the last one", true);
     await saveGearUndoable(useOne(g, +b.dataset.gu)); });
   document.querySelectorAll("#shbody [data-gheal]").forEach(b => b.onclick = (e) => { e.stopPropagation(); gearOpen = -1; itemHealPick(+b.dataset.gheal); });
