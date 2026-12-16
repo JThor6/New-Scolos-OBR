@@ -131,18 +131,19 @@ export function monAttackList(row, hdr) {
   const col = (n) => h.indexOf(n), a1 = col("attack 1") >= 0 ? col("attack 1") : 7;
   const cells = [r[a1], ...["attack 2", "attack 3", "attack 4"].map(n => col(n) >= 0 ? r[col(n)] : "")];
   const split = splitTop;
-  const offs = split(r[8]), out = [];
+  // Dec 15: the newer layout has Attack 1 | Attack 2 | Attack 3 in H, I, J, each with "(+N dmg)": no Offense column
+  const offCol = h.length && /^attack/.test(h[8] || "") ? -1 : 8, offs = offCol < 0 ? [] : split(r[8]), out = [];
   cells.forEach((cell, ci) => split(cell).forEach(p => {
     const u = p.match(USES), uses = u ? Number(u[1] || u[2] || u[3]) || (u[4] ? 1 : 0) : 0, clean = u ? p.slice(0, u.index).trim() : p;
     const a = monAttacks(clean, "")[0], k = out.length;
-    let off = ci === 0 && offs.length > 1 ? (offs[k] ?? offs[0]) : String(offs[0] ?? r[8] ?? "");
+    let off = ci === 0 && offs.length > 1 ? (offs[k] ?? offs[0]) : String(offs[0] ?? (offCol < 0 ? "0" : r[8] ?? ""));
     // "+3 dmg" / "+3 damage" in an attack's name IS that attack's damage bonus, in place of the Offense column
     // (Jake, Nov 30: Kessler's Chain Whip "+3 dmg" hits for +3, not his claws' +4 plus 3)
     const dm = String(a.name || "").match(/([+\-−]\d+)\s*(?:dmg|damage)\b/i);
     if (dm) { const v = parseInt(dm[1].replace("−", "-"), 10); off = (v >= 0 ? "+" : "") + v; }
     out.push({ ...a, off, uses, targets: attackTargets(a.name) });
   }));
-  return out.length ? out : [{ name: "", val: "", off: String(r[8] ?? ""), uses: 0, targets: 1 }];
+  return out.length ? out : [{ name: "", val: "", off: offCol < 0 ? "0" : String(r[8] ?? ""), uses: 0, targets: 1 }];
 }
 // How a roll was built (Jake, Nov 29): the four dice, then each named bonus from the roll's label (" · Encourage +1"
 // pieces), and whatever is left of the modifier goes to the skill / attribute named first. parts: [[name, value], ...]

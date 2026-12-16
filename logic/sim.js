@@ -9,7 +9,7 @@
 import { woundFor } from "../shared.js";
 import { num, pCell } from "./util.js";
 import { pickWoundBox, isMook, isLightMook } from "./wounds.js";
-import { W_MEL } from "./combat.js";
+import { W_MEL, monAttackList } from "./combat.js";
 import { partySkills } from "./sheet.js";
 
 // ---- dice
@@ -41,14 +41,14 @@ export function monstersFromTracker(values) {
   for (const r of v.slice(hdr + 1)) {
     const name = c(r, 0); if (!name || /^(true|x|yes|dead)$/i.test(c(r, 19))) continue;
     const mook = isMook(r);
-    const m = c(r, 7).match(/([+\-−]?\d+)\s*$/), mod = m ? num(m[1]) : null;
-    const db = num(c(r, 8)), ab = num(c(r, 10));
+    const a1 = monAttackList(r, v[hdr])[0] || {}, mod = num(a1.val);
+    const db = num(a1.off), ab = num(c(r, 10));
     if (mod == null) warn.push(`${name}: no Attack number, it can't attack`);
-    if (mod != null && db == null) warn.push(`${name}: Offense "${c(r, 8) || "-"}" isn't a number, counted as +0`);
+    if (mod != null && db == null) warn.push(`${name}: its damage "${a1.off || "-"}" isn't a number, counted as +0`);
     const track = [12, 13, 14, 15, 16, 17, 18].map(i => !!c(r, i));
     if (mook && !track.some(Boolean)) { track[3] = track[4] = track[5] = true; } // pre-marked like the GM tab does
     out.push({ side: "foes", name, group: c(r, 1) || name, adr: num(c(r, 4)) ?? 0, ab: ab ?? 0, mook,
-      atk: mod == null ? null : { name: c(r, 7), mod, db: db ?? 0 }, track, oneHit: /any hit kills/i.test(c(r, 11)) || isLightMook(r) });
+      atk: mod == null ? null : { name: a1.name || c(r, 7), mod, db: db ?? 0 }, track, oneHit: /any hit kills/i.test(c(r, 11)) || isLightMook(r) });
   }
   return { monsters: out, warn };
 }

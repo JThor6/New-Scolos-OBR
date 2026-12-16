@@ -97,12 +97,14 @@ export function npcFromMonster(hdrRow, row) {
   const num = (re, d = 0) => { const v = sg(cell(re)); return v == null ? d : v; };
   const name = cell(/^name$/) || "NPC";
   const attrs = { Adroitness: clampA(num(/^adroitness$/)), "Raw Strength": clampA(num(/^raw\s*str/)), Intellect: clampA(num(/^intellect$/)), Charm: clampA(num(/^charm$/)) };
-  const total = num(/^attack$/, attrs.Adroitness);
+  // Dec 15 layout: Attack 1 | Attack 2 | Attack 3, each "Weapon +5 (+3 dmg)": the total is Attack 1's number
+  const a1 = cell(/^attack\s*1$/), a1n = a1.match(/([+\-−]\d+)\s*(?:\([^)]*\))?\s*$/);
+  const total = a1n ? sg(a1n[1]) : num(/^attack$/, attrs.Adroitness);
   // attack texts: Offense (the first attack's name) and Attack 2-4. "+3 Tentacle Grapple" / "Cutlass +3"
-  const texts = [cell(/^offense$/), ...[2, 3, 4].map(n => cell(new RegExp("^attack\\s*" + n + "$")))].flatMap(t => t.split(/\s+\/\s+/)).map(t => t.trim()).filter(Boolean);
+  const texts = [a1 ? "" : cell(/^offense$/), a1, ...[2, 3, 4].map(n => cell(new RegExp("^attack\\s*" + n + "$")))].flatMap(t => t.split(/\s+\/\s+/)).map(t => t.trim()).filter(Boolean);
   const skills = [], seen = new Set(); let melee = 0, ranged = 0;
   for (const t of texts) {
-    const b = t.match(/([+\-−]\d+)/), bonus = b ? sg(b[1]) : 0;
+    const d = t.match(/([+\-−]\d+)\s*(?:dmg|damage)\b/i), b = d || t.match(/([+\-−]\d+)/), bonus = b ? sg(b[1]) : 0;
     const wn = t.replace(/[+\-−]\d+\s*(dmg|damage)?/i, "").replace(/\([^)]*\)/g, "").replace(/\s+/g, " ").trim() || "Weapon";
     const isR = RANGED.test(t), label = `${isR ? "Ranged Weapon" : "Melee Weapon"}: ${wn}`;
     if (isR) ranged = Math.max(ranged, bonus); else melee = Math.max(melee, bonus);
