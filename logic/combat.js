@@ -390,3 +390,12 @@ export const overclockFx = (inFight) => ({ t: "OVERCLOCK", x: "+2 Damage Bonus o
 export const overclockCrew = (names, me = "") => { const seen = new Set(), out = [];
   for (const n of [me, ...(names || [])]) { const k = String(n || "").trim().toLowerCase(); if (k && !seen.has(k)) { seen.add(k); out.push(String(n).trim()); } }
   return out; };
+
+// An attack Combat Option (Weaken, Destroy Armor…) asks who it's on before the roll. That pick is also the attack's
+// target, so the roll doesn't ask again (Jake, Dec 15: GM rolling Mort from the Party card was asked twice).
+// playerView: the roller's own sheet (targets live in pTgt); otherwise the GM's one-roll pick (pickTg).
+export function coRollTargets(foes, playerView, pTgt) {
+  const f = (foes || []).filter(Boolean), cur = pTgt || [];
+  if (!f.length) return { pTgt: cur, pickTg: null };
+  return playerView ? { pTgt: cur.length ? cur : f.slice(), pickTg: null } : { pTgt: cur, pickTg: f.slice() };
+}

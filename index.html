@@ -1320,7 +1320,7 @@ import { powerKey } from "./logic/orbterms.js?v=20261213h";
 import { num, sgn, nm, tc, pCell , encSplit, encFix, fitFont, errText } from "./logic/util.js";
 import { downNow, liveTrack, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, monWoundBox, isLightMook, undoPick, monSnap, monSnapDiff, pcMarksToRestore, withPending, woundSaid, trackOf, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF, monMarkState, marksToRestore } from "./logic/wounds.js";
 import { SPELL_SIZES, castOdds, schoolsFromNotes, spellMath, spellFx, holdOf, holdLabel, HOLD_MARK, saveOf, saveLabel, SAVE_MARK } from "./logic/spells.js";
-import { actSlot, actMerge, actSplit, overclockFx, overclockCrew, coKey, coDef, copLeftOf, copLadder, copMaxOf, W_MEL, W_RNG, KS_ATTACK, ksWeapon, tierRoll, kindOfName, defAttr, canDefend, monRowOf, partyMatch, pickToggle, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monLineFor, SAY, deathBurstWound, fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, heroTargets, encounterWith, turnSkipTags, attackKind, pickerExtras, coPick } from "./logic/combat.js";
+import { actSlot, actMerge, actSplit, overclockFx, overclockCrew, coRollTargets, coKey, coDef, copLeftOf, copLadder, copMaxOf, W_MEL, W_RNG, KS_ATTACK, ksWeapon, tierRoll, kindOfName, defAttr, canDefend, monRowOf, partyMatch, pickToggle, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monLineFor, SAY, deathBurstWound, fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, heroTargets, encounterWith, turnSkipTags, attackKind, pickerExtras, coPick } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct, fxStack, holdFree, saveDone, saveTurnClears } from "./logic/effects.js";
 import { attrStartCost, attrFixCells, skillFixCells, xpFixCells } from "./logic/fix.js";
 import { checkSkills, checkAttrs, guessStarts, respecSummary, START_SLOTS, setOf, applySet, swapInSet, specSplit, specName, specErrors } from "./logic/respec.js";
@@ -4858,6 +4858,7 @@ function bindCoPanel(p, name) {
     const nm = tc(String(name).replace(/\([^)]*\)/g, "").trim());
     coLast = { id: sheetId(), nm, at: Date.now(), two: !!(b.dataset.r && d?.two), fx: "" }; // ↶ Undo (Dec 1 bug hunt)
     if (b.dataset.r) { // an attack: the roll card is the announcement
+      if (foes.length) { const t = coRollTargets(foes, pUse(), pTgt); pTgt = t.pTgt; if (t.pickTg) pickTg = t.pickTg; } // the option's pick is the attack's target (Dec 15)
       await quickRoll(b.dataset.m, `⚔ ${d?.two ? "First attack" : nm} · ${b.dataset.r}${d?.x ? ` +${d.x}` : ""}`, "", b.dataset.b); // Attack Twice: "First attack" / "Second attack" (Jake, Nov 29)
       return;
     }
