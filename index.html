@@ -1250,6 +1250,12 @@
   .hsask span { flex:1 1 100%; } .hsask i { color:#ffc46b; } .hsask.hsdead { border-color:#6e7789; background:rgba(28,32,40,.95); color:#cfd6e4; }
   .hupt { display:inline-block; vertical-align:2px; margin-left:4px; padding:1px 7px; border-radius:10px; background:#d9a24a; color:#17140e; font:900 10px system-ui; letter-spacing:.6px; }
   #shbody.hupoff .rd, #shbody.hupoff .pwroll, #shbody.hupoff .ra { opacity:.3; pointer-events:none; filter:grayscale(1); }
+  #mo .matks { flex-direction:row !important; } #mo .matkcol { flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; }
+  #mo .mimp { flex:0 0 62px; display:flex; flex-direction:column; gap:3px; padding:4px; border:1px dashed #4a4466; border-radius:8px; background:rgba(187,153,255,.04); }
+  #mo .mimp small { font:800 8.5px system-ui; letter-spacing:.5px; color:var(--dim); text-align:center; }
+  #mo .mimp label { display:flex; flex-direction:column; font:800 8.5px system-ui; color:#9a90c8; letter-spacing:.4px; }
+  #mo .mimp input { width:100%; box-sizing:border-box; height:22px; padding:0 3px; text-align:center; border-radius:5px; border:1px solid #444a66; background:#12131d; color:#fff; font:800 12px system-ui; }
+  #mo .mimp .mimpgo { padding:4px 0; border-radius:6px; border:1px solid #6b5aa0; background:rgba(187,153,255,.18); color:#e2d8ff; font:800 10px system-ui; cursor:pointer; } #mo .mimp .mimpgo:hover { background:rgba(187,153,255,.32); }
   .mnpcrow { display:flex; justify-content:flex-end; margin-top:5px; }
   .mnpc { padding:3px 9px; border-radius:6px; border:1px solid #444a66; background:transparent; color:#9aa0b8; font:800 10px system-ui; letter-spacing:.4px; cursor:pointer; }
   .mnpc:hover { border-color:#bb99ff; color:#d9ccff; } .mnpc.arm { border-color:#bb99ff; color:#e2d8ff; background:rgba(187,153,255,.12); } .mnpc:disabled { opacity:.7; cursor:default; }
@@ -6808,8 +6814,8 @@ function drawMonsters() {
         <button class="sbtn mdead ${dead ? "on" : ""}" data-r="${sheetRow}" data-on="${dead ? "" : "1"}">${dead ? SKULL + "DEAD" : "DEAD?"}</button></div>
       ${dead ? "" : hideRow(name, grpOf(name))}
       <div class="g4 matt">${attrs}</div>
-      <div class="mrow2">${monArtCell(name)}<div class="matks">${monAttackList(v[row], v[hdr]).map(a => { const left = usesLeft(name, a);
-        return `<div class="skc matk ${left === 0 ? "used" : ""}"><span><small>${esc2(a.name ? atkHead(a.name).toUpperCase() : "ATTACK")}${a.targets > 1 ? ` <span class="tarea" title="${a.targets >= 12 ? "Area attack: hits everyone you pick" : `Hits up to ${a.targets} targets`}">${a.targets >= 12 ? "💥 AREA" : `🎯 ×${a.targets}`}</span>` : ""}${left != null ? (left === 0 ? ` <button class="ul ugb" data-ugb="${esc2(useKey(name, a))}" title="Used. Tap twice to give it back">USED · give back</button>` : ` <i class="ul">${left + "/" + a.uses + " left"}</i>`) : ""}</small>${atkDesc(a.name) ? `<em class="mdesc" style="font-size:${fitFont(atkDesc(a.name).length)}px">${esc2(atkDesc(a.name))}</em>` : ""}</span><b>${esc2(a.val || "-")}</b>${a.val ? roll(a.name ? "Attack · " + a.name : "Attack", a.val).replace(`data-o="${esc2(c(row, 8))}"`, `data-o="${esc2(a.off)}"${a.uses ? ` data-use="${esc2(useKey(name, a))}" data-uses="${a.uses}"` : ""}`) : ""}</div>`; }).join("")}</div>
+      <div class="mrow2">${monArtCell(name)}<div class="matks"><div class="matkcol">${monAttackList(v[row], v[hdr]).map(a => { const left = usesLeft(name, a);
+        return `<div class="skc matk ${left === 0 ? "used" : ""}"><span><small>${esc2(a.name ? atkHead(a.name).toUpperCase() : "ATTACK")}${a.targets > 1 ? ` <span class="tarea" title="${a.targets >= 12 ? "Area attack: hits everyone you pick" : `Hits up to ${a.targets} targets`}">${a.targets >= 12 ? "💥 AREA" : `🎯 ×${a.targets}`}</span>` : ""}${left != null ? (left === 0 ? ` <button class="ul ugb" data-ugb="${esc2(useKey(name, a))}" title="Used. Tap twice to give it back">USED · give back</button>` : ` <i class="ul">${left + "/" + a.uses + " left"}</i>`) : ""}</small>${atkDesc(a.name) ? `<em class="mdesc" style="font-size:${fitFont(atkDesc(a.name).length)}px">${esc2(atkDesc(a.name))}</em>` : ""}</span><b>${esc2(a.val || "-")}</b>${a.val ? roll(a.name ? "Attack · " + a.name : "Attack", a.val).replace(`data-o="${esc2(c(row, 8))}"`, `data-o="${esc2(a.off)}"${a.uses ? ` data-use="${esc2(useKey(name, a))}" data-uses="${a.uses}"` : ""}`) : ""}</div>`; }).join("")}</div>${dead ? "" : `<div class="mimp" title="Improvise an attack: type its attack value and damage bonus, then roll. Goes through targets and the Success Delta like any attack"><small>IMPROVISE</small><label>ATK<input class="mimpA" inputmode="numeric" placeholder="+0" maxlength="3"></label><label>DMG<input class="mimpD" inputmode="numeric" placeholder="+0" maxlength="3"></label><button class="mimpgo" data-w="${esc2(name)}">ROLL</button></div>`}</div>
         <div class="fld c"><small>Offense</small><div>${esc2(c(row, 8) || "-")}</div></div>
 
         <div class="fld c"><small>Armor</small><div>${esc2(c(row, 10) || "-")}</div></div></div>
@@ -6876,6 +6882,14 @@ function drawMonsters() {
   document.querySelectorAll("#mo .rd").forEach(b => b.onclick = (e) => { e.stopPropagation(); quickRoll(b.dataset.m, b.dataset.l, b.dataset.w, "", parseInt(b.dataset.p) || 0, { db: b.dataset.o, ab: b.dataset.a }); });
   document.querySelectorAll("#mo .mspec.long").forEach(el => el.onclick = () => { const n = el.dataset.n; specOpen.has(n) ? specOpen.delete(n) : specOpen.add(n); el.classList.toggle("open", specOpen.has(n)); });
   // the whole Attack box rolls, not just the dice button
+  // IMPROVISE (Jake, Dec 16): any monster, any attack on the fly. Attack value and damage bonus typed in, then the same
+  // roll as a card attack (targets, Success Delta, the monster's wound penalty and armor)
+  document.querySelectorAll("#mo .mimp").forEach(box => { box.onclick = (e) => e.stopPropagation();
+    box.querySelectorAll("input").forEach(i => i.onkeydown = (e) => { if (e.key === "Enter") box.querySelector(".mimpgo").click(); });
+    box.querySelector(".mimpgo").onclick = (e) => { e.stopPropagation();
+      const sg = (x) => { const n = parseInt(String(x || "").replace("−", "-").replace(/^\+/, "")); return Number.isFinite(n) ? Math.max(-9, Math.min(15, n)) : 0; };
+      const atk = sg(box.querySelector(".mimpA").value), dmg = sg(box.querySelector(".mimpD").value), sib = box.closest(".mcard, .mon, [data-mon]")?.querySelector(".rd[data-w]") || box.parentElement.querySelector(".rd[data-w]");
+      quickRoll((atk >= 0 ? "+" : "") + atk, "Attack · Improvised", box.querySelector(".mimpgo").dataset.w, "", parseInt(sib?.dataset.p) || 0, { db: `${dmg >= 0 ? "+" : ""}${dmg} Improvised`, ab: sib?.dataset.a }); }; });
   document.querySelectorAll("#mo .matk, #mo .matt .att").forEach(box => { if (box.querySelector(".rd")) box.onclick = () => box.querySelector(".rd").click(); });
   document.querySelectorAll("#mo .mw, #mo .mdead").forEach(b => b.onclick = async () => {
     const row = +b.dataset.r, on = !!b.dataset.on; let col = b.dataset.c ? +b.dataset.c : 20;
