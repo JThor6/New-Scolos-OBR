@@ -400,3 +400,12 @@ export function coRollTargets(foes, playerView, pTgt) {
   if (!f.length) return { pTgt: cur, pickTg: null };
   return playerView ? { pTgt: cur.length ? cur : f.slice(), pickTg: null } : { pTgt: cur, pickTg: f.slice() };
 }
+// Rolls that are aimed at someone (attacks, Smite, attack spells and powers). Dec 15: Smite anywhere in the label, so
+// Commune's free Smite ("⚡ Commune · Free Smite (Prayer)") asks for its target too.
+export const atkLabel = (l) => KS_ATTACK.test(String(l || "")) || /\bsmite\b|spellcast|meltdown|burn their gear/i.test(String(l || ""));
+// Dec 15 (Jake): pick the power, then the target, THEN roll. Never roll and then pick. The ask comes before the roll
+// whether TARGETS is ON or OFF (OFF only hides the target row). picked: targets already chosen (map click, target row,
+// area picker); noAsk: this attack already asked and "No target" was the answer.
+export function askTargetFirst({ label, standalone, whoName, picked, noAsk }) {
+  return !standalone && !whoName && !(picked > 0) && !noAsk && atkLabel(label);
+}

@@ -16,3 +16,10 @@ export function untilNextTurn(at, st, cur, owner, same = (x, y) => String(x || "
   if (r > r0 && same(cur, owner)) return false; // their next turn has come round
   return true;
 }
+// Dec 15 (Jake): Bullet Stop's ring stays up until it's gone (the combat ends or the Subject Zero switches it off), and
+// allies inside it get +2 Armor Bonus the whole time, from the moment it goes up. Off only if it's left over from
+// another fight. (Replaces "until your next turn" for allies.)
+export function bulletStopAllyOn(at, st) {
+  if (at?.sid && st?.open && st.sid !== at.sid) return false;
+  return true;
+}

@@ -15,9 +15,9 @@ export function pnotesFromRows(rows) {
   const out = [];
   (Array.isArray(rows) ? rows : []).slice(1).forEach((r, i) => {
     const [id, title, raw, date] = (r || []).map(c => String(c ?? "").trim());
-    const { text, img } = pnotePic(raw);
+    const { text, img, pin } = pnotePic(raw);
     if (!title && !text && !img) return;
-    out.push({ id: id || "row" + (i + 2), title: title || "Note", text: text || "", date: date || "", ...(img ? { img } : {}) });
+    out.push({ id: id || "row" + (i + 2), title: title || "Note", text: text || "", date: date || "", ...(img ? { img } : {}), ...(pin ? { pin: true } : {}) });
   });
   return out.reverse();
 }
@@ -25,11 +25,14 @@ export function pnotesFromRows(rows) {
 // Pictures in GM notes (Dec 15, Jake: a picture message saved to Session Notes came out empty). The sheet keeps the
 // picture as a tag at the end of the note's text, "[pic:<Drive id>]"; reading takes it back out.
 export const pnotePicTag = (img) => img ? `[pic:${img}]` : "";
+// Dec 15 (Jake): a PINNED note ends with "[pin]" (after any picture tag): players can't remove it until the GM unpins it
 export function pnotePic(raw) {
-  const s = String(raw ?? ""), m = s.match(/\[pic:([A-Za-z0-9_-]{10,})\]\s*$/);
-  return m ? { text: s.slice(0, m.index).trim(), img: m[1] } : { text: s.trim(), img: "" };
+  let s = String(raw ?? ""); const pm = s.match(/\[pin\]\s*$/), pin = !!pm; if (pm) s = s.slice(0, pm.index);
+  const m = s.match(/\[pic:([A-Za-z0-9_-]{10,})\]\s*$/);
+  const P = pin ? { pin } : {};
+  return m ? { text: s.slice(0, m.index).trim(), img: m[1], ...P } : { text: s.trim(), img: "", ...P };
 }
-export const pnoteStore = (text, img) => [String(text ?? "").trim(), pnotePicTag(img)].filter(Boolean).join("\n");
+export const pnoteStore = (text, img, pin) => [String(text ?? "").trim(), pnotePicTag(img), pin ? "[pin]" : ""].filter(Boolean).join("\n");
 // A message to everyone saved as a note: a short first line followed by more text is the title; otherwise "From the GM"
 export function pnoteSplit(msg) {
   const s = String(msg ?? "").trim(), nl = s.indexOf("\n");
@@ -53,12 +56,12 @@ export const myNotesDel = (list, id) => (Array.isArray(list) ? list : []).filter
 export function pnotesHtml(gm, mine, o = {}) {
   const live = o.live !== false;
   const day = (t) => { try { return new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); } catch { return ""; } };
-  const card = (n, del) => `<div class="pnc"><div class="pnh"><b>${esc(n.title)}</b>${n.date ? `<small>${esc(n.date)}</small>` : ""}${del}</div>${n.text ? `<div class="pnt">${esc(n.text)}</div>` : ""}${msgImgHtml(n.img)}</div>`;
+  const card = (n, del) => `<div class="pnc ${n.pin ? "pin" : ""}"><div class="pnh"><b>${esc(n.title)}</b>${n.pin ? `<span class="pnpin" title="The GM pinned this note: it stays until the GM unpins it">PINNED</span>` : ""}${n.date ? `<small>${esc(n.date)}</small>` : ""}${del}</div>${n.text ? `<div class="pnt">${esc(n.text)}</div>` : ""}${msgImgHtml(n.img)}</div>`;
   // Dec 14 (Jake): a player can remove any of the GM's notes from their own screen (o.hidden: ids they removed; this
   // browser only, the sheet keeps them); BRING BACK shows them again
   const hid = !o.isGM && o.hidden ? new Set(o.hidden) : null, shown = gm && hid ? gm.filter(n => !hid.has(n.id)) : gm, nHid = gm && hid ? gm.length - shown.length : 0;
   const gmPart = gm == null ? `<div class="pne">${o.err ? esc(o.err) : "Reading the GM's notes…"}</div>`
-    : (shown.length ? shown.map(n => card(n, !live ? "" : o.isGM ? `<button class="pnx" data-pgdel="${esc(n.id)}" title="Remove for everyone (tap twice)">✕</button>` : `<button class="pnx" data-pghide="${esc(n.id)}" title="Remove from my notes (tap twice)">✕</button>`)).join("")
+    : (shown.length ? shown.map(n => card(n, !live ? "" : o.isGM ? (o.gmDel === false ? "" : `<button class="pnx" data-pgdel="${esc(n.id)}" title="Remove for everyone (tap twice)">✕</button>`) : n.pin ? "" : `<button class="pnx" data-pghide="${esc(n.id)}" title="Remove from my notes (tap twice)">✕</button>`)).join("")
     : `<div class="pne">${nHid ? "You removed all of them." : "Nothing from the GM yet."}</div>`) + (live && nHid ? `<button class="mhsave" id="pnBack">BRING BACK REMOVED (${nHid})</button>` : "");
   const gmAdd = live && o.isGM ? `<div class="pnadd"><input id="pnT" maxlength="80" placeholder="Title (e.g. Offer: Councilwoman Ix)"><textarea id="pnX" maxlength="2000" placeholder="What the players should remember"></textarea><button class="sbtn" id="pnGo">ADD FOR THE PLAYERS</button><span class="pnsay" id="pnSay"></span></div>` : "";
   const myPart = (mine || []).length ? mine.map(n => card({ title: n.title || day(n.t), date: n.title ? day(n.t) : "", text: n.text, img: n.img }, live ? `<button class="pnx" data-pmdel="${esc(n.id)}" title="Delete (tap twice)">✕</button>` : "")).join("")
@@ -80,6 +83,7 @@ export const PNOTES_CSS = MSG_PIC_CSS + `.pns { font-size:12.5px; }
   .pnc { padding:6px 8px; margin-bottom:6px; border-radius:7px; background:rgba(26,23,41,.85); border:1px solid #34304d; }
   .pnh { display:flex; align-items:baseline; gap:6px; } .pnh b { flex:1; color:#efeaff; font-size:12.5px; } .pnh small { color:#8d88a8; font-size:10.5px; white-space:nowrap; }
   .pnt { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.38; color:#e8eaf5; margin-top:3px; }
+  .pnc.pin { border-color:#5a4f8a; } .pnpin { font:800 9.5px system-ui; letter-spacing:.6px; color:#c9bdf5; border:1px solid #5a4f8a; border-radius:4px; padding:0 4px; white-space:nowrap; }
   .pnx { background:transparent; border:none; color:#8d88a8; cursor:pointer; font-size:12px; padding:0 2px; } .pnx.sure { color:#ff8a8a; font-weight:800; }
   .pne { color:#9aa0b8; font-size:12px; margin:2px 0 6px; }
   .pnadd { display:flex; flex-direction:column; gap:5px; margin:2px 0 8px; }
@@ -105,7 +109,7 @@ export function pnotesToolsHtml(gm, o = {}) {
   const add = `<div class="pnadd"><input id="ptT" maxlength="80" placeholder="Title (e.g. Offer: Captain Thruun)" value="${esc(dr.t)}"><textarea id="ptX" maxlength="2000" placeholder="What the players should see">${esc(dr.x)}</textarea><button class="sbtn" id="ptGo" ${o.busy === "add" ? "disabled" : ""}>${o.busy === "add" ? "SAVING" : "ADD FOR THE PLAYERS"}</button></div>`;
   const card = (n) => ed && ed.id === n.id
     ? `<div class="pnc pned"><input class="pteT" maxlength="80" value="${esc(ed.t)}" placeholder="Title"><textarea class="pteX" maxlength="2000" placeholder="Note">${esc(ed.x)}</textarea><div class="pterow"><button class="sbtn" data-ptsave="${esc(n.id)}" ${o.busy === n.id ? "disabled" : ""}>${o.busy === n.id ? "SAVING" : "SAVE"}</button><button class="sbtn" data-ptcancel="1">CANCEL</button></div></div>`
-    : `<div class="pnc"><div class="pnh"><b>${esc(n.title)}</b>${n.date ? `<small>${esc(n.date)}</small>` : ""}<button class="pnx pted" data-ptedit="${esc(n.id)}" title="Change what the players see">EDIT</button><button class="pnx" data-ptdel="${esc(n.id)}" title="Remove for everyone (tap twice)">✕</button></div>${n.text ? `<div class="pnt">${esc(n.text)}</div>` : ""}${msgImgHtml(n.img)}</div>`;
+    : `<div class="pnc"><div class="pnh"><b>${esc(n.title)}</b>${n.date ? `<small>${esc(n.date)}</small>` : ""}${n.pin ? `<span class="pnpin">PINNED</span>` : ""}<button class="pnx pted" data-ptpin="${esc(n.id)}" title="${n.pin ? "Let the players remove it again" : "Keep it on the players' screens: they can't remove it until you unpin it"}">${n.pin ? "UNPIN" : "PIN"}</button><button class="pnx pted" data-ptedit="${esc(n.id)}" title="Change what the players see">EDIT</button><button class="pnx" data-ptdel="${esc(n.id)}" title="Remove for everyone (tap twice)">✕</button></div>${n.text ? `<div class="pnt">${esc(n.text)}</div>` : ""}${msgImgHtml(n.img)}</div>`;
   const list = gm == null ? `<div class="pne">${o.err ? esc(o.err) : "Reading the notes…"}</div>`
     : gm.length ? gm.map(card).join("") : `<div class="pne">Nothing for the players yet.</div>`;
   const say = o.say ? `<div class="pnsay ${o.sayErr ? "err" : ""}">${esc(o.say)}</div>` : "";

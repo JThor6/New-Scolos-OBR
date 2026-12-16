@@ -72,9 +72,11 @@ export const hireDrop = (list, id) => (list || []).filter(h => h.id !== id);
 // −1 / +1 day (never under 0). Returns the new list.
 export const hireDays = (list, id, d) => (list || []).map(h => h.id === id ? { ...h, days: Math.max(0, (h.days || 0) + d) } : h);
 // New Day: every hireling with days left loses one. ended: the ones whose contract just ran out.
-export function hireNewDay(list) {
-  const ended = [];
-  const out = (list || []).map(h => { if (!(h.days > 0)) return h; const days = h.days - 1; if (days === 0) ended.push(h); return { ...h, days }; });
+// opt.ids (Dec 15): the sheet ids in the campaign now. A hireling whose sheet isn't there any more (let go, archived,
+// a test) is dropped from the list instead of counting down and being announced.
+export function hireNewDay(list, opt = {}) {
+  const ended = [], ids = Array.isArray(opt.ids) && opt.ids.length ? new Set(opt.ids) : null;
+  const out = (list || []).filter(h => !ids || ids.has(h.id)).map(h => { if (!(h.days > 0)) return h; const days = h.days - 1; if (days === 0) ended.push(h); return { ...h, days }; });
   return { list: out, ended };
 }
 // Players don't pick hirelings from the character list (they flip to their own from their sheet). The GM sees everyone.

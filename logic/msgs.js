@@ -50,3 +50,10 @@ export const msgImgHtml = (id) => msgImgOk(id) ? `<div class="mpic"><a href="${m
 export const MSG_PIC_CSS = `.mpic { margin:4px 0 2px; } .mpic img { display:block; max-width:100%; max-height:240px; border-radius:6px; border:1px solid #3a3d58; object-fit:contain; background:#0d0e16; }
   .mpic .mpdl { display:inline-block; margin-top:3px; font:800 10px system-ui; letter-spacing:.5px; color:#c9b8ff; text-decoration:none; padding:2px 7px; border:1px solid #4a4466; border-radius:5px; }
   .mpic .mpdl:hover { color:#fff; border-color:#8a6bc9; }`;
+// Dec 15 (Jake): a private message fades or stays up, the sender picks (players too). Old messages had no choice: up.
+export const MSG_FADE_MS = 12000;
+export const msgFadeMs = (m) => m && m.stay === false ? MSG_FADE_MS : 0;
+// Dec 15 (Panda): a new card on the map takes the keyboard focus (Owlbear does that for any new window), so whoever
+// was typing lost their place. While they're typing (a key in the last 2.5 s), new cards wait a moment.
+export const MSG_TYPE_HOLD = 2500;
+export const msgHold = (typedAt, now) => (+typedAt || 0) > 0 && now - typedAt < MSG_TYPE_HOLD;

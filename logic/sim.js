@@ -6,7 +6,7 @@
 // Down & KO'ed; never for mooks), Down & KO'ed and Dead take you out of the fight. Mooks start with Medium, Critical and
 // KO'd pre-marked. A monster whose Special says "any hit kills" dies to any hit that gets through.
 // Not played (yet): Combat Options, Extraordinary Powers, spells, Smite, healing, movement, range, cover, monster specials.
-import { woundFor } from "../shared.js";
+import { woundFor, natural } from "../shared.js";
 import { num, pCell } from "./util.js";
 import { pickWoundBox, isMook, isLightMook } from "./wounds.js";
 import { W_MEL, monAttackList } from "./combat.js";
@@ -19,6 +19,8 @@ export function seeded(seed = 1) { // mulberry32
 }
 export const dF = (rng) => Math.floor(rng() * 3) - 1;
 export const roll4 = (rng) => dF(rng) + dF(rng) + dF(rng) + dF(rng);
+const dice4 = (rng) => [dF(rng), dF(rng), dF(rng), dF(rng)];
+const sum = (d) => d[0] + d[1] + d[2] + d[3];
 
 // ---- fighters
 // A character sheet's values -> a hero. Attack: the best attack skill on the sheet (Ranged / Melee Damage Bonus by its
@@ -31,7 +33,9 @@ export function heroFromSheet(v, opt = {}) {
   if (!atks.length) atks.push({ name: "Melee Weapon Fighting (untrained)", mod: adr - 4, db: mdb });
   const best = atks.sort((a, b) => (b.mod + b.db) - (a.mod + a.db))[0];
   const track = "BCDEFGH".split("").map(c => !!opt.current && !!pCell(v, c + "16"));
-  return { side: "party", name, type: pCell(v, "C4"), adr, ab, atk: best, track, mook: false };
+  // Kill Shot (Dec 15): a Mercenary whose combat power isn't used today opens with a +,+,+,+ attack
+  const type = pCell(v, "C4"), ks = /mercenary/i.test(type) && String(pCell(v, "F6") || "").toUpperCase() !== "TRUE";
+  return { side: "party", name, type, adr, ab, atk: best, track, mook: false, ks };
 }
 // The encounter's Extension Tracker rows -> monsters (row 3 is the header: Name, Group, Kind, Raw Str, Adroitness,
 // Intellect, Charm, Attack, Offense, Defense, Armor, Special, 7 wound boxes, Dead). Dead ones are left out.
@@ -65,11 +69,19 @@ export function takeWound(f, w) {
   return i;
 }
 // One attack: rolls both sides, applies the wound. Returns what happened.
+// Table rules (Dec 15): natural +,+,+,+ hits (at least a Light Wound), natural -,-,-,- misses, both sides the same kind
+// cancels (worked out as if both dice were 0). Kill Shot (a.ks): this attack's dice are +,+,+,+, then it's spent.
 export function attack(a, d, rng) {
-  const at = roll4(rng) + a.atk.mod + penOf(a), dt = roll4(rng) + d.adr + penOf(d), delta = at - dt;
-  if (delta < 0) return { hit: false, delta };
-  const dmg = delta + a.atk.db - d.ab, w = woundFor(dmg), box = takeWound(d, w);
-  return { hit: true, delta, dmg, w, box };
+  const ks = !!a.ks; if (ks) a.ks = false;
+  const ad = ks ? [1, 1, 1, 1] : dice4(rng), dd = dice4(rng);
+  const nat = natural({ ar: { d: ad }, dr: { d: dd } });
+  const am = a.atk.mod + penOf(a), dm = d.adr + penOf(d);
+  const delta = nat === "cancel" ? am - dm : (sum(ad) + am) - (sum(dd) + dm);
+  const hit = nat === "hit" || (nat !== "miss" && delta >= 0);
+  if (!hit) return { hit: false, delta, nat, ks };
+  let dmg = delta + Math.max(0, a.atk.db) - d.ab; if (nat === "hit" && dmg < 1) dmg = 1;
+  const w = woundFor(dmg), box = takeWound(d, w);
+  return { hit: true, delta, dmg, w, box, nat, ks };
 }
 
 // Open boxes left before this one is out of the fight (1 for "any hit kills")
@@ -140,18 +152,27 @@ export function rate(r) {
 // spread. Returns { rating, win: [lo, hi], tpk: [lo, hi], death: [lo, hi], rounds, danger: [{ name, dead, ko }], notes }.
 // TPK = every hero Down & KO'ed or Dead. Danger: a hero who dies in 5%+ of fights or drops in 25%+ (worst tactic).
 const RATE_ORDER = ["Easy", "Medium", "Hard", "Deadly"];
+// Why a fight got its rating, in plain words (Dec 15: "Deadly" read as "the party loses" when it meant "someone dies")
+export function rateWhy(r) {
+  if (r.win < 50) return `the party loses ${r.loss}% of fights`;
+  if (r.anyDead >= 20) return `the party usually wins, but a hero dies in ${r.anyDead}% of fights`;
+  if (r.win < 85) return `the party loses ${r.loss}% of fights`;
+  if (r.anyDead >= 8) return `a hero dies in ${r.anyDead}% of fights`;
+  if (r.anyDown >= 50) return `someone goes down in ${r.anyDown}% of fights`;
+  return "";
+}
 export function simBrief(party, foes, opt = {}) {
   const runs = opt.runs || 200, warn = opt.warn || [];
   if (!party?.length || !foes?.length) return null;
   const rs = ["focus", "boss", "random"].map(t => simulate(party, foes, { runs, seed: opt.seed ?? 7, party: t, foes: opt.foes || "random", maxRounds: opt.maxRounds }));
   const span = (f) => { const v = rs.map(f); return [Math.min(...v), Math.max(...v)]; };
-  const rating = rs.map(r => r.rating).sort((a, b) => RATE_ORDER.indexOf(b) - RATE_ORDER.indexOf(a))[0];
+  const worst = [...rs].sort((a, b) => RATE_ORDER.indexOf(b.rating) - RATE_ORDER.indexOf(a.rating))[0], rating = worst.rating, why = rateWhy(worst);
   const danger = party.map(h => { const hs = rs.map(r => r.heroes.find(x => x.name === h.name));
       return { name: h.name, dead: Math.max(...hs.map(x => x.dead)), ko: Math.max(...hs.map(x => x.ko)) }; })
     .filter(d => d.dead >= 5 || d.ko >= 25).sort((a, b) => (b.dead - a.dead) || (b.ko - a.ko));
   const notes = [...warn];
   const draw = Math.max(...rs.map(r => r.draw)); if (draw >= 10) notes.push(`${draw}% of fights still going after ${opt.maxRounds || 20} rounds: someone can barely be hurt (check Armor).`);
   const noAtk = foes.filter(f => !f.atk).length; if (noAtk === foes.length) notes.push("No monster has an attack, so the party can't lose.");
-  return { rating, win: span(r => r.win), tpk: span(r => r.loss), death: span(r => r.anyDead), rounds: +(rs.reduce((t, r) => t + r.rounds, 0) / rs.length).toFixed(1), danger, notes, runs: runs * rs.length };
+  return { rating, why, ks: party.filter(h => h.ks).map(h => h.name), win: span(r => r.win), tpk: span(r => r.loss), death: span(r => r.anyDead), rounds: +(rs.reduce((t, r) => t + r.rounds, 0) / rs.length).toFixed(1), danger, notes, runs: runs * rs.length };
 }
 export const pctSpan = ([lo, hi]) => lo === hi ? `${lo}%` : `${lo}–${hi}%`;

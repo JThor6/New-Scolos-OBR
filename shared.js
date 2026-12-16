@@ -1,5 +1,5 @@
 import { spotPlan, spotTop } from "./logic/spot.js";
-import { msgsFor, msgLabel, msgImgHtml, MSG_PIC_CSS } from "./logic/msgs.js";
+import { msgsFor, msgLabel, msgImgHtml, MSG_PIC_CSS, msgText, msgAdd, msgTargetOk } from "./logic/msgs.js";
 import { feelResult } from "./logic/feeling.js";
 import { roomFit } from "./logic/room.js";
 import { clockTick, notesWithClock, notesHtml } from "./logic/notes.js";
@@ -66,7 +66,7 @@ export function allRolls(metadata) {
 
 // Table cards for powers that stay on (c: the look, t: card title, s: line under it)
 export const POWER_CARDS = {
-  "bullet stop": { c: "bs", n: "Bullet Stop", t: "BULLET STOP ACTIVATED", s: "+2 Armor Bonus for the combat. Allies within 10 ft: +2 until their next turn" },
+  "bullet stop": { c: "bs", n: "Bullet Stop", t: "BULLET STOP ACTIVATED", s: "+2 Armor Bonus for the combat. Allies inside the 10 ft ring: +2 while it's up" },
   "avatar": { c: "av", n: "Avatar", t: "AVATAR", s: "Becomes living magic: +1 Armor, +1 Spellcasting" },
   "flash forward": { c: "ff", t: "FLASH FORWARD", s: "Sees it coming: one forced reroll every round (three a scene out of combat)" },
   "disappear completely": { c: "wr", t: "VANISHED", s: "Gone from sight" },
@@ -576,3 +576,39 @@ export function pnTabKeep(root) {
   chips.forEach(c => { c.classList.toggle("on", c.dataset.s === want); c.addEventListener("click", () => { try { localStorage.setItem("ns.pnTab", c.dataset.s); } catch {} }); });
   root.querySelectorAll(".wipsec").forEach(sec => { sec.hidden = want !== "all" && !sec.dataset.s.split(" ").includes(want); });
 }
+
+// ---------------- MESSAGES, Dec 15 (Jake and Panda) ----------------
+// A soft two-note ding when a message comes in for you. The background page says which message (ns.ding); the panel and
+// the pop-out (the pages you've clicked, so Chrome lets them make a sound) play it, once per message. Off with ♪ in
+// Messages (ns.msgDingOff, per browser).
+let dingCtx = null;
+export function msgDing(id) {
+  try { if (localStorage.getItem("ns.msgDingOff") === "1") return; if (id && localStorage.getItem("ns.dingDone") === id) return; } catch {}
+  try { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; dingCtx = dingCtx || new AC();
+    const ctx = dingCtx, go = () => { if (ctx.state !== "running") return;
+      try { if (id) { if (localStorage.getItem("ns.dingDone") === id) return; localStorage.setItem("ns.dingDone", id); } } catch {}
+      const t = ctx.currentTime + 0.01;
+      for (const [f, d] of [[784, 0], [1175, 0.11]]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = "sine"; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.09, t + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.7);
+        o.connect(g); g.connect(ctx.destination); o.start(t + d); o.stop(t + d + 0.75); } };
+    if (ctx.state === "running") go(); else ctx.resume().then(go).catch(() => {}); } catch {}
+}
+// Pages that can play it listen for the background page's ns.ding
+export function msgDingListen() { window.addEventListener("storage", (e) => { if (e.key === "ns.ding" && e.newValue) msgDing(String(e.newValue).split("|")[0]); }); }
+// Typing in a message box: new cards on the map wait a moment, so the keyboard isn't taken away (logic/msgs.js msgHold)
+let typedAt = 0;
+export function msgTyping(el) { if (!el) return; el.addEventListener("keydown", () => { const n = Date.now(); if (n - typedAt < 400) return; typedAt = n; try { localStorage.setItem("ns.typing", String(n)); } catch {} }); }
+// Send a message from any page (the panel's Messages, the Message History pop-out). targets: ["all"] / player ids (GM),
+// ["gm"] (players). stay: stays up (true) or fades. who: the sender's name. Returns the new list.
+export async function msgSendRoom(OBR, { isGM, me, who, targets, text, stay, players = [], extra = {} }) {
+  const t = msgText(text, isGM); if (!t && !extra.img) throw new Error("Nothing to send.");
+  if (!targets?.length || !targets.every(x => msgTargetOk(x, isGM))) throw new Error("Pick who it goes to.");
+  const md = await OBR.room.getMetadata(); let l = md["com.newscolos/msgs"];
+  for (const to of targets) { const toName = to === "all" ? "everyone" : to === "gm" ? "GM" : players.find(x => x.id === to)?.name || "a player";
+    l = msgAdd(l, { id: crypto.randomUUID().slice(0, 8), ts: Date.now(), from: isGM ? "gm" : me, fromName: who, to, toName, text: t, stay: !!stay, ...extra }); }
+  await OBR.room.setMetadata({ "com.newscolos/msgs": l, ...(isGM && targets[0] === "all" && stay ? { "com.newscolos/msgdown": "" } : {}) });
+  return l;
+}
+// The GM's notes a player removed from their own screen (this browser, per room); panel and pop-out share them
+export const pnHidGet = (room) => { try { const v = JSON.parse(localStorage.getItem("ns.pnHide@" + room) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
+export const pnHidSet = (room, l) => { try { localStorage.setItem("ns.pnHide@" + room, JSON.stringify(l)); } catch {} };

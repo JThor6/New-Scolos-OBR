@@ -3,7 +3,7 @@
 import OBR, { buildShape } from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
 import { toHide, turnToken, swapPlan } from "./logic/tokens.js";
 import { cwTurnName } from "./logic/corpse.js";
-import { msgPopsFor, msgPinned } from "./logic/msgs.js";
+import { msgPopsFor, msgPinned, msgFadeMs, msgHold, MSG_FADE_MS } from "./logic/msgs.js";
 import { CWSTATE, allRolls, CLEARED, isCleared, INIT, initEntries, markList, rollLog, rollKey, KEEP, sameName, sdResult, turnNames, guardRoom, bannerKind, spotApply, SPOT_KEYS } from "./shared.js";
 guardRoom(OBR);
 // Runs all session, even when the dice panel is closed.
@@ -538,15 +538,25 @@ OBR.onReady(async () => {
       anchorOrigin: { horizontal: "LEFT", vertical: "TOP" }, transformOrigin: { horizontal: "LEFT", vertical: "TOP" }, disableClickAway: true, hidePaper: true }).catch(() => {});
   };
   const BTOP = 74, BH = 132;
+  // Dec 15 (Panda): a new card takes the keyboard (Owlbear focuses any new window), so while someone types in a message
+  // box (ns.typing), new cards wait until they stop for a moment. The ding plays straight away.
+  let msgHoldT = 0;
+  const typingNow = () => { try { return msgHold(+localStorage.getItem("ns.typing") || 0, Date.now()); } catch { return false; } };
+  const ding = (m) => { try { if (localStorage.getItem("ns.ding")?.split("|")[0] !== m.id) localStorage.setItem("ns.ding", m.id + "|" + Date.now()); } catch {} };
+  const dinged = new Set();
   async function msgUpdate(md) {
     const list = Array.isArray(md[MSGS]) ? md[MSGS] : [], pin = msgPinned(list, md[MSGDOWN] || ""), hid = (() => { try { return localStorage.getItem("ns.msgHide") || ""; } catch { return ""; } })();
+    const hold = typingNow();
+    // Dec 15 (Jake): a soft ding for every message that comes in for me (not my own)
+    for (const m of list) if (!msgSeen.has(m.id) && !dinged.has(m.id) && msgPopsFor(m, me, amGM)) { dinged.add(m.id); ding(m); }
+    if (hold) { clearTimeout(msgHoldT); msgHoldT = setTimeout(async () => msgUpdate(await OBR.room.getMetadata()).catch(() => {}), 900); return; }
     const want = pin && pin.id !== hid ? pin.id : "";
     if (want !== msgPinOn) { msgPinOn = want; if (want) await msgOpen(MB, pin, "all", BTOP, BH); else await OBR.popover.close(MB).catch(() => {}); }
     const below = BTOP + (msgPinOn ? BH + 8 : 0);
     for (const m of [...list].reverse()) { if (msgSeen.has(m.id)) continue; msgSeen.add(m.id);
-      if (m.to === "all" && !m.stay) { await msgOpen(MB, m, "all", BTOP, BH, 12000); continue; } // a fading one takes the banner's place (the GM sees it too)
+      if (m.to === "all" && !m.stay) { await msgOpen(MB, m, "all", BTOP, BH, MSG_FADE_MS); continue; } // a fading one takes the banner's place (the GM sees it too)
       if (!msgPopsFor(m, me, amGM)) continue;
-      if (m.to !== "all") await msgOpen(MP, m, "priv", below, 112); } // stays-up ones to everyone are the banner itself
+      if (m.to !== "all") await msgOpen(MP, m, "priv", below, 112, msgFadeMs(m)); } // Dec 15: a private one fades if the sender picked Fades
   }
   msgUpdate(await OBR.room.getMetadata()).catch(() => {});
   OBR.room.onMetadataChange((md) => { msgUpdate(md).catch(() => {}); });

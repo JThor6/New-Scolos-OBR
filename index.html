@@ -1295,7 +1295,7 @@
 import OBR, { buildImage, buildImageUpload, buildLabel, buildShape } from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
 import { themeWatch, setGame, gameNow, saveTerms } from "./theme.js?v=20261213h";
 themeWatch(OBR);
-import { NS, KEEP, looseName, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, CWSTATE, CWNO, askReroll, POWER_CARDS, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, memOf, HIDDEN, guardRoom, SPOT_KEYS, spotOpened, spotWant, spotApply, spotStartH, spotHideUnder, msgHistHtml, MSG_HIST_CSS, clockBind, clockFollow, myNotesGet, myNotesSet, msgSaveBind, pnTabKeep } from "./shared.js";
+import { NS, KEEP, looseName, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, CWSTATE, CWNO, askReroll, POWER_CARDS, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, memOf, HIDDEN, guardRoom, SPOT_KEYS, spotOpened, spotWant, spotApply, spotStartH, spotHideUnder, msgHistHtml, MSG_HIST_CSS, clockBind, clockFollow, myNotesGet, myNotesSet, msgSaveBind, pnTabKeep, msgDing, msgDingListen, msgTyping, pnHidGet, pnHidSet } from "./shared.js";
 import { pnotesFromRows, pnoteSplit, myNotesAdd, myNotesDel, pnotesHtml, PNOTES_CSS, pnoteEdit, pnotesToolsHtml, PNOTES_TOOLS_CSS, pnHideAdd, pnoteStore } from "./logic/pnotes.js";
 guardRoom(OBR, (t) => OBR.player.getRole().then(r => { if (r === "GM") OBR.notification.show(t, "ERROR"); }).catch(() => {}));
 // Dec 6 (Jake: orange messages vanish too fast to read): every orange (WARNING) / red (ERROR) notice is also kept, newest
@@ -1310,6 +1310,7 @@ import { GM_VIEWS, gmViewOf, gmViewForDrag } from "./logic/gmview.js";
 import { encSheets, encSheetOf, encFirstOn, encRenamed } from "./logic/encpick.js";
 import { NOTES_TABS, notesFrom, notesHtml, notesWithClock, NOTES_CSS, sessionsFromEnc } from "./logic/notes.js";
 import { HIRE_AVAIL, hireAvailOf, hireAvailSet, HIRE, hireList, hireAdd, hireOf, hiresFor, hireDrop, hireDays, hireNewDay, hideHires, hireCost, hireStats, hireSheet, hireName, isHireItem, isHireSheet, hireRate, starterShopFor, npcFromMonster } from "./logic/hire.js";
+import { sessionExport, exportName, bigMoment } from "./logic/export.js";
 import { msgUnread, msgReadAdd, msgText, msgAdd, msgsFor, msgPinned, msgTargetOk, msgReady, msgImgOk } from "./logic/msgs.js";
 import { giftOf, giveItem, bagEntry, bagAdd, bagTake, agoText, encounterLoot, creditsOf, parseNotesLoot } from "./logic/items.js";
 import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml, rulesLines, ORB } from "./rules.js?v=20261213h";
@@ -1320,7 +1321,7 @@ import { powerKey } from "./logic/orbterms.js?v=20261213h";
 import { num, sgn, nm, tc, pCell , encSplit, encFix, fitFont, errText } from "./logic/util.js";
 import { downNow, liveTrack, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, monWoundBox, isLightMook, undoPick, monSnap, monSnapDiff, pcMarksToRestore, withPending, woundSaid, trackOf, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF, monMarkState, marksToRestore } from "./logic/wounds.js";
 import { SPELL_SIZES, castOdds, schoolsFromNotes, spellMath, spellFx, holdOf, holdLabel, HOLD_MARK, saveOf, saveLabel, SAVE_MARK } from "./logic/spells.js";
-import { actSlot, actMerge, actSplit, overclockFx, overclockCrew, coRollTargets, coKey, coDef, copLeftOf, copLadder, copMaxOf, W_MEL, W_RNG, KS_ATTACK, ksWeapon, tierRoll, kindOfName, defAttr, canDefend, monRowOf, partyMatch, pickToggle, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monLineFor, SAY, deathBurstWound, fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, heroTargets, encounterWith, turnSkipTags, attackKind, pickerExtras, coPick } from "./logic/combat.js";
+import { actSlot, actMerge, actSplit, overclockFx, overclockCrew, coRollTargets, coKey, coDef, copLeftOf, copLadder, copMaxOf, W_MEL, W_RNG, KS_ATTACK, ksWeapon, atkLabel, askTargetFirst, tierRoll, kindOfName, defAttr, canDefend, monRowOf, partyMatch, pickToggle, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monLineFor, SAY, deathBurstWound, fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, heroTargets, encounterWith, turnSkipTags, attackKind, pickerExtras, coPick } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct, fxStack, holdFree, saveDone, saveTurnClears } from "./logic/effects.js";
 import { attrStartCost, attrFixCells, skillFixCells, xpFixCells } from "./logic/fix.js";
 import { checkSkills, checkAttrs, guessStarts, respecSummary, START_SLOTS, setOf, applySet, swapInSet, specSplit, specName, specErrors } from "./logic/respec.js";
@@ -1340,7 +1341,7 @@ import { bulkRun, bulkSettle, slowTwice } from "./logic/bulk.js";
 import { xpRows, xpAward, attendFrom, groupOk, sessionSheet, attendWho } from "./logic/xp.js";
 import { isBag, isHeel, heelOn, inHeel, hideInHeel, LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, gearUndoOk, GEAR_UNDO_MS, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, CREDITS_MAX, keepPins, healItemTap, isHealItem, healItemSteps, healItemOk, healUsedUp, ZERO_SHOP, isSpareSec, SPARE_NOTE, shopSections } from "./logic/gear.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow, initReorder } from "./logic/turns.js";
-import { withinFt, untilNextTurn } from "./logic/area.js";
+import { withinFt, bulletStopAllyOn } from "./logic/area.js";
 import { TOKEN_RINGS, TOKEN_FT, tokenName, tokenKey, isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, selTargetNames, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList , swapPlan} from "./logic/tokens.js";
 
 const $ = (id) => document.getElementById(id);
@@ -1501,10 +1502,12 @@ async function quickRoll(modText, label, whoName, br = "", monPen = 0, cs = null
     if (names.length) { const pick = await askTarget(label, names, { tgt: 1, mon: 1 }); if (pick === null) return; if (pick.length) pickTg = pick; } }
     if (rollBusy) return; }
   // attack, then target. Dec 6: the GM rolling a character's attack (their sheet or Party card) gets asked too ("No target picked")
-  else if (!whoName && !standalone && (isGM || pTgtOn()) && !pTgt.length && !pickTg?.length && !noAskOnce && ATK_LABEL(String(label || ""))) {
+  // Dec 15 (Jake): never roll and then pick: asked here even with TARGETS: OFF
+  else if (askTargetFirst({ label: String(label || ""), standalone, whoName, picked: tgPicked(), noAsk: noAskOnce })) {
     const sel = await mapPicks(myChar()); // Dec 15 (Jake): target first (its token clicked on the map), then the attack
-    if (sel.length) { if (isGM && !pUse()) pickTg = sel; else pTgt = sel; }
-    else { const names = await pTgtNames(); if (names.length) { const pick = await askTarget(label, names, { tgt: 1 }); if (pick === null) return; if (pick.length) { if (isGM && !pUse()) pickTg = pick; else pTgt = pick; } } }
+    const put = (x) => { if (isGM && !pUse()) pickTg = x; else putTg(x); };
+    if (sel.length) put(sel);
+    else { const names = await pTgtNames(); if (names.length) { const pick = await askTarget(label, names, { tgt: 1 }); if (pick === null) return; if (pick.length) put(pick); } }
     if (rollBusy) return; }
   // Coup de grâce (Jake, Nov 30): a melee attack at someone KO'd or downed isn't rolled: they die, with a card for the table
   if (!standalone && (monAtk || ATK_LABEL(String(label || ""))) && attackKind(label) === "melee") {
@@ -2118,7 +2121,7 @@ function drawSheet() {
     <div id="pwd" class="gpow pwd" hidden></div>
     ${V("E13") && !ptInEP() ? `<div class="g2">${ptMaxV() ? F(esc2(/\d/.test(V("G13")) || !V("G13") ? "Max " + V("E13") : V("G13")), ptMaxV()) : ""}<div class="fld"><small>${esc2(V("E13"))}</small>${ptCtl()}</div></div>` : ""}
     <div class="stabrow"><div class="stab">COMBAT</div><span class="stabbtns">${pUse() ? ptBtn() : ""}${camBtn()}${isGM ? tgtBtn() : ""}</span></div>${pUse() ? `<div id="ptgt" class="ptgt" ${pTgtOn() && pTgtHtml ? "" : "hidden"}>${pTgtOn() ? pTgtHtml : ""}</div>` : ""}
-    <div class="gcb3">${F("Melee Damage Bonus", V("H23"), "c", "cb:Melee Damage Bonus")}${F("Ranged Damage Bonus", V("H24"), "c", "cb:Ranged Damage Bonus")}${actDef()?.armor ? `<div class="fld c actarm ${actDef().c}"><small class="inft" data-inf="cb:Armor Bonus" data-sec="combat">Armor Bonus</small><div>${esc2(V("H25"))}<span class="actp ${actDef().c}" title="${esc2(actDef().armT || actDef().t)}">+${actDef().armor}</span><button class="actarmx" title="Turn the +${actDef().armor} off (combat's over)">✕</button></div><em class="actnote">${esc2(actAll().filter(x => ACTIVE[x.n]?.armor).map(x => POWER_CARDS[x.n]?.n || ACTIVE[x.n].t).join(" + ") || actDef().t)}: add +${actDef().armor}</em></div>` : F("Armor Bonus", V("H25"), "c", "cb:Armor Bonus")}</div>
+    <div class="gcb3">${F("Melee Damage Bonus", V("H23"), "c", "cb:Melee Damage Bonus")}${F("Ranged Damage Bonus", V("H24"), "c", "cb:Ranged Damage Bonus")}${actDef()?.armor ? `<div class="fld c actarm ${actDef().c}"><small class="inft" data-inf="cb:Armor Bonus" data-sec="combat">Armor Bonus</small><div>${esc2(V("H25"))}<span class="actp ${actDef().c}" title="${esc2(actDef().armT || actDef().t)}">+${actDef().armor}</span><button class="actarmx" title="Turn the +${actDef().armor} off (combat's over)">✕</button></div><em class="actnote">${esc2(actAll().filter(x => ACTIVE[x.n]?.armor).map(x => POWER_CARDS[x.n]?.n || ACTIVE[x.n].t).join(" + ") || actDef().t)}: add +${actDef().armor}</em></div>` : auraIn && !isGM ? `<div class="fld c actarm bs"><small class="inft" data-inf="cb:Armor Bonus" data-sec="combat">Armor Bonus</small><div>${esc2(V("H25"))}<span class="actp bs" title="Inside ${esc2(auraIn.from)}'s Bullet Stop">+${auraIn.n}</span></div><em class="actnote">In ${esc2(auraIn.from)}'s Bullet Stop: add +${auraIn.n}</em></div>` : F("Armor Bonus", V("H25"), "c", "cb:Armor Bonus")}</div>
     <div class="gcop"><div class="fld"><small>Combat Options</small><div class="cowrap"><div class="copl">${opts.length ? opts.map(o => `<button class="cob" data-inf="co:${esc2(o)}" data-sec="combat">${esc2(tc(o))}</button>`).join("<br>") : `<span class="dimn2">None yet</span>`}</div><div class="codesc" hidden></div></div></div>
       <div class="fld c"><small class="inft" data-inf="cop" data-sec="combat">COP${copMaxT !== "" ? ` <span class="dimn">/ ${esc2(copMaxT)}</span>` : ""}</small><div class="ctl"><button id="copm" title="Use a point">−</button><b id="copv" title="Points left this combat">${esc2((m => isNaN(m) ? (V("H29") || "0") : String(Math.max(0, m - (parseInt(V("H29")) || 0))))(parseInt(copMaxT)))}</b><button id="copp" title="Give a point back">+</button></div></div></div>
     ${coUndoOn() ? `<button id="coUndo" class="coundo" title="Gives the point back and takes the effect off">↶ Undo ${esc2(coLast.nm)}${coLast.two ? " (first attack)" : ""}</button>` : ""}
@@ -2156,9 +2159,7 @@ function drawSheet() {
     $("smite").disabled = true; if (!(await whenFree())) { if ($("smite")) $("smite").disabled = false; return; }
     const have = parseInt(V("F13")) || 0; if (have < 2) return;
     // pick the target BEFORE the 2 invocations come off, so ◀ Back costs nothing (Nov 29)
-    if (pUse() && pTgtOn() && !pTgt.length) { const names = await pTgtNames();
-      if (names.length) { const pick = await askTarget("Smite", names, { tgt: 1 }); if (pick === null) { if ($("smite")) $("smite").disabled = false; return; }
-        if (pick.length) pTgt = pick; else noAskOnce = true; } }
+    if (!(await targetFirst("Smite · Prayer"))) { if ($("smite")) $("smite").disabled = false; return; }
     const pm = powerMod("Prayer"); save({ points: have - 2 }, () => setCell("F13", String(have - 2)));
     quickRoll(pm ? pm.m : 0, "Smite · Prayer", "", pm?.br || ""); };
   // Divine Intervention (Priest tab, Jake Nov 19/25): pick the tier, 3 invocations come off, roll Prayer at that difficulty
@@ -2699,6 +2700,7 @@ const MSG_THEMES = [["gray", "#3a3f52"], ["purple", "#6b5aa0"], ["blue", "#3f6ea
 // only its file id. msgPic: { prev: small preview, id: Drive file id once saved, busy, err }
 let msgPic = null, msgHistOpen = false;
 let msgPn = false; // Dec 14: the GM's message to everyone is also saved to the players' Session Notes (off after each send)
+const dingOff = () => { try { return localStorage.getItem("ns.msgDingOff") === "1"; } catch { return false; } };
 let msgMd = {}, msgOpen = false, msgTo = new Set(["all"]), msgStay = store.get("ns.msgFade") !== "1", msgDraft = "", msgSay = "", msgErr = false, msgBusy = false, msgPlayers = [];
 const msgSeenKey = () => "ns.msgSeen:" + (OBR.room?.id || "");
 function msgSync(md) { pnWatch(md); const was = JSON.stringify([msgMd[MSGS], msgMd[MSGDOWN]]); msgMd = md || {}; if (JSON.stringify([msgMd[MSGS], msgMd[MSGDOWN]]) === was) return msgDotDraw();
@@ -2713,12 +2715,11 @@ function msgHistDraw() { const box = $("refMsgs"); if (!box || !box.closest("det
 const PN = { gm: null, err: "", at: 0, busy: false, arm: {} };
 const pnCacheKey = () => ck("pn");
 // Dec 14 (Jake): the GM's notes a player removed from their own screen (this browser, per room)
-const pnHidGet = (room) => { try { const v = JSON.parse(localStorage.getItem("ns.pnHide@" + room) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
-const pnHidSet = (room, l) => { try { localStorage.setItem("ns.pnHide@" + room, JSON.stringify(l)); } catch {} };
+// pnHidGet / pnHidSet: shared.js (the pop-out removes them too, Dec 15)
 function pnDraw() {
   const box = $("refPn"); const room = roomSafe(), mine = myNotesGet(room);
   const hidden = pnHidGet(room);
-  try { localStorage.setItem("ns.pnotesView", JSON.stringify({ html: pnotesHtml(PN.gm, mine, { live: false, err: PN.err, isGM, hidden }), room, ts: Date.now() })); } catch {}
+  try { localStorage.setItem("ns.pnotesView", JSON.stringify({ html: pnotesHtml(PN.gm, mine, { live: false, err: PN.err, isGM, hidden }), gm: PN.gm, err: PN.err, room, ts: Date.now() })); } catch {}
   ptDraw(); // the GM's TOOLS copy (Dec 14)
   if (!box || !box.closest("details")?.open) return;
   const keepX = $("pmX")?.value || "", keepT = $("pnT")?.value || "", keepG = $("pnX")?.value || "";
@@ -2747,6 +2748,8 @@ function pnDraw() {
   $("pnGo").onclick = async () => { const title = $("pnT").value.trim(), text = $("pnX").value.trim(); if (!title && !text) return;
     const r = await pnAdd(title, text, $("pnSay")); if (r) { $("pnT").value = ""; $("pnX").value = ""; } };
 }
+// Dec 15: notes changed in the Message History pop-out (deleted, removed, added): the panel follows
+window.addEventListener("storage", (e) => { if (e.key && (e.key.startsWith("ns.myNotes@") || e.key.startsWith("ns.pnHide@"))) { try { pnDraw(); msgHistDraw(); if (msgOpen) msgDraw(); } catch {} } });
 const pnErr = (e) => /nothing to change|main sheet|could not find|unknown|invalid argument|no id/i.test(e || "") ? "the Sheet Bridge needs its new version (Dec 14)" : (e || "no answer") + " (if this keeps happening, the Sheet Bridge may need its new version)";
 // the GM adds a note (from the section, or a message saved to Session Notes); say: where to show how it went
 async function pnAdd(title, text, say, img = "") {
@@ -2814,11 +2817,19 @@ function ptDraw() {
   box.querySelectorAll("[data-ptcancel]").forEach(b => b.onclick = () => { PT.edit = null; ptDraw(); });
   box.querySelectorAll("[data-ptsave]").forEach(b => b.onclick = async () => { const e = PT.edit; if (!e || PT.busy) return;
     PT.busy = e.id; ptDraw();
-    const r = await bridgePost({ pnoteEdit: { id: e.id, title: e.t, text: pnoteStore(e.x, (PN.gm || []).find(n => n.id === e.id)?.img) }, campaign }).catch(x => ({ ok: false, error: String(x?.message || x) }));
+    const was = (PN.gm || []).find(n => n.id === e.id); const r = await bridgePost({ pnoteEdit: { id: e.id, title: e.t, text: pnoteStore(e.x, was?.img, was?.pin) }, campaign }).catch(x => ({ ok: false, error: String(x?.message || x) }));
     PT.busy = "";
     if (!r?.ok) { say("Didn't change it: " + (/gone/i.test(r?.error || "") ? r.error : pnErr(r?.error)), true); return ptDraw(); }
     PN.gm = pnoteEdit(PN.gm, e.id, e.t, e.x); cache.set(pnCacheKey(), PN.gm); PT.edit = null; say("✓ Changed. The players see the new version.");
     pnDraw(); pnPing(); });
+  // Dec 15 (Jake): PIN keeps a note on the players' screens (they can't remove it until the GM unpins it)
+  box.querySelectorAll("[data-ptpin]").forEach(b => b.onclick = async () => { const n = (PN.gm || []).find(x => x.id === b.dataset.ptpin); if (!n || PT.busy) return;
+    PT.busy = n.id; b.disabled = true;
+    const r = await bridgePost({ pnoteEdit: { id: n.id, title: n.title, text: pnoteStore(n.text, n.img, !n.pin) }, campaign }).catch(x => ({ ok: false, error: String(x?.message || x) }));
+    PT.busy = "";
+    if (!r?.ok) { say("Didn't change it: " + pnErr(r?.error), true); return ptDraw(); }
+    PN.gm = (PN.gm || []).map(x => x.id === n.id ? { ...x, pin: !n.pin } : x); cache.set(pnCacheKey(), PN.gm);
+    say(n.pin ? "✓ Unpinned. Players can remove it again." : "✓ Pinned. It stays on the players' screens until you unpin it."); pnDraw(); pnPing(); });
   box.querySelectorAll("[data-ptdel]").forEach(b => b.onclick = async () => { const id = b.dataset.ptdel, k = "t" + id, r = tapTwice(PN.arm[k] || 0, Date.now()); PN.arm[k] = r.armedAt;
     if (!r.run) { b.textContent = "Sure?"; b.classList.add("sure"); return; }
     b.disabled = true; const res = await bridgePost({ pnoteDel: id, campaign }).catch(e => ({ ok: false, error: String(e?.message || e) }));
@@ -2826,6 +2837,7 @@ function ptDraw() {
     PN.gm = (PN.gm || []).filter(n => n.id !== id); cache.set(pnCacheKey(), PN.gm); if (PT.edit?.id === id) PT.edit = null; say("✓ Removed for everyone."); pnDraw(); pnPing(); });
 }
 function msgDotDraw() {
+  try { const c = myChar(); if (c && !PARTYPOP && localStorage.getItem("ns.myCharName") !== c) localStorage.setItem("ns.myCharName", c); } catch {} // the pop-out's sender name (Dec 15)
   const d = $("msgDot"); if (!d) return; const mine = isGM ? "gm" : me;
   const l = msgsFor(msgMd[MSGS], me, isGM).filter(m => m.from !== mine), seen = +store.get(msgSeenKey()) || 0;
   let rd = []; try { rd = JSON.parse(localStorage.getItem("ns.msgRead") || "[]"); } catch {} // read on their cards on the map (msg.html)
@@ -2856,7 +2868,7 @@ function msgDraw() {
       : `<button class="gbtn" id="msgPicB" title="Send a picture to the table (or to who you pick). Players can open it full size, download it and save it to their notes.">📷 ADD A PICTURE</button><span class="mpst">or drop / paste one here</span>`}<input type="file" id="msgPicF" accept="image/*" hidden></div>` : ""}
     ${isGM ? `<div class="mto"><small>TO</small><button class="xpc ${all ? "on" : ""}" data-mto="all">${all ? "✓ " : ""}Everyone</button>${msgPlayers.map(x => `<button class="xpc ${msgTo.has(x.id) ? "on" : ""}" data-mto="${esc2(x.id)}">${msgTo.has(x.id) ? "✓ " : ""}${esc2(x.name)}</button>`).join("")}${msgPlayers.length ? "" : `<span class="mcount">No players in the room right now</span>`}</div>
       ${all ? `<div class="mto"><small>SESSION NOTES</small><button class="xpc ${msgPn ? "on" : ""}" data-mpn="1" title="Also keep it in the players' Session Notes (REFERENCE), so they can read it again">${msgPn ? "✓ " : ""}Save to Session Notes</button></div>` : ""}
-      ${all ? `<div class="mto"><small>ON SCREEN</small><button class="xpc ${msgStay ? "on" : ""}" data-mst="1">${msgStay ? "✓ " : ""}Stays up</button><button class="xpc ${msgStay ? "" : "on"}" data-mst="">${msgStay ? "" : "✓ "}Fades</button></div>` : ""}` : ""}
+      ` : ""}<div class="mto"><small>ON SCREEN</small><button class="xpc ${msgStay ? "on" : ""}" data-mst="1">${msgStay ? "✓ " : ""}Stays up</button><button class="xpc ${msgStay ? "" : "on"}" data-mst="">${msgStay ? "" : "✓ "}Fades</button><button class="xpc mding ${dingOff() ? "" : "on"}" id="msgDingB" title="A soft ding when a message comes in for you (just for you)">♪ ${dingOff() ? "Sound off" : "Sound on"}</button></div>
     <div class="mrowb"><button class="sbtn" id="msgGo" ${msgBusy || msgPic?.busy ? "disabled" : ""}>${isGM ? (all ? "SEND TO EVERYONE" : `SEND PRIVATELY (${[...msgTo].length})`) : "SEND TO THE GM"}</button><span class="mcount" id="msgN">${msgDraft.length} / ${max}</span></div>
     ${msgSay ? `<div class="msay ${msgErr ? "err" : ""}">${esc2(msgSay)}</div>` : ""}
     ${pin ? `<div class="mup"><span><b>Showing on everyone's screen now:</b> ${esc2(pin.text.length > 90 ? pin.text.slice(0, 90).trim() + " (more on screen)" : pin.text)}</span>${isGM ? `<button class="gbtn" id="msgDown" title="Take this message off everyone's screen. It stays in Message History">✕ TAKE DOWN</button>` : hid === pin.id ? `<button class="gbtn" id="msgShow">SHOW IT AGAIN</button>` : ""}</div>` : ""}
@@ -2866,6 +2878,8 @@ function msgDraw() {
   $("msgX").onclick = msgToggle;
   p.querySelectorAll("[data-mth]").forEach(b => b.onclick = () => { store.set("ns.msgTheme", b.dataset.mth); p.querySelectorAll("[data-mth]").forEach(x => x.classList.toggle("on", x === b)); });
   $("msgTx").oninput = () => { msgDraft = $("msgTx").value; $("msgN").textContent = `${msgDraft.length} / ${max}`; };
+  msgTyping($("msgTx")); // Dec 15: new cards wait while you type (they'd take the keyboard)
+  if ($("msgDingB")) $("msgDingB").onclick = () => { try { localStorage.setItem("ns.msgDingOff", dingOff() ? "" : "1"); } catch {} if (!dingOff()) msgDing(""); msgDraw(); };
   p.querySelectorAll("[data-mto]").forEach(b => b.onclick = () => { const k = b.dataset.mto;
     if (k === "all") msgTo = new Set(["all"]); else { msgTo.delete("all"); msgTo.has(k) ? msgTo.delete(k) : msgTo.add(k); if (!msgTo.size) msgTo.add("all"); }
     msgDraw(); });
@@ -2892,7 +2906,7 @@ function msgDraw() {
     try { await OBR.room.setMetadata({ [MSGS]: [], [MSGDOWN]: null }); msgMd = { ...msgMd, [MSGS]: [], [MSGDOWN]: null }; msgSay = "✓ Message history cleared for everyone."; msgErr = false; }
     catch (e) { msgSay = "Couldn't clear it: " + (e?.message || e); msgErr = true; }
     msgDraw(); };
-  $("msgPop").onclick = () => { msgToggle(); popOut("__msgs"); }; // Dec 15 (Jake): a pop-out button right by the word MESSAGES
+  $("msgPop").onclick = () => popOut("__msgs"); // Dec 15 (Jake): pops Message History out; this stays open
   if ($("msgShow")) $("msgShow").onclick = () => { store.set("ns.msgHide", ""); try { localStorage.setItem("ns.msgShow", String(Date.now())); } catch {} msgDraw(); };
   if ($("msgDown")) $("msgDown").onclick = async () => { await OBR.room.setMetadata({ [MSGDOWN]: pin.id }).catch(() => {}); };
 }
@@ -2904,14 +2918,15 @@ async function msgSend() {
   try { const who = isGM ? "GM" : [myChar(), await OBR.player.getName().catch(() => "")].filter(Boolean).join(" · ") || "A player";
     const md = await OBR.room.getMetadata(); let l = md[MSGS];
     for (const to of targets) { const toName = to === "all" ? "everyone" : to === "gm" ? "GM" : msgPlayers.find(x => x.id === to)?.name || "a player";
-      l = msgAdd(l, { id: crypto.randomUUID().slice(0, 8), ts: Date.now(), from: isGM ? "gm" : me, fromName: who, to, toName, text, ...(img ? { img } : {}), stay: to === "all" ? msgStay : true, ...(isGM && to === "all" && msgPn ? { pn: 1 } : {}) }); }
+      l = msgAdd(l, { id: crypto.randomUUID().slice(0, 8), ts: Date.now(), from: isGM ? "gm" : me, fromName: who, to, toName, text, ...(img ? { img } : {}), stay: msgStay, /* Dec 15: private ones fade or stay too */ ...(isGM && to === "all" && msgPn ? { pn: 1 } : {}) }); }
     await OBR.room.setMetadata({ [MSGS]: l, ...(isGM && targets[0] === "all" && msgStay ? { [MSGDOWN]: "" } : {}) });
-    msgDraft = ""; msgPic = null; msgErr = false; msgSay = isGM ? (targets[0] === "all" ? (msgStay ? "✓ Up on everyone's screen." : "✓ Sent to everyone (it fades).") : `✓ Sent privately to ${targets.length}.`) : "✓ Sent to the GM. Only the GM sees it.";
+    msgDraft = ""; msgPic = null; msgErr = false; msgSay = isGM ? (targets[0] === "all" ? (msgStay ? "✓ Up on everyone's screen." : "✓ Sent to everyone (it fades).") : `✓ Sent privately to ${targets.length}${msgStay ? "" : " (it fades)"}.`) : `✓ Sent to the GM${msgStay ? "" : " (it fades)"}. Only the GM sees it.`;
     // Dec 14: saved to the players' Session Notes too (the message itself is already out)
     if (isGM && targets[0] === "all" && msgPn) { const sp = pnoteSplit(text), ok = await pnAdd(sp.title, sp.text, null, img); // Dec 15: the picture goes along msgPn = false;
       msgSay += ok ? " Saved to Session Notes." : " (Not saved to Session Notes: the Sheet Bridge didn't take it.)"; if (!ok) msgErr = true; }
   } catch (x) { msgErr = true; msgSay = "Didn't send: " + (x?.message || x); }
   msgBusy = false; msgMd = await OBR.room.getMetadata().catch(() => msgMd); msgDraw();
+  try { $("msgTx")?.focus(); } catch {} // Dec 15 (Panda): straight back to typing after SEND
 }
 // Pick, drop or paste a picture: shrink it (1600 px, JPG) and save it to Drive right away through the Sheet Bridge
 async function msgPicLoad(file) {
@@ -3392,8 +3407,9 @@ async function hireBuy(n, days) {
 }
 // NEW DAY: every hireling with days left loses one; the table hears whose contract is up
 async function hireDayAll() {
-  const md = await OBR.room.getMetadata(), l = hireList(md); if (!l.some(h => h.days > 0)) return;
-  const r = hireNewDay(l); await hireSave(r.list);
+  const md = await OBR.room.getMetadata(), l = hireList(md); if (!l.length) return;
+  const ids = (cache.get(ck("chars")) || []).map(c => c.id).filter(Boolean); // Dec 15: hirelings whose sheet is gone drop off
+  const r = hireNewDay(l, { ids }); if (JSON.stringify(r.list) !== JSON.stringify(l)) await hireSave(r.list);
   for (const h of r.ended) announceCop(null, null, `🤝 ${h.name}'s contract is up`, `Pay again or let them go (${h.ownerName || "their boss"})`, true);
 }
 // Let go / dismiss / remove: off the list, and tagged NPC so it leaves players' lists (the sheet stays in Drive for the GM)
@@ -4845,11 +4861,7 @@ function bindCoPanel(p, name) {
   p.querySelectorAll(".cogo").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (rollBusy || copPending) return;
     p.querySelectorAll(".cogo").forEach(x => x.disabled = true); // can't be spent twice by a double tap
     // an attack Option: pick the target BEFORE the COP is spent, so ◀ Back costs nothing (Jake, Nov 29)
-    if (b.dataset.r && pUse() && pTgtOn() && !pTgt.length) { const sel = await mapPicks(myChar()); if (sel.length) pTgt = sel; }
-    if (b.dataset.r && pUse() && pTgtOn() && !pTgt.length) { const names = await pTgtNames();
-      if (names.length) { const pick = await askTarget(String(name), names, { tgt: 1 });
-        if (pick === null) { p.querySelectorAll(".cogo").forEach(x => x.disabled = copLeft() === 0); return; }
-        if (pick.length) pTgt = pick; else noAskOnce = true; } }
+    if (b.dataset.r && !(await targetFirst(`${name} · ${b.dataset.r}`))) { p.querySelectorAll(".cogo").forEach(x => x.disabled = copLeft() === 0); return; }
     if (b.dataset.r && d?.two) coSecond = { id: sheetId(), until: Date.now() + 5 * 60e3 }; // set first: the spend redraws the panel
     const back = () => p.querySelectorAll(".cogo").forEach(x => x.disabled = copLeft() === 0);
     // Dec 8: who it's on is settled BEFORE the COP is spent (like attacks): the TARGET row, or the coloured picker; ◀ Back costs nothing
@@ -4978,7 +4990,7 @@ function updateKS() {
 // armor: tag beside Armor Bonus. skill: [skill, bonus] added to those rolls from the sheet. strike: next attack gets it, then the power ends.
 // hurt: marking a wound ends it. hold: skill rows dim (can't use skills). reroll: a once-per-round reroll tracker.
 const ACTIVE = {
-  "bullet stop": { t: "BULLET STOP ACTIVE", x: "Debris orbits you: +2 Armor Bonus for the rest of this combat. Allies within 10 ft get +2 Armor Bonus until your next turn.", until: "combat", armor: 2 },
+  "bullet stop": { t: "BULLET STOP ACTIVE", x: "Debris orbits you: +2 Armor Bonus for the rest of this combat. Allies inside the 10 ft ring get +2 Armor Bonus for as long as it's up.", until: "combat", armor: 2 },
   "avatar": { t: "AVATAR", x: "You are your major school until the scene ends: +1 Armor Bonus and +1 Spellcasting (added to your Spellcasting rolls).", until: "manual", armor: 1, skill: [/spellcasting/i, 1] },
   // Jake, Nov 25 (final): in combat, one reroll every round until the fight ends; out of combat, three rerolls for the scene.
   // Any roll: your own, an ally's, or force an enemy to reroll. The new roll stands.
@@ -5068,7 +5080,7 @@ const AURAS = { "bullet stop": { ft: 10, color: "#b38cff" } };
 const auraUsers = () => { const list = [...partyAct, ...actAll().map(me2 => ({ name: me2.who || ownName(), n: me2.n, bat: me2.bat }))];
   const seen = new Set(); return list.filter(x => x?.name && AURAS[x.n] && !seen.has(nm(x.name)) && seen.add(nm(x.name))); };
 async function gridFt() { let mult = 5; try { const sc = await OBR.scene.grid.getScale(); if (sc?.parsed?.multiplier) mult = sc.parsed.multiplier; } catch {} return { dpi: await OBR.scene.grid.getDpi().catch(() => 150), mult }; }
-let auraT = 0, auraBusy = false, auraAgain = false;
+let auraT = 0, auraBusy = false, auraAgain = false, auraIn = null; // auraIn: { n, from } when my character stands in someone's Bullet Stop
 const auraSoon = () => { if (standalone || UPLINK) return; clearTimeout(auraT); auraT = setTimeout(auraSync, 250); };
 async function auraSync() {
   if (auraBusy) { auraAgain = true; return; } auraBusy = true;
@@ -5083,16 +5095,21 @@ async function auraSync() {
         .fillColor(AURAS[u.n].color).fillOpacity(0.08).strokeColor(AURAS[u.n].color).strokeOpacity(0.85).strokeWidth(Math.max(3, dpi / 25)).strokeDash([dpi / 6, dpi / 10])
         .locked(true).disableHit(true).disableAttachmentBehavior(["ROTATION", "SCALE"]).name(`${u.n} ${AURAS[u.n].ft} ft`).metadata({ [AURA_MD]: { k: key, n: u.name } }).build()]); }
     const gone = have.filter(h => !want.includes(h.metadata[AURA_MD].k)).map(h => h.id); if (gone.length) await OBR.scene.local.deleteItems(gone);
+    // Dec 15 (Jake): an ally gets the +2 the moment they're inside the ring: it shows on their Armor Bonus right away
+    const mine = sheetVals && !isGM ? myChar() : "", au = mine ? await auraArmor(mine) : null, k = au ? `${au.from}|${au.n}` : "";
+    if (k !== (auraIn ? `${auraIn.from}|${auraIn.n}` : "")) { const was = auraIn; auraIn = au;
+      if (au && !was) obrNote(`You're inside ${au.from}'s Bullet Stop: +${au.n} Armor Bonus while you stay in the ring.`, "SUCCESS");
+      if ($("sheet") && !$("sheet").hidden) drawSheet(); }
   } catch {} finally { auraBusy = false; if (auraAgain) { auraAgain = false; auraSoon(); } }
 }
-// Bullet Stop's +2 for an ally standing inside someone else's ring, until that Subject Zero's next turn
+// Bullet Stop's +2 for an ally standing inside someone else's ring, for as long as the ring is up (Dec 15)
 async function auraArmor(who) {
   if (standalone || !who) return null;
   try { const users = auraUsers().filter(u => u.n === "bullet stop" && !sameName(u.name, who)); if (!users.length || !(await OBR.scene.isReady())) return null;
     const md = actMd || lastMd || await OBR.room.getMetadata(), st = md?.[INIT], cur = turnNames(md).cur;
     const toks = await OBR.scene.items.getItems(isToken), mine = toks.find(x => tokIs(x, who)); if (!mine) return null;
     const { dpi, mult } = await gridFt(), mb = await OBR.scene.items.getItemBounds([mine.id]);
-    for (const u of users) { if (!untilNextTurn(u.bat, st, cur, u.name, sameName)) continue;
+    for (const u of users) { if (!bulletStopAllyOn(u.bat, st)) continue; void cur;
       const t = toks.find(x => tokIs(x, u.name)); if (!t) continue; const tb = await OBR.scene.items.getItemBounds([t.id]);
       const dist = await OBR.scene.grid.getDistance(mb.center, tb.center);
       if (withinFt(dist, 10, tb.width / dpi, mb.width / dpi, mult)) return { n: 2, from: u.name }; }
@@ -5294,7 +5311,7 @@ function powerRollBtns(name) {
   const follow = e.follow ? `<div class="pwtn">${esc2(e.fn)} ${on ? "Roll it here:" : "These rolls unlock once you use it."}</div>` + e.follow.map(r => btn(r, r.feel ? "pwtether pwfeel" : "pwtether", !on, e.fl)).join("") : "";
   if (e.pick) { // Meltdown (Dec 9): pick one of three, each spends the combat use
     const bs = (myDaily || []).some(n => /^bullet stop$/i.test(n)) ? "" : (() => { const a = !!actGet("bullet stop");
-      return `<div class="pwtn"><b>Bullet Stop:</b> +2 Armor Bonus for the rest of this combat (allies within 10 ft +2 until your next turn). Doesn't take your action.</div><button class="pwroll bsaura ${a ? "on" : ""}" ${on && !a ? "disabled" : ""}>⚡<span>${a ? "Bullet Stop is on: +2 Armor Bonus. Tap to end it" : on ? "Used Today" : "Bullet Stop: +2 Armor Bonus until the combat ends"}</span></button>`; })();
+      return `<div class="pwtn"><b>Bullet Stop:</b> +2 Armor Bonus for the rest of this combat (allies inside the 10 ft ring get +2 too, for as long as it's up). Doesn't take your action.</div><button class="pwroll bsaura ${a ? "on" : ""}" ${on && !a ? "disabled" : ""}>⚡<span>${a ? "Bullet Stop is on: +2 Armor Bonus. Tap to end it" : on ? "Used Today" : "Bullet Stop: +2 Armor Bonus until the combat ends"}</span></button>`; })();
     return `<div class="pwrolls">${usedNote}<div class="pwtn"><b>Pick one.</b> Surge, Shockwave or Bullet Stop: any of them spends today's combat use.</div><div class="pwtn"><b>Surge:</b> one big act. Tell the GM what you\'re doing, the GM calls the tier, then tap that tier to roll.</div>${start}<div class="pwtn"><b>${esc2(e.an)}</b></div>${e.alt.map(r => btn(r, "", on)).join("")}${bs}</div>`; }
   return `<div class="pwrolls">${usedNote}${start}${alt}${follow}</div>`;
 }
@@ -5331,7 +5348,10 @@ async function fillPowers() {
         (k[0] === "a" ? `<div>${esc2(x.text)}</div>` : ([...x.rules.filter(([a]) => /^timing$/i.test(a)), ...x.rules.filter(([a]) => !/^timing$/i.test(a))].map(([a, b]) => /^timing$/i.test(a) ? `<div class="pwtime">⏱ <b>Timing:</b> ${esc2(b)}</div>` : `<div>${a ? `<b>${esc2(a)}:</b> ` : ""}${esc2(b)}</div>`).join("") || `<div>No details on the type tab.</div>`) + powerRollBtns(x.name));
       box.querySelector(".pwx").onclick = () => { pwOpen = ""; show(); };
       const kd = x.kind || "combat";
-      box.querySelectorAll(".ksarm").forEach(b => b.onclick = (e) => { e.stopPropagation(); if (powerUsed(kd) && !ksArmed()) return; const arming = !ksArmed(); setKS(arming); if (arming) announcePower("kill shot", "Kill Shot"); show(); if (arming) goSkills("kill shot"); });
+      // Dec 15 (Jake): Kill Shot = pick the power, pick the target, then roll. Arming asks who first (◀ Back = not armed)
+      box.querySelectorAll(".ksarm").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (powerUsed(kd) && !ksArmed()) return; const arming = !ksArmed();
+        if (arming && !(await targetFirst("KILL SHOT · Ranged Weapons"))) return;
+        setKS(arming); if (arming) announcePower("kill shot", "Kill Shot"); show(); if (arming) goSkills("kill shot"); });
       box.querySelectorAll(".bsaura").forEach(b => b.onclick = (e) => { e.stopPropagation();
         if (actGet("bullet stop")) return endActive("", "bullet stop");
         if (powerUsed(kd)) return;
@@ -5374,6 +5394,8 @@ async function fillPowers() {
       box.querySelectorAll(".pwroll:not(.ksarm):not(.pwuse):not(.pwtether):not(.bsaura)").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (rollBusy || powerUsed(kd)) return;
         // once per day: lock every power button right away so a second click can't roll it again
         box.querySelectorAll(".pwroll").forEach(x => x.disabled = true);
+        // Dec 15 (Jake): an attack power picks its target first, before the daily use is spent (◀ Back costs nothing)
+        if (!(await targetFirst(b.dataset.l))) { show(); return; }
         markPowerUsed(kd);
         await quickRoll(b.dataset.m, b.dataset.l, "", b.dataset.b); show(); });
     };
@@ -5947,7 +5969,8 @@ function bindGmTools() {
 const fillAllCop = (label = "Fill COP") => gmAll(label, (v) => (parseInt(String(v[28]?.[7] ?? "")) || 0) === 0 ? null : { copSpent: 0 },
   (v, b) => { v[28] = v[28] || []; v[28][7] = String(b.copSpent); });
 // New Day for everyone in the campaign (GM tab and the Party view's test mode)
-const newDayAll = () => { if (!standalone) { OBR.room.setMetadata({ [HEALIT]: {} }).catch(() => {}); hireDayAll().catch(() => {}); } if (lastMd) lastMd = { ...lastMd, [HEALIT]: {} }; hiSync(); // healing items back too (every New Day, Reset for Battle's as well)
+// opt.battle (Dec 15): Reset for Battle's New Day. No in-game day passes, so hirelings' paid days don't count down
+const newDayAll = (opt = {}) => { if (!standalone) { OBR.room.setMetadata({ [HEALIT]: {} }).catch(() => {}); if (!opt.battle) hireDayAll().catch(() => {}); } if (lastMd) lastMd = { ...lastMd, [HEALIT]: {} }; hiSync(); // healing items back too (every New Day, Reset for Battle's as well)
   return gmAll("New day", newDayChanges, (v, b) => { for (const one of b) { if (one.power === false) v[5][5] = "FALSE"; if (one.utility === false) { v[7] = v[7] || []; v[7][5] = "FALSE"; } if (one.points != null) { v[12] = v[12] || []; v[12][5] = String(one.points); } if (one.copSpent != null) { v[28] = v[28] || []; v[28][7] = String(one.copSpent); } } }); };
 async function gmAll(label, change, local) {
   const msg = $("gmMsg"); const say = (t) => { if (msg) { msg.hidden = false; msg.textContent = t; } const tm = $("tmsg"); if (tm) { tm.hidden = false; tm.textContent = t; } };
@@ -6468,6 +6491,35 @@ window.addEventListener("storage", (e) => { if (e.key === HID) hideDraw(); });
 // because Owlbear loads a token from an address), SAVE TO OWLBEAR (your Owlbear Characters) or DOWNLOAD the PNG.
 // The GM tab is rebuilt often, so the section is one element kept between rebuilds (like Player Session Notes).
 const TOK = { el: null, open: true, art: "", name: "", ring: "enemy", ft: 5, f: { z: 1, x: 50, y: 50 }, busy: "", msg: "", err: false, saved: {} };
+// ---- SESSION EXPORT (Jake, Dec 15 2026): after the game, one file with everything for the AI that builds the wiki ----
+// TOOLS: SAVE writes a Markdown file (messages, picture links, the players' Session Notes, the big moments, the pictures
+// on the map) from the last 12 hours; COPY puts the same text on the clipboard if Owlbear blocks the download.
+// logic/export.js builds it.
+let EX = { el: null, say: "" };
+async function exBuild() {
+  const md = await OBR.room.getMetadata(), since = Date.now() - 12 * 3600e3;
+  if (PN.gm == null) await pnLoad(true).catch(() => {});
+  let maps = []; try { if (await OBR.scene.isReady()) maps = (await OBR.scene.items.getItems(i => i.type === "IMAGE" && (i.layer === "MAP" || i.layer === "PROP")))
+    .map(i => ({ name: i.name || i.text?.plainText || "", url: i.image?.url || "" })).filter(x => x.url); } catch {}
+  const events = rollLog(OBR.room.id, allRolls(md)).filter(bigMoment).map(r => ({ ts: r.ts, who: r.char || r.who, label: r.label, total: r.ap || r.cop ? "" : r.total }));
+  const title = [ "New Scolos", campaign ].filter(Boolean).join(" ");
+  return { title, text: sessionExport({ title, date: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }).replace(",", ""), since, msgs: md[MSGS] || [], notes: PN.gm || [], events, maps }) };
+}
+function exSect() {
+  if (EX.el) return EX.el;
+  const d = EX.el = document.createElement("div"); d.className = "glay gexp";
+  d.innerHTML = `<div class="gsec">SESSION EXPORT</div><div class="ptsub">After the game: one file with the last 12 hours (messages, picture links, the players' Session Notes, the big moments, the pictures on the map), ready to give to an AI to build the wiki. Every picture sent with a message is also in Drive: Game Assets → Message Pictures.</div>
+    <div class="g2"><button class="sbtn" id="exSave" title="Save it to your computer as a .md text file">⬇ SAVE THE SESSION</button><button class="sbtn" id="exCopy" title="Copy all of it, to paste into a chat with the AI">COPY ALL TEXT</button></div><div class="pnsay" id="exSay"></div>`;
+  const say = (t) => { const e = d.querySelector("#exSay"); if (e) e.textContent = t; };
+  d.querySelector("#exSave").onclick = async () => { if (standalone) return; say("Gathering…");
+    try { const { title, text } = await exBuild(), a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/markdown" })); a.download = exportName(title);
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); say(`✓ Saved ${a.download} (look in Downloads). No file? Use COPY ALL TEXT.`); }
+    catch (e) { say("Couldn't save it: " + (e?.message || e) + ". Try COPY ALL TEXT."); } };
+  d.querySelector("#exCopy").onclick = async () => { if (standalone) return; say("Gathering…");
+    try { const { text } = await exBuild(); await navigator.clipboard.writeText(text); say(`✓ Copied (${text.length.toLocaleString()} characters). Paste it into the AI chat.`); }
+    catch (e) { say("Copy was blocked: " + (e?.message || e) + ". Try SAVE."); } };
+  return d;
+}
 function tokSect() {
   if (TOK.el) return TOK.el;
   const d = TOK.el = document.createElement("details"); d.className = "glay gtok"; d.open = TOK.open;
@@ -6778,7 +6830,7 @@ function gmLayout() {
   // Dec 10 (Jake): PARTY in order of use: XP & items, New Day & COP, campaign, the party, clean-up, Stasis, Settings,
   // then RECENT MESSAGES (the extension's own warnings: a debug list, moved off the fight view)
   const log = mons.querySelector("#msgLogBox") || $("msgLogBox"); // Dec 10 fix: by now it's inside MONSTERS, which isn't on the page yet ($ found nothing, so it stayed on FIGHT)
-  mo.append(sw, view("run", fight, mons), view("party", xp, day, ...[camp].filter(Boolean), tbl, shops, clean, stas, set, ...[log].filter(Boolean)), view("prep", notesSect(), ptSect(), tokSect(), mapSect())); // Dec 15 (Jake): SHOPS on PARTY, between the party and clean-up
+  mo.append(sw, view("run", fight, mons), view("party", xp, day, ...[camp].filter(Boolean), tbl, shops, clean, stas, set, ...[log].filter(Boolean)), view("prep", notesSect(), ptSect(), exSect(), tokSect(), mapSect())); // Dec 15 (Jake): SHOPS on PARTY, between the party and clean-up
   gShopBarDraw(); gmSwTop(); offChipsDraw(); dropDraw(); if (giveOpen) giveDraw();
   mo.querySelectorAll(".g3:empty, .grow:empty").forEach(e => e.remove());
 }
@@ -6819,17 +6871,18 @@ async function bossDown(n, line) {
 let foddsK = "", foddsH = "";
 function fightOdds() {
   try {
-    const party = partyNow().map(c => { const h = heroFromSheet(c.values); try { h.track = liveTrack(c.values, liveMd[c.id]).map(Boolean); } catch {} return h; });
+    const party = partyNow().map(c => { let v = c.values; try { v = liveApply(c.values, liveMd[c.id]); } catch {} const h = heroFromSheet(v); try { h.track = liveTrack(c.values, liveMd[c.id]).map(Boolean); } catch {} return h; });
     const { monsters, warn } = monstersFromTracker(monVals || []), foes = monsters.filter(m => !cwIsCorpse(cwMd, m.name));
     const k = JSON.stringify([party, foes, warn]); if (k === foddsK) return foddsH; foddsK = k;
     const b = simBrief(party, foes, { warn });
     if (!b) return (foddsH = "");
     const sg = (n) => (n > 0 ? "+" : "") + n;
     foddsH = `<div class="fodds"><div class="fodh">FIGHT ODDS <span class="fodr ${b.rating.toLowerCase()}">${b.rating.toUpperCase()}</span></div>
+      ${b.why ? `<div class="fodl">${esc2(b.why[0].toUpperCase() + b.why.slice(1))}.</div>` : ""}
       <div class="fodl">Party wins <b>${pctSpan(b.win)}</b> · TPK <b>${pctSpan(b.tpk)}</b> · a hero dies <b>${pctSpan(b.death)}</b> · about <b>${b.rounds}</b> rounds</div>
       ${b.danger.length ? `<div class="fodl">In danger: ${b.danger.map(d => `<b>${esc2(d.name)}</b> ${[d.dead ? `dies ${d.dead}%` : "", d.ko ? `down ${d.ko}%` : ""].filter(Boolean).join(", ")}`).join(" · ")}</div>` : `<div class="fodl dim">Nobody's in real danger.</div>`}
       ${b.notes.map(n => `<div class="fodl note">${esc2(n)}</div>`).join("")}
-      <div class="fodf">${b.runs} simulated fights, ${party.length} at the table vs ${foes.length} alive, wounds as they are now. Not counted: powers, Combat Options, spells, healing, cover.</div></div>`;
+      <div class="fodf">${b.runs} simulated fights, ${party.length} at the table vs ${foes.length} alive, wounds as they are now. Counted: ${b.ks.length ? `Kill Shot (${b.ks.map(esc2).join(", ")}), ` : ""}natural +,+,+,+ / −,−,−,−. Not counted: other powers, Combat Options, spells, healing, cover, monster specials.</div></div>`;
     return foddsH;
   } catch { return ""; }
 }
@@ -8423,7 +8476,7 @@ async function resetBattle(b) {
   { const want = startHiddenNames(monVals), was = hidList(); hidSave(want); hideDraw();
     hideApply(was.filter(n => !isHidden(want, n)), false); if (want.length) hideApply(want, true); }
   try { store.set(cpKey(), "[]"); } catch {} // catchphrases can be said again
-  await step("New Day…", () => newDayAll());
+  await step("New Day…", () => newDayAll({ battle: true }));
   await step("COP…", () => fillAllCop("Reset for Battle: COP"));
   try { afterGmAll(); } catch {}
   say(ok ? "✓ Ready for battle" : "Done, with problems (see note)");
@@ -9025,7 +9078,7 @@ const pTgtOn = () => store.get(PTGT_KEY()) !== "0";
 // Dec 8 (Jake): the GM gets the player target row too, whenever a character sheet is the page on screen
 const pUse = () => !standalone && (!isGM || (!!$("sheet") && !$("sheet").hidden));
 // Dec 7 (Jake): players switch the target buttons on/off next to CAMERA FOLLOW (on unless switched off; per browser)
-const ptBtn = () => `<button id="ptme" class="tgtme ${pTgtOn() ? "on" : ""}" title="On: buttons for picking who you attack show under COMBAT. Off: they're hidden (you're asked who after each attack instead).">TARGETS: ${pTgtOn() ? "ON" : "OFF"}</button>`;
+const ptBtn = () => `<button id="ptme" class="tgtme ${pTgtOn() ? "on" : ""}" title="On: buttons for picking who you attack show under COMBAT. Off: they're hidden (you're still asked who before each attack).">TARGETS: ${pTgtOn() ? "ON" : "OFF"}</button>`;
 // the tokens a player can aim at: enemies first, then party, nearest first (Jake's handoff, Nov 29)
 // Tokens this player has selected on the map, as the attack's target (Dec 15: pick first, then attack)
 async function mapPicks(self) {
@@ -9040,7 +9093,22 @@ async function pTgtNames() {
 }
 // Attack first, then target (Jake's handoff, Nov 29): a player's attack with nothing picked asks who, then rolls.
 // Tapping a name rolls at once at that target; "No target" rolls anyway (the GM or the map selection sorts it out).
-const ATK_LABEL = (l) => KS_ATTACK.test(l) || /^smite\b|spellcast|meltdown|burn their gear/i.test(l);
+const ATK_LABEL = atkLabel; // logic/combat.js (Dec 15: Smite anywhere, so Commune's free Smite asks first too)
+// Where an attack's picks go (Dec 15): the target row when it's on, otherwise straight to this roll (TARGETS: OFF only
+// hides the row; the target is still picked before the roll).
+const putTg = (pick) => { if (pUse() && pTgtOn()) { pTgt = pick; pTgtDraw(); } else pickTg = pick; };
+const tgPicked = () => (pUse() && pTgtOn() ? pTgt.length : 0) + (pickTg?.length || 0);
+// Ask who an attack is aimed at, BEFORE anything is spent or rolled. Returns false if they backed out.
+async function targetFirst(label) {
+  if (!askTargetFirst({ label, standalone, whoName: "", picked: tgPicked(), noAsk: noAskOnce })) return true;
+  // several targets (Shockwave on everyone within 10 ft, area spells): the area picker, all of them, then the roll
+  if (heroTargets(label, "") > 1) { try { const names = await areaNames(myChar()); if (!names.length) return true;
+    const pick = await askTargets(label, names, {}); if (!pick) return false; pickTg = pick; return true; } catch { return true; } }
+  const sel = await mapPicks(myChar()); if (sel.length) { putTg(sel); return true; }
+  const names = await pTgtNames(); if (!names.length) return true;
+  const pick = await askTarget(label, names, { tgt: 1 }); if (pick === null) return false;
+  if (pick.length) putTg(pick); else noAskOnce = true; return true;
+}
 // Area attacks (Jake, Nov 29): "10 ft", burst, blast, radius, cone... pick every target first, then it rolls; each one
 // defends (test mode: automatically; otherwise each player rolls their own, monsters by the GM or Auto monster defense)
 let pickTg = null; // targets picked in the area picker, used by the very next attack roll
@@ -9508,7 +9576,12 @@ if (standalone) {
     isGM = (await OBR.player.getRole()) === "GM";
     campaign = String((await OBR.room.getMetadata())[CAMP] || "");
     try { const md0 = await OBR.room.getMetadata(); npcSync(md0); respecSync(md0); shopSync(md0); lootSync(md0); bagSync(md0); hireSync(md0); } catch {}
-    { const b = $("msgBtn"); b.hidden = PARTYPOP || UPLINK; b.onclick = msgToggle; $("msgShade").onclick = msgToggle; try { msgSync(await OBR.room.getMetadata()); } catch {}
+    // Dec 15 (Jake): the envelope opens Message History beside the map, with writing a message at the top of it (no more
+    // pane over the left side). The GM's picture / Session Notes options still open the old pane from there.
+    { const b = $("msgBtn"); b.hidden = PARTYPOP || UPLINK; b.onclick = () => popOut("__msgs"); $("msgShade").onclick = msgToggle; try { msgSync(await OBR.room.getMetadata()); } catch {}
+      if (!PARTYPOP && !UPLINK && !FULLSHEET) { msgDingListen();
+        window.addEventListener("storage", (e) => { if (e.key === "ns.msgPaneReq" && e.newValue && !msgOpen) msgToggle(); }); } }
+    {
       if (!PARTYPOP && !UPLINK && !FULLSHEET) setTimeout(() => pnLoad(false).catch(() => {}), 3000); } // Dec 15: the notes ready for the MESSAGES | NOTES pop-out (one read)
     OBR.room.onMetadataChange((md) => { try { npcSync(md); } catch {} try { respecSync(md); } catch {} try { shopSync(md); } catch {} try { lootSync(md); } catch {} try { bagSync(md); } catch {} try { hireSync(md); } catch {} try { msgSync(md); } catch {} turnSnapTake(md).catch(() => {}); try { undoTurnHear(md); } catch {} });
     try { const m0 = await OBR.room.getMetadata(); undoSeen = m0[UNDOTURN]?.ts || 0; turnSnapTake(m0).catch(() => {}); } catch {}
