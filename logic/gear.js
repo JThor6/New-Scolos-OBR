@@ -82,7 +82,7 @@ export function useOne(items, i) {
 export function readShop(rows) {
   const v = rows || [], h = v.findIndex(r => /^item$/i.test(String(r?.[0] || "").trim())); if (h < 0) return [];
   const hd = v[h].map(x => String(x || "").trim().toLowerCase()), col = (re) => hd.findIndex(x => re.test(x));
-  const cP = col(/^price$/), cS = col(/^size$/), cSec = col(/^section$/), cPer = col(/^per$/), cN = col(/what it does|^notes?$|^description$/);
+  const cSt = col(/^(stock|qty|quantity|how many)$/), cP = col(/^price$/), cS = col(/^size$/), cSec = col(/^section$/), cPer = col(/^per$/), cN = col(/what it does|^notes?$|^description$/);
   const out = []; let sec = "Other";
   for (const r of v.slice(h + 1)) {
     const n = String(r?.[0] ?? "").trim(); if (!n) continue;
@@ -90,6 +90,7 @@ export function readShop(rows) {
     if (!cell(cP) && !cell(cS) && !cell(cN) && !cell(cSec)) { sec = n.replace(/^\[merged\]\s*/i, "").split("|")[0].trim() || sec; continue; }
     const p = Number(cell(cP).replace(/[^\d.]/g, "")), per = cell(cPer);
     out.push({ n, sec: cell(cSec) || sec, price: /\d/.test(cell(cP)) && Number.isFinite(p) ? p : null,
+      stock: /\d/.test(cell(cSt)) ? Math.max(0, Math.round(Number(cell(cSt).replace(/[^\d.]/g, "")) || 0)) : null,
       size: sizeOf(cell(cS) || "S"), note: [cell(cN), per && !/^each$/i.test(per) ? `Price per ${per}.` : ""].filter(Boolean).join(" ") });
   }
   return out;
@@ -302,3 +303,10 @@ export function grenadeInfo(it) {
   if (db == null && !/unconventional weapons|no damage/i.test(t) && /\b(grenade|bomb)s?\b/i.test(String(it?.n || "")) && !NO_DMG_NAME.test(String(it?.n || ""))) db = 2;
   return { db, radius: rad ? Number(rad[1]) : null, noArmor: /ignores armou?r/i.test(t) };
 }
+
+// Shop stock (Jake, Dec 16: the Coiled Mercy has one of each). A "Stock" column on a shop tab: blank = never runs out.
+// What's been sold is kept in room metadata, per shop, item and stock number, so changing the number in the sheet restocks.
+export const SHOP_SOLD = "com.newscolos/shopSold";
+const soldKey = (shop, it) => `${nm(shop)}|${nm(it?.n)}|${it?.stock}`;
+export const stockLeft = (sold, shop, it) => it?.stock == null ? null : Math.max(0, it.stock - (Number((sold || {})[soldKey(shop, it)]) || 0));
+export const stockSell = (sold, shop, it) => ({ ...(sold || {}), [soldKey(shop, it)]: (Number((sold || {})[soldKey(shop, it)]) || 0) + 1 });

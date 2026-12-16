@@ -1339,7 +1339,7 @@ import { tapTwice } from "./logic/confirm.js";
 import { FITS, feelMod, feelLabel, feelBanner, parseFeel, cleanFeel, FEEL_MAX } from "./logic/feeling.js";
 import { bulkRun, bulkSettle, slowTwice } from "./logic/bulk.js";
 import { xpRows, xpAward, attendFrom, groupOk, sessionSheet, attendWho } from "./logic/xp.js";
-import { isThrownItem, grenadeInfo, isBag, isHeel, heelOn, inHeel, hideInHeel, LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, gearUndoOk, GEAR_UNDO_MS, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, CREDITS_MAX, keepPins, healItemTap, isHealItem, healItemSteps, healItemOk, healUsedUp, ZERO_SHOP, isSpareSec, SPARE_NOTE, shopSections } from "./logic/gear.js";
+import { SHOP_SOLD, stockLeft, stockSell, isThrownItem, grenadeInfo, isBag, isHeel, heelOn, inHeel, hideInHeel, LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, gearUndoOk, GEAR_UNDO_MS, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, CREDITS_MAX, keepPins, healItemTap, isHealItem, healItemSteps, healItemOk, healUsedUp, ZERO_SHOP, isSpareSec, SPARE_NOTE, shopSections } from "./logic/gear.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow, initReorder } from "./logic/turns.js";
 import { withinFt, bulletStopAllyOn } from "./logic/area.js";
 import { TOKEN_RINGS, TOKEN_FT, tokenName, tokenKey, isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, selTargetNames, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList , swapPlan} from "./logic/tokens.js";
@@ -3337,11 +3337,15 @@ async function shopPopShow(html, owner = "sheet") {
 function shopPopClose(owner = "sheet") { if (!shopPopOn || (owner !== "any" && owner !== shopPopOwner)) return; shopPopOn = false; setTimeout(() => OBR.popover.close(SHOP_POP).catch(() => {}), 200); } // after the slide-out
 async function shopBuy(n) {
   const it = shopList.find(x => x.n === n); if (!it) return;
+  const shopK = shopTitle(), md0 = it.stock != null && !standalone ? await OBR.room.getMetadata().catch(() => ({})) : null;
+  if (md0 && stockLeft(md0[SHOP_SOLD], shopK, it) === 0) { shopNote = { msg: `${it.n} is sold out.`, bad: true, msgTs: Date.now() }; hireSync(md0); return gearRedraw(); }
   const r = gearBuy(gearBase(), num(V("F7")) ?? 0, it);
   if (r.err) { shopNote = { msg: r.err, bad: true, msgTs: Date.now() }; return gearRedraw(); }
   shopNote = { msg: `✔ ${it.n}: ${r.where === "Stash House" ? "no room in the Loadout, so it's in the Stash House" : r.where === "Armor" ? "you're wearing it" : "in your Loadout"}`, msgTs: Date.now() };
   shopFlash = it.n;
-  if (await saveGear(r.items, r.credits)) announceCop(null, null, `🛒 ${myChar() || "Someone"} bought ${it.n}`, `${shopTitle()} · ${it.price.toLocaleString()} credits`, true);
+  if (await saveGear(r.items, r.credits)) { announceCop(null, null, `🛒 ${myChar() || "Someone"} bought ${it.n}`, `${shopTitle()} · ${it.price.toLocaleString()} credits`, true);
+    if (it.stock != null && !standalone) { const md = await OBR.room.getMetadata().catch(() => ({})), next = stockSell(md[SHOP_SOLD], shopK, it);
+      await OBR.room.setMetadata({ [SHOP_SOLD]: next }).catch(() => {}); hireSync({ [SHOP_SOLD]: next }); } }
 }
 window.addEventListener("storage", (e) => { if (e.key !== SHOP_REQ || !e.newValue) return; let q = null; try { q = JSON.parse(e.newValue); } catch {} if (!q) return;
   if (q.act === "cgAdd" || q.act === "cgRem" || q.act === "cgClose") return cgShopReq(q);
@@ -3362,7 +3366,7 @@ async function shopDraw() {
     ${newShopper() ? `<div class="shoprem">✔ You already have your armor, melee weapon and ranged weapon free.</div>` : ""}
     <div class="shopsub">Credits <b>${cr.toLocaleString()}</b> · Loadout <b>${loadPts(g)} / ${LOAD_MAX}</b> · what you buy goes in your Loadout if it fits, otherwise the Stash House</div>
     ${secs.map(sec => shopSecHd(sec) + shop.filter(x => x.sec === sec).map(x => `<div class="shopi"><span class="gsz s${x.size}" title="${SZ_TIP[x.size] || ""}">${x.size === "Worn" ? "W" : x.size === "Free" ? "·" : x.size}</span><span class="shn2"><b>${esc2(x.n)}</b><small>${esc2(x.note)}</small></span>
-      ${x.price == null ? `<span class="shprice">ask GM</span>` : isHireItem(x) ? hireShopCtl(x, cr) : `<button class="shbuy" data-sb="${esc2(x.n)}" ${x.price > cr ? "disabled" : ""} title="${x.price > cr ? "Not enough credits" : "Buy one"}">${x.price.toLocaleString()}</button>`}</div>`).join("")).join("")}${walletBar(cr, loadPts(g))}`;
+      ${x.price == null ? `<span class="shprice">ask GM</span>` : isHireItem(x) ? hireShopCtl(x, cr) : stockLeft(shopSold, shopTitle(), x) === 0 ? `<span class="shprice" title="Sold out">SOLD OUT</span>` : `${stockLeft(shopSold, shopTitle(), x) != null ? `<span class="shprice">${stockLeft(shopSold, shopTitle(), x)} left</span>` : ""}<button class="shbuy" data-sb="${esc2(x.n)}" ${x.price > cr ? "disabled" : ""} title="${x.price > cr ? "Not enough credits" : "Buy one"}">${x.price.toLocaleString()}</button>`}</div>`).join("")).join("")}${walletBar(cr, loadPts(g))}`;
   shopList = shop;
   if (!standalone && OBR.isAvailable) { // in Owlbear: the shop lives in its own slide-out window; here just a slim strip
     const html = box.innerHTML; shopPopShow(html); shopNote = null;
@@ -3380,7 +3384,10 @@ async function shopDraw() {
 // their sheet gets a ⇄ button that flips over to the hireling, and the hireling's sheet has ↩ back. Days count down on
 // the GM's NEW DAY or the −1 DAY button; at 0 the contract is up. The list lives in room metadata (logic/hire.js).
 let hires = [], hireK = "", hireAvail = {}, hireAvailK = "{}";
+let shopSold = {}, shopSoldK = "{}"; // Dec 16: what's sold out of shops with a Stock column (room metadata)
 function hireSync(md) {
+  if (md && SHOP_SOLD in md) { const k = JSON.stringify(md[SHOP_SOLD] || {}); if (k !== shopSoldK) { shopSoldK = k; shopSold = md[SHOP_SOLD] || {};
+    try { if (shopOn && shopList.some(x => x.stock != null)) shopDraw(); } catch {} } }
   if (md && HIRE_AVAIL in md) { const ak = JSON.stringify(md[HIRE_AVAIL] || {}); if (ak !== hireAvailK) { hireAvailK = ak; hireAvail = md[HIRE_AVAIL] || {};
     try { gHireAvailDraw(); } catch {} try { if (shopOn && shopList.some(isHireItem)) shopDraw(); } catch {} } }
   const l = hireList(md), k = JSON.stringify(l); if (k === hireK) return; hireK = k; hires = l;
