@@ -181,3 +181,11 @@ export const tokenName = (n) => String(n || "").replace(/[\\/:*?"<>|]/g, "").rep
 // What makes a saved pog different: the art, how it's framed, the ring and the name. Same key = reuse the saved pog
 // (PUT ON THE TABLE twice doesn't save it to Drive twice); the size isn't part of it (Owlbear scales the same file).
 export const tokenKey = (art, f, ring, name) => [String(art || "").length, String(art || "").slice(-48), f?.z ?? 1, f?.x ?? 50, f?.y ?? 50, ring, tokenName(name)].join("|");
+
+// Tokens the roller has selected on the map, as attack targets (Jake, Dec 15: pick the target first by clicking its
+// token, then roll): character / mount layer pictures only, never the roller themself.
+export function selTargetNames(items, self) {
+  const me = String(self || "").trim().toLowerCase();
+  return [...new Set((items || []).filter(i => i?.type === "IMAGE" && (i.layer === "CHARACTER" || i.layer === "MOUNT"))
+    .map(i => String(i.name || "").trim()).filter(n => n && n.toLowerCase() !== me))].slice(0, 12);
+}

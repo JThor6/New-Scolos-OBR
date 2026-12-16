@@ -1341,7 +1341,7 @@ import { xpRows, xpAward, attendFrom, groupOk, sessionSheet, attendWho } from ".
 import { isBag, isHeel, heelOn, inHeel, hideInHeel, LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, gearUndoOk, GEAR_UNDO_MS, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, CREDITS_MAX, keepPins, healItemTap, isHealItem, healItemSteps, healItemOk, healUsedUp, ZERO_SHOP, isSpareSec, SPARE_NOTE, shopSections } from "./logic/gear.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow, initReorder } from "./logic/turns.js";
 import { withinFt, untilNextTurn } from "./logic/area.js";
-import { TOKEN_RINGS, TOKEN_FT, tokenName, tokenKey, isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList , swapPlan} from "./logic/tokens.js";
+import { TOKEN_RINGS, TOKEN_FT, tokenName, tokenKey, isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, selTargetNames, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList , swapPlan} from "./logic/tokens.js";
 
 const $ = (id) => document.getElementById(id);
 let mod = 0, me = null, standalone = !OBR.isAvailable, localRolls = [];
@@ -1495,12 +1495,16 @@ async function quickRoll(modText, label, whoName, br = "", monPen = 0, cs = null
     if (rollBusy) return; }
   // GM rolling a monster's attack (Jake, Nov 30: no more aiming by selecting tokens on the map): who is it aimed at?
   else if (isGM && whoName && monAtk && !standalone && !pickTg?.length && !noAskOnce) {
-    const names = (await areaNames(whoName)).filter(n => !sameName(n, whoName));
-    if (names.length) { const pick = await askTarget(label, names, { tgt: 1, mon: 1 }); if (pick === null) return; if (pick.length) pickTg = pick; }
+    const sel = await mapPicks(whoName); // Dec 15: tokens already clicked on the map are the target (no second ask)
+    if (sel.length) pickTg = sel;
+    else { const names = (await areaNames(whoName)).filter(n => !sameName(n, whoName));
+    if (names.length) { const pick = await askTarget(label, names, { tgt: 1, mon: 1 }); if (pick === null) return; if (pick.length) pickTg = pick; } }
     if (rollBusy) return; }
   // attack, then target. Dec 6: the GM rolling a character's attack (their sheet or Party card) gets asked too ("No target picked")
   else if (!whoName && !standalone && (isGM || pTgtOn()) && !pTgt.length && !pickTg?.length && !noAskOnce && ATK_LABEL(String(label || ""))) {
-    const names = await pTgtNames(); if (names.length) { const pick = await askTarget(label, names, { tgt: 1 }); if (pick === null) return; if (pick.length) { if (isGM && !pUse()) pickTg = pick; else pTgt = pick; } }
+    const sel = await mapPicks(myChar()); // Dec 15 (Jake): target first (its token clicked on the map), then the attack
+    if (sel.length) { if (isGM && !pUse()) pickTg = sel; else pTgt = sel; }
+    else { const names = await pTgtNames(); if (names.length) { const pick = await askTarget(label, names, { tgt: 1 }); if (pick === null) return; if (pick.length) { if (isGM && !pUse()) pickTg = pick; else pTgt = pick; } } }
     if (rollBusy) return; }
   // Coup de grâce (Jake, Nov 30): a melee attack at someone KO'd or downed isn't rolled: they die, with a card for the table
   if (!standalone && (monAtk || ATK_LABEL(String(label || ""))) && attackKind(label) === "melee") {
@@ -4841,6 +4845,7 @@ function bindCoPanel(p, name) {
   p.querySelectorAll(".cogo").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (rollBusy || copPending) return;
     p.querySelectorAll(".cogo").forEach(x => x.disabled = true); // can't be spent twice by a double tap
     // an attack Option: pick the target BEFORE the COP is spent, so ◀ Back costs nothing (Jake, Nov 29)
+    if (b.dataset.r && pUse() && pTgtOn() && !pTgt.length) { const sel = await mapPicks(myChar()); if (sel.length) pTgt = sel; }
     if (b.dataset.r && pUse() && pTgtOn() && !pTgt.length) { const names = await pTgtNames();
       if (names.length) { const pick = await askTarget(String(name), names, { tgt: 1 });
         if (pick === null) { p.querySelectorAll(".cogo").forEach(x => x.disabled = copLeft() === 0); return; }
@@ -9022,6 +9027,11 @@ const pUse = () => !standalone && (!isGM || (!!$("sheet") && !$("sheet").hidden)
 // Dec 7 (Jake): players switch the target buttons on/off next to CAMERA FOLLOW (on unless switched off; per browser)
 const ptBtn = () => `<button id="ptme" class="tgtme ${pTgtOn() ? "on" : ""}" title="On: buttons for picking who you attack show under COMBAT. Off: they're hidden (you're asked who after each attack instead).">TARGETS: ${pTgtOn() ? "ON" : "OFF"}</button>`;
 // the tokens a player can aim at: enemies first, then party, nearest first (Jake's handoff, Nov 29)
+// Tokens this player has selected on the map, as the attack's target (Dec 15: pick first, then attack)
+async function mapPicks(self) {
+  try { if (standalone) return []; const sel = (await OBR.player.getSelection()) || []; if (!sel.length) return [];
+    return selTargetNames(await OBR.scene.items.getItems(sel), self); } catch { return []; }
+}
 async function pTgtNames() {
   try { if (!(await OBR.scene.isReady())) return [];
     const toks = await OBR.scene.items.getItems(i => isToken(i) && (isGM || i.visible !== false)); // the GM can aim at hidden monsters too (Dec 1)
