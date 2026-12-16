@@ -30,6 +30,7 @@
   .pic .dl { flex:none; font:800 10.5px system-ui; letter-spacing:.6px; color:var(--ac); text-decoration:none; padding:2px 9px; border:1px solid var(--bd); border-radius:6px; }
   .pic .dl:hover { color:#fff; }
   .card.haspic .tx { flex:none; max-height:30%; }
+  .pic[hidden] { display:none; } /* Dec 15: display:flex above beat "hidden", so a text-only card had an empty picture slot pushing the text to the bottom */
   @keyframes in { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:none; } }
   .out { opacity:0; transition:opacity .3s; }
 </style></head>
