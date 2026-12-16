@@ -47,6 +47,8 @@ export function tierRoll(label, dice, total) {
   const made = allP ? true : allM ? false : total >= dc;
   return { dc, made, disaster: allM && /meltdown/i.test(label) };
 }
+// Dec 16 (Subject Zero tab): -, -, -, - on ANY Surge or Shockwave roll is the Disaster (Shockwave isn't a tier roll, so check it here)
+export const meltDisaster = (label, dice) => /^⚡\s*meltdown/i.test(String(label || "")) && /surge|shockwave/i.test(String(label || "")) && (dice || []).length > 0 && (dice || []).every(d => d < 0);
 // Kill Shot (Dec 9, Jake): weapon attacks only, never Unconventional Weapons (no grenades or thrown things)
 export const ksWeapon = (label) => KS_ATTACK.test(String(label || "")) && !/unconventional|grenade|thrown/i.test(String(label || ""));
 // A daily power's kind when its type tab doesn't say: these are combat, the rest utility
