@@ -63,12 +63,14 @@ export function pnotesHtml(gm, mine, o = {}) {
   const gmAdd = live && o.isGM ? `<div class="pnadd"><input id="pnT" maxlength="80" placeholder="Title (e.g. Offer: Councilwoman Ix)"><textarea id="pnX" maxlength="2000" placeholder="What the players should remember"></textarea><button class="sbtn" id="pnGo">ADD FOR THE PLAYERS</button><span class="pnsay" id="pnSay"></span></div>` : "";
   const myPart = (mine || []).length ? mine.map(n => card({ title: n.title || day(n.t), date: n.title ? day(n.t) : "", text: n.text, img: n.img }, live ? `<button class="pnx" data-pmdel="${esc(n.id)}" title="Delete (tap twice)">✕</button>` : "")).join("")
     : `<div class="pne">Nothing saved yet. Write something below, or tap SAVE TO MY NOTES on a message in Message History.</div>`;
+  // Dec 16 (Jake): a player can wipe their own notes in one go (only theirs; the GM's session notes stay)
+  const myClear = live && (mine || []).length > 1 ? `<button class="mhsave" id="pmClear" title="Delete all of your own notes (tap twice). The GM's session notes stay">CLEAR ALL MY NOTES (${mine.length})</button>` : "";
   const myAdd = live ? `<div class="pnadd"><textarea id="pmX" maxlength="${MYNOTE_CHARS}" placeholder="A name, a clue, an offer: only you see your notes"></textarea><button class="sbtn" id="pmGo">SAVE NOTE</button></div>` : "";
   // Dec 14 (Jake): purple buttons on top switch between the two parts (ALL shows both). Same chips as REFERENCE's jump
   // buttons (rules.js handles the tap), so they look and work the same everywhere.
   return jumpHtml([["pg", "FROM THE GM"], ["pm", "MY NOTES"]], [
     { keys: ["pg"], html: `<div class="pnsh">FROM THE GM<span class="pnsub">the session notes, for everyone</span>${live ? `<button class="pnre" id="pnRe" title="Read the GM's notes again">↻</button>` : ""}</div>${gmPart}${gmAdd}` },
-    { keys: ["pm"], html: `<div class="pnsh">MY NOTES<span class="pnsub">saved notes only you can see</span></div>${myAdd}${myPart}` }], esc).replace(/^<div class="jmp">/, '<div class="jmp pns">');
+    { keys: ["pm"], html: `<div class="pnsh">MY NOTES<span class="pnsub">saved notes only you can see</span></div>${myAdd}${myPart}${myClear}` }], esc).replace(/^<div class="jmp">/, '<div class="jmp pns">');
 }
 export const PNOTES_CSS = MSG_PIC_CSS + `.pns { font-size:12.5px; }
   .pnsh { display:flex; align-items:center; gap:6px; font:800 11px system-ui; letter-spacing:.8px; color:#b8aef0; margin:8px 0 5px; }

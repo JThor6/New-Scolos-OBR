@@ -704,6 +704,7 @@
   .mdots { margin-left:auto; display:flex; gap:5px; align-items:center; } .mdot { width:11px; height:11px; padding:0; border-radius:50%; border:1.5px solid rgba(255,255,255,.28); cursor:pointer; }
   .mdot.on { border-color:#fff; box-shadow:0 0 0 1.5px rgba(255,255,255,.3); } .msgpane .mhd .mdots + .gbtn { margin-left:8px; }
   .msgpane { position:fixed; left:0; right:0; top:var(--hdrH, 64px); z-index:40; max-height:calc(100vh - var(--hdrH, 64px) - 10px); overflow-y:auto; box-sizing:border-box; padding:10px 12px 12px; background:#15131f; border-bottom:1px solid #3a3560; box-shadow:0 10px 24px rgba(0,0,0,.5); }
+  .msgpane .mclr { width:100%; margin-top:6px; font-size:11px; } .msgpane .mclr.arm { border-color:#d9a24a; color:#ffc46b; }
   .msgpane .mpopb { display:inline-flex; align-items:center; justify-content:center; width:24px; height:22px; padding:0; border-radius:6px; border:1px solid #4a4466; background:#1e1830; color:#c9b8f5; cursor:pointer; margin-left:-2px; } .msgpane .mpopb:hover { border-color:#bb99ff; color:#fff; }
   .msgpane .mhd { display:flex; align-items:center; gap:8px; margin-bottom:8px; } .msgpane .mhd b { font:800 12px system-ui; letter-spacing:1.2px; color:#a99be0; } .msgpane .mhd .gbtn { margin-left:auto; }
   .msgpane textarea { width:100%; box-sizing:border-box; min-height:74px; resize:vertical; padding:7px 8px; border-radius:8px; border:1px solid #3a3d55; background:#141626; color:#e8eaf5; font:13px system-ui; }
@@ -2689,6 +2690,9 @@ function pnDraw() {
   $("pnRe").onclick = () => pnLoad(true);
   $("pmGo").onclick = () => { const t = Date.now(), x = $("pmX").value; if (!x.trim()) return; $("pmX").value = "";
     myNotesSet(room, myNotesAdd(myNotesGet(room), { id: "n" + t.toString(36), t, text: x })); pnDraw(); msgHistDraw(); };
+  if ($("pmClear")) $("pmClear").onclick = () => { const b = $("pmClear"), r = tapTwice(PN.arm.mclr || 0, Date.now()); PN.arm.mclr = r.armedAt;
+    if (!r.run) { b.textContent = "SURE? TAP AGAIN TO DELETE ALL YOUR NOTES"; b.classList.add("sure"); return; }
+    myNotesSet(room, []); pnDraw(); msgHistDraw(); };
   box.querySelectorAll("[data-pmdel]").forEach(b => b.onclick = () => { const k = "m" + b.dataset.pmdel, r = tapTwice(PN.arm[k] || 0, Date.now()); PN.arm[k] = r.armedAt;
     if (!r.run) { b.textContent = "Sure?"; b.classList.add("sure"); return; }
     myNotesSet(room, myNotesDel(myNotesGet(room), b.dataset.pmdel)); pnDraw(); msgHistDraw(); });
@@ -2818,7 +2822,8 @@ function msgDraw() {
     <div class="mrowb"><button class="sbtn" id="msgGo" ${msgBusy || msgPic?.busy ? "disabled" : ""}>${isGM ? (all ? "SEND TO EVERYONE" : `SEND PRIVATELY (${[...msgTo].length})`) : "SEND TO THE GM"}</button><span class="mcount" id="msgN">${msgDraft.length} / ${max}</span></div>
     ${msgSay ? `<div class="msay ${msgErr ? "err" : ""}">${esc2(msgSay)}</div>` : ""}
     ${pin ? `<div class="mup"><span><b>Showing on everyone's screen now:</b> ${esc2(pin.text.length > 90 ? pin.text.slice(0, 90).trim() + " (more on screen)" : pin.text)}</span>${isGM ? `<button class="gbtn" id="msgDown" title="Take this message off everyone's screen. It stays in Message History">✕ TAKE DOWN</button>` : hid === pin.id ? `<button class="gbtn" id="msgShow">SHOW IT AGAIN</button>` : ""}</div>` : ""}
-    <button class="sbtn mhbtn" id="msgHist" title="Every message you can see, newest first (REFERENCE → Playing → Message History)">MESSAGE HISTORY (${list.length})</button>`;
+    <button class="sbtn mhbtn" id="msgHist" title="Every message you can see, newest first (REFERENCE → Playing → Message History)">MESSAGE HISTORY (${list.length})</button>
+    ${isGM && list.length ? `<button class="gbtn mclr" id="msgClr" title="Empty the message history for everyone, for a clean start (tap twice). Session Notes stay">🧹 CLEAR ALL MESSAGES</button>` : ""}`;
   $("msgX").onclick = msgToggle;
   p.querySelectorAll("[data-mth]").forEach(b => b.onclick = () => { store.set("ns.msgTheme", b.dataset.mth); p.querySelectorAll("[data-mth]").forEach(x => x.classList.toggle("on", x === b)); });
   $("msgTx").oninput = () => { msgDraft = $("msgTx").value; $("msgN").textContent = `${msgDraft.length} / ${max}`; };
@@ -2836,6 +2841,11 @@ function msgDraw() {
     p.ondragleave = () => row?.classList.remove("drag");
     p.ondrop = (e) => { const fl = [...(e.dataTransfer?.files || [])].find(x => /^image\//.test(x.type)); if (!fl) return; e.preventDefault(); row?.classList.remove("drag"); msgPicLoad(fl); }; }
   $("msgHist").onclick = () => { msgToggle(); popOut("__msgs"); };
+  // Dec 16 (Jake): the GM empties the message history for everyone (a clean start each game). The GM's Session Notes
+  // and each player's MY NOTES are kept.
+  if ($("msgClr")) $("msgClr").onclick = async () => { const b = $("msgClr");
+    if (!b.classList.contains("arm")) { b.classList.add("arm"); b.textContent = "SURE? EVERYONE'S HISTORY EMPTIES"; setTimeout(() => { if (b.isConnected && !b.disabled) { b.classList.remove("arm"); b.textContent = "🧹 CLEAR ALL MESSAGES"; } }, 4000); return; }
+    b.disabled = true; await OBR.room.setMetadata({ [MSGS]: [], [MSGDOWN]: null }).catch(() => {}); msgSay = "✓ Message history cleared for everyone."; msgErr = false; };
   $("msgPop").onclick = () => { msgToggle(); popOut("__msgs"); }; // Dec 15 (Jake): a pop-out button right by the word MESSAGES
   if ($("msgShow")) $("msgShow").onclick = () => { store.set("ns.msgHide", ""); try { localStorage.setItem("ns.msgShow", String(Date.now())); } catch {} msgDraw(); };
   if ($("msgDown")) $("msgDown").onclick = async () => { await OBR.room.setMetadata({ [MSGDOWN]: pin.id }).catch(() => {}); };

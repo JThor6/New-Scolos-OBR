@@ -59,7 +59,7 @@
 </style></head>
 <body>
 <header><h1 id="t">REFERENCE</h1><select id="pick"></select><button id="clk" class="hb" title="Clocks: slide them out beside the notes" hidden>◷</button><button id="op" class="hb" title="See-through / solid">◐</button><button id="x" title="Close">✕</button></header>
-<div id="band" hidden><button data-bk="__msgs">MESSAGES</button><button data-bk="__pnotes">NOTES</button><button id="sv" class="svb" title="Save what's here to your computer as a text file">⬇ SAVE</button><button id="cp" class="svb" title="Copy what's here, to paste anywhere">COPY</button></div><main id="m"><div class="rr">Loading…</div></main>
+<div id="band" hidden><button data-bk="__msgs">MESSAGES</button><button data-bk="__pnotes">NOTES</button><button id="sv" class="svb" title="Save what's here to your computer as a text file">⬇ SAVE</button><button id="cp" class="svb" title="Copy all the text shown here, to paste into Discord, a doc or anywhere">COPY ALL TEXT</button></div><main id="m"><div class="rr">Loading…</div></main>
 <script type="module">
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
 import { themeWatch } from "./theme.js?v=20261213h"; themeWatch(OBR);
@@ -193,7 +193,7 @@ document.getElementById("sv").onclick = () => { const b = document.getElementByI
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); b.textContent = "✓ SAVED"; }
   catch { b.textContent = "USE COPY"; } setTimeout(() => { b.textContent = "⬇ SAVE"; }, 2500); };
 document.getElementById("cp").onclick = async () => { const b = document.getElementById("cp");
-  try { await navigator.clipboard.writeText(plainNow()); b.textContent = "✓ COPIED"; } catch { b.textContent = "✕ BLOCKED"; } setTimeout(() => { b.textContent = "COPY"; }, 2500); };
+  try { await navigator.clipboard.writeText(plainNow()); b.textContent = "✓ COPIED"; } catch { b.textContent = "✕ BLOCKED"; } setTimeout(() => { b.textContent = "COPY ALL TEXT"; }, 2500); };
 // See-through by default; ◐ switches to a solid gray background (remembered)
 const solid = (on) => { document.body.classList.toggle("solid", on); try { localStorage.setItem("ns.popSolid", on ? "1" : ""); } catch {} };
 try { solid(localStorage.getItem("ns.popSolid") === "1"); } catch {}
