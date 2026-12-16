@@ -49,6 +49,7 @@
   .die.p { color:var(--plus); border-color:var(--plus); }
   .die.m { color:var(--minus); border-color:var(--minus); }
   .empty { padding:14px 2px; color:var(--dim); }
+  [hidden] { display:none !important; } /* Dec 15: "hidden" always wins (#band's display:flex beat it, so the MESSAGES / NOTES / SAVE bar showed on every view) */
   /* Dec 15 (Jake): MESSAGES | NOTES band, to flip between the two without the dropdown */
   #band { display:flex; gap:4px; padding:6px 10px 0; position:sticky; top:40px; z-index:1; }
   #band button { flex:1; padding:6px 0; border-radius:8px 8px 0 0; border:1px solid #444a66; border-bottom:0; background:rgba(15,17,28,.6); color:#9aa0b8; font:800 11px system-ui; letter-spacing:1px; cursor:pointer; }
