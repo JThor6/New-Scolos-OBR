@@ -709,6 +709,10 @@
   .msgpane .mhd { display:flex; align-items:center; gap:8px; margin-bottom:8px; } .msgpane .mhd b { font:800 12px system-ui; letter-spacing:1.2px; color:#a99be0; } .msgpane .mhd .gbtn { margin-left:auto; }
   .msgpane textarea { width:100%; box-sizing:border-box; min-height:74px; resize:vertical; padding:7px 8px; border-radius:8px; border:1px solid #3a3d55; background:#141626; color:#e8eaf5; font:13px system-ui; }
   .msgpane .mto { display:flex; flex-wrap:wrap; gap:4px; margin:6px 0; align-items:center; } .msgpane .mto small { font:800 10px system-ui; letter-spacing:.8px; color:var(--dim); margin-right:2px; }
+  .ghav { margin:6px 0 2px; padding:6px 8px; border:1px solid #33354d; border-radius:8px; display:flex; flex-wrap:wrap; gap:4px 12px; align-items:center; }
+  .ghav .ghavh { width:100%; color:var(--dim); font:800 10px system-ui; letter-spacing:.6px; }
+  .ghavr { display:inline-flex; align-items:center; gap:4px; font-size:12px; } .ghavr span { margin-right:2px; } .ghavr b { min-width:16px; text-align:center; }
+  .ghavr .gbtn { margin:0; padding:1px 8px; }
   .gtok.drag { outline:2px dashed #8a6bc9; outline-offset:2px; }
   .tokwrap { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-start; } .tokwrap .pted { width:200px; } .tokwrap .ptedc { width:170px; height:170px; }
   .tokhint { color:var(--dim); font-size:10.5px; }
@@ -1245,6 +1249,7 @@
   .hsflip:hover { border-color:#c8d4e6; } .hsflip small { color:#aeb6c6; } .hsflip.hsup small { color:#ffc46b; } .hsflip.hspop { padding:6px 10px; }
   #shbody.hflip { animation:hflip .34s ease-in-out; transform-origin:50% 0; } @keyframes hflip { 0% { transform:perspective(900px) rotateY(0); } 50% { transform:perspective(900px) rotateY(88deg); opacity:.4; } 100% { transform:perspective(900px) rotateY(0); } }
   .hdays { display:inline-flex; align-items:center; gap:2px; } .hdays small { color:#8a8f7a; font-size:10px; margin-left:2px; }
+  .havail { font-size:10.5px; color:#9fc7a8; margin-right:6px; white-space:nowrap; } .havail.none { color:#8a8f7a; font-style:italic; }
   .hdm, .hdp { width:20px; height:22px; padding:0; border-radius:5px; border:1px solid #4d6a2a; background:#141a0e; color:#cfe9a0; font-weight:900; cursor:pointer; }
   .hdin { width:28px; height:20px; text-align:center; border-radius:5px; border:1px solid #4d6a2a; background:#0e120a; color:#e4ffa8; font:800 12px system-ui; }
   body.hpopm { zoom:.9; } body.hpopm .fullx { top:6px; right:8px; padding:4px 9px; font-size:11px; }
@@ -1304,7 +1309,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}${M
 import { GM_VIEWS, gmViewOf, gmViewForDrag } from "./logic/gmview.js";
 import { encSheets, encSheetOf, encFirstOn, encRenamed } from "./logic/encpick.js";
 import { NOTES_TABS, notesFrom, notesHtml, notesWithClock, NOTES_CSS, sessionsFromEnc } from "./logic/notes.js";
-import { HIRE, hireList, hireAdd, hireOf, hiresFor, hireDrop, hireDays, hireNewDay, hideHires, hireCost, hireStats, hireSheet, hireName, isHireItem, isHireSheet, hireRate, starterShopFor, npcFromMonster } from "./logic/hire.js";
+import { HIRE_AVAIL, hireAvailOf, hireAvailSet, HIRE, hireList, hireAdd, hireOf, hiresFor, hireDrop, hireDays, hireNewDay, hideHires, hireCost, hireStats, hireSheet, hireName, isHireItem, isHireSheet, hireRate, starterShopFor, npcFromMonster } from "./logic/hire.js";
 import { msgUnread, msgReadAdd, msgText, msgAdd, msgsFor, msgPinned, msgTargetOk, msgReady, msgImgOk } from "./logic/msgs.js";
 import { giftOf, giveItem, bagEntry, bagAdd, bagTake, agoText, encounterLoot, creditsOf, parseNotesLoot } from "./logic/items.js";
 import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml, rulesLines, ORB } from "./rules.js?v=20261213h";
@@ -2479,6 +2484,26 @@ async function gShopBarDraw(force) {
     shopVs.delete(`${shopLoc}|${t}`); await OBR.room.setMetadata({ [SHOPS]: { on: shopState.on, sid: shopLoc, tab: t } }).catch(() => {}); gShopBarDraw(); };
   $("gShopPick").onchange = async () => { const p = pick(); shopVs.delete(`${p.sid}|${p.tab}`); await OBR.room.setMetadata({ [SHOPS]: { on: shopState.on, ...p } }).catch(() => {}); };
   $("gShopRe").onclick = () => { shopVs.clear(); gShopBarDraw(true); };
+  gHireAvailDraw();
+}
+// FOR HIRE (Jake, Dec 15): under the shop pickers, when the picked shop has hireling rows: how many of each are for hire,
+// − / + to change it. Everyone's shop updates live; each hire takes one off.
+async function gHireAvailDraw() {
+  const bar = $("gShopBar"); if (!bar || !isGM) return;
+  let box = $("gHireAv"); if (!box) { bar.insertAdjacentHTML("afterend", `<div id="gHireAv" class="ghav" hidden></div>`); box = $("gHireAv"); }
+  const tab = bar.querySelector("#gShopPick")?.value || shopState.tab, sid = shopLoc || shopState.sid;
+  if (!sid || !tab) { box.hidden = true; return; }
+  let items = []; try { items = (await shopLoad({ sid, tab })).filter(isHireItem); } catch {}
+  if (!$("gHireAv")) return;
+  if (!items.length) { box.hidden = true; box.innerHTML = ""; return; }
+  box.hidden = false;
+  box.innerHTML = `<small class="ghavh">FOR HIRE at ${esc2(tab)}</small>` + items.map(it => { const n = hireAvailOf(hireAvail, tab, it);
+    return `<div class="ghavr"><span>${esc2(it.n.replace(/^hirelings?\s*:?\s*/i, ""))}</span><button class="gbtn" data-hav="${esc2(it.n)}" data-d="-1" ${n ? "" : "disabled"} title="One fewer">−</button><b>${n}</b><button class="gbtn" data-hav="${esc2(it.n)}" data-d="1" title="One more">+</button></div>`; }).join("");
+  box.querySelectorAll("[data-hav]").forEach(b => b.onclick = async () => { const it = items.find(x => x.n === b.dataset.hav); if (!it) return;
+    box.querySelectorAll("[data-hav]").forEach(x => x.disabled = true);
+    const md = await OBR.room.getMetadata().catch(() => ({})), cur = hireAvailOf(md[HIRE_AVAIL], tab, it);
+    await OBR.room.setMetadata({ [HIRE_AVAIL]: hireAvailSet(md[HIRE_AVAIL], tab, it, cur + Number(b.dataset.d)) }).catch(() => {});
+    hireSync({ ...md, [HIRE_AVAIL]: hireAvailSet(md[HIRE_AVAIL], tab, it, cur + Number(b.dataset.d)) }); });
 }
 // XP TRACKER (Jake, Dec 6): ⭐ AWARD XP on the GM tab. Every character in this room's campaign with their running total
 // (XP to spend + XP spent) as a bar, level beside it. Tick who gets it (or ALL), pick or type the amount, add a reason,
@@ -3321,14 +3346,19 @@ async function shopDraw() {
 // of days. Hiring makes a small character sheet (Sheet Bridge quickChar) that the player who hired it runs: the top of
 // their sheet gets a ⇄ button that flips over to the hireling, and the hireling's sheet has ↩ back. Days count down on
 // the GM's NEW DAY or the −1 DAY button; at 0 the contract is up. The list lives in room metadata (logic/hire.js).
-let hires = [], hireK = "";
-function hireSync(md) { const l = hireList(md), k = JSON.stringify(l); if (k === hireK) return; hireK = k; hires = l;
+let hires = [], hireK = "", hireAvail = {}, hireAvailK = "{}";
+function hireSync(md) {
+  if (md && HIRE_AVAIL in md) { const ak = JSON.stringify(md[HIRE_AVAIL] || {}); if (ak !== hireAvailK) { hireAvailK = ak; hireAvail = md[HIRE_AVAIL] || {};
+    try { gHireAvailDraw(); } catch {} try { if (shopOn && shopList.some(isHireItem)) shopDraw(); } catch {} } }
+  const l = hireList(md), k = JSON.stringify(l); if (k === hireK) return; hireK = k; hires = l;
   try { if (!$("sheet").hidden && $("shbody") && !mgrOn && sheetVals) hireStripDraw(); } catch {}
   try { hirePublish(); } catch {} }
 const hireSave = (l) => OBR.room.setMetadata({ [HIRE]: l }).then(() => hireSync({ [HIRE]: l }));
 const daysTxt = (d) => d > 0 ? `${d} day${d === 1 ? "" : "s"} left` : "contract's up";
 function hireShopCtl(x, cr) {
-  return `<span class="hdays" title="How many days (8-hour shifts)"><button class="hdm" type="button">−</button><input class="hdin" value="1" inputmode="numeric" aria-label="Days"><button class="hdp" type="button">+</button><small>days</small></span>`
+  const av = hireAvailOf(hireAvail, shopTitle(), x);
+  if (av <= 0) return `<span class="havail none" title="Nobody at this level is looking for work right now. Ask the GM.">None for hire right now</span>`;
+  return `<span class="havail">${av} for hire</span><span class="hdays" title="How many days (8-hour shifts)"><button class="hdm" type="button">−</button><input class="hdin" value="1" inputmode="numeric" aria-label="Days"><button class="hdp" type="button">+</button><small>days</small></span>`
     + `<button class="shbuy shhire" data-hire="${esc2(x.n)}" data-price="${x.price}" ${x.price > cr ? "disabled" : ""} title="${x.price > cr ? "Not enough credits for a day" : "Hire for the days picked"}">HIRE 1d · ${x.price.toLocaleString()}</button>`;
 }
 async function hireBuy(n, days) {
@@ -3338,6 +3368,8 @@ async function hireBuy(n, days) {
   const say = (msg, bad) => { shopNote = { msg, bad: !!bad, msgTs: Date.now() }; gearRedraw(); };
   if (hireOf(hires, owner)) return say("A hireling can't hire a hireling.", true);
   if (cost > cr) return say(`Not enough credits: ${cost.toLocaleString()} for ${days} day${days === 1 ? "" : "s"}, you have ${cr.toLocaleString()}.`, true);
+  const shopK = shopTitle(), md0 = await OBR.room.getMetadata().catch(() => ({})), left = hireAvailOf(md0[HIRE_AVAIL], shopK, it);
+  if (left <= 0) return say("Nobody at that level is for hire right now. Ask the GM.", true);
   const st = hireStats(it), name = hireName(ownerName, st);
   say(`Hiring a ${st.label} for ${days} day${days === 1 ? "" : "s"}… (making their sheet, a few seconds)`); sync(1);
   try {
@@ -3346,6 +3378,8 @@ async function hireBuy(n, days) {
     const paid = await saveGear(gearBase(), cr - cost);
     const md = await OBR.room.getMetadata();
     await hireSave(hireAdd(hireList(md), { id: r.id, name: r.name, owner, ownerName, days, tier: st.label, rate: it.price, at: Date.now() }));
+    // one fewer for hire (Dec 15)
+    await OBR.room.setMetadata({ [HIRE_AVAIL]: hireAvailSet(md[HIRE_AVAIL], shopK, it, hireAvailOf(md[HIRE_AVAIL], shopK, it) - 1) }).catch(() => {});
     cache.set(ck("chars"), null);
     say(paid ? `✔ ${r.name} is hired for ${days} day${days === 1 ? "" : "s"}. Flip to them with ⇄ at the top of your sheet.` : `${r.name} is hired, but the credits didn't come off: ask the GM to take ${cost.toLocaleString()} off.`, !paid);
     announceCop(null, null, `🤝 ${ownerName} hired ${r.name}`, `${st.label} · ${days} day${days === 1 ? "" : "s"} · ${cost.toLocaleString()} credits`, true);

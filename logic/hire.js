@@ -115,3 +115,16 @@ export function npcFromMonster(hdrRow, row) {
     .map(it => ({ n: it.n, where: "Stash House", size: it.size, qty: it.qty || 1, note: "Was carrying it as a monster" }));
   return { name, type: "NPC", attrs, skills: skills.slice(0, 10), melee, ranged, armor: Math.max(0, num(/^armor$/)), notes, gear };
 }
+
+// ---- HOW MANY ARE FOR HIRE (Jake, Dec 15: Bellum Domino was hiring a pile of them as pack mules) ----
+// Per room, per shop and hireling row. Not set yet: the two lower tiers (Novice / Kid, Amateur) start at 0, the higher
+// ones (Professional and anything above it) at 1. The GM sets the number with − / + on the GM tab; each hire takes one off.
+export const HIRE_AVAIL = "com.newscolos/hireAvail";
+export const hireAvailKey = (shop, name) => `${String(shop || "").trim()}|${String(name || "").trim()}`.toLowerCase();
+export const hireAvailDefault = (it) => { const t = hireTier(it?.n) || hireTier(it?.note); return t === "pro" || /\b(elite|master|legend)/i.test(String(it?.n || "")) ? 1 : 0; };
+export function hireAvailOf(map, shop, it) {
+  const v = (map || {})[hireAvailKey(shop, it?.n)];
+  return Number.isInteger(v) && v >= 0 ? v : hireAvailDefault(it);
+}
+// a new map with that row set to n (never below 0, at most 99)
+export const hireAvailSet = (map, shop, it, n) => ({ ...(map || {}), [hireAvailKey(shop, it?.n)]: Math.max(0, Math.min(99, Math.round(Number(n) || 0))) });
