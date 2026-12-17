@@ -9611,10 +9611,7 @@ if (standalone) {
     try { const md0 = await OBR.room.getMetadata(); npcSync(md0); respecSync(md0); shopSync(md0); lootSync(md0); bagSync(md0); hireSync(md0); } catch {}
     // Dec 15 (Jake): the envelope opens Message History beside the map, with writing a message at the top of it (no more
     // pane over the left side). The GM's picture / Session Notes options still open the old pane from there.
-    { const b = $("msgBtn"); b.hidden = PARTYPOP || UPLINK; b.onclick = () => { // Dec 16 (Jake, mid-game: "it used to be here"): the envelope opens Messages in the panel again; ⧉ in it pops it out
-      let po = ""; try { po = localStorage.getItem("ns.popOpen") || ""; } catch {}
-      if (po === "__msgs") { try { localStorage.removeItem("ns.popOpen"); } catch {} OBR.popover.close("com.newscolos.rules").catch(() => {}); }
-      msgToggle(); }; $("msgShade").onclick = msgToggle; try { msgSync(await OBR.room.getMetadata()); } catch {}
+    { const b = $("msgBtn"); b.hidden = PARTYPOP || UPLINK; b.onclick = () => popOut("__msgs"); $("msgShade").onclick = msgToggle; try { msgSync(await OBR.room.getMetadata()); } catch {}
       if (!PARTYPOP && !UPLINK && !FULLSHEET) { msgDingListen();
         window.addEventListener("storage", (e) => { if (e.key === "ns.msgPaneReq" && e.newValue && !msgOpen) msgToggle(); }); } }
     {
