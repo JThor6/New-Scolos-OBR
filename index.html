@@ -9377,14 +9377,19 @@ async function itemHeal(i, who) {
   const name = pCell(base, "C3") || who;
   const res = standalone ? await bridgePost({ id: c.id, track: h.track }) : { ok: await liveSet(c.id, liveApply(base, { ...liveOf(base), w: h.track.map(x => x ? "1" : "0").join("") }), name) };
   if (!res?.ok) throw new Error(res?.error || "couldn't save");
-  if (sheetVals && sheetId() === c.id) h.track.forEach((x, k) => setCell("BCDEFGH"[k] + "16", x ? "X" : ""));
-  const cur = (await OBR.room.getMetadata().catch(() => ({})))[HEALIT] || {}, now = (Number(cur[nm(who)]) || 0) + 1;
+  const own = sheetVals && sheetId() === c.id;
+  if (own) h.track.forEach((x, k) => setCell("BCDEFGH"[k] + "16", x ? "X" : ""));
+  // Dec 16 (Jake: a Medkit on yourself took ages to show): take the item off and redraw this sheet now; the Google save of
+  // the gear runs in the background (saveGear shows its own error and puts the item back if it fails)
+  const gone = consumable(it) || healUsedUp(it); if (gone) saveGear(useOne(gearNow() || [], i)).catch(() => {});
+  if (own && !mgrOn) { try { drawSheet(); } catch {} }
+  const cur = md[HEALIT] || {}, now = used + 1; // the room was read at the start: no second wait
   if (!standalone) { await OBR.room.setMetadata({ [HEALIT]: { ...cur, [nm(who)]: now } }).catch(() => {});
-    await OBR.room.setMetadata({ [SHEETPING]: { id: c.id, ts: Date.now(), hurt: 1 } }).catch(() => {});
-    lastMd = { ...(lastMd || {}), [HEALIT]: { ...cur, [nm(who)]: now } }; }
+    lastMd = { ...(lastMd || {}), [HEALIT]: { ...cur, [nm(who)]: now } };
+    OBR.room.setMetadata({ [SHEETPING]: { id: c.id, ts: Date.now(), hurt: 1 } }).catch(() => {}); } // nobody waits on this one
   try { applyCond(name, h.track[5], h.track[6], h.track[4] || h.track[5]); } catch {}
   announceCop(null, null, `✚ ${V("C3") || myChar() || "Someone"} uses ${it.n} on ${name}`, `${n} wound${n > 1 ? "s" : ""} healed · healing items today ${now}/${HEAL_ITEMS_MAX}`, true);
-  if (consumable(it) || healUsedUp(it)) await saveGear(useOne(gearNow() || [], i)); else hiSync(); // Dec 9: a Medkit is gone once used
+  if (!gone) hiSync(); // Dec 9: a Medkit is gone once used (taken off above)
   return `✓ ${it.n}: ${name} healed ${n} step${n > 1 ? "s" : ""} (${now}/${HEAL_ITEMS_MAX} healing items today).`;
 }
 async function healPicker(major = false) {
