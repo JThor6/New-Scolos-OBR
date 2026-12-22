@@ -45,6 +45,10 @@
     background:rgba(16,20,10,.96); border:1px solid #b6ff00; box-shadow:0 0 14px rgba(182,255,0,.25), 0 6px 18px rgba(0,0,0,.6); font:800 13px system-ui; color:#d8ff7a; }
   .walletbar b { font-size:16px; color:#f2ffd0; } .walletbar .wb-ld.full b, .walletbar .wb-ld.full { color:#ffcf5a; } .walletbar .wb-ld.over, .walletbar .wb-ld.over b { color:#ff5a6e; }
   .shopsub { color:#9aa08a; font-size:11px; margin:3px 0 6px; } .shopsub b { color:#e4ffa8; }
+  /* Dec 22 (Jake): what the shop looks like and who runs it, from the place's _District tab */
+  .shoproom { margin:6px 0 4px; color:#d5dcc4; font:500 13px/1.4 system-ui; }
+  .shopkeep { margin:0 0 8px; padding:6px 9px; border-left:2px solid #6a8a2a; background:rgba(182,255,0,.05); color:#d5dcc4; font:500 12.5px/1.4 system-ui; }
+  .shopkeep small { display:block; color:#9aa08a; font:800 10px system-ui; letter-spacing:.8px; }
   .shopsec { margin:8px 0 3px; color:#b6ff00; font:900 11px system-ui; letter-spacing:1px; opacity:.8; }
   .shopi { display:flex; align-items:center; gap:6px; padding:4px 0; border-bottom:1px dashed #2a2e22; font-size:12px; }
   .shn2 { flex:1; display:flex; flex-direction:column; } .shn2 small { color:#8a8f7a; font-size:11px; }
@@ -71,7 +75,8 @@
   function render() {
     let v = null; try { v = JSON.parse(localStorage.getItem(VIEW) || "null"); } catch {}
     if (!v) return;
-    if (v.html !== last) { const top = $("shop").scrollTop; $("shop").innerHTML = `<div class="shopbox">${v.html}</div>`; $("shop").scrollTop = top; last = v.html;
+    if (v.html !== last) { if ($("wrap").className === "out") $("wrap").className = "in"; // Dec 22: walked out of one shop and straight into another
+      const top = $("shop").scrollTop; $("shop").innerHTML = `<div class="shopbox">${v.html}</div>`; $("shop").scrollTop = top; last = v.html;
       if (v.flash) $("shop").querySelectorAll(".shopi").forEach(r => { if (r.querySelector(`[data-sb="${CSS.escape(v.flash)}"]`)) r.classList.add("bought"); }); }
     if (v.msg && v.msgTs && v.msgTs !== render.msgTs) { render.msgTs = v.msgTs; toast(v.msg, v.bad); }
   }

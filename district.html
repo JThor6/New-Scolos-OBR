@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* Orb Psalm (Dec 13): hide the page until its Orb look is on, so pop-ups never flash the New Scolos colours */try{if(localStorage.getItem("ns.game")==="orb"){var s=document.createElement("style");s.id="nsOrbWait";s.textContent="html{visibility:hidden!important}";document.head.appendChild(s);var l=document.createElement("link");l.id="nsOrbFonts";l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family=Grenze:wght@500;600;700&family=Grenze+Gotisch:wght@500;600;700&display=block";document.head.appendChild(l);setTimeout(function(){s.remove()},2500)}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shops</title>
+<style>
+  /* Dec 22 (Jake): the Gilt Grid. The place's shops, where each one is and who's there. Tapping one opens it in a second
+     pane beside this one (shop.html). index.html builds the list and hands it over through localStorage; taps go back
+     the same way the shop's do. */
+  html, body { margin:0; height:100%; background:transparent; }
+  body { font-family:system-ui, sans-serif; color:#f1f3f9; font-size:14px; overflow:hidden; zoom:.9; }
+  #wrap { position:absolute; inset:0; display:flex; flex-direction:column; border-radius:14px; overflow:hidden;
+    background:linear-gradient(160deg, rgba(20,26,12,.97), rgba(10,12,8,.97)); border:1px solid #6a8a2a;
+    box-shadow:0 0 0 1px rgba(182,255,0,.15), 0 0 28px rgba(182,255,0,.18), 0 18px 40px rgba(0,0,0,.6);
+    transform:translateX(-24px); opacity:0; transition:transform .32s cubic-bezier(.22,.61,.36,1), opacity .28s ease; }
+  #wrap.in { transform:none; opacity:1; }
+  #wrap.out { transform:translateX(-24px); opacity:0; transition:transform .2s ease-in, opacity .2s ease-in; }
+  #scan { position:absolute; inset:0; pointer-events:none; background:repeating-linear-gradient(0deg, rgba(182,255,0,.025) 0 1px, transparent 1px 3px); }
+  #hd { padding:12px 12px 10px 14px; border-bottom:1px solid #3a4a20; }
+  #hdt { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
+  h1 { margin:0; font:900 20px/1.15 system-ui; letter-spacing:1.5px; color:#d8ff7a; text-shadow:0 0 6px rgba(182,255,0,.6), 0 0 14px rgba(182,255,0,.3); }
+  #intro { margin:5px 0 0; color:#b9c0a6; font-size:12.5px; line-height:1.4; } #intro:empty { display:none; }
+  #x { background:transparent; border:0; color:#8a8fa8; font-size:16px; padding:2px 6px; cursor:pointer; } #x:hover { color:#e4ffa8; }
+  #list { flex:1; overflow-y:auto; padding:10px 10px 10px 12px; display:flex; flex-direction:column; gap:7px; scrollbar-width:thin; scrollbar-color:#4d6a2a transparent; }
+  .st { text-align:left; padding:9px 11px; border-radius:9px; border:1px solid #3a4a20; background:#141a0e; color:inherit; font:inherit; cursor:pointer; transition:background .12s, border-color .12s; }
+  .st:hover, .st:focus-visible { background:#1d2612; border-color:#6a8a2a; outline:none; }
+  .st b { display:block; font:800 14.5px/1.25 system-ui; color:#e4ffa8; }
+  .st p { margin:3px 0 0; color:#b9c0a6; font-size:12.5px; line-height:1.4; }
+  .st.on { background:#26331a; border-color:#9ac23a; }
+  .who { display:flex; flex-wrap:wrap; gap:4px; margin-top:6px; }
+  .who span { padding:2px 8px; border-radius:20px; background:#262044; color:#d9ccff; font:700 11.5px system-ui; }
+  .who span.me { background:#3b2f6e; color:#fff; }
+  #street { padding:8px 12px 10px 14px; border-top:1px solid #3a4a20; } #street[hidden] { display:none; }
+  #street small { color:#9aa08a; font:800 10px system-ui; letter-spacing:.8px; } #street .who { margin-top:4px; }
+  .empty { color:#9aa08a; padding:20px 4px; text-align:center; } .err { color:#ffc2ca; padding:14px 4px; }
+  @media (prefers-reduced-motion:reduce) { #wrap, #wrap.out { transition:none; } }
+</style>
+</head>
+<body>
+<div id="wrap"><div id="scan"></div>
+  <div id="hd"><div id="hdt"><h1 id="ttl">SHOPS</h1><button id="x" title="Done shopping">✕</button></div><p id="intro"></p></div>
+  <div id="list"><div class="empty">Looking around…</div></div>
+  <div id="street" hidden><small>OUT ON THE STREET</small><div class="who" id="out"></div></div>
+</div>
+<script type="module">import { themeWatch } from "./theme.js?v=20261213h"; themeWatch(null);</script>
+<script>
+  const VIEW = "ns.distView", REQ = "ns.shopReq";
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const ask = (o) => { try { localStorage.setItem(REQ, JSON.stringify({ ...o, ts: Date.now() + Math.random() })); } catch {} };
+  let last = "", v = null;
+  const names = (l) => (l || []).map(n => `<span class="${v.me && n === v.me ? "me" : ""}">${esc(n)}</span>`).join("");
+  function render() {
+    try { v = JSON.parse(localStorage.getItem(VIEW) || "null"); } catch {}
+    if (!v) return; const k = JSON.stringify({ ...v, ts: 0 }); if (k === last) return; last = k;
+    if ($("wrap").className === "out") $("wrap").className = "in";
+    $("ttl").textContent = String(v.title || "Shops").toUpperCase(); $("intro").textContent = v.intro || "";
+    const list = $("list"), top = list.scrollTop, here = v.here || {};
+    list.innerHTML = v.err ? `<div class="err">${esc(v.err)}</div>` : (v.shops || []).map((s, i) => { const w = here[s.tab] || [];
+      return `<button class="st ${v.at === s.tab ? "on" : ""}" data-i="${i}" ${v.at === s.tab ? `aria-current="true"` : ""}><b>${esc(s.tab)}</b>${s.where ? `<p>${esc(s.where)}</p>` : ""}${w.length ? `<span class="who">${names(w)}</span>` : ""}</button>`; }).join("");
+    list.scrollTop = top;
+    const out = here[""] || []; $("street").hidden = !out.length; $("out").innerHTML = names(out);
+  }
+  document.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return;
+    if (b.id === "x") { $("wrap").className = "out"; return ask({ act: "distClose" }); }
+    const s = v?.shops?.[+b.dataset.i]; if (!s) return;
+    document.querySelectorAll(".st").forEach(x => x.classList.toggle("on", x === b)); // answers the tap right away
+    ask({ act: "go", n: s.tab }); });
+  window.addEventListener("storage", (e) => { if (e.key === VIEW) render(); });
+  window.addEventListener("pagehide", () => ask({ act: "distGone" }));
+  render(); requestAnimationFrame(() => requestAnimationFrame(() => $("wrap").className = "in"));
+</script>
+</body>
+</html>

@@ -716,6 +716,7 @@
   .ghav { margin:6px 0 2px; padding:6px 8px; border:1px solid #33354d; border-radius:8px; display:flex; flex-wrap:wrap; gap:4px 12px; align-items:center; }
   .ghav .ghavh { width:100%; color:var(--dim); font:800 10px system-ui; letter-spacing:.6px; }
   .ghavr { display:inline-flex; align-items:center; gap:4px; font-size:12px; } .ghavr span { margin-right:2px; } .ghavr b { min-width:16px; text-align:center; }
+  #gShopWho { flex-direction:column; align-items:stretch; } #gShopWho .ghavr { justify-content:space-between; } .ghavr b.gwho { text-align:right; color:#d9ccff; } /* Dec 22: who's in which shop */
   .ghavr .gbtn { margin:0; padding:1px 8px; }
   .gtok.drag { outline:2px dashed #8a6bc9; outline-offset:2px; }
   .tokwrap { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-start; } .tokwrap .pted { width:200px; } .tokwrap .ptedc { width:170px; height:170px; }
@@ -1313,6 +1314,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}${M
 import { GM_VIEWS, gmViewOf, gmViewForDrag } from "./logic/gmview.js";
 import { encSheets, encSheetOf, encFirstOn, encRenamed } from "./logic/encpick.js";
 import { NOTES_TABS, notesFrom, notesHtml, notesWithClock, NOTES_CSS, sessionsFromEnc } from "./logic/notes.js";
+import { DISTRICT_TAB, AT_MD, readDistrict, districtShops, placeName, atOf, whosWhere, paneSpots } from "./logic/district.js";
 import { HIRE_AVAIL, hireAvailOf, hireAvailSet, HIRE, hireList, hireAdd, hireOf, hiresFor, hireDrop, hireDays, hireNewDay, hideHires, hireCost, hireStats, hireSheet, hireName, isHireItem, isHireSheet, hireRate, starterShopFor, npcFromMonster } from "./logic/hire.js";
 import { sessionExport, exportName, bigMoment } from "./logic/export.js";
 import { msgUnread, msgReadAdd, msgText, msgAdd, msgsFor, msgPinned, msgTargetOk, msgReady, msgImgOk } from "./logic/msgs.js";
@@ -1827,10 +1829,15 @@ function respecSync(md) { const v = !!md?.[RESPEC_OFF]; if (v === respecOff) ret
 const SHOPS = "com.newscolos/shops";
 let shopState = { on: false, sid: "", tab: "" }, shopStateK = "";
 const shopOpen0 = () => !!shopState.on && !!shopState.sid;
-function shopSync(md) { const v = md?.[SHOPS] || { on: false, sid: "", tab: "" }, k = JSON.stringify(v); if (k === shopStateK) return; shopStateK = k; shopState = v;
-  if (!v.on && !standalone) try { if (!newShopper()) shopOn = false; } catch {} // shops closed: a player's open shop closes too
-  gShopBarDraw();
-  if (!$("sheet").hidden && $("shbody") && !mgrOn && sheetVals) drawSheet(); }
+// CITY SHOPPING (Jake, Dec 22): the GM opened a whole place ({ all: true }), so each player walks around it by themselves:
+// shopAt = the shop this screen's character is in ("" = out on the street). logic/district.js, district.html
+let shopAt = "", distPopOn = false, shopAts = [], atMine = "";
+const distOn = () => shopOpen0() && !!shopState.all && !newShopper();
+function shopSync(md) { const v = md?.[SHOPS] || { on: false, sid: "", tab: "" }, k = JSON.stringify(v); if (k === shopStateK) return; if (v.sid !== shopState.sid || !!v.all !== !!shopState.all || !v.on) shopAt = ""; shopStateK = k; shopState = v;
+  if (!v.on && !standalone) try { if (!newShopper()) { shopOn = false; shopPopClose(); } } catch {} // shops closed: a player's open shop closes too (Dec 22: from any tab)
+  gShopBarDraw(); atShare();
+  if (!$("sheet").hidden && $("shbody") && !mgrOn && sheetVals) drawSheet();
+  else if (shopOn && !standalone && $("shbody") && sheetVals) shopBoxDraw(); }
 function npcSync(md) {
   const l = npcList(md), k = JSON.stringify(l); if (k === npcK) return; npcK = k; npcs = l;
   if (PARTYPOP && !isGM) return;
@@ -2449,11 +2456,11 @@ function gearBase() { const g = gearNow(); if (Array.isArray(g)) return g;
 const lvl0 = () => (num(V("F5")) ?? 0) === 0;
 const newShopper = () => lvl0() && !store.get("ns.shopDone:" + sheetId()) && starterShopFor({ type: V("C4"), npc: npcs.includes(sheetId()), hire: isHireSheet(hires, sheetId(), V("C4")), gear: gearNow() }); // Dec 15: brand-new player characters only (no hirelings, NPCs, or anyone already kitted out)
 const gearEdit = () => !standalone || !!store.get("ns.code"); // whoever has this sheet open (their own, or the GM)
-// a shop section heading; Weapons & Armor (spares) carry their note in parentheses (Dec 9)
-const shopSecHd = (sec) => `<div class="shopsec">${esc2(sec.toUpperCase())}</div>${isSpareSec(sec) ? `<div class="shopspare">${esc2(SPARE_NOTE)}</div>` : ""}`;
+// a shop section heading; Weapons & Armor (spares) carry their note in parentheses (Dec 9; Dec 22: only at the starting shop)
+const shopSecHd = (sec) => `<div class="shopsec">${esc2(sec.toUpperCase())}</div>${isSpareSec(sec) && ($("cgShop") || newShopper() || /^flicker/i.test(shopTitle())) ? `<div class="shopspare">${esc2(SPARE_NOTE)}</div>` : ""}`;
 const SZ_TIP = { S: "Small: 1 Loadout point", M: "Medium: 2 points", L: "Large: 4 points", Worn: "Worn: takes the Armor slot", Free: "Free: too small to count" };
 // which shop this screen shows: the one the GM opened, else Flicker Surplus (level 0 / the GM / the Creator)
-const shopWhich = () => shopOpen0() ? { sid: shopState.sid, tab: shopState.tab } : { sid: "", tab: "" };
+const shopWhich = () => distOn() ? { sid: shopState.sid, tab: shopAt } : shopOpen0() && !shopState.all ? { sid: shopState.sid, tab: shopState.tab } : { sid: "", tab: "" };
 const shopVs = new Map();
 async function shopLoad(w = { sid: "", tab: "" }) {
   const k = `${w.sid}|${w.tab}`; if (shopVs.has(k)) return shopVs.get(k);
@@ -2463,11 +2470,43 @@ async function shopLoad(w = { sid: "", tab: "" }) {
   // Dec 7: Google sometimes sends an error page for a moment (busy): try twice more, then fall back to the last copy
   for (const wait of [1500, 4000]) { if (r?.ok || !/failed to fetch/i.test(r?.error || "")) break; await new Promise(x => setTimeout(x, wait)); r = await ask(); }
   if (!r?.ok && c?.v?.length) { shopVs.set(k, c.v); if (!w.sid) shopV = c.v; return c.v; } // an older copy beats no shop
-  if (!r?.ok) throw new Error(`Couldn't open the shop: ${/failed to fetch/i.test(r?.error || "") ? await bridgeWhy() : r?.error || "no answer"}.`);
+  if (!r?.ok) throw new Error(`Couldn't open the shop: ${/failed to fetch/i.test(r?.error || "") ? await bridgeWhy() : String(r?.error || "no answer").replace(/\.$/, "")}.`);
   const v = readShop(r.values); shopVs.set(k, v); cache.set("shop." + k, { t: Date.now(), v }); if (!w.sid) shopV = v; return v;
 }
-const shopTitle = () => shopOpen0() ? shopState.tab : "Flicker Surplus & Salvage";
-const shopWhere = () => shopOpen0() ? (shopsList || cache.get("shopsList") || []).find(x => x.sid === shopState.sid)?.file || "" : "47th District Shops";
+const shopTitle = () => distOn() ? shopAt : shopOpen0() && !shopState.all ? shopState.tab : "Flicker Surplus & Salvage";
+const shopWhere = () => shopOpen0() && !(shopState.all && newShopper()) ? (shopsList || cache.get("shopsList") || []).find(x => x.sid === shopState.sid)?.file || "" : "47th District Shops";
+// The place: its _District tab (names, where each shop is) plus every shop tab in its sheet. Kept 3 minutes, like a shop.
+async function distLoad(sid) {
+  const k = `${sid}|${DISTRICT_TAB}`; if (shopVs.has(k)) return shopVs.get(k);
+  const c = cache.get("dist." + sid); if (c && Date.now() - (c.t || 0) < 3 * 60e3) { shopVs.set(k, c.v); return c.v; }
+  const get = (q) => bridgeGet(q).catch(e => ({ ok: false, error: String(e?.message || e) }));
+  const [r, l] = await Promise.all([get(shopParams({ sid, tab: DISTRICT_TAB })), get({ shops: 1 })]);
+  if (l?.ok && !shopsList) { cache.set("shopsList", l.shops); if (!isGM) shopsList = l.shops; }
+  const list = l?.ok ? l.shops : shopsList || cache.get("shopsList") || [], d = r?.ok ? readDistrict(r.values) : null;
+  const v = { title: d?.title || placeName(list.find(x => x.sid === sid)?.file), intro: d?.intro || "", shops: districtShops(list, sid, d) };
+  if (!v.shops.length) { if (c?.v?.shops?.length) return c.v; throw new Error(`Couldn't list the shops: ${/failed to fetch/i.test(l?.error || "") ? await bridgeWhy() : l?.error || "no shops found in that sheet"}.`); }
+  if (l?.ok && (r?.ok || /no shop tab/i.test(r?.error || ""))) { shopVs.set(k, v); cache.set("dist." + sid, { t: Date.now(), v }); } // a half answer isn't kept
+  return v;
+}
+// Tell the table which shop this character is in (this player's own Owlbear metadata; gone when they leave the room)
+function atShare() {
+  if (standalone || PARTYPOP || UPLINK || !OBR.isReady) return;
+  const who = myChar() || String(V("C3") || "").trim(), v = shopOn && distOn() && who ? { sid: shopState.sid, tab: shopAt, who } : null, k = JSON.stringify(v);
+  if (k === atMine) return; atMine = k; OBR.player.setMetadata({ [AT_MD]: v }).catch(() => { atMine = ""; }); atChanged();
+}
+const atHere = () => { let mine = null; try { mine = JSON.parse(atMine || "null"); } catch {} return whosWhere([mine, ...shopAts], shopState.sid); };
+let atKey = "";
+function atChanged(ps) { if (ps) shopAts = ps.map(p => atOf(p.metadata)).filter(Boolean);
+  const k = JSON.stringify(atHere()); if (k === atKey) return; atKey = k; if (distPopOn) distDraw().catch(() => {}); gWhoDraw().catch(() => {}); }
+// GM tab, under the shop pickers: who's in which shop right now, so the GM knows whose scene to play
+async function gWhoDraw() {
+  const bar = $("gShopBar"); if (!bar || !isGM) return;
+  let box = $("gShopWho"); if (!box) { bar.insertAdjacentHTML("afterend", `<div id="gShopWho" class="ghav" hidden></div>`); box = $("gShopWho"); }
+  if (!shopOpen0() || !shopState.all) { box.hidden = true; box.innerHTML = ""; return; }
+  let d = null; try { d = await distLoad(shopState.sid); } catch {} if (!$("gShopWho") || !shopState.all) return;
+  const here = atHere(), rows = [...(d?.shops || []).map(s => [s.tab, here[s.tab]]), ["On the street", here[""]]].filter(([, w]) => w?.length);
+  box.hidden = false; box.innerHTML = `<small class="ghavh">WHO'S WHERE</small>` + (rows.length ? rows.map(([t, w]) => `<div class="ghavr"><span>${esc2(t)}</span><b class="gwho">${esc2(w.join(", "))}</b></div>`).join("") : `<div class="ghavr"><span>Nobody's shopping yet</span></div>`);
+}
 // GM tab, top: 🛒 SHOPS ON/OFF, then two pickers (Dec 6, Jake): the LOCATION (a Google Sheet in Game Master › Shops &
 // Loot, by its name) and the SHOP (a tab inside it). Read fresh from the bridge once per session (the old saved list
 // still said "Untitled" after the renames); ↻ reads it again.
@@ -2482,20 +2521,22 @@ async function gShopBarDraw(force) {
   if (!$("gShopBar")) return;
   const list = shopsList || [], on = shopOpen0(), locs = [...new Map(list.map(x => [x.sid, x.file])).entries()];
   if (!locs.some(([sid]) => sid === shopLoc)) shopLoc = locs.some(([sid]) => sid === shopState.sid) ? shopState.sid : locs[0]?.[0] || "";
-  const tabs = list.filter(x => x.sid === shopLoc), curTab = shopState.sid === shopLoc && tabs.some(x => x.tab === shopState.tab) ? shopState.tab : tabs[0]?.tab || "";
+  const tabs = list.filter(x => x.sid === shopLoc), many = tabs.length > 1, mineLoc = shopState.sid === shopLoc;
+  // Dec 22 (Jake): a place with more than one shop opens as a whole by default; one shop can still be picked
+  const curTab = many && (!mineLoc || shopState.all || !tabs.some(x => x.tab === shopState.tab)) ? DISTRICT_TAB : mineLoc && tabs.some(x => x.tab === shopState.tab) ? shopState.tab : tabs[0]?.tab || "";
   b.innerHTML = `<button id="gShopOn" class="sbtn ${on ? "on" : ""}" title="${on ? "Players can buy from this shop. Tap to close it" : "Shops are closed. Pick a location and a shop, then tap to open it for everyone"}">🛒 SHOPS: ${on ? "ON" : "OFF"}</button>
     <select id="gShopLoc" title="Location: a Google Sheet in Game Master › Shops &amp; Loot">${locs.length ? locs.map(([sid, f]) => `<option value="${esc2(sid)}" ${sid === shopLoc ? "selected" : ""}>${esc2(f)}</option>`).join("") : `<option value="">No shop sheets found</option>`}</select>
-    <select id="gShopPick" title="Shop: a tab in that sheet">${tabs.map(x => `<option value="${esc2(x.tab)}" ${x.tab === curTab ? "selected" : ""}>${esc2(x.tab)}</option>`).join("") || `<option value="">No shop tabs</option>`}</select>
+    <select id="gShopPick" title="Every shop in the place, or just one">${many ? `<option value="${DISTRICT_TAB}" ${curTab === DISTRICT_TAB ? "selected" : ""}>★ All ${tabs.length} shops</option>` : ""}${tabs.map(x => `<option value="${esc2(x.tab)}" ${x.tab === curTab ? "selected" : ""}>${esc2(x.tab)}</option>`).join("") || `<option value="">No shop tabs</option>`}</select>
     <button id="gShopRe" class="gbtn" title="Look for new sheets and tabs">↻</button>`;
-  const pick = () => ({ sid: shopLoc, tab: $("gShopPick").value || "" });
-  $("gShopOn").onclick = async () => { const p = pick(); if (!p.sid || !p.tab) return gmNote("No shop picked. Add a tab with an Item column to a sheet in Game Master › Shops & Loot.", "WARNING");
+  const pick = () => { const t = $("gShopPick").value || ""; return t === DISTRICT_TAB ? { sid: shopLoc, tab: "", all: true } : { sid: shopLoc, tab: t }; };
+  $("gShopOn").onclick = async () => { const p = pick(); if (!p.sid || !(p.tab || p.all)) return gmNote("No shop picked. Add a tab with an Item column to a sheet in Game Master › Shops & Loot.", "WARNING");
     await OBR.room.setMetadata({ [SHOPS]: on ? { ...shopState, on: false } : { on: true, ...p } }).catch(() => {});
-    if (!on) announceCop(null, null, `🛒 ${p.tab} is open`, "Tap 🛒 Shop on your sheet", true); };
-  $("gShopLoc").onchange = async () => { shopLoc = $("gShopLoc").value; const t = list.find(x => x.sid === shopLoc)?.tab || "";
-    shopVs.delete(`${shopLoc}|${t}`); await OBR.room.setMetadata({ [SHOPS]: { on: shopState.on, sid: shopLoc, tab: t } }).catch(() => {}); gShopBarDraw(); };
+    if (!on) announceCop(null, null, `🛒 ${p.all ? placeName(locs.find(([sid]) => sid === p.sid)?.[1]) : p.tab} is open`, "Tap 🛒 Shop on your sheet", true); };
+  $("gShopLoc").onchange = async () => { shopLoc = $("gShopLoc").value; const ts = list.filter(x => x.sid === shopLoc), t = ts[0]?.tab || "", w = ts.length > 1 ? { tab: "", all: true } : { tab: t };
+    shopVs.delete(`${shopLoc}|${t}`); await OBR.room.setMetadata({ [SHOPS]: { on: shopState.on, sid: shopLoc, ...w } }).catch(() => {}); gShopBarDraw(); };
   $("gShopPick").onchange = async () => { const p = pick(); shopVs.delete(`${p.sid}|${p.tab}`); await OBR.room.setMetadata({ [SHOPS]: { on: shopState.on, ...p } }).catch(() => {}); };
-  $("gShopRe").onclick = () => { shopVs.clear(); gShopBarDraw(true); };
-  gHireAvailDraw();
+  $("gShopRe").onclick = () => { shopVs.clear(); for (const [sid] of locs) cache.set("dist." + sid, null); for (const x of list) cache.set(`shop.${x.sid}|${x.tab}`, null); gShopBarDraw(true); };
+  gHireAvailDraw(); gWhoDraw().catch(() => {});
 }
 // FOR HIRE (Jake, Dec 15): under the shop pickers, when the picked shop has hireling rows: how many of each are for hire,
 // − / + to change it. Everyone's shop updates live; each hire takes one off.
@@ -2503,18 +2544,20 @@ async function gHireAvailDraw() {
   const bar = $("gShopBar"); if (!bar || !isGM) return;
   let box = $("gHireAv"); if (!box) { bar.insertAdjacentHTML("afterend", `<div id="gHireAv" class="ghav" hidden></div>`); box = $("gHireAv"); }
   const tab = bar.querySelector("#gShopPick")?.value || shopState.tab, sid = shopLoc || shopState.sid;
-  if (!sid || !tab) { box.hidden = true; return; }
-  let items = []; try { items = (await shopLoad({ sid, tab })).filter(isHireItem); } catch {}
+  if (!sid || !tab || (tab === DISTRICT_TAB && !(shopOpen0() && shopState.all))) { box.hidden = true; return; }
+  let items = []; // Dec 22: a whole place open = the hirelings of all its shops (h.at = which one)
+  try { const ts = tab === DISTRICT_TAB ? (shopsList || []).filter(x => x.sid === sid).map(x => x.tab) : [tab];
+    for (const t of ts) items.push(...(await shopLoad({ sid, tab: t }).catch(() => [])).filter(isHireItem).map(x => ({ ...x, at: t }))); } catch {}
   if (!$("gHireAv")) return;
   if (!items.length) { box.hidden = true; box.innerHTML = ""; return; }
   box.hidden = false;
-  box.innerHTML = `<small class="ghavh">FOR HIRE at ${esc2(tab)}</small>` + items.map(it => { const n = hireAvailOf(hireAvail, tab, it);
-    return `<div class="ghavr"><span>${esc2(it.n.replace(/^hirelings?\s*:?\s*/i, ""))}</span><button class="gbtn" data-hav="${esc2(it.n)}" data-d="-1" ${n ? "" : "disabled"} title="One fewer">−</button><b>${n}</b><button class="gbtn" data-hav="${esc2(it.n)}" data-d="1" title="One more">+</button></div>`; }).join("");
-  box.querySelectorAll("[data-hav]").forEach(b => b.onclick = async () => { const it = items.find(x => x.n === b.dataset.hav); if (!it) return;
+  box.innerHTML = `<small class="ghavh">FOR HIRE at ${esc2([...new Set(items.map(x => x.at))].join(", "))}</small>` + items.map((it, k) => { const n = hireAvailOf(hireAvail, it.at, it);
+    return `<div class="ghavr"><span>${esc2(it.n.replace(/^hirelings?\s*:?\s*/i, ""))}</span><button class="gbtn" data-hav="${k}" data-d="-1" ${n ? "" : "disabled"} title="One fewer">−</button><b>${n}</b><button class="gbtn" data-hav="${k}" data-d="1" title="One more">+</button></div>`; }).join("");
+  box.querySelectorAll("[data-hav]").forEach(b => b.onclick = async () => { const it = items[+b.dataset.hav]; if (!it) return;
     box.querySelectorAll("[data-hav]").forEach(x => x.disabled = true);
-    const md = await OBR.room.getMetadata().catch(() => ({})), cur = hireAvailOf(md[HIRE_AVAIL], tab, it);
-    await OBR.room.setMetadata({ [HIRE_AVAIL]: hireAvailSet(md[HIRE_AVAIL], tab, it, cur + Number(b.dataset.d)) }).catch(() => {});
-    hireSync({ ...md, [HIRE_AVAIL]: hireAvailSet(md[HIRE_AVAIL], tab, it, cur + Number(b.dataset.d)) }); });
+    const md = await OBR.room.getMetadata().catch(() => ({})), cur = hireAvailOf(md[HIRE_AVAIL], it.at, it);
+    await OBR.room.setMetadata({ [HIRE_AVAIL]: hireAvailSet(md[HIRE_AVAIL], it.at, it, cur + Number(b.dataset.d)) }).catch(() => {});
+    hireSync({ ...md, [HIRE_AVAIL]: hireAvailSet(md[HIRE_AVAIL], it.at, it, cur + Number(b.dataset.d)) }); });
 }
 // XP TRACKER (Jake, Dec 6): ⭐ AWARD XP on the GM tab. Every character in this room's campaign with their running total
 // (XP to spend + XP spent) as a bar, level beside it. Tick who gets it (or ALL), pick or type the amount, add a reason,
@@ -3108,7 +3151,7 @@ async function saveGearUndoable(items) {
 }
 // Dec 7 (Jake: "it bounces so much"): a gear change redraws ONLY the gear section, never the whole sheet
 function gearRedraw() {
-  const sec = $("gearsec"); if (!sec || !Array.isArray(gearNow()) || mgrOn) return gearRedraw();
+  const sec = $("gearsec"); if (!sec || !Array.isArray(gearNow()) || mgrOn) return drawSheet(); // Dec 22: this called itself forever (a sheet with no Gear tab yet)
   const y = window.scrollY; sec.innerHTML = gearHtml(); bindGear(); if (window.scrollY !== y) window.scrollTo(0, y);
   document.querySelectorAll(".shead .cred").forEach(c => { c.textContent = `¤ ${(num(V("F7")) ?? 0).toLocaleString("en-US")} credits`; }); // the credits under the name
 }
@@ -3138,7 +3181,7 @@ function gearHtml() {
       ${p.loose.length ? `<div class="ldloose"><small>TINY THINGS <b class="ldleft ${tinyCount(g) >= TINY_MAX ? "full" : ""}">${tinyCount(g)} / ${TINY_MAX}</b></small><div class="ldlgrid">${p.loose.map(i => row(g[i], i)).join("")}</div></div>` : ""}
       ${p.spill.length ? `<div class="ldspill"><small>DOESN'T FIT: move to the Stash House</small>${p.spill.filter(i => i !== sel).map(i => row(g[i], i)).join("")}</div>` : ""}
       ${edit ? (() => { const h = ginfoInner(["Loadout", "Armor"]); return `<div class="ginfo ${h ? "on" : ""}" data-areas="Loadout,Armor">${h}</div>`; })() : ""}`; };
-  return `<div class="stabrow"><div class="stab">GEAR</div><span class="stabbtns"><span class="ldp ${pts > LOAD_MAX ? "over" : ""} ${newShopper() || shopOn ? "neon" : ""}" title="Loadout: what you carry besides your armor and the weapons in your hands. Small 1, Medium 2, Large 4. Max ${LOAD_MAX} (two Large)">LOADOUT ${pts} / ${LOAD_MAX}</span>${edit ? `${(() => { const shut = !standalone && !shopOpen0() && !newShopper(); /* Dec 7 (Jake): shops off = a faint button nobody can press */ const closing = shopOn && !shut && !standalone; return `<button id="shopb" class="gshopb ${closing ? "closing" : newShopper() || shopOn ? "neon" : ""} ${shut ? "shut" : ""}" ${shut ? "disabled" : ""} title="${shut ? "The shops are closed. The GM opens them." : closing ? "Close the shop" : esc2(shopOpen0() ? shopState.tab : "Shops")}">${closing ? "✕ Close shop" : "🛒 Shop"}</button>`; })()}` : ""}</span></div>
+  return `<div class="stabrow"><div class="stab">GEAR</div><span class="stabbtns"><span class="ldp ${pts > LOAD_MAX ? "over" : ""} ${newShopper() || shopOn ? "neon" : ""}" title="Loadout: what you carry besides your armor and the weapons in your hands. Small 1, Medium 2, Large 4. Max ${LOAD_MAX} (two Large)">LOADOUT ${pts} / ${LOAD_MAX}</span>${edit ? `${(() => { const shut = !standalone && !shopOpen0() && !newShopper(); /* Dec 7 (Jake): shops off = a faint button nobody can press */ const closing = shopOn && !shut && !standalone; return `<button id="shopb" class="gshopb ${closing ? "closing" : newShopper() || shopOn ? "neon" : ""} ${shut ? "shut" : ""}" ${shut ? "disabled" : ""} title="${shut ? "The shops are closed. The GM opens them." : closing ? "Close the shop" : esc2(shopOpen0() && shopState.tab ? shopState.tab : "Shops")}">${closing ? "✕ Close shop" : "🛒 Shop"}</button>`; })()}` : ""}</span></div>
     ${gearMsg ? `<div class="gmsg gearnote">${esc2(gearMsg)}</div>` : ""}
     ${newShopHtml()}${lootHtml()}
     <div class="gearb"><div class="g3h">${slot("ARMOR", ["Armor"])}${slot("LEFT HAND", ["Left hand"])}${slot("RIGHT HAND", ["Right hand"])}</div>
@@ -3320,25 +3363,59 @@ function bindGear() {
 // ---- Dec 7 (Jake): the shop slides out to the RIGHT of the extension panel (shop.html, an Owlbear popover) ----
 // This panel still builds the shop and does the buying; shop.html shows it and sends taps back (localStorage).
 const SHOP_POP = "com.newscolos.shop", SHOP_VIEW = "ns.shopView", SHOP_REQ = "ns.shopReq";
+const DIST_POP = "com.newscolos.district", DIST_VIEW = "ns.distView";
 let shopPopOn = false, shopList = [], shopFlash = "", shopNote = null, shopPopOwner = "";
 // owner: "sheet" (the 🛒 Shop button) or "cg" (Character Creator → Finish, Dec 9). A close only closes its own owner's shop.
+// where the panes go: right of the panel, as tall as it (the place first, then the shop)
+async function paneBox() {
+  const vw = await OBR.viewport.getWidth(), vh = await OBR.viewport.getHeight(); let left = 8;
+  try { if (await OBR.action.isOpen()) left = ((await OBR.action.getWidth()) || 400) + 24; } catch {}
+  const panelH = window.innerHeight || 0, top = Math.max(8, Math.min(56, vh - panelH - 8)); // Dec 7 (Jake): as tall as the panel beside it, tops lined up
+  return { top, height: Math.max(360, Math.min(panelH || vh - 110, vh - top - 8)), ...paneSpots(vw, left) };
+}
+const paneOpen = (id, page, spot, b) => (clearTimeout(paneT[id]), paneAt[id] = Date.now()) && OBR.popover.open({ id, url: new URL(page, location.href).href, width: spot.width, height: b.height,
+  anchorReference: "POSITION", anchorPosition: { left: spot.left, top: b.top }, anchorOrigin: { horizontal: "LEFT", vertical: "TOP" }, transformOrigin: { horizontal: "LEFT", vertical: "TOP" },
+  disableClickAway: true, hidePaper: true });
+// CITY SHOPPING: the place's own pane. Tapping a shop there asks for { act: "go" }; this window opens that shop beside it.
+async function distDraw() {
+  if (!distOn() || !shopOn) return;
+  let v; try { const d = await distLoad(shopState.sid); if (!distOn() || !shopOn) return;
+    v = { title: d.title, intro: d.intro, shops: d.shops, at: shopAt, me: myChar() || String(V("C3") || "").trim(), here: atHere() }; }
+  catch (e) { v = { title: "Shops", err: e.message, shops: [], at: "", here: {} }; }
+  try { localStorage.setItem(DIST_VIEW, JSON.stringify({ ...v, ts: Date.now() })); } catch {}
+  if (distPopOn || standalone || !OBR.isAvailable) return;
+  distPopOn = true;
+  try { const b = await paneBox(); await paneOpen(DIST_POP, "district.html", b.place, b); } catch { distPopOn = false; }
+}
+// Closing waits for the slide-out; opening again in that moment calls the close off. The window being replaced also says
+// "gone" on its way out, so that word only counts when the pane wasn't opened just now.
+const paneT = {}, paneAt = {};
+const paneShut = (id) => { clearTimeout(paneT[id]); paneT[id] = setTimeout(() => OBR.popover.close(id).catch(() => {}), 200); };
+const paneGone = (id) => Date.now() - (paneAt[id] || 0) > 1500;
+function distPopClose() { if (!distPopOn) return; distPopOn = false; paneShut(DIST_POP); }
+// walk into a shop ("" = back out to the street)
+function shopGo(tab) {
+  if (!distOn() || tab === shopAt) return; shopAt = tab; shopList = []; shopNote = null; shopFlash = ""; atShare(); distDraw().catch(() => {});
+  if (!tab) return shopOnlyClose();
+  const where = `<div class="shophd"><b class="flick">${esc2(tab.toUpperCase())}</b><button class="shopx" title="Leave the shop">✕</button></div>`;
+  if (!standalone && OBR.isAvailable) shopPopShow(`${where}<div class="empty">Walking in…</div>`);
+  shopBoxDraw();
+}
+// (re)build the shop without redrawing the sheet: shopDraw fills a hidden box and hands it to the slide-out
+function shopBoxDraw() { if ($("shopbox")) return shopDraw(); const box = document.createElement("div"); box.id = "shopbox"; box.hidden = true; $("shbody")?.appendChild(box); return shopDraw(); }
+function shopOnlyClose() { if (!shopPopOn || shopPopOwner !== "sheet") return; shopPopOn = false; paneShut(SHOP_POP); }
 async function shopPopShow(html, owner = "sheet") {
-  shopPopOwner = owner;
+  shopPopOwner = owner; if (owner === "cg") { distPopClose(); shopAt = ""; atShare(); }
   try { localStorage.setItem(SHOP_VIEW, JSON.stringify({ html, ts: Date.now(), flash: shopFlash, ...(shopNote || {}) })); } catch {}
   shopFlash = "";
   if (shopPopOn || standalone || !OBR.isAvailable) return;
   shopPopOn = true;
   try {
-    const vw = await OBR.viewport.getWidth(), vh = await OBR.viewport.getHeight(); let left = 8;
-    try { if (await OBR.action.isOpen()) left = Math.min(vw - 400, ((await OBR.action.getWidth()) || 400) + 24); } catch {}
-    // Dec 7 (Jake): as tall as the panel beside it, tops lined up
-    const panelH = window.innerHeight || 0, top = Math.max(8, Math.min(56, vh - panelH - 8)), h = Math.max(360, Math.min(panelH || vh - 110, vh - top - 8));
-    await OBR.popover.open({ id: SHOP_POP, url: new URL("shop.html", location.href).href, width: Math.min(400, vw - left - 8), height: h,
-      anchorReference: "POSITION", anchorPosition: { left, top }, anchorOrigin: { horizontal: "LEFT", vertical: "TOP" }, transformOrigin: { horizontal: "LEFT", vertical: "TOP" },
-      disableClickAway: true, hidePaper: true });
+    const b = await paneBox(), one = { left: Math.max(8, Math.min(b.place.left, (await OBR.viewport.getWidth()) - b.shop.width - 8)), width: b.shop.width };
+    await paneOpen(SHOP_POP, "shop.html", owner === "sheet" && distOn() ? b.shop : one, b); // beside the place, or beside the panel
   } catch { shopPopOn = false; }
 }
-function shopPopClose(owner = "sheet") { if (!shopPopOn || (owner !== "any" && owner !== shopPopOwner)) return; shopPopOn = false; setTimeout(() => OBR.popover.close(SHOP_POP).catch(() => {}), 200); } // after the slide-out
+function shopPopClose(owner = "sheet") { if (owner !== "cg") { distPopClose(); if (!shopOn) { shopAt = ""; atShare(); } } if (!shopPopOn || (owner !== "any" && owner !== shopPopOwner)) return; shopPopOn = false; paneShut(SHOP_POP); } // after the slide-out
 async function shopBuy(n) {
   const it = shopList.find(x => x.n === n); if (!it) return;
   const shopK = shopTitle(), md0 = it.stock != null && !standalone ? await OBR.room.getMetadata().catch(() => ({})) : null;
@@ -3347,15 +3424,19 @@ async function shopBuy(n) {
   if (r.err) { shopNote = { msg: r.err, bad: true, msgTs: Date.now() }; return gearRedraw(); }
   shopNote = { msg: `✔ ${it.n}: ${r.where === "Stash House" ? "no room in the Loadout, so it's in the Stash House" : r.where === "Armor" ? "you're wearing it" : "in your Loadout"}`, msgTs: Date.now() };
   shopFlash = it.n;
-  if (await saveGear(r.items, r.credits)) { announceCop(null, null, `🛒 ${myChar() || "Someone"} bought ${it.n}`, `${shopTitle()} · ${it.price.toLocaleString()} credits`, true);
+  if (await saveGear(r.items, r.credits)) { announceCop(null, null, `🛒 ${myChar() || "Someone"} bought ${it.n}`, `${shopK} · ${it.price.toLocaleString()} credits`, true);
     if (it.stock != null && !standalone) { const md = await OBR.room.getMetadata().catch(() => ({})), next = stockSell(md[SHOP_SOLD], shopK, it);
       await OBR.room.setMetadata({ [SHOP_SOLD]: next }).catch(() => {}); hireSync({ [SHOP_SOLD]: next }); } }
 }
 window.addEventListener("storage", (e) => { if (e.key !== SHOP_REQ || !e.newValue) return; let q = null; try { q = JSON.parse(e.newValue); } catch {} if (!q) return;
   if (q.act === "cgAdd" || q.act === "cgRem" || q.act === "cgClose") return cgShopReq(q);
+  if (q.act === "go") { if (distPopOn) shopGo(String(q.n || "")); return; }
+  if (q.act === "distGone") { if (paneGone(DIST_POP)) distPopOn = false; return; }
+  if (q.act === "distClose") { if (distPopOn) { shopOn = false; shopPopClose(); drawSheet(); } return; }
+  if (q.act === "close" && distPopOn && shopAt) return shopGo(""); // Dec 22: ✕ on a shop walks back out to the street
   if (q.act === "buy") shopBuy(q.n);
   else if (q.act === "hire") hireBuy(q.n, q.days);
-  else if (q.act === "gone") shopPopOn = false; // Dec 15 (Jake: tapping 🛒 Shop did nothing until a reload): the shop window closed some other way
+  else if (q.act === "gone") { if (paneGone(SHOP_POP)) shopPopOn = false; } // Dec 15 (Jake: tapping 🛒 Shop did nothing until a reload): the shop window closed some other way
   else if (q.act === "close") { shopOn = false; shopPopClose(); drawSheet(); }
   else if (q.act === "done") { store.set("ns.shopDone:" + sheetId(), "1"); shopOn = false; shopPopClose(); drawSheet(); } });
 async function shopDraw() {
@@ -3363,11 +3444,17 @@ async function shopDraw() {
   if (!shopOpen0() && !standalone && !newShopper()) { shopOn = false; shopPopClose(); box.remove(); return; } // shops are closed
   if (gearNow() === undefined && !standalone) { box.innerHTML = `<div class="shophd"><b>SHOPS</b><button class="shopx">✕</button></div><div class="shopclosed">Not open yet: the GM needs to update the Sheet Bridge (new version), then reload.</div>`;
     box.querySelector(".shopx").onclick = () => { shopOn = false; drawSheet(); }; return; }
-  let shop; try { shop = await shopLoad(shopWhich()); if (newShopper()) shop = starterShop(shop); } catch (e) { box.innerHTML = `<div class="err">${esc2(e.message)}</div>`; return; }
-  if (!$("shopbox")) return;
+  if (!distOn()) distPopClose();
+  else { distDraw().catch(() => {}); atShare(); if (standalone) distInline(box); if (!shopAt) { shopOnlyClose(); if (!standalone) box.remove(); return; } }
+  const at0 = shopAt, spot = distOn() ? (await distLoad(shopState.sid).catch(() => null))?.shops.find(x => x.tab === at0) : null, placeT = distOn() ? shopVs.get(`${shopState.sid}|${DISTRICT_TAB}`)?.title : "";
+  let shop; try { shop = await shopLoad(shopWhich()); if (newShopper()) shop = starterShop(shop); } catch (e) { if (at0 !== shopAt) return;
+    if (at0 && !standalone) { box.remove(); return shopPopShow(`<div class="shophd"><b>${esc2(at0.toUpperCase())}</b><button class="shopx" title="Leave the shop">✕</button></div><div class="shopclosed">${esc2(e.message)}</div>`); }
+    box.innerHTML = `<div class="err">${esc2(e.message)}</div>`; return; }
+  if (!box.isConnected || at0 !== shopAt || !shopOn) return; // walked into another shop while this one loaded
   const cr = num(V("F7")) ?? 0, g = gearBase(), secs = shopSections(shop);
-  box.innerHTML = `<div class="shophd"><b class="flick">${esc2((newShopper() ? ZERO_SHOP : shopTitle()).toUpperCase())}${newShopper() ? `<small class="shopwhere">Flicker Surplus &amp; Salvage · 1,000 credits or less</small>` : shopWhere() ? `<small class="shopwhere">${esc2(shopWhere())}</small>` : ""}</b>${newShopper() ? `<button class="gbtn" id="shopDone" title="Close the shop and the reminder">✔ DONE SHOPPING</button>` : ""}<button class="shopx" title="Close">✕</button></div>
+  box.innerHTML = `<div class="shophd"><b class="flick">${esc2((newShopper() ? ZERO_SHOP : shopTitle()).toUpperCase())}${newShopper() ? `<small class="shopwhere">Flicker Surplus &amp; Salvage · 1,000 credits or less</small>` : shopWhere() ? `<small class="shopwhere">${esc2(placeT || shopWhere())}</small>` : ""}</b>${newShopper() ? `<button class="gbtn" id="shopDone" title="Close the shop and the reminder">✔ DONE SHOPPING</button>` : ""}<button class="shopx" title="Close">✕</button></div>
     ${newShopper() ? `<div class="shoprem">✔ You already have your armor, melee weapon and ranged weapon free.</div>` : ""}
+    ${spot?.inside ? `<div class="shoproom">${esc2(spot.inside)}</div>` : ""}${spot?.keeper ? `<div class="shopkeep"><small>BEHIND THE COUNTER</small>${esc2(spot.keeper)}</div>` : ""}
     <div class="shopsub">Credits <b>${cr.toLocaleString()}</b> · Loadout <b>${loadPts(g)} / ${LOAD_MAX}</b> · what you buy goes in your Loadout if it fits, otherwise the Stash House</div>
     ${secs.map(sec => shopSecHd(sec) + shop.filter(x => x.sec === sec).map(x => `<div class="shopi"><span class="gsz s${x.size}" title="${SZ_TIP[x.size] || ""}">${x.size === "Worn" ? "W" : x.size === "Free" ? "·" : x.size}</span><span class="shn2"><b>${esc2(x.n)}</b><small>${esc2(x.note)}</small></span>
       ${x.price == null ? `<span class="shprice">ask GM</span>` : isHireItem(x) ? hireShopCtl(x, cr) : stockLeft(shopSold, shopTitle(), x) === 0 ? `<span class="shprice" title="Sold out">SOLD OUT</span>` : `${stockLeft(shopSold, shopTitle(), x) != null ? `<span class="shprice">${stockLeft(shopSold, shopTitle(), x)} left</span>` : ""}<button class="shbuy" data-sb="${esc2(x.n)}" ${x.price > cr ? "disabled" : ""} title="${x.price > cr ? "Not enough credits" : "Buy one"}">${x.price.toLocaleString()}</button>`}</div>`).join("")).join("")}${walletBar(cr, loadPts(g))}`;
@@ -3383,6 +3470,10 @@ async function shopDraw() {
     gearMsg = `Bought ${it.n} (${it.price.toLocaleString()} credits): ${r.where === "Stash House" ? "no room in the Loadout, so it's in the Stash House" : r.where === "Armor" ? "you're wearing it" : "it's in your Loadout"}.`;
     if (await saveGear(r.items, r.credits)) announceCop(null, null, `🛒 ${myChar() || "Someone"} bought ${it.n}`, `${shopTitle()} · ${it.price.toLocaleString()} credits`, true); });
 }
+// test pages only (no Owlbear, no slide-outs): the place as a plain list above the shop
+async function distInline(box) { const d = await distLoad(shopState.sid).catch(() => null); if (!d || !box.isConnected || $("distInline")) return;
+  const l = document.createElement("div"); l.id = "distInline"; l.innerHTML = d.shops.map(x => `<button class="sbtn" data-go="${esc2(x.tab)}">${esc2(x.tab)}</button>`).join(" "); box.before(l);
+  l.querySelectorAll("[data-go]").forEach(b => b.onclick = () => shopGo(b.dataset.go)); }
 // HIRELINGS (Jake, Dec 15): a shop row named "Hireling…" (Hireling Central, Tallow Reach's services) is hired for a number
 // of days. Hiring makes a small character sheet (Sheet Bridge quickChar) that the player who hired it runs: the top of
 // their sheet gets a ⇄ button that flips over to the hireling, and the hireling's sheet has ↩ back. Days count down on
@@ -9643,6 +9734,8 @@ if (standalone) {
     if (isGM && !UPLINK && !FULLSHEET) { const beat = () => store.set("ns.adAlive:" + OBR.room.id, String(Date.now())); beat(); setInterval(beat, 2000); }
     const readAct = (ps) => { partyAct = actSplit(ps.map(p => p.metadata?.[ACT_MD]).filter(Boolean)); fadeSync(); auraSoon(); if (partyOn && lastParty && $("shbody")) drawParty($("shbody"), lastParty); };
     readAct(await OBR.party.getPlayers()); OBR.party.onChange(readAct);
+    if (!PARTYPOP && !UPLINK) { OBR.player.setMetadata({ [AT_MD]: null }).catch(() => {}); // Dec 22: who's in which shop (a fresh panel = not shopping)
+      atChanged(await OBR.party.getPlayers()); OBR.party.onChange(ps => { try { atChanged(ps); } catch {} }); }
     const readSelf = (md) => { const v = md?.[ACT_MD] || null; if (JSON.stringify(v) !== JSON.stringify(selfAct)) { selfAct = v; fadeSync(); } };
     readSelf(await OBR.player.getMetadata()); OBR.player.onChange((p) => readSelf(p.metadata));
     if (!UPLINK) { let fT = 0; OBR.scene.items.onChange(() => { pogQuickSoon(); auraSoon(); if (isGM) ptyDropSoon(); partyPogSoon(); clearTimeout(fT); fT = setTimeout(fadeSync, 800); markHealSoon(); }); /* a Wraith's token put on the map gets its label */ OBR.scene.onReadyChange(() => { pogQuickSoon(); partyPogSoon(); }); }
