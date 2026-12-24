@@ -1,6 +1,7 @@
 // What goes on the printed character sheet (Jake, Dec 24 2026). Pure: the page hands in what it already has on screen (the
 // sheet's values, the Gear tab, the type tab's powers, Combat Options, the Spell Book) and gets back plain data;
 // logic/pdfsheet.js draws it. For taking to a table in the real world: everything known is filled in, the rest is for a pencil.
+import { twoHanded } from "./hands.js";
 import { isAmmo, countOf } from "./ammo.js";
 import { LOAD_MAX, itemPts, loadPts, TINY_MAX, isBag } from "./gear.js";
 
@@ -38,8 +39,9 @@ export const skillName = (n) => { const t = plain(n); return t.length > 30 ? t.r
 export function gearSlots(items) {
   const g = items || [], nm = (it) => plain(it.n) + (isAmmo(it) || (it.qty || 1) > 1 ? ` x${countOf(it)}` : ""), at = (w) => g.find(it => it.where === w);
   const row = (it) => ({ n: nm(it), size: { S: "S", M: "M", L: "L", Worn: "L", Free: "" }[it.size] ?? "S", pts: itemPts({ ...it, where: "Loadout" }), note: clip(it.note, 60) });
+  const hand = (w, other) => at(w) ? nm(at(w)) : at(other) && twoHanded(at(other)) ? "(both hands)" : ""; // Orb Psalm two-handers
   const ld = g.filter(it => it.where === "Loadout");
-  return { armor: at("Armor") ? nm(at("Armor")) : "", left: at("Left hand") ? nm(at("Left hand")) : "", right: at("Right hand") ? nm(at("Right hand")) : "",
+  return { armor: at("Armor") ? nm(at("Armor")) : "", left: hand("Left hand", "Right hand"), right: hand("Right hand", "Left hand"),
     loadout: ld.filter(it => it.size !== "Free").map(row), used: loadPts(g), max: LOAD_MAX,
     tiny: ld.filter(it => it.size === "Free").map(nm), tinyMax: TINY_MAX, stash: g.filter(it => it.where === "Stash House").map(nm) };
 }

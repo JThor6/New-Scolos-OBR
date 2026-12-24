@@ -75,3 +75,19 @@ export function roomClean(md, now = Date.now()) {
   Object.assign(p, staleInit(md));
   return p;
 }
+// Saving a roll (Dec 24): the room holds each player's rolls from the last 10 minutes (up to `keep`) and never fewer than
+// their last 3. Older ones are in every screen's own Roll History. Lists nobody added to in 2 days go. Recent rolls of other
+// players are never touched.
+export function rollsPatch(md, key, r, keep = 10, now = Date.now()) {
+  const old = 10 * 60e3, cut = (l) => l.slice(0, keep).filter((x, i) => i < 3 || now - (x?.ts || 0) < old), p = {};
+  for (const [k, v] of Object.entries(md || {})) { if (k === key || !k.startsWith(ROLLS)) continue;
+    if (!Array.isArray(v) || !v.some(x => x?.ts > now - 2 * 864e5)) p[k] = null; // null deletes (undefined is dropped and did nothing)
+    else if (v.length > 3 && v.every(x => now - (x?.ts || 0) >= old)) p[k] = v.slice(0, 3); }
+  p[key] = cut([r, ...(Array.isArray(md?.[key]) ? md[key] : [])]); return p;
+}
+// Orb Psalm: "what's in hand" notes of characters who aren't in the campaign any more (ids = the characters who are)
+export function handsStale(md, ids) {
+  const p = {}, H = "com.newscolos.hands/"; if (!Array.isArray(ids) || !ids.length) return p;
+  for (const k of Object.keys(md || {})) if (k.startsWith(H) && !ids.includes(k.slice(H.length))) p[k] = null;
+  return p;
+}

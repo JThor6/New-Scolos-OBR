@@ -23,6 +23,10 @@ Party pop-out; the other `.html` files are Owlbear pop-ups and the background pa
     fontkit, `fonts/` = headings). Only Mages and Priests get page 2. The Sheet Bridge's old exportPdf is no longer used.
 - Fight View = the same sheet HTML; a block shows there only if it has `data-fv="n"` (n = its place in the order).
 - `shared.js`, `rules.js`: shared by several pages (roll storage, Success Delta, initiative order, rules text).
+- Loading: `index.html` lists every module in `<link rel="modulepreload">` (a test fails if an import is added without it).
+  `bridgeGet` shares identical reads that overlap (`sharer` in `queue.js`); any save cancels the sharing.
+- Remembered in the browser: `drawOpen` (open / shut sections, `ns.folds`), `ns.lastTab`. Room storage is ~16 kB for
+  everything: `room.js` trims it, rolls older than 10 minutes leave the room (`rollsPatch`).
 - Pages import from these. Put new rules math in `logic/` as a plain function and call it from the page.
 
 ## Tests

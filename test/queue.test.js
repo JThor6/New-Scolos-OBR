@@ -31,3 +31,23 @@ test("limiter: no more than max at once, and an urgent call goes before the wait
   assert.equal(peak, 2);
   assert.ok(order.indexOf("save") < order.indexOf("r3"), order.join(","));
 });
+
+// Dec 24: opening the GM panel asked Google for the same notes three times at once. The same question asked again while
+// the first is still out now gets the first one's answer. A save in between means the old answer may be out of date: ask again.
+import { sharer } from "../logic/queue.js";
+test("sharer: the same read asked twice at once goes out once, and each asker gets its own copy", async () => {
+  const S = sharer(); let n = 0; const read = () => { n++; return new Promise(r => setTimeout(() => r({ ok: true, values: [[1]] }), 5)); };
+  const [a, b, c] = await Promise.all([S.get("notes", read), S.get("notes", read), S.get("other", read)]);
+  assert.equal(n, 2); a.values[0][0] = 9; assert.equal(b.values[0][0], 1); assert.ok(c.ok);
+  await S.get("notes", read); assert.equal(n, 3); // finished: a later read is a new one
+});
+test("sharer: a read after a save never gets the answer from before it", async () => {
+  const S = sharer(); let n = 0; const read = () => { const k = ++n; return new Promise(r => setTimeout(() => r(k), 5)); };
+  const before = S.get("s1", read); S.changed(); const after = S.get("s1", read), after2 = S.get("s1", read);
+  assert.deepEqual([await before, await after, await after2], [1, 2, 2]);
+});
+test("sharer: a read that fails fails for everyone waiting, and the next one tries again", async () => {
+  const S = sharer(); const bad = () => Promise.reject(new Error("no"));
+  const r = await Promise.allSettled([S.get("x", bad), S.get("x", bad)]); assert.ok(r.every(x => x.status === "rejected"));
+  assert.equal(await S.get("x", async () => 4), 4);
+});

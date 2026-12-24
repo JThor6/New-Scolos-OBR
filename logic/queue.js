@@ -18,3 +18,13 @@ export function limiter(max = 3) {
   return { run(fn, urgent = false) { return new Promise((ok, no) => { (urgent ? line.unshift.bind(line) : line.push.bind(line))({ fn, ok, no }); next(); }); },
     get busy() { return out; }, get waiting() { return line.length; } };
 }
+// Dec 24: the same read asked for again while the first is still on its way shares its answer (each asker gets its own
+// copy). changed() = something was saved: reads still out may be old, so the next asker starts a new one.
+export function sharer() {
+  const out = new Map();
+  return { get(key, read) {
+    const was = out.get(key); if (was) return was.then(v => structuredClone(v));
+    const p = Promise.resolve().then(read), drop = () => { if (out.get(key) === p) out.delete(key); };
+    out.set(key, p); p.then(drop, drop); return p.then(v => v); },
+  changed() { out.clear(); } };
+}

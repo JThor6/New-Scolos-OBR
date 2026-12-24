@@ -29,3 +29,11 @@ test("a power's short rule names its choices", () => {
   const r = shortRule([["What it does", "Pick one: Surge or Bullet Stop."], ["Surge", "Lift something."], ["Bullet Stop", "+2 Armor Bonus."], ["Limits", "Once."]]); assert.match(r, /Surge: Lift something\. Bullet Stop: \+2 Armor Bonus\./); assert.doesNotMatch(r, /Once/); });
 test("a minor school stops at Medium", () => { const l = mageSpells(book, "Ice", "Void"); assert.equal(l.filter(x => x.school === "Ice").length, 25); assert.equal(l.filter(x => x.school === "Void").length, 15); });
 test("names", () => { assert.equal(skillName("Melee Weapon Fighting (Swords, Axes, Knives, Poles)"), "Melee Weapon Fighting"); assert.equal(pdfName({ name: "Bishop/Null", orb: true }), "BishopNull - Orb Psalm Sheet.pdf"); assert.match(pdfName({ orb: false }), /blank/); });
+
+// Dec 24: the printed sheet showed a two-hander in one hand with the other hand empty, as if a shield could go there.
+import { handsMode } from "../logic/hands.js";
+test("gearSlots: Orb Psalm's two-handed weapon fills both hands on paper; New Scolos doesn't care", () => {
+  const g = [{ n: "Greatsword", where: "Right hand", size: "M", qty: 1, note: "Melee. Two-handed." }];
+  handsMode(true); const o = gearSlots(g); handsMode(false); const n = gearSlots(g);
+  assert.equal(o.right, "Greatsword"); assert.equal(o.left, "(both hands)"); assert.equal(n.left, "");
+});
