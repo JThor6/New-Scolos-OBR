@@ -50,5 +50,5 @@ Party pop-out; the other `.html` files are Owlbear pop-ups and the background pa
 - Playwright screenshots in standalone mode for anything visible.
 - Real-room behavior (initiative, Success Delta, pop-ups, room metadata) can only be tested by Jake in Owlbear.
 - Pull before editing: other sessions push to this repo too.
-- After pushing: tell Jake to reload with Ctrl+Shift+R, and say whether the Sheet Bridge (Apps Script) needs a new
+- After pushing: tell Jake to hit F5 (he asked not to be told Ctrl+Shift+R), and say whether the Sheet Bridge (Apps Script) needs a new
   deployment (with the link) or not.

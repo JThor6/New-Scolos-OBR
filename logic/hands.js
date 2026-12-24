@@ -3,7 +3,7 @@
 //   one-handed melee +1 · two-handed melee +2 · shield +1 armor · hand crossbow (one hand) +2 · bow or crossbow (two hands) +4
 //   Armor Bonus = Raw Str + armor (2) + shield (1). Nothing worn: Raw Str as it is. Armor or a shield: at least 0. Both: at least +1.
 // A two-hander takes both hands. A one-handed weapon in each hand: Attack Twice's second attack has no -1 (Dec 18).
-import { isAmmo } from "./ammo.js";
+import { isAmmo } from "./ammo.js"; import { KS_ATTACK, W_MEL } from "./combat.js";
 let on = false; // the page turns it on in an Orb Psalm room
 export const handsMode = (v) => { on = !!v; };
 const inHand = (it) => /^(right|left) hand$/i.test(it?.where || "");
@@ -79,4 +79,11 @@ export function startGear(e) {
   if (s.b) out.push(setHold({ n: name(e.wb, s.b), where: "Left hand", qty: 1, note: "Starting gear." }, s.b.h));
   if (s.ammo) out.push({ n: s.ammo === "arrows" ? "Quiver of arrows" : "Quiver of bolts", where: "Loadout", size: "M", qty: START_AMMO, note: "Ammo." });
   return out;
+}
+// An attack with a kind of weapon that isn't in hand (Dec 24): { n: the one in the Loadout ("" = none on them), kind } or null.
+// Bare hands, bombs, spells, powers' own rolls and tasers never count.
+export function notHeld(label, hn) {
+  const l = String(label || ""); if (!on || !hn || !KS_ATTACK.test(l) || /unconventional|spellcast|^⚡|^kill shot|martial|unarmed|brawl|boxing|taser|wolf's bite/i.test(l)) return null;
+  const kind = W_MEL.test(l) ? "melee" : "ranged", w = kind === "melee" ? hn.m : hn.r;
+  return w?.out ? { n: w.n, kind } : !w && kind === "ranged" ? { n: "", kind } : null;
 }

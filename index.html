@@ -1445,7 +1445,7 @@ import { DISTRICT_TAB, AT_MD, readDistrict, districtShops, placeName, atOf, whos
 import { HIRE_AVAIL, hireAvailOf, hireAvailSet, HIRE, hireList, hireAdd, hireOf, hiresFor, hireDrop, hireDays, hireNewDay, hideHires, hireCost, hireStats, hireSheet, hireName, isHireItem, isHireSheet, hireRate, starterShopFor, npcFromMonster } from "./logic/hire.js";
 import { sessionExport, exportName, bigMoment } from "./logic/export.js";
 import { msgUnread, msgReadAdd, msgText, msgAdd, msgsFor, msgPinned, msgTargetOk, msgReady, msgImgOk } from "./logic/msgs.js";
-import { handsMode, heldAs, twoHanded, handNumbers, handsKey, handsApply, setHold, holdKey, HOLDS, SETS, startGear, START_AMMO } from "./logic/hands.js";
+import { handsMode, heldAs, twoHanded, handNumbers, handsKey, handsApply, setHold, holdKey, HOLDS, SETS, startGear, START_AMMO, notHeld } from "./logic/hands.js";
 import { ammoMode, ammoKind, isAmmo, isShot, ammoPlan, ammoTake, addAmmo, markAmmo, countOf, asAmmo, AMMO_LOW, AMMO_WORD } from "./logic/ammo.js";
 import { giftOf, giveItem, bagEntry, bagAdd, bagTake, agoText, encounterLoot, creditsOf, parseNotesLoot } from "./logic/items.js";
 import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml, rulesLines, ORB } from "./rules.js?v=20261224c";
@@ -1617,9 +1617,26 @@ let proxy = null; // { id, name, vals }: the character the GM is rolling for fro
 const curVals = () => proxy?.vals || sheetVals;
 const myChar = () => String(curVals()?.[2]?.[2] || "").trim().slice(0, 30);
 const sheetPen = () => num(curVals()?.[11]?.[2]) || 0;
+// Orb Psalm (Jake, Dec 24): attacking with a weapon that isn't in your hands asks first, before a target is picked or
+// anything is spent. ◀ Back = nothing happened. heldYes: already answered for this attack (an Option asks before its COP).
+let heldYes = 0;
+function heldSure(label) {
+  const w = !ORB || proxy || Date.now() < heldYes || /second attack/i.test(String(label || "")) ? null : notHeld(label, handsNow());
+  if (!w) return Promise.resolve(true);
+  return new Promise((done) => { document.getElementById("tpick")?.remove();
+    const d = document.createElement("div"); d.id = "tpick"; d.className = "tpick";
+    d.innerHTML = `<div class="tpb"><button class="tpback" title="Go back: nothing is rolled or spent">◀ Back</button>
+      <div class="tph"><b>Are you sure?</b> ${w.n ? `<b>${esc2(w.n)}</b> isn't in your hands. It's in your Loadout.` : "You don't have a ranged weapon in your hands."}</div>
+      <button class="tpgo">Attack anyway</button><div class="pwtn">To switch weapons, tap the item under Gear, then tap a hand.</div></div>`;
+    d.querySelector(".tpback").onclick = (e) => { e.stopPropagation(); d.remove(); done(false); };
+    d.querySelector(".tpgo").onclick = (e) => { e.stopPropagation(); d.remove(); heldYes = Date.now() + 60e3; done(true); };
+    document.body.appendChild(d); });
+}
 async function quickRoll(modText, label, whoName, br = "", monPen = 0, cs = null) {
   if (!whoName && !isGM && !standalone) { const h = hireOf(hires, sheetId()); if (h && !(h.days > 0)) { obrNote(`${h.name}'s contract is up: they won't do anything until ${h.ownerName || "their boss"} pays another day.`, "WARNING"); return; } }
   if (rollBusy) { if (whoName && /^attack\b/i.test(String(label || ""))) gmNote("Still finishing the last roll: tap the attack again in a second."); return; } // used to do nothing at all
+  if (!whoName && !(await heldSure(label))) return;
+  heldYes = 0; if (rollBusy) return;
   // area attack (monster or character, GM or player): pick everyone it hits, then roll (Jake, Nov 29)
   // Monster attacks (Nov 30): only names that say area / everyone / cone / burst / "up to N targets" (attackTargets).
   // A distance alone ("Chain Whip (15 ft…", "Snub Pistol (30 ft…") is one target. Characters' attacks keep the AREA words.
@@ -1718,7 +1735,7 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
   if (!standalone && meltDisaster(r.label, dice)) { const who1 = myChar(); setTimeout(() => announcePower("disaster", "", "", who1), 2600); } // the whole table sees it, not just the roller (Dec 24)
   if (ORB && !standalone && ad?.every && KS_ATTACK.test(label) && dice.every(d => d < 0)) setTimeout(() => announcePower("followed", "", "", myChar()), 2600); // Slip Between on -, -, -, -
   if (!standalone && /shockwave/i.test(r.label) && meltDisaster(r.label, dice)) obrNote("DISASTER: the surge hits everyone within 30 ft, friend or foe, you included: 6 damage minus Armor Bonus. Then you pass out.", "WARNING"); // Dec 16: Shockwave too
-  if (ORB && !whoName && !proxy && KS_ATTACK.test(label) && !/unconventional|spellcast|^⚡/i.test(label)) { const hn = handsNow(), w = hn && (W_MEL.test(label) ? hn.m : hn.r); if (w?.out) nt.push(`${w.n} isn't in hand`); }
+  { const nh = !whoName && !proxy ? notHeld(label, handsNow()) : null; if (nh) nt.push(nh.n ? `${nh.n} isn't in hand` : "No ranged weapon in hand"); } // the table sees it too
   const shot = ORB && !whoName && isShot(label, W_MEL, W_RNG) ? { id: proxy ? proxy.id : sheetId(), who: myChar(), label, pc: !!proxy } : null; // Orb Psalm: this attack takes ammo
   if (shot) { const p = ammoPlan(gearState.get(shot.id) || cache.get("gear." + shot.id), label); if (p?.out) nt.unshift(`Out of ${p.what}`); }
   if (pen) r.pen = pen; if (nb) r.nb = nb; if (pb) r.pb = pb; if (nt.length) r.nt = nt.slice(0, 3); // shown separately on the Success Delta breakdown (Nov 29)
@@ -9633,6 +9650,7 @@ const putTg = (pick) => { if (pUse() && pTgtOn()) { pTgt = pick; pTgtDraw(); } e
 const tgPicked = () => (pUse() && pTgtOn() ? pTgt.length : 0) + (pickTg?.length || 0);
 // Ask who an attack is aimed at, BEFORE anything is spent or rolled. Returns false if they backed out.
 async function targetFirst(label) {
+  if (!(await heldSure(label))) return false; // Orb Psalm: that weapon isn't in hand
   if (!askTargetFirst({ label, standalone, whoName: "", picked: tgPicked(), noAsk: noAskOnce })) return true;
   // several targets (Shockwave on everyone within 10 ft, area spells): the area picker, all of them, then the roll
   if (heroTargets(label, "") > 1) { try { const names = await areaNames(myChar()); if (!names.length) return true;

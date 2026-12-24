@@ -66,3 +66,22 @@ test("swapping to a two-hander puts both the sword and the shield away, or nothi
   const r = clearHands(g, 2, "Right hand"); assert.ok(!r.err, r.err); assert.deepEqual(r.items.map(x => x.where), ["Loadout", "Loadout", "Loadout"]); assert.equal(moveItem(r.items, 2, "Right hand").items[2].where, "Right hand");
   const full = [...g, I("Rope", "Loadout", "", "M"), I("Tent", "Loadout", "", "M"), I("Quiver", "Loadout", "", "M")]; assert.match(clearHands(full, 2, "Right hand").err, /No room/); assert.equal(full[0].where, "Right hand");
 }));
+
+// Dec 24 (Jake: "Are you sure you're not holding it?" so people don't just automatically do it)
+import { notHeld } from "../logic/hands.js";
+test("notHeld: attacking with a kind of weapon that isn't in hand", () => orb(() => {
+  const mel = "Melee Weapon Fighting (Swords, Axes, Knives, Poles)", rng = "Ranged Weapons (Bows, Crossbows)";
+  const sword = handNumbers([I("Rapier", "Right hand"), I("Yew longbow", "Loadout")], 0), bow = handNumbers([I("Yew longbow", "Right hand"), I("Rapier", "Loadout")], 0), only = handNumbers([I("Rapier", "Right hand")], 0), none = handNumbers([I("Rope", "Loadout")], 0);
+  assert.equal(notHeld(rng, sword)?.n, "Yew longbow"); assert.equal(notHeld(mel, sword), null);
+  assert.equal(notHeld(mel, bow)?.n, "Rapier"); assert.equal(notHeld(rng, bow), null);
+  assert.deepEqual(notHeld(rng, only), { n: "", kind: "ranged" }); // no ranged weapon anywhere
+  assert.equal(notHeld(mel, none), null); // bare hands are always in hand
+  assert.equal(notHeld("⚔ Attack Twice · " + rng, sword)?.n, "Yew longbow");
+  assert.equal(notHeld(rng, handNumbers([I("Throwing knives", "Right hand")], 0)), null);
+}));
+test("notHeld: never asks for things that aren't a held weapon", () => orb(() => {
+  const bow = handNumbers([I("Yew longbow", "Right hand"), I("Rapier", "Loadout")], 0);
+  for (const l of ["Martial Arts", "Unarmed fighting", "⚡ Beast Shape · Wolf's bite (Melee Weapon Fighting)", "Unconventional Weapons · Alchemist's bomb", "Spellcasting · Fire Bolt", "Perception", "KILL SHOT · Ranged Weapons", "Melee Weapon · Taser", "", null]) assert.equal(notHeld(l, bow), null, String(l));
+  assert.equal(notHeld("Melee Weapon Fighting", null), null); // no gear on the sheet
+}));
+test("notHeld: New Scolos never asks", () => { const g = handNumbers([I("Yew longbow", "Right hand"), I("Rapier", "Loadout")], 0); assert.equal(notHeld("Melee Weapon Fighting", g), null); });
