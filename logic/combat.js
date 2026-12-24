@@ -432,3 +432,7 @@ export const atkLabel = (l) => /meltdown\s*·\s*surge/i.test(String(l || "")) ? 
 export function askTargetFirst({ label, standalone, whoName, picked, noAsk }) {
   return !standalone && !whoName && !(picked > 0) && !noAsk && atkLabel(label);
 }
+
+// A roll's label, kept to what the cards show. Too long: the skill's own list goes first ("Melee Weapon Fighting (Swords, Axes,
+// Knives, Poles) +2 risen" lost its "+2 risen"), then the end is cut.
+export const fitLabel = (label, max = 60) => { const s = String(label || ""); return s.length <= max ? s : s.replace(/\s*\([^()]*,[^()]*\)/, "").slice(0, max); };

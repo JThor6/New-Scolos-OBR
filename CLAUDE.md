@@ -11,6 +11,8 @@ Party pop-out; the other `.html` files are Owlbear pop-ups and the background pa
   - `combat.js`: Combat Options, attack skills, monster attack text, who can defend
   - `ammo.js`: Orb Psalm only: arrows, bolts, stones and shot. "Ammo." in an item's notes means it's counted; a ranged attack
     takes one for the weapon in hand (`ammoSpend` in index.html saves it)
+  - `hands.js`: Orb Psalm only: one / two-handed weapons, shields, bows. The gear in hand sets Melee / Ranged Damage and Armor
+    (`handNumbers`); shared as room key `com.newscolos.hands/<sheet id>` because the bridge can't write H23:H25
   - `effects.js`: the shared effects list: is an effect still on, and what it does to a roll (`fxPlan`, `fxAct`)
   - `sheet.js`: reading a character sheet's values (skills, New Day, COP, points)
   - `chargen.js`: Character Creator rules

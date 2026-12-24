@@ -916,7 +916,7 @@
   .gearslot { border:1px solid #33364a; border-radius:8px; padding:4px 6px; background:var(--paper); }
   .gearslot > small { display:block; color:var(--dim); font:800 10px system-ui; letter-spacing:.6px; margin-bottom:2px; }
   .gemp { color:#5c6178; font-size:12px; font-style:italic; }
-  .g3h { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; } /* Dec 7 (Jake): Armor, Left hand, Right hand on one line */
+  .g2hand { grid-column:span 2; } .scr-phone .g2hand { grid-column:auto; } .g3h { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; } /* Dec 7 (Jake): Armor, Left hand, Right hand on one line */
   /* Dec 7 (Jake: "I hate having the boxes bounce"): Armor and the two hands are one fixed height, full or empty;
      a long name or note gets smaller text instead of a taller box */
   .gearslot[data-drop="Armor"], .gearslot[data-drop="Left hand"], .gearslot[data-drop="Right hand"] { height:70px; box-sizing:border-box; overflow:hidden; display:flex; flex-direction:column; }
@@ -1327,6 +1327,7 @@
   #cg .gname { font-size:16px; padding:9px 11px; margin-bottom:4px; }
   #cg .gtcards { gap:8px; } #cg .gtc2 { position:relative; background:#15122a; border:1px solid #3a3360; border-radius:10px; padding:10px 12px 11px; gap:5px; font:12.5px/1.4 system-ui; overflow:hidden; } #cg .gtc2 b { font-size:20px; color:#efeaff; padding-right:40px; } #cg .gtw { color:#b9b3d2; -webkit-line-clamp:4; } #cg .gtc2:hover { border-color:#8069cc; } #cg .gtc2.on { background:#2a2150; border-color:#a48df0; } #cg .gtc2.on .gtw { color:#e4def8; }
   .gtico { fill:none; stroke:currentColor; stroke-width:1.4; stroke-linejoin:round; stroke-linecap:round; } #cg .gtc2 .gtico { position:absolute; top:8px; right:9px; width:34px; height:34px; color:#6f5fb0; } #cg .gtc2.on .gtico { color:#c7b6ff; }
+  #cg .gsets { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px; margin:6px 0 10px; } #cg .gset2 { display:flex; flex-direction:column; gap:2px; align-items:flex-start; text-align:left; padding:9px 11px; min-height:58px; border:1px solid #4a4a4a; border-radius:3px; background:#101010; color:#e8e8e8; cursor:pointer; } #cg .gset2 b { font-size:14px; } #cg .gset2 small { color:#b8b8b8; font-size:11.5px; } #cg .gset2:hover { border-color:#8a8a8a; } #cg .gset2.on { border-color:#a3303c; background:#240d10; box-shadow:0 0 0 1px #a3303c; }
   #cg .gtat { font-size:10px; background:#0d0b1a; color:#8fe0ae; padding:2px 7px; } #cg .gtat.two { color:#c3bcde; }
   .ghero { display:flex; align-items:center; gap:12px; margin:18px 0 8px; padding-bottom:8px; border-bottom:1px solid #4a4175; scroll-margin-top:calc(var(--hdrH, 0px) + 6px); } .ghero .gtico { width:44px; height:44px; color:#a48df0; } .ghero b { font:400 30px/1 'Bangers', Impact, sans-serif; letter-spacing:1.5px; color:#f3f0ff; }
   #cg .grun { padding:9px 12px; font-size:13.5px; line-height:1.45; } #cg .grun div { margin:7px 0; } #cg .grun small { color:#a59dc6; font-size:11px; }
@@ -1441,11 +1442,12 @@ import { DISTRICT_TAB, AT_MD, readDistrict, districtShops, placeName, atOf, whos
 import { HIRE_AVAIL, hireAvailOf, hireAvailSet, HIRE, hireList, hireAdd, hireOf, hiresFor, hireDrop, hireDays, hireNewDay, hideHires, hireCost, hireStats, hireSheet, hireName, isHireItem, isHireSheet, hireRate, starterShopFor, npcFromMonster } from "./logic/hire.js";
 import { sessionExport, exportName, bigMoment } from "./logic/export.js";
 import { msgUnread, msgReadAdd, msgText, msgAdd, msgsFor, msgPinned, msgTargetOk, msgReady, msgImgOk } from "./logic/msgs.js";
+import { handsMode, heldAs, twoHanded, handNumbers, handsKey, handsApply, setHold, holdKey, HOLDS, SETS, startGear, START_AMMO } from "./logic/hands.js";
 import { ammoMode, ammoKind, isAmmo, isShot, ammoPlan, ammoTake, addAmmo, markAmmo, countOf, asAmmo, AMMO_LOW, AMMO_WORD } from "./logic/ammo.js";
 import { giftOf, giveItem, bagEntry, bagAdd, bagTake, agoText, encounterLoot, creditsOf, parseNotesLoot } from "./logic/items.js";
 import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml, rulesLines, ORB } from "./rules.js?v=20261224c";
 // Orb Psalm (Dec 13): the rules sheet's Conversion tab (A New Scolos word, B Orb Psalm word) feeds the on-screen word swap
-ammoMode(ORB); // Dec 24 (Jake): arrows, bolts and bags of rocks count down in Orb Psalm; New Scolos doesn't track ammo
+handsMode(ORB); ammoMode(ORB); // Dec 24 (Jake): arrows, bolts and bags of rocks count down in Orb Psalm; New Scolos doesn't track ammo
 if (ORB) getTab("Conversion").then(v => saveTerms((v || []).slice(1))).catch(() => {});
 import { powerKey } from "./logic/orbterms.js?v=20261224c";
 import { ORB_ACTIVE, BEASTS, eduApplies, lessonOrder, mainPower, weakHit, hideRow as hideNote } from "./logic/orbpowers.js";
@@ -1455,14 +1457,14 @@ const coDef = (n) => coDef0(n, ORB), ksWeapon = (l) => ksWeapon0(l, ORB);
 import { num, sgn, nm, tc, pCell , encSplit, encFix, fitFont, errText } from "./logic/util.js";
 import { downNow, liveTrack, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, monWoundBox, isLightMook, undoPick, monSnap, monSnapDiff, pcMarksToRestore, withPending, woundSaid, trackOf, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF, monMarkState, marksToRestore } from "./logic/wounds.js";
 import { SPELL_SIZES, castOdds, schoolsFromNotes, spellMath, spellFx, holdOf, holdLabel, HOLD_MARK, saveOf, saveLabel, SAVE_MARK } from "./logic/spells.js";
-import { actSlot, actMerge, actSplit, overclockFx, overclockCrew, surgeFx, coRollTargets, coKey, coDef as coDef0, copLeftOf, copLadder, copMaxOf, W_MEL, W_RNG, KS_ATTACK, ksWeapon as ksWeapon0, atkLabel, askTargetFirst, tierRoll, meltDisaster, kindOfName, defAttr, canDefend, monRowOf, partyMatch, pickToggle, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monLineFor, SAY, deathBurstWound, fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, heroTargets, encounterWith, turnSkipTags, attackKind, pickerExtras, coPick } from "./logic/combat.js";
+import { fitLabel, actSlot, actMerge, actSplit, overclockFx, overclockCrew, surgeFx, coRollTargets, coKey, coDef as coDef0, copLeftOf, copLadder, copMaxOf, W_MEL, W_RNG, KS_ATTACK, ksWeapon as ksWeapon0, atkLabel, askTargetFirst, tierRoll, meltDisaster, kindOfName, defAttr, canDefend, monRowOf, partyMatch, pickToggle, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monLineFor, SAY, deathBurstWound, fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, heroTargets, encounterWith, turnSkipTags, attackKind, pickerExtras, coPick } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct, fxStack, holdFree, saveDone, saveTurnClears } from "./logic/effects.js";
 import { attrStartCost, attrFixCells, skillFixCells, xpFixCells } from "./logic/fix.js";
 import { checkSkills, checkAttrs, guessStarts, respecSummary, START_SLOTS, setOf, applySet, swapInSet, specSplit, specName, specErrors } from "./logic/respec.js";
 import { cellQueue, withTimeout, limiter } from "./logic/queue.js";
 import { heroFromSheet, monstersFromTracker, simBrief, pctSpan } from "./logic/sim.js";
 import { roomClean, bytesOf, staleInit } from "./logic/room.js";
-import { liveOf, liveApply, liveDiff, liveFresh, isLiveBody, liveWins } from "./logic/live.js";
+import { rawStore, liveOf, liveApply, liveDiff, liveFresh, isLiveBody, liveWins } from "./logic/live.js";
 import { findGrid, guessSquares, suggestSizes, withAcross, mapPlace, mapName } from "./logic/maps.js";
 import { NPC, npcList, npcToggle, forPlayer, mustRepick } from "./logic/npc.js";
 const BL = limiter(3); // Sheet Bridge: 3 calls at a time from this window, saves first (Nov 30)
@@ -1473,7 +1475,7 @@ import { tapTwice } from "./logic/confirm.js";
 import { FITS, feelMod, feelLabel, feelBanner, parseFeel, cleanFeel, FEEL_MAX } from "./logic/feeling.js";
 import { bulkRun, bulkSettle, slowTwice } from "./logic/bulk.js";
 import { xpRows, xpAward, attendFrom, groupOk, sessionSheet, attendWho } from "./logic/xp.js";
-import { SHOP_SOLD, stockLeft, stockSell, isThrownItem, grenadeInfo, isBag, isHeel, heelOn, inHeel, hideInHeel, LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, gearUndoOk, GEAR_UNDO_MS, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, CREDITS_MAX, keepPins, healItemTap, isHealItem, healItemSteps, healItemOk, healUsedUp, ZERO_SHOP, isSpareSec, SPARE_NOTE, shopSections } from "./logic/gear.js";
+import { clearHands, SHOP_SOLD, stockLeft, stockSell, isThrownItem, grenadeInfo, isBag, isHeel, heelOn, inHeel, hideInHeel, LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, gearUndoOk, GEAR_UNDO_MS, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, CREDITS_MAX, keepPins, healItemTap, isHealItem, healItemSteps, healItemOk, healUsedUp, ZERO_SHOP, isSpareSec, SPARE_NOTE, shopSections } from "./logic/gear.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow, initReorder } from "./logic/turns.js";
 import { withinFt, bulletStopAllyOn } from "./logic/area.js";
 import { TOKEN_RINGS, TOKEN_FT, tokenName, tokenKey, isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, selTargetNames, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList , swapPlan} from "./logic/tokens.js";
@@ -1704,9 +1706,9 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
   if (edu && eduApplies(label)) { m += ACTIVE[edu.n].edu; label = `${label} · Expensive Education +${ACTIVE[edu.n].edu}`; setTimeout(() => endActive("", edu.n), 0); }
   if (nb) label = `${label || "Roll"} · ${nb > 0 ? "+" + nb + " bonus" : nb + " penalty"}`;
   const dice = ks ? [1, 1, 1, 1] : real || [rollDie(), rollDie(), rollDie(), rollDie()];
-  if (real) label = (String(label || "Roll").slice(0, 46) + " · analog").trim(); // rolled with physical dice, typed in
+  if (real) label = (fitLabel(label || "Roll", 46) + " · analog").trim(); // rolled with physical dice, typed in
   const who = whoName || (standalone ? "Test" : await OBR.player.getName());
-  const r = { id: crypto.randomUUID().slice(0, 8), pid: me || "local", who, label: String(label || "").slice(0, 60), dice, mod: m, total: dice.reduce((a, b) => a + b, 0) + m, ts: Date.now() };
+  const r = { id: crypto.randomUUID().slice(0, 8), pid: me || "local", who, label: fitLabel(label), dice, mod: m, total: dice.reduce((a, b) => a + b, 0) + m, ts: Date.now() };
   { const tr = tierRoll(r.label, dice, r.total); // Dec 9: Surge / big feat tiers say if it made it
     if (tr) { r.label = (r.label.slice(0, 46) + (tr.disaster ? " · DISASTER" : tr.made ? " · MADE IT" : " · MISSED")).slice(0, 60);
       if (!tr.made && !standalone && /·\s*surge/i.test(label)) obrNote(tr.disaster ? "DISASTER: the surge hits everyone within 30 ft, you included: 6 damage minus Armor Bonus. Then you pass out."
@@ -1718,6 +1720,7 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
   if (!standalone && meltDisaster(r.label, dice)) { const who1 = myChar(); setTimeout(() => announcePower("disaster", "", "", who1), 2600); } // the whole table sees it, not just the roller (Dec 24)
   if (ORB && !standalone && ad?.every && KS_ATTACK.test(label) && dice.every(d => d < 0)) setTimeout(() => announcePower("followed", "", "", myChar()), 2600); // Slip Between on -, -, -, -
   if (!standalone && /shockwave/i.test(r.label) && meltDisaster(r.label, dice)) obrNote("DISASTER: the surge hits everyone within 30 ft, friend or foe, you included: 6 damage minus Armor Bonus. Then you pass out.", "WARNING"); // Dec 16: Shockwave too
+  if (ORB && !whoName && !proxy && KS_ATTACK.test(label) && !/unconventional|spellcast|^⚡/i.test(label)) { const hn = handsNow(), w = hn && (W_MEL.test(label) ? hn.m : hn.r); if (w?.out) nt.push(`${w.n} isn't in hand`); }
   const shot = ORB && !whoName && isShot(label, W_MEL, W_RNG) ? { id: proxy ? proxy.id : sheetId(), who: myChar(), label, pc: !!proxy } : null; // Orb Psalm: this attack takes ammo
   if (shot) { const p = ammoPlan(gearState.get(shot.id) || cache.get("gear." + shot.id), label); if (p?.out) nt.unshift(`Out of ${p.what}`); }
   if (pen) r.pen = pen; if (nb) r.nb = nb; if (pb) r.pb = pb; if (nt.length) r.nt = nt.slice(0, 3); // shown separately on the Success Delta breakdown (Nov 29)
@@ -1744,7 +1747,7 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
     else if (/^⚡\s*hijack\b.*burn their gear/i.test(r.label)) { r.atk = 1; r.db = 2; r.dbk = "power"; r.dfa = "Intellect"; } // Hacker: vs their Intellect, Damage Bonus +2
     else if (KS_ATTACK.test(r.label) || /spellcast/i.test(r.label) || melt) { r.atk = 1;
       const spc = /spellcast/i.test(r.label), mel = !spc && W_MEL.test(r.label), rng = !spc && !mel && W_RNG.test(r.label); // a spell named "Blade Storm" is still a spell
-      const db = melt ? 4 : mel ? num(V("H23")) : rng ? num(V("H24")) : null; // Meltdown's shockwave: Damage = Delta + 4 (Subject Zero tab)
+      const db = melt ? 4 : mel ? (ORB && /wolf's bite/i.test(r.label) ? Math.max(0, 2 + (num(V("C8")) ?? 0)) : num(V("H23"))) : rng ? num(V("H24")) : null; // Meltdown's shockwave: Damage = Delta + 4 (Subject Zero tab)
       if (db != null) { r.db = db; r.dbk = melt ? "power" : mel ? "melee" : "ranged"; } else if (melt) r.pwd = 1; else if (/spellcast/i.test(r.label)) r.sp = 1; }
   } else if (cs) { // a monster card: Attack uses its Offense, and its Armor counts when it defends
     const ab = num(cs.ab), db = num(cs.db); if (ab != null) r.ab = ab;
@@ -2110,8 +2113,18 @@ async function showSheetTab() {
 // or the GM's window if this one closed first). Everything else (skills, XP, Manage Character) still saves to Google.
 const LIVE = "com.newscolos.live/";
 let liveMd = {}, liveKey = "";
-const gRaw = new Map(), gRawT = new Map(); // id -> the last values Google gave, and when (before the room's state goes on top): what a background save compares to
-const withLive = (id, v) => { const e = liveMd[id]; return Array.isArray(v) && liveFresh(e, Date.now()) ? liveApply(v, e) : v; };
+const gRaw = rawStore(), gRawT = new Map(); // id -> the last values Google gave, and when (before the room's state goes on top): what a background save compares to
+// Orb Psalm (Dec 24): Melee / Ranged Damage Bonus and Armor Bonus come from what's in a character's hands. The window with the
+// sheet open works them out from the gear; the room keeps one short line per character so every other screen has them too.
+const HANDSMD = "com.newscolos.hands/"; let handMd = {};
+const withHands = (id, v) => ORB && handMd[id] ? handsApply(v, handMd[id]) : v;
+function handsNow() { const g = ORB && sheetVals && TYPES.some(t => t.trim().toLowerCase() === V("C4").trim().toLowerCase()) ? gearNow() : null; return Array.isArray(g) && g.length ? handNumbers(g, num(V("C8")) ?? 0) : null; }
+function handsSync() { // true: the numbers changed
+  const n = handsNow(), id = sheetId(); if (!n || !id || proxy) return false;
+  const k = handsKey(n), was = [22, 23, 24].map(r => num(sheetVals[r]?.[7]) ?? "").join("/"); if (was !== k) sheetVals = handsApply(sheetVals, k);
+  if (handMd[id] !== k) { handMd = { ...handMd, [id]: k }; if (!standalone && OBR.isReady) OBR.room.setMetadata({ [HANDSMD + id]: k }).catch(() => {}); }
+  return was !== k; }
+const withLive = (id, v) => { const e = liveMd[id]; return withHands(id, Array.isArray(v) && liveFresh(e, Date.now()) ? liveApply(v, e) : v); };
 async function liveSet(id, v, name) {
   if (standalone || !id || id === "__party" || !Array.isArray(v)) return false;
   const e = { ...liveOf(v), name: String(name || v?.[2]?.[2] || "").trim().slice(0, 40), t: Date.now(), saved: 0 };
@@ -2129,7 +2142,7 @@ async function liveBase(id) {
   return newestOf(id, v, at);
 }
 // values read at time `at` (0 = unknown), with the room's entry on top if that entry is newer
-function newestOf(id, v, at = 0) { const e = liveMd[id]; return Array.isArray(v) && liveWins(e, Date.now(), at) ? liveApply(v, e) : v; }
+function newestOf(id, v, at = 0) { const e = liveMd[id]; return withHands(id, Array.isArray(v) && liveWins(e, Date.now(), at) ? liveApply(v, e) : v); }
 const bgT = new Map(), bgRun = new Set();
 function bgSaveSoon(id, ms = 600) { clearTimeout(bgT.get(id)); bgT.set(id, setTimeout(() => bgSave(id).catch(() => {}), ms)); }
 async function bgSave(id, tries = 0) {
@@ -2153,9 +2166,10 @@ async function bgSave(id, tries = 0) {
 // every window: the room's live state changed -> put it on the open sheet and the party lists
 function liveSync(md) {
   const next = {}; for (const [k, v] of Object.entries(md || {})) if (k.startsWith(LIVE) && v) next[k.slice(LIVE.length)] = v;
-  const key = JSON.stringify(next); if (key === liveKey) return; liveKey = key;
-  const changed = Object.keys({ ...next, ...liveMd }).filter(id => JSON.stringify(next[id]) !== JSON.stringify(liveMd[id]));
-  liveMd = next; if (!changed.length) return;
+  const hands = {}; if (ORB) for (const [k, v] of Object.entries(md || {})) if (k.startsWith(HANDSMD) && v) hands[k.slice(HANDSMD.length)] = v;
+  const key = JSON.stringify([next, hands]); if (key === liveKey) return; liveKey = key;
+  const changed = Object.keys({ ...next, ...liveMd, ...hands, ...handMd }).filter(id => JSON.stringify(next[id]) !== JSON.stringify(liveMd[id]) || hands[id] !== handMd[id]);
+  liveMd = next; handMd = hands; if (!changed.length) return;
   try { const id = sheetId(); if (sheetVals && changed.includes(id) && liveFresh(liveMd[id], Date.now())) {
     const hurtN = (v) => liveOf(v).w.split("").filter(x => x === "1").length, wasN = hurtN(sheetVals);
     sheetVals = liveApply(sheetVals, liveMd[id]);
@@ -2263,7 +2277,7 @@ function layout() {
 }
 // Skill and option names show in Title Case on the sheet ("knowledge religion" -> "Knowledge Religion"); the Google Sheet keeps what was typed
 const drawOpen = {}; // which fold-out drawers are open, so the 30-second refresh doesn't snap them shut
-function drawSheet() {
+function drawSheet() { if (ORB) handsSync();
   // the background page needs to know who you're playing, for the "DEFEND!" pop-up when Target Lock picks you
   if (!standalone && !isGM && sheetVals) try { store.set("ns.myChar:" + OBR.room.id, myChar()); } catch {}
   if (mgrOn) return drawManager();
@@ -3348,6 +3362,7 @@ async function ammoSpend(s) {
     if (!standalone) await OBR.room.setMetadata({ [SHEETPING]: { id: s.id, ts: Date.now() } }).catch(() => {}); }).catch(() => {});
   return ammoLine;
 }
+const holdBtns = (it, i) => ORB && isGM && !isAmmo(it) && it.where !== "Armor" && (heldAs(it) || gearOpen === i) ? `<div class="gmsz ammoset"><small>GM: held as</small>${Object.keys(HOLDS).map(k => `<button class="gsz2 ${holdKey(it) === k ? "on" : ""}" data-ghold="${i}" data-h="${k}" title="${esc2(HOLDS[k])}">${k}</button>`).join("")}</div>` : "";
 const qx = (it) => isAmmo(it) || (it.qty || 1) > 1 ? ` <span class="gq ${isAmmo(it) && !countOf(it) ? "gq0" : ""}">×${countOf(it)}</span>` : "";
 // picked up: change the count by hand (arrows picked back up, more bought)
 const ammoHtml = (it, i) => isAmmo(it) && gearEdit() ? `<div class="gmsz ammoset"><small>${esc2(String(AMMO_WORD[ammoKind(it.n)] || "ammo").toUpperCase())}: ${countOf(it)}</small>${[-1, 1, 10].map(n => `<button class="gsz2" data-gam="${i}" data-n="${n}" title="${n > 0 ? `Put ${n} back in` : "Take one out"}">${n > 0 ? "+" + n : "−1"}</button>`).join("")}</div>` : "";
@@ -3362,6 +3377,7 @@ async function saveGearUndoable(items) {
 // Dec 7 (Jake: "it bounces so much"): a gear change redraws ONLY the gear section, never the whole sheet
 function gearRedraw() {
   const sec = $("gearsec"); if (!sec || !Array.isArray(gearNow()) || mgrOn) return drawSheet(); // Dec 22: this called itself forever (a sheet with no Gear tab yet)
+  if (ORB && handsSync()) return drawSheet(); // what's in hand changed the numbers above
   const y = window.scrollY; sec.innerHTML = gearHtml(); if ($("fvitems")) $("fvitems").innerHTML = fightItems(); bindGear(); if (window.scrollY !== y) window.scrollTo(0, y);
   document.querySelectorAll(".shead .cred").forEach(c => { c.textContent = `¤ ${(num(V("F7")) ?? 0).toLocaleString("en-US")} credits`; }); // the credits under the name
 }
@@ -3395,7 +3411,7 @@ function gearHtml() {
   return `<div class="stabrow"><div class="stab">GEAR</div><span class="stabbtns"><span class="ldp ${pts > LOAD_MAX ? "over" : ""} ${newShopper() || shopOn ? "neon" : ""}" title="Loadout: what you carry besides your armor and the weapons in your hands. Small 1, Medium 2, Large 4. Max ${LOAD_MAX} (two Large)">LOADOUT ${pts} / ${LOAD_MAX}</span>${edit ? `${(() => { const shut = !standalone && !shopOpen0() && !newShopper(); /* Dec 7 (Jake): shops off = a faint button nobody can press */ const closing = shopOn && !shut && !standalone; return `<button id="shopb" class="gshopb ${closing ? "closing" : newShopper() || shopOn ? "neon" : ""} ${shut ? "shut" : ""}" ${shut ? "disabled" : ""} title="${shut ? "The shops are closed. The GM opens them." : closing ? "Close the shop" : esc2(shopOpen0() && shopState.tab ? shopState.tab : "Shops")}">${closing ? "✕ Close shop" : "🛒 Shop"}</button>`; })()}` : ""}</span></div>
     ${gearMsg ? `<div class="gmsg gearnote">${esc2(gearMsg)}</div>` : ""}
     ${newShopHtml()}${lootHtml()}
-    <div class="gearb"><div class="g3h">${slot("ARMOR", ["Armor"])}${slot("LEFT HAND", ["Left hand"])}${slot("RIGHT HAND", ["Right hand"])}</div>
+    <div class="gearb"><div class="g3h">${slot("ARMOR", ["Armor"])}${(() => { const hs = at(HANDS); return hs.length === 1 && twoHanded(hs[0][0]) ? slot("BOTH HANDS", [hs[0][0].where]).replace("gearslot", "gearslot g2hand") : slot("LEFT HAND", ["Left hand"]) + slot("RIGHT HAND", ["Right hand"]); })()}</div>
       <div class="gearslot" data-drop="Loadout"><small>LOADOUT <b class="ldleft ${pts > LOAD_MAX ? "over" : pts === LOAD_MAX ? "full" : ""}">${pts} / ${LOAD_MAX}${pts > LOAD_MAX ? " · over: stash something" : pts === LOAD_MAX ? " · full, can't take more" : ` · ${LOAD_MAX - pts} left`}</b> <span class="dimn">(S 1 · M 2 · L 4)</span>${edit && gearUndoOk(gearUndo, g, Date.now()) ? ` <button class="gundo" id="gearUndo" title="Take back your last item change (use, trash or move)">↩ Undo</button>` : ""}</small>${ldGrid()}<div id="itempick" class="healpick" hidden></div></div>
       <details class="dr gstash" data-k="stash" data-drop="Stash House" ${drawOpen.stash ? "open" : ""}><summary>STASH HOUSE <small>${stash.length}</small></summary><div class="drb">${stash.map(([it, i]) => row(it, i)).join("") || `<div class="gemp">empty</div>`}</div>${edit && stash.length ? (() => { const h = ginfoInner(["Stash House"]); return `<div class="ginfo ${h ? "on" : ""}" data-areas="Stash House">${h}</div>`; })() : ""}</details>
       ${edit && gearTrash && g[gearTrash.i]?.n === gearTrash.n ? `<div class="gtrashask" id="gTrashAsk"><em>Put down ${!isAmmo(g[gearTrash.i]) && (g[gearTrash.i].qty || 1) > 1 ? "one " : ""}<b>${esc2(gearTrash.n)}</b>?</em><span>${standalone ? "" : `<button class="gbtn" id="gDropYes" title="Set it down where you are">DROP</button>`}<button class="gbtn gyes" id="gTrashYes" title="Gone for good (Undo brings it back right away)">DELETE</button></span></div>` // Dec 10 (Jake): DROP keeps it for the GM, DELETE throws it away
@@ -3405,7 +3421,7 @@ function gearHtml() {
 // Dec 7 (Jake): picking things up changes nothing but the highlight and the description box (no redraw, no jump)
 function gmSizesHtml(it, i) { return isGM && !isWeapon(it) ? `<div class="gmsz"><small>GM: size</small>${GSIZES.filter(z => z !== "Worn" || it.where === "Armor" || it.size === "Worn").map(z => `<button class="gsz2 ${it.size === z ? "on" : ""}" data-gs="${i}" data-z="${z}" title="${SZ_TIP[z]}">${z}</button>`).join("")}<button class="gsz2 ${isBag(it) ? "on" : ""}" data-gbag="${i}" title="A bag: takes its size once however many are inside; USE takes one out">BAG</button>${ammoBtn(it, i)}</div>` : ""; }
 function ginfoInner(areas) { const it = gearOpen >= 0 ? (gearNow() || [])[gearOpen] : null; if (!it || !areas.includes(it.where)) return "";
-  return `<div class="ginfo-h"><span class="gsz s${it.size}">${it.size === "Worn" ? "W" : it.size === "Free" ? "·" : it.size}</span><b>${esc2(it.n)}</b>${qx(it)}</div>${ammoHtml(it, gearOpen)}${it.note ? `<div class="ginfo-n">${esc2(it.note)}</div>` : ""}${heelHtml(it, gearOpen)}<div class="ginfo-t">✋ Picked up: tap a hand, Armor, the Stash House, an empty box or the Trash. Tap it again to put it down. Right-click: ${it.where === "Loadout" ? "to the Stash House" : "into your Loadout"}.</div>${gmSizesHtml(it, gearOpen)}`; }
+  return `<div class="ginfo-h"><span class="gsz s${it.size}">${it.size === "Worn" ? "W" : it.size === "Free" ? "·" : it.size}</span><b>${esc2(it.n)}</b>${qx(it)}</div>${ammoHtml(it, gearOpen)}${it.note ? `<div class="ginfo-n">${esc2(it.note)}</div>` : ""}${heelHtml(it, gearOpen)}<div class="ginfo-t">✋ Picked up: tap a hand, Armor, the Stash House, an empty box or the Trash. Tap it again to put it down. Right-click: ${it.where === "Loadout" ? "to the Stash House" : "into your Loadout"}.</div>${gmSizesHtml(it, gearOpen)}${holdBtns(it, gearOpen)}`; }
 // Dec 8 (Jake): the Smuggler's Hollow Boot Heel. Pick a Tiny thing, then HIDE IN BOOT HEEL. One at a time; still one of your 8 Tiny.
 function heelHtml(it, i) { const g = gearNow() || [];
   if (isHeel(it)) return `<div class="gheel">🥾 ${it.where !== "Loadout" ? "Put it in your Loadout, then pick one of your Tiny things to hide in it." : g.some(inHeel) ? `Hiding: <b>${esc2(g.find(inHeel).n)}</b>.` : "Empty. Pick one of your Tiny things and tap HIDE IN BOOT HEEL."} It still counts as one of your ${TINY_MAX} Tiny.</div>`;
@@ -3427,6 +3443,7 @@ function bindSizes() {
     if (it.where === "Loadout" && loadPts(g) > LOAD_MAX) { it.size = was; gearMsg = "That would put the Loadout over " + LOAD_MAX + "."; return gearRedraw(); }
     await saveGear(g); });
   document.querySelectorAll("#shbody [data-gam]").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (!gearEdit()) return; await saveGearUndoable(addAmmo(gearNow() || [], +b.dataset.gam, +b.dataset.n)); });
+  document.querySelectorAll("#shbody [data-ghold]").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (!isGM) return; await saveGear((gearNow() || []).map((x, k) => k === +b.dataset.ghold ? setHold(x, b.dataset.h) : { ...x })); });
   document.querySelectorAll("#shbody [data-gammo]").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (!isGM) return; const i = +b.dataset.gammo;
     if (ammoKind(gearNow()?.[i]?.n) && isAmmo(gearNow()[i])) { gearMsg = `${gearNow()[i].n} is ammo by its name.`; return gearRedraw(); }
     gearOpen = -1; await saveGear(markAmmo(gearNow() || [], i)); });
@@ -3492,7 +3509,9 @@ function bindGear() {
   // a hand or Armor that's taken: what's there swaps out (into the Loadout, or the Stash House if it won't fit)
   const gMove = gearMoveTo = async (i, to) => { let g = gearNow() || []; const from = g[i]?.where; if (!g[i] || from === to) return gSelect(-1);
     if (to === "Trash") { gearTrash = { i, n: g[i].n }; gearOpen = -1; gearMsg = ""; return gearRedraw(); } // Dec 7 (Jake): ask first
-    if (HANDS.includes(to) || to === "Armor") { const k = g.findIndex((x, j) => j !== i && x.where === to);
+    if (ORB && HANDS.includes(to)) { // Orb Psalm: whatever is in the way goes to the Loadout; no room there = nothing moves
+      const c = clearHands(g, i, to); if (c.err) { gearMsg = c.err; gearOpen = -1; return gearRedraw(); } g = c.items; }
+    else if (HANDS.includes(to) || to === "Armor") { const k = g.findIndex((x, j) => j !== i && x.where === to);
       if (k >= 0) { const back = from === "Loadout" || from === "Stash House" ? from : "Loadout"; let r0 = moveItem(g.map((x, j) => j === i ? { ...x, where: "Stash House" } : x), k, back);
         if (r0.err) r0 = moveItem(g, k, "Stash House"); if (r0.err) { gearMsg = r0.err; gearOpen = -1; return gearRedraw(); }
         g = r0.items.map((x, j) => j === i ? { ...g[i] } : x); } }
@@ -4500,7 +4519,7 @@ const GSTEPS = ["Type", "Attributes", "Skills", "Gear & Portrait", "Finish"]; //
 const CG_KEY = ORB ? "ns.cgDraft.orb" : "ns.cgDraft";
 let cg = (() => { try { return fixDraftType(JSON.parse(localStorage.getItem(CG_KEY) || "null"), TYPES); } catch { return null; } })();
 const cgNew = () => ({ step: 0, type: "", god: "", major: "", minor: "", attrs: { Adroitness: -3, "Raw Strength": -3, Intellect: -3, Charm: -3 },
-  skills: [], equip: { armor: "", melee: "", ranged: "" }, gear: "", name: "", email: store.get("ns.email"), xpOn: false, xp: 0, preset: null, custom: false });
+  skills: [], equip: { armor: "", melee: "", ranged: "", set: "", wa: "", wb: "" }, gear: "", name: "", email: store.get("ns.email"), xpOn: false, xp: 0, preset: null, custom: false });
 if (!cg) cg = cgNew();
 if (cg.custom === undefined) cg.custom = cg.preset == null && ATTRS.some(a => cg.attrs[a] !== -3); // drafts saved before sets came first
 if (cg.preset != null) { const k = setOf(cg.attrs); if (k != null) cg.preset = k; } // Dec 9: sets were reordered; a saved draft keeps its own numbers
@@ -4547,15 +4566,28 @@ async function typeInfo(type) { // rundown rows, first Extraordinary Power, gods
   return info;
 }
 
+// Orb Psalm: the pick as the Sheet Bridge knows it (one melee, one ranged); the Gear tab is then written with the real hands
+// A new Orb Psalm character, right after the sheet is made: 100 gold (the bridge gives 1,000), the real gear, and the numbers
+// from their hands. Tried three times; the Main Sheet's Equipped list gets the right words too.
+async function orbStart(id, gear, key, eq) {
+  const nums = key.split("/"), list = gear.filter(x => !isAmmo(x)).map(x => { const h = heldAs(x); return x.where === "Armor" ? `${x.n} (+2 armor)` : h?.k === "shield" ? `${x.n} (+1 armor)` : `${x.n} (${h?.two ? "two-handed" : "one-handed"}, +${h?.db} damage)`; });
+  gearState.set(id, gear); cache.set("gear." + id, gear); handMd = { ...handMd, [id]: key }; if (!standalone) OBR.room.setMetadata({ [HANDSMD + id]: key }).catch(() => {});
+  const go = async (body) => { for (let t = 0; t < 3; t++) { const r = await bridgePost({ id, ...body }).catch(() => null); if (r?.ok) return true; await new Promise(x => setTimeout(x, 2000 * (t + 1))); } return false; };
+  const ok = await go({ gear: gearRows(gear) }); if (!ok) obrNote("Your starting gear didn't save. Open your character and tell your GM if the hands are wrong.", "WARNING");
+  const s = await bridgeGet({ id }).catch(() => null), inv = (s?.values || []).findIndex(r => /^inventory$/i.test(String(r?.[1] || "").trim())) + 1, cells = { F7: START_MONEY };
+  if (inv) for (let i = 0; i < Math.max(3, list.length); i++) cells["E" + (inv + 1 + i)] = list[i] || "";
+  await go({ cells });
+}
+const cgOrbEquip = () => { const g = startGear(cg.equip), of = (k) => g.find(x => heldAs(x)?.k === k)?.n || ""; return { armor: String(cg.equip.armor || "").trim(), melee: of("melee"), ranged: of("ranged") }; };
 // Finish step: the new character drawn like the CHARACTER SHEET tab, so players see what they're getting
 async function sheetPreview() {
-  const rs = cg.attrs["Raw Strength"], e = cg.equip;
-  const melee = Math.max(0, (e.melee ? 2 : 0) + rs), ranged = e.ranged ? 4 : 0, armor = e.armor ? Math.max(1, 2 + rs) : Math.max(0, rs);
+  const rs = cg.attrs["Raw Strength"], e = ORB ? cgOrbEquip() : cg.equip, on = ORB ? handNumbers(startGear(cg.equip), rs) : null;
+  const melee = on ? on.melee : Math.max(0, (e.melee ? 2 : 0) + rs), ranged = on ? on.ranged : e.ranged ? 4 : 0, armor = on ? on.armor : e.armor ? Math.max(1, 2 + rs) : Math.max(0, rs);
   let wounds = ["1-2 Light Wound", "1-2 Light Wound", "1-2 Light Wound", "3-4 Medium Wound", "5-6 Critical Wound (-1)", "7-8 Down & KO'ed (-1)", "9+ Dead"];
   try { const m = await getTab("Main Sheet"), row = (m[14] || []).slice(1, 8).map(x => String(x || "").trim()); if (row.filter(Boolean).length === 7) wounds = row; } catch {}
   const F = (l, v) => `<div class="fld c"><small>${l}</small><div>${esc2(v)}</div></div>`;
   const extra = cg.god ? `God: ${cg.god}` : cg.major ? `Major: ${cg.major} · Minor: ${cg.minor}` : "";
-  const gear = [e.armor, e.melee, e.ranged].filter(Boolean), other = cg.gear.split("\n").map(x => x.trim()).filter(Boolean);
+  const gear = ORB ? startGear(cg.equip).map(x => isAmmo(x) ? `${x.n} (${x.qty})` : x.n) : [e.armor, e.melee, e.ranged].filter(Boolean), other = cg.gear.split("\n").map(x => x.trim()).filter(Boolean);
   return `<div class="shp">
     <div class="shead"><div class="shn"><b>${esc2(cg.name.trim() || "Unnamed")}</b><small>${esc2(cg.type)} · Level 0 · ${(START_MONEY - cgSpent()).toLocaleString()} credits${cg.xpOn && cg.xp ? ` · ${cg.xp} XP to spend` : ""}</small></div></div>
     <div class="stab">VITALITY TRACK</div>
@@ -4586,7 +4618,7 @@ function stepWhy(i) {
     const seen = new Set(); for (const s of cg.skills) { const k = s.base + "|" + (s.spec || "").toLowerCase(); if (seen.has(k)) return `You have ${s.name} twice. Pick a different option for one.`; seen.add(k); }
     return cg.skills.every(s => s.name.trim()) ? "" : "Every skill needs a name.";
   }
-  if (i === 3) return "";
+  if (i === 3) return ORB && !SETS.some(s => s.k === cg.equip.set) ? "Pick what you fight with." : "";
   return "";
 }
 // skills like "Pilot (Choose One: Spacecraft, Watercraft, Land craft)" need a specialty picked
@@ -4935,18 +4967,37 @@ async function showGen() {
       return bind();
     }
     // ---- 4. EQUIPMENT ----
+    if (cg.step === 3 && ORB) { // Dec 24 (Jake): hands matter. Pick what you fight with; a bow or crossbow comes with 40 arrows or bolts
+      const rs = cg.attrs["Raw Strength"], e = cg.equip, set = SETS.find(s => s.k === e.set), n = handNumbers(startGear(e), rs);
+      const numsOf = (s) => { const x = handNumbers(startGear({ set: s.k }), 0), b = []; if (x.melee) b.push(`melee +${x.melee}`); if (x.ranged > 1) b.push(`ranged +${x.ranged}`); if (x.shield) b.push("armor +1"); return b.join(" · "); };
+      const name = (k, w) => `<label class="gl">${esc2(w.l)} <small>${!set.b ? "both hands" : k === "wa" ? "right hand" : "left hand"}</small><input id="ge_${k}" value="${esc2(e[k])}" maxlength="60" placeholder="Name it (blank: ${esc2(w.ex)})"></label>`;
+      put(bar + firstTime("What to pick", `<p>What's in your hands decides how hard you hit and how well you're covered. Pick one set. You can change weapons later in the game.</p>
+          <p><b>One-handed</b> weapons do +1 damage and leave a hand free. <b>Two-handed</b> weapons do +2. A <b>shield</b> gives +1 armor. A <b>bow</b> or <b>crossbow</b> does +4 but takes both hands. A <b>hand crossbow</b> does +2 with one hand. Raw Strength adds to melee, never to ranged.</p>
+          <p>It's all <b>free</b>, and you also start with <b>100 gold</b>. Name your weapons and armor anything that fits your character. The name is just flavor.</p>
+          <p>Add a picture if you have one and frame your face in the circle: that's your portrait and your pog for the map. No picture yet? Skip it and add one later in Manage Character.</p>`) + `<div class="sec">WHAT DO YOU FIGHT WITH?</div>
+        <div class="gsets">${SETS.map(s => `<button class="gset2 ${e.set === s.k ? "on" : ""}" data-gset2="${s.k}"><b>${s.t}</b><small>${numsOf(s)}</small>${s.ammo ? `<small>comes with ${START_AMMO} ${s.ammo}</small>` : s.x ? `<small>${s.x}</small>` : ""}</button>`).join("")}</div>
+        ${set ? name("wa", set.a) + (set.b ? name("wb", set.b) : "") : ""}
+        <label class="gl">Armor <small>+2 armor</small><input id="ge_armor" value="${esc2(e.armor)}" maxlength="60" placeholder='Name it, or leave blank for none ("Boiled leather", "A duellist&#39;s coat")'></label>
+        <div class="g3"><div class="fld"><small>Melee Dmg Bonus</small><div>${sgn(n.melee)}</div></div><div class="fld"><small>Ranged Dmg Bonus</small><div>${sgn(n.ranged)}</div></div><div class="fld"><small>Armor Bonus</small><div>${sgn(n.armor)}</div></div></div>
+        <div class="gnote">Melee = weapon + Raw Strength (min 0). Ranged = weapon only. Armor = Raw Strength + armor + shield (min 0 with armor or a shield, +1 with both).</div>
+        <div class="sec">PORTRAIT</div>${picBlock(1)}
+        ${nav(stepWhy(3))}`);
+      document.querySelectorAll("[data-gset2]").forEach(b => b.onclick = () => { e.set = b.dataset.gset2; cgSave(); showGen(); });
+      for (const k of ["wa", "wb", "armor"]) if ($("ge_" + k)) $("ge_" + k).onchange = () => { e[k] = $("ge_" + k).value.trim().slice(0, 60); cgSave(); showGen(); };
+      bindPic();
+      return bind();
+    }
     if (cg.step === 3) {
       const rs = cg.attrs["Raw Strength"], e = cg.equip;
       const melee = Math.max(0, (e.melee ? 2 : 0) + rs), ranged = e.ranged ? 4 : 0, armor = e.armor ? Math.max(1, 2 + rs) : Math.max(0, rs);
       const item = (k, label, rule) => `<label class="gl">${label} <small>${rule}</small><input id="ge_${k}" value="${esc2(e[k])}" placeholder="Name it, or leave blank for none"></label>`;
-      const IDEAS = ORB ? { armor: `"Boiled leather", "Dented breastplate", "A duellist's coat", "Chain under a black cloak", "Blessed robes"`, melee: `"Rapier", "Grandfather's cleaver", "Boar spear", "Silvered shortsword", "Iron-shod staff"`, ranged: `"Yew longbow", "Hand crossbow", "Throwing knives", "Flintlock pistol", "Hunting bow"` }
-        : { armor: `"Flak vest", "Patched riot plates", "Armored trench coat", "Scavenged mech plating", "Blessed robes"`, melee: `"Las. sword", "Stun baton", "Rusty pipe", "Grandpa's machete", "Vibro-knife"`, ranged: `"Pistol", "Laser rifle", "Sawed-off scattergun", "Precinct-issue sidearm", "Homemade rail pistol"` };
+      const IDEAS = { armor: `"Flak vest", "Patched riot plates", "Armored trench coat", "Scavenged mech plating", "Blessed robes"`, melee: `"Las. sword", "Stun baton", "Rusty pipe", "Grandpa's machete", "Vibro-knife"`, ranged: `"Pistol", "Laser rifle", "Sawed-off scattergun", "Precinct-issue sidearm", "Homemade rail pistol"` };
       put(bar + firstTime("What to put here", `<p>You name your own armor and weapons, so pick whatever fits your character. The name is just flavor: every armor gives the same bonus, every melee weapon gives the same bonus, and every ranged weapon gives the same bonus. Leave a box blank if you don't carry one.</p>
           <p>Armor ideas: ${IDEAS.armor}.<br>
           Melee ideas: ${IDEAS.melee}.<br>
           Ranged ideas: ${IDEAS.ranged}.</p>
           <p>Armor adds +2 to your Defense Rating, a melee weapon +2 to Offense, and a ranged weapon +4 to Offense. The bonus boxes update as you type.</p>
-          <p>Your armor and both weapons are <b>free</b>. ${ORB ? "You also start with <b>100 gold</b>." : "You'll spend your <b>1,000 credits</b> at the Zero Level Shop on the last step."}</p>
+          <p>Your armor and both weapons are <b>free</b>. You'll spend your <b>1,000 credits</b> at the Zero Level Shop on the last step.</p>
           <p>Add a picture if you have one and frame your face in the circle: that's your portrait and your pog for the map. No picture yet? Skip it and add one later in Manage Character.</p>`) + `<div class="sec">STARTING EQUIPMENT</div>
         ${item("armor", "Armor", "+2 Defense Rating")}${item("melee", "Melee weapon", "+2 Offense Rating")}${item("ranged", "Ranged weapon", "+4 Offense Rating")}
         <div class="g3">${`<div class="fld"><small>Melee Dmg Bonus</small><div>${sgn(melee)}</div></div><div class="fld"><small>Ranged Dmg Bonus</small><div>${sgn(ranged)}</div></div><div class="fld"><small>Armor Bonus</small><div>${sgn(armor)}</div></div>`}</div>
@@ -4997,7 +5048,8 @@ async function showGen() {
         skills: cg.skills.map(s => ({ name: s.name.trim(), attr: s.attr, level: s.level })),
         gmOk: (cg.gmOk || []).filter(n => cg.skills.some(k => baseShort(k.base) === n)), // other types' skills the GM said yes to
         equip: cg.equip, spent: 0, buy: (cg.cart || []).map(c => ({ n: c.n, qty: c.qty || 1 })), gear: [], notes } };
-      if (ORB) body.create.buy = []; // nothing from the New Scolos shop
+      const orbGear = ORB ? startGear(cg.equip) : null, orbNums = ORB ? handsKey(handNumbers(orbGear, cg.attrs["Raw Strength"])) : "";
+      if (ORB) { body.create.buy = []; body.create.equip = cgOrbEquip(); } // nothing from the New Scolos shop
       const r = await bfetch({ method: "POST", body: JSON.stringify({ code: store.get("ns.code"), campaign, ...body }) }).then(x => x.json()).catch(e => ({ ok: false, error: e.message }));
       sync(-1);
       if (!r.ok) { $("gerr").classList.remove("ginfo"); $("gerr").textContent = "Didn't create the sheet: " + (r.error || "unknown error"); $("gMake").disabled = false; $("gMake").textContent = "CREATE CHARACTER"; return; }
@@ -5009,7 +5061,7 @@ async function showGen() {
         <button id="gOpen" class="sbtn on" style="width:100%;margin-top:8px">OPEN MY NEW CHARACTER</button>`;
       $("gOpen").onclick = () => document.querySelector('.tab[data-t="sheet"]').click();
       // Jake, Nov 26: portrait + pog right at the end of the Creator. Same Sheet Bridge calls as Manage Character → Portrait.
-      if (ORB) bridgePost({ id: r.id, cells: { F7: START_MONEY } }).catch(() => {}); // the bridge starts everyone on 1,000; Orb Psalm starts on 100 gold
+      if (ORB) orbStart(r.id, orbGear, orbNums, body.create.equip);
       sheetVals = null; // the new character's sheet loads fresh when opened
       const newId = r.id, newName = r.name, out = $("gPtOut");
       const say = (cls, t) => { out.innerHTML = `<div class="${cls === "bad" ? "err" : "help"}" style="margin-top:6px">${t}</div>`; };
@@ -5076,7 +5128,10 @@ async function infoHtml(key) {
     return `<div class="gpn">Combat Option Points</div>${h || row("", "Each Combat Option costs 1 point.")}`;
   }
   if (key.startsWith("cb:")) {
-    const k = key.slice(3).toLowerCase(); let h = "";
+    const hn = handsNow(), rs0 = num(V("C8")) ?? 0; // Orb Psalm: where the number comes from
+    const from = !hn ? "" : /melee/i.test(key) ? `${hn.m ? `${hn.m.n} ${hn.m.two ? "(two-handed) " : ""}+${hn.m.db}${hn.m.out ? ", in your Loadout, not in hand" : ""}` : "Bare hands 0"}, Raw Strength ${sgnP(rs0)} = ${sgnP(hn.melee)}`
+      : /ranged/i.test(key) ? (hn.r ? `${hn.r.n} ${hn.r.two ? "(two hands) " : ""}+${hn.r.db}${hn.r.out ? ", in your Loadout, not in hand" : ""}` : "No ranged weapon on you") : `Raw Strength ${sgnP(rs0)}${hn.worn ? `, ${hn.worn} +2` : ""}${hn.shield ? `, ${hn.shield} +1` : ""} = ${sgnP(hn.armor)}${hn.armor !== rs0 + (hn.worn ? 2 : 0) + (hn.shield ? 1 : 0) ? " (the minimum)" : ""}`;
+    const k = key.slice(3).toLowerCase(); let h = from ? row("Yours now", from) : "";
     try { const K = await rulesLines();
       for (const l of K) if (l.toLowerCase().startsWith(k) || (k === "armor bonus" && /^any armor|^ex:/i.test(l))) h += row("", l); } catch {}
     return `<div class="gpn">${esc2(key.slice(3))}</div>${h || row("", "Damage and armor bonuses come from your gear and Raw Strength.")}`;
@@ -5210,16 +5265,16 @@ async function coPanelHtml(name) {
   const lt = left == null ? "" : ` (${left} left)`;
   const note = stopped ? `<div class="pwused">Time is stopped: no Combat Options during The Master's Lesson.</div>` : none ? `<div class="pwused">No COP left. A fight starting fills them back up.</div>` : "";
   if (!d) return `<div class="pwrolls">${note}<button class="pwroll cogo" data-u="1" ${none ? "disabled" : ""}>⚔<span>Use it: spend 1 COP${lt}</span></button></div>`;
-  let h = "";
+  let h = ""; const dual = !!d.two && !!handsNow()?.dual, two = dual ? 0 : d.two; // Orb Psalm: a one-handed weapon in each hand, no -1 (Dec 18)
   if (d.roll) {
     // Attack Twice: once the first attack is rolled, its buttons stay grey until the second one is used (or 5 minutes pass)
     const firstDone = !!d.two && !!coSecond && coSecond.id === sheetId() && Date.now() < coSecond.until;
     for (const a of attackSkills(d.roll === "melee")) { const tot = a.m + (d.x || 0);
       h += `<button class="pwroll cogo" data-r="${esc2(a.k)}" data-m="${tot}" data-b="${esc2(d.x ? "" : a.br)}" ${none || firstDone ? "disabled" : ""}>${ROLL_ICON}<span>${d.two ? "First attack" : esc2(tc(name))}: roll ${esc2(a.k)}${d.x ? ` +${d.x}` : ""}${a.un ? " (untrained)" : ""}</span><b>${tot >= 0 ? "+" : ""}${tot}</b></button>`; }
     if (d.two) { const on = coSecond && coSecond.id === sheetId() && Date.now() < coSecond.until;
-      h += `<div class="pwtn">Second attack (same weapon or other hand, ${d.two}). ${on ? "Roll it here:" : "Unlocks after the first attack."}</div>`;
-      for (const a of attackSkills()) { const tot = a.m + d.two;
-        h += `<button class="pwroll cotwo" data-r="${esc2(a.k)}" data-m="${tot}" ${on ? "" : "disabled"}>${ROLL_ICON}<span>Second attack: ${esc2(a.k)} ${d.two}${a.un ? " (untrained)" : ""}</span><b>${tot >= 0 ? "+" : ""}${tot}</b></button>`; } }
+      h += `<div class="pwtn">Second attack ${dual ? "(a weapon in each hand: no -1)" : `(same weapon or other hand, ${d.two})`}. ${on ? "Roll it here:" : "Unlocks after the first attack."}</div>`;
+      for (const a of attackSkills()) { const tot = a.m + two;
+        h += `<button class="pwroll cotwo" data-r="${esc2(a.k)}" data-m="${tot}" ${on ? "" : "disabled"}>${ROLL_ICON}<span>Second attack: ${esc2(a.k)} ${two || ""}${a.un ? " (untrained)" : ""}</span><b>${tot >= 0 ? "+" : ""}${tot}</b></button>`; } }
     return `<div class="pwrolls">${note}<div class="pwtn">Spends 1 COP${lt} and rolls the attack.</div>${h}</div>`;
   }
   const fx = d.fx || d.pick?.[0]?.fx;
@@ -5283,7 +5338,7 @@ function bindCoPanel(p, name) {
   });
   p.querySelectorAll(".cotwo").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (rollBusy || !(coSecond && coSecond.id === sheetId() && Date.now() < coSecond.until)) return;
     coSecond = null; coLast = null; p.querySelectorAll(".cotwo").forEach(x => x.disabled = true); // the second shot locks Attack Twice in (no undo)
-    await quickRoll(b.dataset.m, `⚔ Second attack · ${b.dataset.r} · ${d?.two ?? -1}`, "", "");
+    await quickRoll(b.dataset.m, `⚔ Second attack · ${b.dataset.r}${handsNow()?.dual ? "" : ` · ${d?.two ?? -1}`}`, "", "");
     p.querySelectorAll(".cogo").forEach(x => x.disabled = copLeft() === 0); }); // first-attack buttons come back for the next use
 }
 // ---- Lasting Combat Option effects, shared with the table (room metadata, a short list) ----

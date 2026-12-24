@@ -32,6 +32,12 @@ export function liveApply(v, e) {
   if (e.s != null && e.s !== "") set(28, 7, String(e.s));
   return out;
 }
+// What Google has, per character: the last read (or what was just saved). Its own copy of the rows, because the page writes
+// on the rows it shows; sharing them made every change look already saved (Dec 24).
+export function rawStore() {
+  const m = new Map(), copy = (v) => Array.isArray(v) ? v.map(r => Array.isArray(r) ? [...r] : r) : v;
+  return { get: (id) => m.get(id), has: (id) => m.has(id), delete: (id) => m.delete(id), set(id, v) { m.set(id, copy(v)); return this; } };
+}
 // What Google still needs to match the room: a list of Sheet Bridge saves (only the parts that differ).
 export function liveDiff(e, google) {
   const g = liveOf(google || []), out = [];

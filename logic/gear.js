@@ -7,6 +7,7 @@
 // The sheet keeps it all on a "Gear" tab: Item | Where | Size | Qty | Notes (row 1 is the header).
 import { nm } from "./util.js";
 import { isAmmo, asAmmo, countOf, ammoKind } from "./ammo.js";
+import { inTheWay, twoHanded } from "./hands.js";
 
 export const LOAD_MAX = 8;
 export const SIZES = ["S", "M", "L", "Worn", "Free"];
@@ -68,10 +69,18 @@ export function moveItem(items, i, where) {
   if (where === "Armor" && !canWear(it)) return { err: `${it.n} isn't armor or clothes, so it can't go in the Armor slot.` };
   if (HANDS.includes(where) && !isWeapon(it) && it.size === "L") return { err: `${it.n} is Large: hands hold Small or Medium things only.` };
   if (HANDS.includes(where) || where === "Armor") {
-    const busy = list.filter((x, k) => k !== i && x.where === where);
+    const busy = inTheWay(list, i, where); // Orb Psalm: a two-hander needs both hands (logic/hands.js)
+    if (busy.length && (twoHanded(it) || busy.some(twoHanded))) return { err: `${(twoHanded(it) ? it : busy.find(twoHanded)).n} needs both hands. Put ${twoHanded(it) ? busy.map(x => x.n).join(" and ") : "it"} away first.` };
     if (busy.length) return { err: `${busy.map(x => x.n).join(" and ")} ${busy.length > 1 ? "are" : "is"} there. Move ${busy.length > 1 ? "them" : "it"} first.` };
   }
   it.where = where; if (isWeapon(it)) it.size = WEAPON_SIZE; if (where !== "Loadout") it.note = unhide(it.note); return { items: list };
+}
+// Orb Psalm: before item i goes into a hand, everything in the way goes to the Loadout. Something doesn't fit: { err }, nothing moves.
+export function clearHands(items, i, where) {
+  const mine = (items || [])[i]; let g = (items || []).map((x, k) => k === i ? { ...x, where: "Stash House" } : { ...x }); // what I'm picking up frees its own room
+  for (const k of (items || []).map((x, n) => n).filter(n => inTheWay(items, i, where).includes(items[n]))) {
+    const r = moveItem(g, k, "Loadout"); if (r.err) return { err: `No room in your Loadout for ${g[k].n}. Drop or stash something first.` }; g = r.items; }
+  g[i] = { ...mine }; return { items: g };
 }
 // Use one of a consumable (a grenade): the count goes down, the last one is gone
 export function useOne(items, i) {
@@ -151,6 +160,7 @@ export function gearProblems(items) {
   if (loadPts(list) > LOAD_MAX) out.push(`Loadout is ${loadPts(list)} / ${LOAD_MAX}: move something to the Stash House.`);
   if (at("Armor").length > 1) out.push(`Only one thing can be worn as Armor (${at("Armor").map(x => x.n).join(", ")}).`);
   for (const h of HANDS) if (at(h).length > 1) out.push(`The ${h.toLowerCase()} can hold one thing.`);
+  const two = list.find(x => HANDS.includes(x.where) && twoHanded(x)); if (two && list.some(x => x !== two && HANDS.includes(x.where))) out.push(`${two.n} needs both hands.`);
   return [...new Set(out)];
 }
 // Cart (Character Creator): what the purchases cost and where they'd land, before the character exists
