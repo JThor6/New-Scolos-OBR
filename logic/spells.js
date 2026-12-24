@@ -42,6 +42,7 @@ export const SPELL_FX = {
   "slow time": { who: "foe", end: "turn", x: "They act last in the round until the caster's next turn", tag: "act last" },
   "storm sense": { who: "party", end: "manual", x: "Can't be caught off guard by an ambush today", tag: "no ambush" },
 };
+SPELL_FX["veil the party"] = { ...SPELL_FX["veil the crew"], x: "+1 to Sneak for the scene (the whole party)" }; // Orb Psalm's name (Dec 24)
 export const spellFx = (n) => SPELL_FX[String(n || "").trim().toLowerCase()] || null;
 // Spells that pin someone in place (Jake, Dec 6: Void Grasp hit two enemies and nothing showed). "They can't move until
 // they make Raw Strength at +4" (Void Grasp, Bury), "stuck until they break out (Raw Strength at +6)" (Ice / Stone

@@ -26,7 +26,8 @@ export function fxPlan(list, r, ctx) {
   if (!list.length) return acts;
   // Jake, Dec 1: bonuses and penalties from effects cap at +2 / -2 in total (the game's hard ceiling and floor)
   let sum = 0;
-  const add = (v0, t) => { const v = Math.max(-2, Math.min(2, sum + v0)) - sum; if (!v) return; sum += v;
+  // free: a daily power's bonus (Weak Spot), outside the Combat Option ceiling, so it adds to Mark Enemy (+3 in all)
+  const add = (v0, t, free) => { const v = free ? v0 : Math.max(-2, Math.min(2, sum + v0)) - sum; if (!v) return; if (!free) sum += v;
     r.mod += v; r.total += v; r.label = `${r.label} · ${t} ${v > 0 ? "+" : ""}${v}`.slice(0, 80); };
   let armSum = 0, armBase = null;
   const armBy = (v, o) => { if (armBase === null) armBase = r.ab; armSum = Math.max(-2, armSum + v); r.ab = Math.max(0, armBase + armSum);
@@ -42,7 +43,7 @@ export function fxPlan(list, r, ctx) {
     for (const e of list) {
       if (e.on === "adroit" && fxMine(e, me2) && defense && once(e)) { add(e.v, e.o); used(e, me2); }
       if (e.on === "all" && fxMine(e, me2) && once(e)) { add(e.v, e.o); used(e, me2); }
-      if (e.vs && r.atk && (r.tg || []).some(n => fxMine(e, n)) && once(e)) { add(e.v, "Marked"); if (!e.sid) acts.push({ a: "end", id: e.id }); }
+      if (e.vs && r.atk && !r.fl && (r.tg || []).some(n => fxMine(e, n)) && once(e)) { add(e.v, e.lb || "Marked", e.pw); if (!e.sid) acts.push({ a: "end", id: e.id }); }
       // spells (Nov 26): armor, damage, Sneak, and Stone Skin / Deflect stopping a hit
       if (e.on === "armor" && fxMine(e, me2) && r.ab != null && once(e)) r.ab += e.v;
       if (e.on === "dmg" && fxMine(e, me2) && r.atk && r.db != null && once(e)) { r.db += e.v; r.label = `${r.label} · ${e.o} +${e.v} damage`.slice(0, 80); }

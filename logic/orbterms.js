@@ -28,6 +28,13 @@ export const DEFAULT_TERMS = [
   ["Kill Shot", "The Killing Stroke"], ["Hit and Fade", "Slip Between"], ["Borrowed Face", "Wear Their Face"],
   ["Tapping the Quietwire", "Whispers of the Hunt"], ["Appraiser's Eye", "Know the Beast"],
   ["Mercenary", "Hex Hunter"], ["Wraith", "Changeling"],
+  // Dec 24 2026 (Jake: "all messages need to be fantasy and not sci fi"): the extension's own wording
+  ["Create Optical Illusion Double", "Phantom Double"], ["Optical Illusion Double", "Phantom Double"], ["Optical Double", "Phantom Double"], ["illusion double", "phantom double"],
+  ["Credit", "Gold"], ["the whole crew", "the whole party"], ["Crew", "Party"],
+  ["an engine", "a windlass"], ["Machine", "Construct"], ["Machines", "Constructs"],
+  ["Frag Grenade", "Alchemist's Bomb"], ["Grenade", "Bomb"], ["Grenades", "Bombs"], ["Stim", "Healing Draught"], ["Medkit", "Healer's Kit"], ["Med kit", "Healer's Kit"],
+  ["Analog dice uplink", "Real Dice"], ["Uplink", "Dice window"], ["Camera follow", "Map follow"], ["Camera", "View"],
+  ["Transmit to the table", "Send to the table"], ["Zero Level Shop", "Ferrow's Dockside Goods"], ["47th District Shops", "Knellbridge Shops"],
 ];
 // not "New Scolos": campaign names like "New Scolos Origins" are Jake's own names and must show as they are
 

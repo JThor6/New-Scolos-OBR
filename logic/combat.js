@@ -28,7 +28,16 @@ export const CO = {
 };
 // Dec 8 (Jake: Acid Touch is ONE target): one: 1 = a single target (Acid Touch, Destroy Armor, Mark Enemy, Power Grab, Stop, Weaken)
 export const coKey = (n) => String(n || "").replace(/\([^)]*\)/g, "").trim().toLowerCase();
-export const coDef = (n) => CO[coKey(n)] || null;
+// Orb Psalm (Dec 24): Phantom Double is the Optical Illusion Double under its own name (it had no coin flip at all before),
+// and a few lines read differently there. orb: this is an Orb Psalm room.
+const DBL = CO["create optical illusion double"];
+const CO_ORB = {
+  "phantom double": { s: "Until their next turn, each attack on them has a 50/50 chance to strike the phantom.", fx: { ...DBL.fx, t: "PHANTOM DOUBLE", x: "Each attack on them flips a coin by itself. Tails: it strikes the phantom and misses." } },
+  "hide in place": { ...CO["hide in place"], s: "Ducks into the shadows, or melts into the scenery, and is gone." },
+  "exploding hit": { ...CO["exploding hit"], s: "If it hits, the blast also catches chosen targets within 5 ft, at -1." },
+  "super jump": { ...CO["super jump"], s: "Leaps as if flying until their next turn. Uses their movement, not their attack." },
+};
+export const coDef = (n, orb = false) => { const k = coKey(n); return (orb && CO_ORB[k]) || CO[k] || CO_ORB[k] || null; };
 // COP left from max (H28) and spent (H29); null when max isn't a number
 export const copLeftOf = (max, spent) => { const m = parseInt(max); return isNaN(m) ? null : Math.max(0, m - (parseInt(spent) || 0)); };
 // Manage Character: options known = COP points, on a slow ladder: level 1: 1, level 4: 2, level 10: 3, level 20: 4
@@ -50,9 +59,18 @@ export function tierRoll(label, dice, total) {
 // Dec 16 (Subject Zero tab): -, -, -, - on ANY Surge or Shockwave roll is the Disaster (Shockwave isn't a tier roll, so check it here)
 export const meltDisaster = (label, dice) => /^⚡\s*meltdown/i.test(String(label || "")) && /surge|shockwave/i.test(String(label || "")) && (dice || []).length > 0 && (dice || []).every(d => d < 0);
 // Kill Shot (Dec 9, Jake): weapon attacks only, never Unconventional Weapons (no grenades or thrown things)
-export const ksWeapon = (label) => KS_ATTACK.test(String(label || "")) && !/unconventional|grenade|thrown/i.test(String(label || ""));
+// Orb Psalm's The Killing Stroke works with any weapon, bows and thrown ones too (Dec 23). Its Ranged Weapons skill is even
+// called "(Bows, Crossbows, Hand Crossbows, Thrown)", so the "thrown" rule used to switch it off for every bow (fixed Dec 24).
+export const ksWeapon = (label, orb = false) => KS_ATTACK.test(String(label || "")) && !(orb ? /unconventional|grenade|\bbomb/i : /unconventional|grenade|thrown/i).test(String(label || ""));
+// Meltdown's Surge missed (Subject Zero tab): what stays on the character. +4: -2 to all rolls for the scene. +6 / +8: they
+// pass out and wake with -1 until they rest. +2 or the Disaster (its own card): nothing here.
+export function surgeFx(dc, disaster) {
+  if (disaster || dc <= 2) return null;
+  return dc <= 4 ? { t: "SURGE GONE WILD", x: "-2 to all rolls for the rest of the scene (added for you)", on: "all", v: -2, end: "scene" }
+    : { t: "BURNED OUT", x: "You pass out for the rest of the scene. When you wake: -1 to all rolls until you rest (added for you)", on: "all", v: -1, end: "rest" };
+}
 // A daily power's kind when its type tab doesn't say: these are combat, the rest utility
-export const kindOfName = (name, kinds = {}) => kinds[String(name || "").toLowerCase().trim()] || (/^(kill shot|hit and fade|death mark|flash forward|corpse walk|meltdown|bullet stop|hijack|avatar|commune)$/i.test(String(name || "").trim()) ? "combat" : "utility");
+export const kindOfName = (name, kinds = {}) => kinds[String(name || "").toLowerCase().trim()] || (/^(kill shot|the killing stroke|slip between|weak spot|swarm of bats|the master's lesson|hit and fade|death mark|flash forward|corpse walk|meltdown|bullet stop|hijack|avatar|commune)$/i.test(String(name || "").trim()) ? "combat" : "utility");
 // An encounter card's Attack and Offense cells ("Claw +2; Bite +1") -> [{ name, val, off }]
 // Split an attack cell into separate attacks at line breaks, ";" and " / ", but only OUTSIDE brackets (Dec 1, Jake:
 // an attack's bracketed description with its own ; or line break turned into extra rows that ran off the card)
@@ -118,6 +136,8 @@ export function attackTargets(name) {
 // alone ("30 ft", "up to 60 ft") is range, not an area.
 export function heroTargets(label, text = "") {
   const t = String(label || "") + " \n " + String(text || "");
+  // Dec 24: a plain Shockwave is one target; only "Shockwave, everyone within 10 ft" (at -2) is an area
+  if (/meltdown\s*·\s*shockwave/i.test(String(label || ""))) return /everyone/i.test(String(label)) ? 12 : 1;
   if (/\bone (?:target|creature|enemy|person|foe)\b|\bsingle target\b/i.test(t)) return 1;
   const up = t.match(/\bup to (\d+) (?:targets|creatures|people|enemies|foes)\b/i);
   if (up) return Math.max(1, Math.min(12, Number(up[1])));
@@ -368,7 +388,7 @@ export function coPick(kind, targets, list, me) {
 export const pickerExtras = (o = {}, isGM = false, me = "") => ({ self: !o.bodyOnly && !isGM && !!me, none: !o.bodyOnly });
 // ---- Two ongoing powers at once (Jake, Dec 14) ----
 // One combat power and one utility power can be on together. Which slot a power lives in:
-const ACT_UTILITY = new Set(["disappear completely", "mind over matter", "steady hold", "spirit walk", "hive link"]);
+const ACT_UTILITY = new Set(["disappear completely", "mind over matter", "steady hold", "spirit walk", "hive link", "beast shape", "the whispered name", "an expensive education"]);
 export const actSlot = (n) => ACT_UTILITY.has(String(n || "").trim().toLowerCase()) ? "u" : "c";
 // What the powers that are on do together. names: the powers on; defs: the ACTIVE table.
 // Armor adds up; the unseen bonus counts once (Hit and Fade over Corpse Walk over Disappear Completely);
@@ -404,7 +424,8 @@ export function coRollTargets(foes, playerView, pTgt) {
 }
 // Rolls that are aimed at someone (attacks, Smite, attack spells and powers). Dec 15: Smite anywhere in the label, so
 // Commune's free Smite ("⚡ Commune · Free Smite (Prayer)") asks for its target too.
-export const atkLabel = (l) => KS_ATTACK.test(String(l || "")) || /\bsmite\b|spellcast|meltdown|burn their gear/i.test(String(l || ""));
+// Dec 24: Meltdown's Surge is a feat, not an attack. It used to ask "who are you aiming at?" and then ignore the answer.
+export const atkLabel = (l) => /meltdown\s*·\s*surge/i.test(String(l || "")) ? false : KS_ATTACK.test(String(l || "")) || /\bsmite\b|spellcast|meltdown|burn their gear/i.test(String(l || ""));
 // Dec 15 (Jake): pick the power, then the target, THEN roll. Never roll and then pick. The ask comes before the roll
 // whether TARGETS is ON or OFF (OFF only hides the target row). picked: targets already chosen (map click, target row,
 // area picker); noAsk: this attack already asked and "No target" was the answer.

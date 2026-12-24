@@ -3,8 +3,8 @@
 // Castlevania (Rondo of Blood / Symphony of the Night) colours and a gothic font that stays readable.
 // The choice is a room setting (everyone in the room sees it) and is copied to this browser so every pop-up
 // (rolls, messages, initiative bar...) matches straight away.
-import { orbSwap } from "./logic/orbcolor.js?v=20261213h";
-import { DEFAULT_TERMS, mergeTerms, termRegex, swapTerms } from "./logic/orbterms.js?v=20261213h";
+import { orbSwap } from "./logic/orbcolor.js?v=20261224a";
+import { DEFAULT_TERMS, mergeTerms, termRegex, swapTerms } from "./logic/orbterms.js?v=20261224a";
 export const GAME_KEY = "com.newscolos/game"; // room metadata: "orb" or "" (New Scolos)
 const LOCAL = "ns.game";
 export const GAMES = { scolos: { name: "New Scolos", title: "NEW SCOLOS" }, orb: { name: "Orb Psalm", title: "Orb Psalm Manager" } };
@@ -21,6 +21,11 @@ const ORB_CSS = `
     font-weight:600 !important; line-height:1.2 !important; text-shadow:0 0 6px rgba(168,42,60,.25), 0 1px 0 #000; }
   body.orb { --accent:#b8b8b8; --ink:#e8e8e8; --dim:#8a8a8a; --paper:rgba(8,8,8,.66); }
   body.orb.solid, body.orb .solid { background-color:#0a0a0a; }
+  /* Dec 24: Orb Psalm cards have no gold, brown or neon (Jake: too fantasy): silver on charcoal, a line of dull red */
+  body.orb.ap.dp, body.orb .hl.ap.dp { background:#141414 !important; border-color:#7d7d7d !important; box-shadow:none !important; } body.orb.ap.dp *, body.orb .hl.ap.dp .hlbl { color:#dcdcdc !important; text-shadow:none !important; }
+  body.orb.ap.ff, body.orb .hl.ap.ff { background:#120a0b !important; border-color:#8e2130 !important; box-shadow:none !important; } body.orb.ap.ff *, body.orb .hl.ap.ff .hlbl { color:#ececec !important; text-shadow:none !important; }
+  body.orb.ap.wr .lbl, body.orb.ap.wr .left { color:#cfcfcf !important; }
+  body.orb.ap.dp .pn, body.orb.ap.ff .pn { color:#9a9a9a !important; }
   body.orb ::selection { background:#7a1420; color:#f2f2f2; }`;
 const FONTS = "https://fonts.googleapis.com/css2?family=Grenze:wght@500;600;700&family=Grenze+Gotisch:wght@500;600;700&display=block";
 
@@ -44,6 +49,10 @@ function wordsIn(root) {
 // the main panel calls this with the Conversion tab's rows; every page picks the new list up
 export function saveTerms(rows) { const m = mergeTerms(rows); try { localStorage.setItem(TERMS_KEY, JSON.stringify(m)); } catch {} terms = m; termRe = termRegex(m); if (cur === "orb") wordsIn(document.body); }
 
+// Owlbear's own notices are drawn by Owlbear, not by our pages, so the word swap never reached them (Dec 24): every page
+// that shows one in an Orb Psalm room swaps the words first
+export const orbWords = (t) => { if (gameNow() !== "orb") return t; loadTerms(); return swapTerms(String(t), terms, termRe); };
+export function patchNotices(OBR) { try { const n = OBR?.notification; if (!n?.show || n.__orb) return; const show = n.show.bind(n); n.show = (m, k) => show(orbWords(m), k); n.__orb = 1; } catch {} }
 export const gameNow = () => { try { return localStorage.getItem(LOCAL) === "orb" ? "orb" : "scolos"; } catch { return "scolos"; } };
 let cur = "", mo = null;
 
@@ -84,6 +93,7 @@ export function applyGame(g, titleSel = "header h1") {
 }
 // keep this page in step: the browser's copy right away, then the room's setting (Owlbear) as it changes
 export function themeWatch(OBR, titleSel) {
+  patchNotices(OBR);
   const go = () => applyGame(gameNow(), titleSel);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go, { once: true }); else go();
   addEventListener("storage", (e) => { if (e.key === LOCAL) go(); });

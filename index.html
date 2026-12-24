@@ -1274,6 +1274,93 @@
   .mnpc:hover { border-color:#bb99ff; color:#d9ccff; } .mnpc.arm { border-color:#bb99ff; color:#e2d8ff; background:rgba(187,153,255,.12); } .mnpc:disabled { opacity:.7; cursor:default; }
 </style>
 </head>
+<style id="ui24">
+  /* ===== Dec 24 2026 (Jake): Character Creator and Manage Character, both games =====
+     One panel style, readable text on dark, quiet deep-purple buttons. Orb Psalm: the purples turn to charcoal and dull red
+     by rule (logic/orbcolor.js); its own touches are the body.orb rules at the end. */
+  .mgc, #cg .grun, #cg .gadv, #cg .gpow, #cg .gbig, #cg .gtray, #cg .gfirst { background:#15122a; border:1px solid #3a3360; border-radius:10px; outline:none; color:#e9e6f6; }
+  .mgc { border-top:2px solid #5f4da3; padding:9px 11px 11px; margin-top:9px; scroll-margin-top:calc(var(--hdrH, 0px) + 98px); }
+  .mgc > h3, .mgh2 { font:400 18px/1.2 'Bangers', Impact, sans-serif; letter-spacing:1px; color:#cdbcff; margin:0 0 7px; display:flex; align-items:baseline; gap:8px; }
+  .mgc > .mgh2 { margin-top:20px; }
+  .mgc > h3 small { margin-left:auto; font:600 11.5px system-ui; letter-spacing:0; color:#b3adcf; } .mgc > h3 .sref { margin:0; color:#a59dc6; }
+  .mgc > h3 small.mcred { font-size:17px; font-weight:800; color:#efeaff; }
+  .mg2 { display:grid; grid-template-columns:1fr 1fr; gap:0 9px; } @media (max-width:430px) { .mg2 { grid-template-columns:1fr; } }
+  .mgw { width:100%; margin-top:6px; }
+  .mgc .mnote, .mgc .help { color:#aca6c8; font-size:12px; line-height:1.4; margin-top:7px; } .mgc .empty { padding:4px 0; color:#8f89ab; text-align:left; }
+  .mgc input:not([type=checkbox]):not([type=range]), .mgc select, .mgc textarea, #cg input:not([type=checkbox]):not([type=range]), #cg select { background:#0d0b1a; color:#f1eefc; border:1px solid #4a4175; border-radius:7px; }
+  .mgc textarea { width:100%; box-sizing:border-box; padding:8px; font:13px/1.4 system-ui; }
+  .mgc input:focus, .mgc select:focus, .mgc textarea:focus, #cg input:focus, #cg select:focus { outline:none; border-color:#8a74d6; }
+  .mgc ::placeholder, #cg ::placeholder { color:#7d7699; opacity:1; }
+  .mgc .sbtn, #cg .sbtn, .mghead .sbtn { background:#251e42; color:#e9e4fb; border:1px solid #4f4483; border-radius:7px; padding:6px 10px; font-size:12px; }
+  .mgc .sbtn:hover:not(:disabled), #cg .sbtn:hover:not(:disabled) { border-color:#8a74d6; background:#2e2554; }
+  .mgc .sbtn.on, #cg .sbtn.on, .mghead .mgdone, .mgx > .mgdone { background:#4b3a86; color:#fff; border-color:#8069cc; }
+  .mgx > .mgdone { padding:9px; border-radius:8px; border-width:1px; }
+  .mgc .sbtn.arm { background:#5a4699; color:#fff; }
+  /* the top strip that stays put */
+  .mghead { position:sticky; top:var(--hdrH, 0px); z-index:20; background:#100d20; border:1px solid #3a3360; border-radius:10px; padding:8px 10px 7px; box-shadow:0 6px 14px rgba(0,0,0,.45); }
+  .mgtop { display:flex; align-items:center; gap:10px; } .mgid { flex:1; min-width:0; line-height:1.2; }
+  .mgid b { display:block; font:400 21px/1.1 'Bangers', Impact, sans-serif; letter-spacing:1px; color:#f3f0ff; overflow-wrap:anywhere; } .mgid small { color:#b3adcf; font-size:12px; }
+  .mgst { text-align:center; padding:2px 10px; border-left:1px solid #3a3360; } .mgst small { display:block; font:700 9.5px system-ui; color:#a59dc6; text-transform:uppercase; } .mgst b { font:800 18px/1.15 system-ui; color:#8f89ab; } .mgst.go b { color:#7fe0a3; }
+  .mgnav { display:flex; flex-wrap:wrap; gap:4px; margin-top:7px; } .mgnav button { background:transparent; border:1px solid #3a3360; color:#c3bcde; border-radius:12px; padding:2px 9px; font:700 11px system-ui; cursor:pointer; } .mgnav button:hover { border-color:#8069cc; color:#fff; }
+  .mghead .err { margin-top:6px; }
+  .mats { display:grid; grid-template-columns:repeat(4, 1fr); gap:7px; } @media (max-width:430px) { .mats { grid-template-columns:1fr 1fr; } }
+  .mat { background:#0d0b1a; border:1px solid #332c57; border-radius:8px; padding:6px 4px 7px; text-align:center; } .mat small { display:block; font:700 11px system-ui; color:#b3adcf; } .mat > b { display:block; font:800 25px/1.25 system-ui; color:#f6f3ff; }
+  .mat .mcost { display:block; min-width:0; margin:4px 0 0; text-align:center; font-size:11px; color:#a59dc6; }
+  .mgc .mctl button, .mgc .mx { background:#1c1734; border:1px solid #4a4175; color:#e9e4fb; border-radius:6px; min-width:32px; height:28px; font-size:15px; margin-left:3px; } .mgc .mctl button:hover:not(:disabled) { border-color:#8a74d6; background:#2e2554; } .mgc .mctl button:disabled { opacity:.28; }
+  .mgc .mx { min-width:28px; font-size:12px; color:#9a93b8; background:transparent; border-color:transparent; } .mgc .mx:hover { border-color:#4a4175; color:#fff; }
+  .msk { display:grid; grid-template-columns:18px minmax(0,1fr) 42px auto 62px auto; align-items:center; gap:7px; padding:6px 0; border-top:1px solid #2a2447; } .mgc > h3 + .msk { border-top:0; }
+  .mskn b { display:block; font-size:13.5px; font-weight:700; color:#f1eefc; overflow-wrap:anywhere; line-height:1.25; } .mskn small { color:#a59dc6; font-size:11.5px; }
+  .mskt { text-align:center; font:800 19px/30px system-ui; color:#f6f3ff; background:#0d0b1a; border:1px solid #332c57; border-radius:7px; } .msk .mcost { min-width:0; margin:0; text-align:left; font-size:11.5px; color:#a59dc6; }
+  .msk .mord { margin:0; } .msk .mord button { color:#7d7699; font-size:10px; line-height:13px; } .msk .mx.arm { grid-column:1 / -1; justify-self:end; padding:0 10px; background:#4b3a86; color:#fff; border-color:#8069cc; }
+  .mska { padding:0 0 8px 25px; } .mgc .mli { border-color:#2a2447; padding:6px 0; } .mgc .mli small { display:block; color:#b3adcf; font-size:12px; line-height:1.4; } .mgc .mli b { color:#f1eefc; }
+  .mgc .mtab td { border-color:#2a2447; }
+
+  .mgc .sec { color:#cdbcff; } .mgc a { color:#b9a6f0; } .mgc .rsteps { color:#e9e4fb; font-size:13px; margin:0 0 8px; } .mgc .gsets { gap:5px; } .mgc .gsets .sbtn { padding:7px 2px; } .mgc .gsets small { font-size:11px; color:#aca6c8; } .mgc .gsets .on small { color:#e4def8; } .mgc .gsets .xset { border-color:#8a713f; } .mgc .gsets .xset small { color:#d9bd84; }
+  /* ----- Character Creator ----- */
+  #cg .sec { color:#cdbcff; font-size:19px; margin:14px 0 6px; } #cg .gnote, #cg .gsnote2 { color:#aca6c8; font-size:12px; line-height:1.4; }
+  #cg .gsteps { gap:0; margin:2px 0 10px; } #cg .gstep { position:relative; border:0; background:none; color:#8f89ab; font:700 11px system-ui; letter-spacing:0; padding:0 2px; overflow:visible; white-space:normal; opacity:1; }
+  #cg .gstep i { display:flex; align-items:center; justify-content:center; width:26px; height:26px; margin:0 auto 3px; border-radius:50%; border:1.5px solid #4a4175; background:#15122a; font:800 12px system-ui; position:relative; z-index:1; }
+  #cg .gsteps .gstep span { padding:0; border:0; border-radius:0; color:inherit; background:none; }
+  .mg2 .mrow .sbtn { padding:6px 8px; white-space:nowrap; }
+  #cg .gstep::before { content:""; position:absolute; top:13px; left:-50%; width:100%; height:1.5px; background:#3a3360; } #cg .gstep:first-child::before { display:none; }
+  #cg .gstep.done { color:#c3bcde; } #cg .gstep.done i { background:#2e2554; border-color:#8069cc; color:#d9ccff; } #cg .gstep.on { color:#fff; background:none; } #cg .gstep.on i { background:#4b3a86; border-color:#a48df0; color:#fff; } #cg .gstep.on::before, #cg .gstep.done::before { background:#8069cc; } #cg .gstep:disabled { opacity:.65; }
+  #cg .gname { font-size:16px; padding:9px 11px; margin-bottom:4px; }
+  #cg .gtcards { gap:8px; } #cg .gtc2 { position:relative; background:#15122a; border:1px solid #3a3360; border-radius:10px; padding:10px 12px 11px; gap:5px; font:12.5px/1.4 system-ui; overflow:hidden; } #cg .gtc2 b { font-size:20px; color:#efeaff; padding-right:40px; } #cg .gtw { color:#b9b3d2; -webkit-line-clamp:4; } #cg .gtc2:hover { border-color:#8069cc; } #cg .gtc2.on { background:#2a2150; border-color:#a48df0; } #cg .gtc2.on .gtw { color:#e4def8; }
+  .gtico { fill:none; stroke:currentColor; stroke-width:1.4; stroke-linejoin:round; stroke-linecap:round; } #cg .gtc2 .gtico { position:absolute; top:8px; right:9px; width:34px; height:34px; color:#6f5fb0; } #cg .gtc2.on .gtico { color:#c7b6ff; }
+  #cg .gtat { font-size:10px; background:#0d0b1a; color:#8fe0ae; padding:2px 7px; } #cg .gtat.two { color:#c3bcde; }
+  .ghero { display:flex; align-items:center; gap:12px; margin:18px 0 8px; padding-bottom:8px; border-bottom:1px solid #4a4175; scroll-margin-top:calc(var(--hdrH, 0px) + 6px); } .ghero .gtico { width:44px; height:44px; color:#a48df0; } .ghero b { font:400 30px/1 'Bangers', Impact, sans-serif; letter-spacing:1.5px; color:#f3f0ff; }
+  #cg .grun { padding:9px 12px; font-size:13.5px; line-height:1.45; } #cg .grun div { margin:7px 0; } #cg .grun small { color:#a59dc6; font-size:11px; }
+  #cg .gpow { border-left:3px solid #5f4da3; padding:10px 13px; margin-top:9px; font-size:13px; line-height:1.5; color:#d5d0e8; } #cg .gpow b { color:#efeaff; } #cg .gpow .gpn + div { font-size:14px; color:#f1eefc; } #cg .gpn { font-size:17px; color:#d9ccff; display:flex; align-items:center; gap:9px; }
+  .gkind { font:800 10px system-ui; letter-spacing:.5px; text-transform:uppercase; padding:2px 8px; border-radius:10px; background:#0d0b1a; color:#b9b3d2; border:1px solid #3a3360; } .gkind:empty { display:none; } .gkind.combat { color:#ffb0a8; }
+  #cg .gfirst { border-left:3px solid #5f4da3; padding:7px 11px; font-size:12.5px; line-height:1.5; } #cg .gfirst summary { color:#cdbcff; } #cg .gscale { color:#c3bcde; }
+  #cg .gadv { padding:9px 12px; } #cg .gadr { font-size:12px; color:#aca6c8; margin-top:7px; } #cg .gadr b { font-size:13.5px; } #cg .gadr i { color:#a59dc6; } #cg .gadp { color:#e9e4fb !important; }
+  #cg .gsets .sbtn { padding:7px 2px; } #cg .gsets small { font-size:11px; color:#aca6c8; } #cg .gsets .on small { color:#e4def8; opacity:1; } #cg .gsets .xset, #cg .gsets .xset.on { border-color:#8a713f; } #cg .gsets .xset small { color:#d9bd84; }
+  #cg .mtab td { border-color:#2a2447; padding:7px 4px; font-size:14px; color:#f1eefc; }
+  #cg .gtray { top:var(--hdrH, 0px); z-index:12; padding:8px 10px 10px; box-shadow:0 6px 14px rgba(0,0,0,.45); } #cg .gtt { color:#cdbcff; } #cg .gtip { background:#0d0b1a; border-left-color:#5f4da3; font-size:12.5px; } #cg .gtl { width:30px; } #cg .gchip { font-size:12px; } #cg .gchip.f { background:#2a2150; border:1px solid #8069cc; }
+  #cg #gsl { display:grid; grid-template-columns:1fr 1fr; gap:6px; align-items:stretch; } #cg #gsl > :not(.gsr) { grid-column:1 / -1; } @media (max-width:430px) { #cg #gsl { grid-template-columns:1fr; } }
+  #cg .gsh { font:700 12px system-ui; color:#cdbcff; margin:12px 0 0; padding-bottom:3px; border-bottom:1px solid #3a3360; } #cg .gsr { background:#15122a; border:1px solid #332c57; border-radius:9px; margin:0; align-content:flex-start; } #cg .gsr:hover { border-color:#8069cc; } #cg .gsr.on { background:#2a2150; border-color:#a48df0; } #cg .gsr:has(.gopt) { grid-column:1 / -1; }
+  #cg .gsk2 { padding:8px 11px 2px; font-size:13.5px; } #cg .gsk2 em { font-size:16px; color:#b9b3d2; } #cg .gsk2 em.on { color:#8fe0ae; } #cg .gsd { padding:0 11px 9px; font-size:12px; line-height:1.4; color:#aca6c8; } #cg .gsr.on .gsd { color:#d5d0e8; } #cg .gmeta { font-size:11.5px; color:#c3bcde; } #cg .gat { background:none; padding:0; color:inherit; }
+  #cg .gsnote { background:#0d0b1a; border-left:3px solid #5f4da3; color:#c3bcde; border-radius:6px; padding:7px 10px; font-size:12px; margin:0; }
+  #cg .gbig { padding:12px 13px; } #cg .gbig small, #cg .gl { color:#aca6c8; } #cg .gl { font-size:13px; margin-top:10px; } #cg .gl input { padding:9px 10px; font-size:14px; margin-top:5px; } #cg .gcard { background:#15122a; border:1px solid #3a3360; font-size:13px; padding:9px 12px; } #cg .gcard.on { background:#2a2150; border-color:#a48df0; } #cg .gcard.on2 { background:#1f1940; border-color:#6b5aa0; } #cg .gcard b { font-size:15px; } #cg .gcard .gvb { color:#aca6c8; }
+  #cg .gfoot { position:sticky; bottom:0; z-index:14; margin:14px -4px 0; padding:8px 10px 9px; background:#100d20; border:1px solid #3a3360; border-radius:10px; box-shadow:0 -6px 16px rgba(0,0,0,.5); }
+  #cg .gfoot .gerr { margin:0; min-height:0; color:#ffc2b8; font-size:12.5px; } #cg .gfoot .gnav { margin-top:6px; } #cg .gfoot .sbtn { padding:9px; font-size:13px; } #cg .gfoot .gsum { border:0; margin:6px 0 0; padding:0; font-size:12px; color:#d5d0e8; } #cg .gfoot .gsum small { color:#8f89ab; }
+  #cg .greset { font:700 12px system-ui; letter-spacing:0; padding:7px; margin-top:12px; border:1px solid #3a3360; background:transparent; color:#a59dc6; } #cg .greset.armed { background:#4b3a86; color:#fff; border-color:#8069cc; }
+  /* the power box on the sheet: buttons first, a line, then the rules */
+  #pwd .pwrolls { margin:4px 0 10px; padding-bottom:10px; border-top:0; border-bottom:1px dashed #5b4f9a; }
+
+  /* ----- Orb Psalm only: stark, square, a thin line of dull red ----- */
+  body.orb .mgc, body.orb .mghead, body.orb #cg .gtc2, body.orb #cg .grun, body.orb #cg .gpow, body.orb #cg .gbig, body.orb #cg .gadv, body.orb #cg .gtray, body.orb #cg .gfirst, body.orb #cg .gsr, body.orb #cg .gfoot, body.orb #cg .gcard, body.orb .mat, body.orb .mskt { border-radius:2px; background:#0f0f0f; border-color:#333; }
+  body.orb .mgc { border-top:1px solid #7a1420; } body.orb .mghead, body.orb #cg .gfoot { background:#080808; }
+  body.orb .mgc > h3, body.orb .mgh2, body.orb #cg .sec, body.orb .mgid b, body.orb .ghero b, body.orb .mgc .sec, body.orb #cg .gtc2 b { font-family:'Grenze', serif; font-weight:600; letter-spacing:.3px; }
+  body.orb .mgid b, body.orb .ghero b { font-family:'Grenze Gotisch', 'Grenze', serif; } body.orb .ghero b { font-size:36px; }
+  body.orb .mgc > h3::before { content:""; align-self:center; flex:none; width:6px; height:6px; background:#8e2130; transform:rotate(45deg); }
+  body.orb .ghero { border-bottom-color:#7a1420; } body.orb .ghero .gtico, body.orb #cg .gtc2.on .gtico { color:#b03445; } body.orb #cg .gtc2 .gtico { color:#4a4a4a; }
+  body.orb #cg .gtc2:hover, body.orb #cg .gsr:hover { border-color:#6a2430; } body.orb #cg .gtc2.on, body.orb #cg .gsr.on, body.orb #cg .gcard.on { background:#1c0d10; border-color:#8e2130; }
+  body.orb .mgc .sbtn, body.orb #cg .sbtn, body.orb .mgnav button, body.orb .mgc .mctl button { border-radius:2px; background:#191919; border-color:#444; } body.orb .mgc .sbtn.on, body.orb #cg .sbtn.on, body.orb .mghead .mgdone, body.orb .mgx > .mgdone { background:#4a121b; border-color:#8e2130; }
+  body.orb .mgc input:not([type=checkbox]):not([type=range]), body.orb .mgc select, body.orb .mgc textarea, body.orb #cg input:not([type=checkbox]):not([type=range]), body.orb #cg select { border-radius:2px; background:#050505; border-color:#444; }
+  body.orb #cg .gstep i { border-radius:2px; transform:rotate(45deg) scale(.82); font-size:0; } body.orb #cg .gstep i { background:#0f0f0f; border-color:#555; } body.orb #cg .gstep.on i { background:#8e2130; border-color:#b03445; } body.orb #cg .gstep.done i { background:#3a0f16; border-color:#8e2130; } body.orb #cg .gstep.on::before, body.orb #cg .gstep.done::before { background:#8e2130; }
+  body.orb #cg .gtat, body.orb #cg .gtat.two, body.orb .gkind { border-radius:2px; background:#050505; color:#b8b8b8; } body.orb #cg .gtat:not(.two) { color:#e8e8e8; } body.orb .gkind.combat { color:#d98a94; }
+</style>
 <body>
 <header><h1>NEW SCOLOS</h1><span class="hctl"><button id="msgBtn" class="tab" title="Messages: the table's messages, and a private line to the GM" hidden><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M3 6h18v12H3z M3 6l9 7 9-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg><i id="msgDot" class="msgdot" hidden></i></button><span id="syncdot" class="syncdot" hidden title="Syncing with Google Sheets">⟳</span><button id="solid" class="tab" title="See-through / solid">◐</button><button id="size" class="tab" title="Make the panel narrower"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M2 12h8M7 8l3 4-3 4M22 12h-8M17 8l-3 4 3 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span><nav><button class="tab on" data-t="sheet">CHARACTER SHEET</button><button class="tab" data-t="rules">REFERENCE</button><button class="tab" data-t="dice">DICE</button><button class="tab" data-t="gen">CHARACTER CREATOR</button><button class="tab" data-t="mon" id="monTab" hidden>GM</button></nav></header>
 <div id="defban" class="initban defban" hidden><span id="deft"></span><span id="defbtns" class="defbtns"></span><button id="defx" title="Hide">✕</button></div>
@@ -1298,9 +1385,9 @@
 </main>
 <script type="module">
 import OBR, { buildImage, buildImageUpload, buildLabel, buildShape } from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
-import { themeWatch, setGame, gameNow, saveTerms } from "./theme.js?v=20261213h";
+import { themeWatch, setGame, gameNow, saveTerms } from "./theme.js?v=20261224a";
 themeWatch(OBR);
-import { NS, KEEP, looseName, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, CWSTATE, CWNO, askReroll, POWER_CARDS, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, memOf, HIDDEN, guardRoom, SPOT_KEYS, spotOpened, spotWant, spotApply, spotStartH, spotHideUnder, msgHistHtml, MSG_HIST_CSS, clockBind, clockFollow, myNotesGet, myNotesSet, msgSaveBind, pnTabKeep, msgDing, msgDingListen, msgTyping, pnHidGet, pnHidSet } from "./shared.js";
+import { NS, KEEP, looseName, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, CWSTATE, CWNO, askReroll, POWER_CARDS, cardOf, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, memOf, HIDDEN, guardRoom, SPOT_KEYS, spotOpened, spotWant, spotApply, spotStartH, spotHideUnder, msgHistHtml, MSG_HIST_CSS, clockBind, clockFollow, myNotesGet, myNotesSet, msgSaveBind, pnTabKeep, msgDing, msgDingListen, msgTyping, pnHidGet, pnHidSet } from "./shared.js";
 import { pnotesFromRows, pnoteSplit, myNotesAdd, myNotesDel, pnotesHtml, PNOTES_CSS, pnoteEdit, pnotesToolsHtml, PNOTES_TOOLS_CSS, pnHideAdd, pnoteStore } from "./logic/pnotes.js";
 guardRoom(OBR, (t) => OBR.player.getRole().then(r => { if (r === "GM") OBR.notification.show(t, "ERROR"); }).catch(() => {}));
 // Dec 6 (Jake: orange messages vanish too fast to read): every orange (WARNING) / red (ERROR) notice is also kept, newest
@@ -1319,15 +1406,18 @@ import { HIRE_AVAIL, hireAvailOf, hireAvailSet, HIRE, hireList, hireAdd, hireOf,
 import { sessionExport, exportName, bigMoment } from "./logic/export.js";
 import { msgUnread, msgReadAdd, msgText, msgAdd, msgsFor, msgPinned, msgTargetOk, msgReady, msgImgOk } from "./logic/msgs.js";
 import { giftOf, giveItem, bagEntry, bagAdd, bagTake, agoText, encounterLoot, creditsOf, parseNotesLoot } from "./logic/items.js";
-import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml, rulesLines, ORB } from "./rules.js?v=20261213h";
+import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml, rulesLines, ORB } from "./rules.js?v=20261224a";
 // Orb Psalm (Dec 13): the rules sheet's Conversion tab (A New Scolos word, B Orb Psalm word) feeds the on-screen word swap
 if (ORB) getTab("Conversion").then(v => saveTerms((v || []).slice(1))).catch(() => {});
-import { powerKey } from "./logic/orbterms.js?v=20261213h";
+import { powerKey } from "./logic/orbterms.js?v=20261224a";
+import { ORB_ACTIVE, BEASTS, eduApplies, lessonOrder, mainPower, weakHit, hideRow as hideNote } from "./logic/orbpowers.js";
+// this room's game decides how a Combat Option reads and which weapons The Killing Stroke / Kill Shot works with (Dec 24)
+const coDef = (n) => coDef0(n, ORB), ksWeapon = (l) => ksWeapon0(l, ORB);
 // Pure game logic, unit tested in test/ (npm test)
 import { num, sgn, nm, tc, pCell , encSplit, encFix, fitFont, errText } from "./logic/util.js";
 import { downNow, liveTrack, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, monWoundBox, isLightMook, undoPick, monSnap, monSnapDiff, pcMarksToRestore, withPending, woundSaid, trackOf, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF, monMarkState, marksToRestore } from "./logic/wounds.js";
 import { SPELL_SIZES, castOdds, schoolsFromNotes, spellMath, spellFx, holdOf, holdLabel, HOLD_MARK, saveOf, saveLabel, SAVE_MARK } from "./logic/spells.js";
-import { actSlot, actMerge, actSplit, overclockFx, overclockCrew, coRollTargets, coKey, coDef, copLeftOf, copLadder, copMaxOf, W_MEL, W_RNG, KS_ATTACK, ksWeapon, atkLabel, askTargetFirst, tierRoll, meltDisaster, kindOfName, defAttr, canDefend, monRowOf, partyMatch, pickToggle, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monLineFor, SAY, deathBurstWound, fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, heroTargets, encounterWith, turnSkipTags, attackKind, pickerExtras, coPick } from "./logic/combat.js";
+import { actSlot, actMerge, actSplit, overclockFx, overclockCrew, surgeFx, coRollTargets, coKey, coDef as coDef0, copLeftOf, copLadder, copMaxOf, W_MEL, W_RNG, KS_ATTACK, ksWeapon as ksWeapon0, atkLabel, askTargetFirst, tierRoll, meltDisaster, kindOfName, defAttr, canDefend, monRowOf, partyMatch, pickToggle, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monLineFor, SAY, deathBurstWound, fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, heroTargets, encounterWith, turnSkipTags, attackKind, pickerExtras, coPick } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct, fxStack, holdFree, saveDone, saveTurnClears } from "./logic/effects.js";
 import { attrStartCost, attrFixCells, skillFixCells, xpFixCells } from "./logic/fix.js";
 import { checkSkills, checkAttrs, guessStarts, respecSummary, START_SLOTS, setOf, applySet, swapInSet, specSplit, specName, specErrors } from "./logic/respec.js";
@@ -1340,7 +1430,7 @@ import { NPC, npcList, npcToggle, forPlayer, mustRepick } from "./logic/npc.js";
 const BL = limiter(3); // Sheet Bridge: 3 calls at a time from this window, saves first (Nov 30)
 import { cwFreshBox, cwFor, cwBySid, cwIsCorpse, cwHit, cwToggle, cwEnded, cwByCorpse, cwRedirect, cwNewlyDead, cwBurstHere, cwActive } from "./logic/corpse.js";
 import { levelOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTable, canLower, slotChoices, openSlot, skillTotal, isEmptySkillRow, xpTakeBack, xpOver } from "./logic/sheet.js";
-import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, bestPlacement, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill, fixDraftType } from "./logic/chargen.js?v=20261213h";
+import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, bestPlacement, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill, fixDraftType } from "./logic/chargen.js?v=20261224a";
 import { tapTwice } from "./logic/confirm.js";
 import { FITS, feelMod, feelLabel, feelBanner, parseFeel, cleanFeel, FEEL_MAX } from "./logic/feeling.js";
 import { bulkRun, bulkSettle, slowTwice } from "./logic/bulk.js";
@@ -1571,6 +1661,9 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
     const cwWho = proxy ? proxy.name : myChar(); cwSend({ op: "strike", who: cwWho, corpse: cwFor(cwMd, cwWho)?.corpse || aa?.corpse || "" });
     if (!proxy) { setActive(aa.n, { ...aa, st: 1 }); setTimeout(() => updateActive(), 0); } }
   else if (ad?.strike && !ad.keep && KS_ATTACK.test(label)) { m += ad.strike; pb = ["From the Shadows (unseen)", ad.strike]; label = `FROM THE SHADOWS · ${label} +${ad.strike} unseen`; setTimeout(() => endActive("You strike and reappear.", "disappear completely"), 0); }
+  // Orb Psalm, An Expensive Education (Dec 24): +2 on the next skill roll, then it's done
+  const edu = !whoName && !proxy ? actGet("an expensive education") : null;
+  if (edu && eduApplies(label)) { m += ACTIVE[edu.n].edu; label = `${label} · Expensive Education +${ACTIVE[edu.n].edu}`; setTimeout(() => endActive("", edu.n), 0); }
   if (nb) label = `${label || "Roll"} · ${nb > 0 ? "+" + nb + " bonus" : nb + " penalty"}`;
   const dice = ks ? [1, 1, 1, 1] : real || [rollDie(), rollDie(), rollDie(), rollDie()];
   if (real) label = (String(label || "Roll").slice(0, 46) + " · analog").trim(); // rolled with physical dice, typed in
@@ -1580,7 +1673,12 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
     if (tr) { r.label = (r.label.slice(0, 46) + (tr.disaster ? " · DISASTER" : tr.made ? " · MADE IT" : " · MISSED")).slice(0, 60);
       if (!tr.made && !standalone && /·\s*surge/i.test(label)) obrNote(tr.disaster ? "DISASTER: the surge hits everyone within 30 ft, you included: 6 damage minus Armor Bonus. Then you pass out."
         : tr.dc <= 2 ? "Missed. Nothing happens and the power is spent. Nosebleed." : tr.dc <= 4 ? "Missed. The surge goes wild and the GM aims it. -2 to all rolls for the rest of the scene. Nosebleed."
-        : "Missed. The surge goes wild and the GM aims it, then you pass out for the rest of the scene. Wake with -1 until you rest. Nosebleed.", "WARNING"); } }
+        : "Missed. The surge goes wild and the GM aims it, then you pass out for the rest of the scene. Wake with -1 until you rest. Nosebleed.", "WARNING");
+      // Dec 24: the penalty is a strip on the sheet and counts by itself (✕ takes it off); it used to be only this message
+      const sf = !tr.made && !standalone && /·\s*surge/i.test(label) ? surgeFx(tr.dc, tr.disaster) : null;
+      if (sf) setTimeout(() => fxAdd("Meltdown", { ...sf, end: sf.end === "scene" ? "combat" : "manual", free: sf.end === "rest" }, [myChar()]).catch(() => {}), 3000); } }
+  if (!standalone && meltDisaster(r.label, dice)) { const who1 = myChar(); setTimeout(() => announcePower("disaster", "", "", who1), 2600); } // the whole table sees it, not just the roller (Dec 24)
+  if (ORB && !standalone && ad?.every && KS_ATTACK.test(label) && dice.every(d => d < 0)) setTimeout(() => announcePower("followed", "", "", myChar()), 2600); // Slip Between on -, -, -, -
   if (!standalone && /shockwave/i.test(r.label) && meltDisaster(r.label, dice)) obrNote("DISASTER: the surge hits everyone within 30 ft, friend or foe, you included: 6 damage minus Armor Bonus. Then you pass out.", "WARNING"); // Dec 16: Shockwave too
   if (pen) r.pen = pen; if (nb) r.nb = nb; if (pb) r.pb = pb; if (nt.length) r.nt = nt.slice(0, 3); // shown separately on the Success Delta breakdown (Nov 29)
   // a hidden monster's non-attack roll (Sneak, Perception...) is for the GM's eyes only (Jake, Nov 29 #46)
@@ -2253,7 +2351,15 @@ const SCHOOL_LOOK = { // window tint + a line of flavour per school (subtle, dee
   "Solar Wind": ["#ffe08a", "rgba(64,50,16,.96)", "A hot wind from nowhere tugs at your clothes."],
   Zxil: ["#b8c79a", "rgba(30,36,24,.97)", "The air tastes of rust. Colors drain from the room."],
 };
-const spLook = (s) => SCHOOL_LOOK[s] || ["#c9b8ff", "rgba(40,26,76,.96)", "The forces of the universe lean in to listen."];
+// Orb Psalm's schools have their own names (Dec 24: Ice, Fire, Lightning, Smoke and Wind used to fall through to the generic line)
+if (ORB) Object.assign(SCHOOL_LOOK, {
+  Ice: ["#a9cfcf", "rgba(16,30,30,.97)", "Frost creeps along your fingers. Your breath fogs."],
+  Fire: ["#e0803c", "rgba(46,20,8,.97)", "Embers wake in your palms. The air shimmers with heat."],
+  Lightning: ["#e8dfa0", "rgba(34,32,16,.97)", "Your hair lifts. Every candle in the room gutters."],
+  Smoke: ["#c4c4c4", "rgba(26,26,26,.97)", "Colored smoke curls out of nowhere and glows."],
+  Wind: ["#c9d2b4", "rgba(28,32,22,.97)", "A wind from nowhere tugs at your cloak."],
+});
+const spLook = (s) => SCHOOL_LOOK[s] || ["#c9b8ff", "rgba(40,26,76,.96)", ORB ? "Something old leans in to listen." : "The forces of the universe lean in to listen."];
 // 4 Fudge dice: chance the total meets or beats the difficulty
 let spellPk = null, pendingSpell = null, pendingGren = null; // pendingGren: the grenade being thrown (Dec 16)
 function mageSchools() { // "Major school: Cryo" / "Minor school: Ion" lines in Notes (the Character Creator writes them)
@@ -2446,7 +2552,7 @@ function cgShopReq(q) {
 const gearState = new Map(); let gearBusy = "", gearOpen = -1, shopOn = false, shopV = null, gearMsg = "";
 const gearNow = () => { const id = sheetId(); const g = gearState.has(id) ? gearState.get(id) : cache.get("gear." + id);
   return g ? shopSizes(g, shopV || cache.get("shop.|")?.v || []) : g; }; // Dec 7: the shop sets the size of what it sells
-const newShopHtml = () => gearEdit() && newShopper() && !shopOn ? `<div class="newshop"><button id="newShopGo" class="newshopb">🛒 NEW CHARACTER: GO SHOPPING<small>${(num(V("F7")) ?? 0).toLocaleString()} credits at the ${ZERO_SHOP}. Your armor and weapons are already free.</small></button><button id="newShopX" class="shopx" title="Done shopping">✕</button></div>` : "";
+const newShopHtml = () => ORB ? "" : gearEdit() && newShopper() && !shopOn ? `<div class="newshop"><button id="newShopGo" class="newshopb">🛒 NEW CHARACTER: GO SHOPPING<small>${(num(V("F7")) ?? 0).toLocaleString()} credits at the ${ZERO_SHOP}. Your armor and weapons are already free.</small></button><button id="newShopX" class="shopx" title="Done shopping">✕</button></div>` : "";
 // The gear list to change: the Gear tab, or (a sheet that hasn't been upgraded yet) one made from its old lists,
 // armor worn, weapons in hand, the rest in the Stash House (Dec 6: a level 0 character shopping before any upgrade)
 function gearBase() { const g = gearNow(); if (Array.isArray(g)) return g;
@@ -3921,7 +4027,7 @@ function drawRespec() {
       ${sk.errors.length || at.errors.length ? errs([...sk.errors, ...at.errors]) : ""}
       <div class="mrow"><button id="rsBack" class="sbtn">‹ BACK</button><button id="rsSave" class="sbtn" style="flex:1" ${!lines.length || sk.errors.length || at.errors.length ? "disabled" : ""}>✓ SAVE RESPEC</button></div><div id="rsErr" class="err" hidden></div>`;
   }
-  $("shbody").innerHTML = `<div class="mtitle">↺ Respec · ${esc2(V("C3"))}</div><div class="mnote">${steps}</div>${body}`;
+  $("shbody").innerHTML = `<div class="mgx"><section class="mgc"><h3>RESPEC<small>${esc2(V("C3"))}</small></h3><div class="mnote rsteps">${steps}</div>${body}</section></div>`;
   const re = () => drawRespec();
   $("shbody").querySelectorAll("[data-rs]").forEach(el => el[el.tagName === "SELECT" ? "onchange" : "onchange"] = () => {
     const r = rsD.rows[+el.dataset.rs], k = el.dataset.k;
@@ -4068,57 +4174,58 @@ function drawManager() {
   const pm = (id, up, down, upNote) => `<span class="mctl"><button data-a="${id}" data-d="-1" ${down ? "" : "disabled"}>−</button><button data-a="${id}" data-d="1" ${up ? "" : "disabled"}>+</button></span><span class="mcost">${upNote}</span>`;
   const attrRows = ATTR.map(([n, c]) => {
     const r = num(V(c)) ?? 0, up = stepCost(r), down = stepCost(r - 1);
-    return `<tr><td>${n}</td><td class="mv">${sgn(r)}</td><td>${pm("A" + c, up != null && up <= attrLeft(), down != null && down <= (num(V("F10")) || 0), up != null ? `+1: ${up} pt${up === 1 ? "" : "s"}` : "max")}</td></tr>`;
+    return `<div class="mat"><small>${n}</small><b>${sgn(r)}</b>${pm("A" + c, up != null && up <= attrLeft(), down != null && down <= (num(V("F10")) || 0), up != null ? `+1: ${up} pt${up === 1 ? "" : "s"}` : "max")}</div>`;
   }).join("");
   const skillRows = (from, to) => { let h = ""; for (let i = from; i <= to; i++) { if (!V("B" + i)) continue;
     const r = skillLvl(i), up = stepCost(r), down = stepCost(r - 1), tot = skillTotal(V("C" + i), r, attrNow());
-    h += `<tr><td><span class="mord"><button data-mv="${i}" data-dir="-1" title="Move up">▲</button><button data-mv="${i}" data-dir="1" title="Move down">▼</button></span>${esc2(V("B" + i))}<small> ${esc2(V("C" + i))}${attrRank(V("C" + i))}</small></td><td class="mv" title="Skill level, then the final total you roll (attribute + level)">${sgn(r)}${tot != null ? `<span class="mtotv">= <b>${sgn(tot)}</b></span>` : ""}</td><td>${pm("S" + i, up != null && up <= xpNow(), down != null && r > -4 && (freeAt(i) == null || canLower(r, freeAt(i))) && down <= xpSpent(), up != null ? `+1: ${up} XP` : "ask GM")}<button class="mx" data-rm="${i}" title="Remove this skill: XP spent on it comes back, and a free starting slot stays open for a new skill (tap twice)">✕</button></td></tr>${fsAsk === i ? `<tr><td colspan="3"><div class="mnote">Which starting slot did ${esc2(V("B" + i))} get in the Character Creator? ${slotChoices(freeUsed(i)).map(l => `<button class="sbtn" data-fs="${i}" data-lv="${l}">${l > -4 ? sgn(l) : "None (bought with XP)"}</button>`).join(" ")}</div></td></tr>` : ""}`; } return h; };
+    h += `<div class="msk"><span class="mord"><button data-mv="${i}" data-dir="-1" title="Move up">▲</button><button data-mv="${i}" data-dir="1" title="Move down">▼</button></span><div class="mskn"><b>${esc2(V("B" + i))}</b><small>${esc2(V("C" + i))}${attrRank(V("C" + i))} · level ${sgn(r)}</small></div><span class="mskt" title="What you roll: attribute + skill level">${tot != null ? sgn(tot) : sgn(r)}</span>${pm("S" + i, up != null && up <= xpNow(), down != null && r > -4 && (freeAt(i) == null || canLower(r, freeAt(i))) && down <= xpSpent(), up != null ? `+1: ${up} XP` : "ask GM")}<button class="mx" data-rm="${i}" title="Remove this skill: XP spent on it comes back, and a free starting slot stays open for a new skill (tap twice)">✕</button></div>${fsAsk === i ? `<div class="mnote mska">Which starting slot did ${esc2(V("B" + i))} get in the Character Creator? ${slotChoices(freeUsed(i)).map(l => `<button class="sbtn" data-fs="${i}" data-lv="${l}">${l > -4 ? sgn(l) : "None (bought with XP)"}</button>`).join(" ")}</div>` : ""}`; } return h; };
   const listRows = (from, to, cols, key) => { let h = ""; for (let i = from; i <= to; i++) { const txt = cols.map(c => V(c + i)).filter(Boolean).join(" - "); if (txt) h += `<div class="mli"><span>${esc2(txt)}</span><button class="mx" data-${key}="${i}" title="Remove">✕</button></div>`; } return h || `<div class="empty" style="padding:4px">Nothing yet.</div>`; };
   const notes = []; for (let i = L.notes[0]; i <= L.notes[1]; i++) notes.push(V(L.nc + i)); while (notes.length && !notes[notes.length - 1]) notes.pop();
   const attrOpts = ["Adroitness", "Raw Strength", "Intellect", "Charm"].map(a => `<option value="${a}">${a}${attrRank(a)}</option>`).join("");
-  $("shbody").innerHTML = `
-    <button id="mgr" class="sbtn mgrbtn on">✓ DONE MANAGING</button>
-    <div class="mtitle">${esc2(V("C3"))} · Level ${levelOf(xpSpent())}</div>
-    <div class="stab">NAME</div>
-    <div class="mrow"><input id="nmNew" maxlength="40" value="${esc2(V("C3"))}" placeholder="Character name"><button id="nmGo" class="sbtn" title="Changes the name on the sheet and the Google file's name">✎ CHANGE NAME</button></div><div id="nmMsg" class="mnote" hidden></div>
-    <div class="stab">CREDITS</div>
-    <div class="mrow"><b class="mcred">${esc2((num(V("F7")) ?? 0).toLocaleString("en-US"))}</b><input id="crAmt" inputmode="numeric" placeholder="Amount"><button id="crAdd" class="sbtn">+ ADD</button><button id="crSub" class="sbtn">− SPEND</button></div>
-    <div class="stab">XP & ATTRIBUTE POINTS</div>
-    <div class="g4">${`<div class="fld"><small>XP to spend</small><div>${xpNow()}</div></div><div class="fld"><small>XP spent</small><div>${xpSpent()}</div></div><div class="fld"><small>Attr. pts left</small><div>${attrLeft()}</div></div><div class="fld"><small>Attr. pts spent</small><div>${num(V("F10")) || 0}</div></div>`}</div>
-    <div class="mrow"><span class="mtot" title="Current XP + Spent XP">Total earned<b>${xpNow() + xpSpent()}</b></span><input id="xpAdd" inputmode="numeric" placeholder="XP"><button id="xpGo" class="sbtn">+ ADD XP</button><button id="xpSub" class="sbtn">− SUBTRACT XP</button></div>
-    ${xpOver(xpNow()) ? `<div class="xpover">⚠ OVER BUDGET: ${xpOver(xpNow())} XP more spent than earned. Lower skills with − (or remove one) until XP to spend is back to 0.</div>` : ""}
-    <div class="stab">RESPEC</div>
-    <div class="mnote" style="color:var(--dim)">Rebuild your attributes and skills in one go, inside the rules. Every XP point you've earned comes back to re-spend. You can always undo it.</div>
-    ${respecAllowed() ? `<button id="rsGo" class="sbtn" style="width:100%">↺ RESPEC ATTRIBUTES &amp; SKILLS</button>` : `<div class="mnote" style="color:var(--dim)">Respec is turned off by the GM right now.</div>`}
-    ${!respecAllowed() ? "" : (() => { const st = rsState.get(sheetId()) || {}; return (st.last || st.orig) ? `<div class="mrow">${st.last ? `<button id="rsUndo" class="sbtn" style="flex:1">${rsArmK === "last" ? "TAP AGAIN TO UNDO" : "↶ UNDO LAST RESPEC"}</button>` : ""}${st.orig ? `<button id="rsOrig" class="sbtn" style="flex:1">${rsArmK === "original" ? "TAP AGAIN: BACK TO ORIGINAL" : "⟲ BACK TO ORIGINAL"}</button>` : ""}</div>${isGM ? `<button id="rsClear" class="sbtn" style="width:100%;opacity:.8">${rsArmK === "clear" ? "TAP AGAIN TO FORGET IT" : "GM: forget the saved original (keep the sheet as it is now)"}</button>` : ""}` : ""; })()}
-    <div class="stab">ATTRIBUTES</div><table class="mtab">${attrRows}</table>
-    <div class="stab">TRAINED SKILLS</div><button class="sref" data-k="tab:Skill List" title="Open the Skill List beside the map">${REF_SVG}Skill List</button><table class="mtab">${skillRows(...L.trained) || `<tr><td class="empty" colspan="9" style="text-align:left">None yet.</td></tr>`}</table>${(() => { const o = openFree(); return o ? `<div class="mnote">Open free slot: <b>${sgn(o.free)}</b>. Your next new skill goes in at ${sgn(o.free)}, no XP needed.</div>` : ""; })()}
-    <div class="stab">UNTRAINED SKILLS</div><button class="sref" data-k="tab:Skill List" title="Open the Skill List beside the map">${REF_SVG}Skill List</button><table class="mtab">${skillRows(...L.untrained) || `<tr><td class="empty" colspan="9" style="text-align:left">None yet.</td></tr>`}</table>
-    <div class="madd"><input id="skName" list="skList" placeholder="Pick a skill or type a new one" autocomplete="off"><datalist id="skList"></datalist><select id="skAttr">${attrOpts}</select><button id="skGo" class="sbtn">ADD</button></div>
-    <div class="mnote">Attempt a skill you don't have yet to add it to your Untrained Skills (it starts at −4). Raise it once to −3 and it moves up to Trained Skills. Each + costs XP for a skill, or attribute points for an attribute; the cost is shown next to the button. Pressed + by mistake? Press − to undo that step and get the XP or points back.</div>
-    ${isGM ? `<div class="stab">FIX MISTAKES <small style="opacity:.7">GM only</small></div>
-    <div class="mnote" style="color:var(--dim)">For a sheet made with a mistake: change things straight on the sheet, with no XP or attribute-point cost.</div>
-    <div class="mrow"><button id="fixA" class="sbtn ${fixOpen === "attr" ? "on" : ""}">✎ REDO ATTRIBUTES</button><button id="fixS" class="sbtn ${fixOpen === "skills" ? "on" : ""}">✎ REDO SKILLS</button><button id="fixX" class="sbtn ${fixOpen === "xp" ? "on" : ""}">✎ FIX XP</button></div>
-    <div id="fixBox">${fixHtml()}</div>` : ""}
-    <div class="stab">EQUIPPED</div>${listRows(...L.inv, ["E"], "eq")}
-    <div class="mrow"><input id="eqName" placeholder="Equip an item"><button id="eqGo" class="sbtn">ADD</button></div>
-    <div class="stab">INVENTORY</div>${listRows(...L.inv, ["B", "C", "D"], "inv")}
-    <div class="mrow"><input id="invName" placeholder="Item"><input id="invDet" placeholder="Detail (x5, +2 def…)" style="max-width:40%"><button id="invGo" class="sbtn">ADD</button></div>
-    <div class="stab">COMBAT OPTIONS</div><button class="sref" data-k="tab:Combat Options" title="Open the Combat Options list beside the map">${REF_SVG}Combat Options</button>
-    <div id="mco"><div class="empty" style="padding:4px">Loading…</div></div>
-    <div class="stab">NOTES</div>
-    <textarea id="notes" rows="5" maxlength="2000">${esc2(notes.join("\n"))}</textarea>
-    <button id="noteGo" class="sbtn" style="width:100%;margin-top:4px">SAVE NOTES</button>
-    <div class="stab" id="ptsec">PORTRAIT</div>
+  // Dec 24 (Jake: "UI could be way better"): the name, the points you have to spend and DONE stay on top while you scroll,
+  // chips jump to each part, and every part is its own panel. Nothing folds away. Things you rarely touch are at the bottom.
+  const SREF = (k, t) => `<button class="sref" data-k="tab:${k}" title="Open ${t} beside the map">${REF_SVG}${t}</button>`;
+  const nav = [["xp", "XP"], ["attr", "Attributes"], ["skills", "Skills"], ["co", "Combat Options"], ["gear", "Gear"], ["notes", "Notes"], ["pt", "Portrait"], ["name", "Name"], ["rs", "Respec"], ...(isGM ? [["fix", "Fix"]] : []), ["pdf", "PDF"]];
+  $("shbody").innerHTML = `<div class="mgx">
+    <div class="mghead"><div class="mgtop"><div class="mgid"><b>${esc2(V("C3") || "Unnamed")}</b><small>${esc2(V("C4"))} · Level ${levelOf(xpSpent())}</small></div>
+      <div class="mgst ${xpNow() > 0 ? "go" : ""}"><small>XP to spend</small><b>${xpNow()}</b></div><div class="mgst ${attrLeft() > 0 ? "go" : ""}"><small>Attr. points</small><b>${attrLeft()}</b></div>
+      <button id="mgr" class="sbtn mgdone">✓ DONE</button></div>
+      <div class="mgnav">${nav.map(([k, t]) => `<button data-mg="${k}">${t}</button>`).join("")}</div><div id="sherr" class="err" hidden></div></div>
+    <div class="mg2"><section class="mgc" id="mg-xp"><h3>XP<small>${xpNow() + xpSpent()} earned · ${xpSpent()} spent</small></h3>
+      <div class="mrow"><input id="xpAdd" inputmode="numeric" placeholder="XP"><button id="xpGo" class="sbtn">+ ADD</button><button id="xpSub" class="sbtn" title="Takes XP back">− SUBTRACT</button></div>
+      ${xpOver(xpNow()) ? `<div class="xpover">⚠ OVER BUDGET: ${xpOver(xpNow())} XP more spent than earned. Lower skills with − (or remove one) until XP to spend is back to 0.</div>` : ""}</section>
+    <section class="mgc" id="mg-cr"><h3>CREDITS<small class="mcred">${esc2((num(V("F7")) ?? 0).toLocaleString("en-US"))}</small></h3>
+      <div class="mrow"><input id="crAmt" inputmode="numeric" placeholder="Amount"><button id="crAdd" class="sbtn">+ ADD</button><button id="crSub" class="sbtn">− SPEND</button></div></section></div>
+    <section class="mgc" id="mg-attr"><h3>ATTRIBUTES<small>${attrLeft()} point${attrLeft() === 1 ? "" : "s"} to spend · ${num(V("F10")) || 0} spent</small></h3><div class="mats">${attrRows}</div></section>
+    <section class="mgc" id="mg-skills"><h3>TRAINED SKILLS${SREF("Skill List", "Skill List")}<small>the big number is what you roll</small></h3>${skillRows(...L.trained) || `<div class="empty">None yet.</div>`}${(() => { const o = openFree(); return o ? `<div class="mnote">Open free slot: <b>${sgn(o.free)}</b>. Your next new skill goes in at ${sgn(o.free)}, no XP needed.</div>` : ""; })()}
+      <h3 class="mgh2">UNTRAINED SKILLS</h3>${skillRows(...L.untrained) || `<div class="empty">None yet.</div>`}
+      <div class="madd"><input id="skName" list="skList" placeholder="Pick a skill or type a new one" autocomplete="off"><datalist id="skList"></datalist><select id="skAttr">${attrOpts}</select><button id="skGo" class="sbtn">ADD</button></div>
+      <div class="mnote">A new skill starts Untrained at −4. Raise it once, to −3, and it moves up to Trained. Pressed + by mistake? − gives the XP back.</div></section>
+    <section class="mgc" id="mg-co"><h3>COMBAT OPTIONS${SREF("Combat Options", "Combat Options")}</h3><div id="mco"><div class="empty">Loading…</div></div></section>
+    <div class="mg2" id="mg-gear"><section class="mgc"><h3>EQUIPPED</h3>${listRows(...L.inv, ["E"], "eq")}
+      <div class="mrow"><input id="eqName" placeholder="Equip an item"><button id="eqGo" class="sbtn">ADD</button></div></section>
+    <section class="mgc"><h3>INVENTORY</h3>${listRows(...L.inv, ["B", "C", "D"], "inv")}
+      <div class="mrow"><input id="invName" placeholder="Item"><input id="invDet" placeholder="Detail" title="x5, +2 def…" style="max-width:32%"><button id="invGo" class="sbtn">ADD</button></div></section></div>
+    <section class="mgc" id="mg-notes"><h3>NOTES</h3><textarea id="notes" rows="5" maxlength="2000">${esc2(notes.join("\n"))}</textarea>
+      <button id="noteGo" class="sbtn mgw">SAVE NOTES</button></section>
+    <section class="mgc" id="mg-pt"><h3 id="ptsec">PORTRAIT</h3>
     <div id="ptpanel"></div>
     <label class="ptsw"><input type="checkbox" id="ptHide" ${ptHidden() ? "checked" : ""}> Hide portraits on my screen</label>
     ${TIPS_ON ? `<label class="ptsw"><input type="checkbox" id="tipsOn" ${store.get("ns.tipsOff") === "1" || (me && tipsRoom.includes(me)) ? "" : "checked"}> Show tips (a short hint the first time things happen)</label>` : ""}
-    <div class="mnote">Optional. Your character keeps every picture you upload (up to 12); tap one to pick it. Drop a picture anywhere on this panel to add it. Pictures are saved to the GM's Character Portraits folder in Google Drive. Hiding only changes your own screen; it doesn't delete anything.<br><b>Use JPG or PNG pictures</b> so your portrait shows up when you Export to PDF. (Other kinds are turned into PNG when you upload them.)</div>
-    <div class="stab">PRINT</div>
+    <div class="mnote">Optional. Your character keeps every picture you upload (up to 12); tap one to pick it. Drop a picture anywhere on this panel to add it. Pictures are saved to the GM's Character Portraits folder in Google Drive. Hiding only changes your own screen; it doesn't delete anything.<br><b>Use JPG or PNG pictures</b> so your portrait shows up when you Export to PDF. (Other kinds are turned into PNG when you upload them.)</div></section>
+    <section class="mgc" id="mg-name"><h3>NAME</h3><div class="mrow"><input id="nmNew" maxlength="40" value="${esc2(V("C3"))}" placeholder="Character name"><button id="nmGo" class="sbtn" title="Changes the name on the sheet and the Google file's name">✎ CHANGE NAME</button></div><div id="nmMsg" class="mnote" hidden></div></section>
+    <section class="mgc" id="mg-rs"><h3>RESPEC</h3><div class="mnote" style="color:var(--dim)">Rebuild your attributes and skills in one go, inside the rules. Every XP point you've earned comes back to re-spend. You can always undo it.</div>
+    ${respecAllowed() ? `<button id="rsGo" class="sbtn" style="width:100%">↺ RESPEC ATTRIBUTES &amp; SKILLS</button>` : `<div class="mnote" style="color:var(--dim)">Respec is turned off by the GM right now.</div>`}
+    ${!respecAllowed() ? "" : (() => { const st = rsState.get(sheetId()) || {}; return (st.last || st.orig) ? `<div class="mrow">${st.last ? `<button id="rsUndo" class="sbtn" style="flex:1">${rsArmK === "last" ? "TAP AGAIN TO UNDO" : "↶ UNDO LAST RESPEC"}</button>` : ""}${st.orig ? `<button id="rsOrig" class="sbtn" style="flex:1">${rsArmK === "original" ? "TAP AGAIN: BACK TO ORIGINAL" : "⟲ BACK TO ORIGINAL"}</button>` : ""}</div>${isGM ? `<button id="rsClear" class="sbtn" style="width:100%;opacity:.8">${rsArmK === "clear" ? "TAP AGAIN TO FORGET IT" : "GM: forget the saved original (keep the sheet as it is now)"}</button>` : ""}` : ""; })()}</section>
+    ${isGM ? `<section class="mgc" id="mg-fix"><h3>FIX MISTAKES<small>GM only</small></h3>
+    <div class="mnote" style="color:var(--dim)">For a sheet made with a mistake: change things straight on the sheet, with no XP or attribute-point cost.</div>
+    <div class="mrow"><button id="fixA" class="sbtn ${fixOpen === "attr" ? "on" : ""}">✎ REDO ATTRIBUTES</button><button id="fixS" class="sbtn ${fixOpen === "skills" ? "on" : ""}">✎ REDO SKILLS</button><button id="fixX" class="sbtn ${fixOpen === "xp" ? "on" : ""}">✎ FIX XP</button></div>
+    <div id="fixBox">${fixHtml()}</div></section>` : ""}
+    <section class="mgc" id="mg-pdf"><h3>PRINT</h3>
     <button id="pdfGo" class="sbtn" style="width:100%">⬇ EXPORT TO PDF</button>
-    <div id="pdfOut" class="mnote" style="color:var(--dim)">Saves this character as a fillable PDF you can download, print, or keep filling in on screen. It opens in a new browser tab.</div>
-    <div id="sherr" class="err" hidden></div>
-    <button id="mgr2" class="sbtn mgrbtn on" style="margin-top:12px">✓ DONE MANAGING</button>`;
+    <div id="pdfOut" class="mnote" style="color:var(--dim)">Saves this character as a fillable PDF you can download, print, or keep filling in on screen. It opens in a new browser tab.</div></section>
+    <button id="mgr2" class="sbtn mgdone mgw" style="margin-top:12px">✓ DONE MANAGING</button></div>`;
+  document.querySelectorAll("[data-mg]").forEach(b => b.onclick = () => $("mg-" + b.dataset.mg)?.scrollIntoView({ behavior: "smooth", block: "start" }));
   const err = (m) => { $("sherr").hidden = false; $("sherr").textContent = m; $("sherr").scrollIntoView({ block: "center", behavior: "smooth" }); };
   $("mgr").onclick = $("mgr2").onclick = () => { mgrOn = false; loadSheet(true); drawSheet(); };
   // attributes (A<cell>) and skills (S<row>): + spends, − refunds the step below
@@ -4196,7 +4303,7 @@ function drawManager() {
   $("xpSub").onclick = () => { const b = $("xpSub"), n = num($("xpAdd").value), t = xpTakeBack(xpNow(), xpSpent(), n);
     if (t.err) return err(t.err);
     if (t.over && !b.classList.contains("arm")) { b.classList.add("arm"); b.textContent = `− ${n}: ${t.over} over budget. Sure?`;
-      setTimeout(() => { if (b.isConnected) { b.classList.remove("arm"); b.textContent = "− SUBTRACT XP"; } }, 4000); return; }
+      setTimeout(() => { if (b.isConnected) { b.classList.remove("arm"); b.textContent = "− SUBTRACT"; } }, 4000); return; }
     mgrSave({ F3: t.now }); };
   const cred = (sign) => { const amt = num($("crAmt").value), cur = num(V("F7")) || 0; if (!amt || amt < 0) return;
     if (sign < 0 && amt > cur) return err("Not enough credits.");
@@ -4285,8 +4392,10 @@ async function typeInfo(type) { // rundown rows, first Extraordinary Power, gods
   const v = rows(await getTab(tab)), info = { rows: [], power: "", powers: [], gods: [], schools: [] };
   let mode = "", pw = null;
   for (const [a, b, c] of v) {
+    if (hideNote(a)) continue; // Jake's own notes ("Open (Jake to decide)", "On the table (not built)") aren't for players (Dec 24)
+    if (/^daily use$/i.test(a) && b) { info.rows.push([a, b]); continue; } // about the type, wherever it sits on the tab
     // each Extraordinary Power with its rules underneath (stops at the example or the next section)
-    if (PW_HEAD.test(a) && b) { pw = { name: b, rules: [] }; info.powers.push(pw); if (!info.power) info.power = b; continue; }
+    if (PW_HEAD.test(a) && b) { pw = { name: b, rules: [], kind: /utility/i.test(a) ? "utility" : "combat" }; info.powers.push(pw); continue; }
     // "Part of Ghost in the Machine (no extra use)": Sleeper Code's rules go under that power, not as a power of its own
     const part = /^part of (.+?)\s*\(/i.exec(a);
     if (part && b) { pw = info.powers.find(p => p.name.toLowerCase() === part[1].toLowerCase()) || pw; if (pw) pw.rules.push([b.toUpperCase() + " (part of it, no extra use)", ""]); continue; }
@@ -4300,6 +4409,7 @@ async function typeInfo(type) { // rundown rows, first Extraordinary Power, gods
     if (mode === "schools") { if (!a || (a === a.toUpperCase() && /[A-Z]/.test(a))) mode = "end"; else { info.schools.push([a, b, c]); continue; } } // one school per row, stops at the next blank row
     if (/^(who they are|suggested skills|always on|daily use)/i.test(a) && b) info.rows.push([a, b]);
   }
+  info.power = mainPower(info.powers); // the sheet's "Extra. Power" line: the combat one, wherever it sits on the tab (Orb Psalm lists utility first)
   return info;
 }
 
@@ -4313,7 +4423,7 @@ async function sheetPreview() {
   const extra = cg.god ? `God: ${cg.god}` : cg.major ? `Major: ${cg.major} · Minor: ${cg.minor}` : "";
   const gear = [e.armor, e.melee, e.ranged].filter(Boolean), other = cg.gear.split("\n").map(x => x.trim()).filter(Boolean);
   return `<div class="shp">
-    <div class="shead"><div class="shn"><b>${esc2(cg.name.trim() || "Unnamed")}</b><small>${esc2(cg.type)} · Level 0 · ${(1000 - cgSpent()).toLocaleString()} credits${cg.xpOn && cg.xp ? ` · ${cg.xp} XP to spend` : ""}</small></div></div>
+    <div class="shead"><div class="shn"><b>${esc2(cg.name.trim() || "Unnamed")}</b><small>${esc2(cg.type)} · Level 0 · ${(START_MONEY - cgSpent()).toLocaleString()} credits${cg.xpOn && cg.xp ? ` · ${cg.xp} XP to spend` : ""}</small></div></div>
     <div class="stab">VITALITY TRACK</div>
     <div class="vit">${wounds.map(t => { const m = t.match(/^(\S+)\s+(.*)$/) || [, t, ""]; return `<div class="box"><b>${esc2(m[1])}</b>${esc2(m[2])}<span class="chk"></span></div>`; }).join("")}</div>
     <div class="g2b"><div class="fld"><small>Extraordinary Power</small><div>${esc2(cg.power || "—")}</div>${extra ? `<div class="pwl">${esc2(extra)}</div>` : ""}</div><div class="fld c"><small>Used Today</small><span class="chk"></span></div></div>
@@ -4347,7 +4457,26 @@ function stepWhy(i) {
 }
 // skills like "Pilot (Choose One: Spacecraft, Watercraft, Land craft)" need a specialty picked
 // Which attributes a type leans on, read from its "Suggested skills" row and the Skill List. Required/core skills count double.
-const ATTR_DOES = { Adroitness: "dodging (attacks roll against it), initiative, guns, blades, piloting, sneaking",
+// Dec 24: a line emblem per type, on its card in the Creator (drawn here, no picture files)
+const TYPE_ICON = {
+  skull: `<path d="M12 3a8 8 0 0 0-8 8c0 3 1.500 4.700 3 5.600V20h10v-3.400c1.500-.9 3-2.600 3-5.600a8 8 0 0 0-8-8z"/><circle cx="9" cy="11" r="1.600"/><circle cx="15" cy="11" r="1.600"/><path d="M12 14v2M10 20v-2M14 20v-2"/>`,
+  bat: `<path d="M12 9l-1.500-2-.5 2.400C7 7.500 4 7.800 1.500 9.500c2 .6 2.600 2 2.800 3.800 1.500-.8 2.900-.5 3.700.9.900-.6 1.900-.4 2.400.6L12 18l1.600-3.200c.5-1 1.500-1.200 2.400-.6.800-1.400 2.200-1.700 3.700-.9.200-1.800.8-3.200 2.800-3.800C20 7.800 17 7.500 14 9.400L13.500 7z"/>`,
+  crown: `<path d="M3 8l4.500 4L12 5l4.500 7L21 8l-2 11H5zM5.500 16h13"/>`,
+  swords: `<path d="M5 3l12 12M19 3L7 15M14 18l4-4M10 18l-4-4M17 17l3.500 3.500M7 17l-3.500 3.500"/>`,
+  aim: `<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.200"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>`,
+  mask: `<path d="M12 3c5 0 7 3 7 8s-3.500 10-7 10-7-5-7-10 2-8 7-8zM12 3v18M8 11h2"/>`,
+  star: `<path d="M12 2l2.200 7.800L22 12l-7.800 2.200L12 22l-2.200-7.800L2 12l7.800-2.200z"/>`,
+  flame: `<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2.500-7 1.500 1 2 2 2 3.500C12 8.500 12.500 5 12 2z"/>`,
+  chip: `<path d="M6 6h12v12H6zM10 10h4v4h-4zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>`,
+  rings: `<circle cx="12" cy="12" r="2.500"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(30 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-30 12 12)"/>`,
+  dagger: `<path d="M12 2l2.500 10h-5zM7.500 12h9M12 12v8M10.500 21h3"/>`,
+  eye: `<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>`,
+};
+const TYPE_ICON_OF = { "Hex Hunter": "aim", "Pit Fighter": "swords", "Fallen Noble": "crown", Revenant: "skull", "Half Vampire": "bat", Changeling: "mask", Mage: "star", Priest: "flame", Mercenary: "aim", Hacker: "chip", "Subject Zero": "rings", Wraith: "dagger", Mentalist: "eye" };
+const typeIcon = (t) => `<svg class="gtico" viewBox="0 0 24 24" aria-hidden="true">${TYPE_ICON[TYPE_ICON_OF[String(t).trim()]] || ""}</svg>`;
+const START_MONEY = ORB ? 100 : 1000; // Orb Psalm: 100 gold (Dec 13)
+const ATTR_DOES = ORB ? { Adroitness: "dodging (attacks roll against it), initiative, bows and blades, riding, sneaking", "Raw Strength": "melee damage, armor bonus, intimidation",
+  Intellect: "knowledge, tracking, investigating, reading people, spellcasting", Charm: "talking people around, public speaking, streetwise, prayer" } : { Adroitness: "dodging (attacks roll against it), initiative, guns, blades, piloting, sneaking",
   "Raw Strength": "melee damage, armor bonus, intimidation",
   Intellect: "knowledge, tech, hacking, investigating, spellcasting",
   Charm: "talking people around, public speaking, prayer" };
@@ -4396,13 +4525,14 @@ async function showGen() {
   const box = $("cg");
   if (cg?.step !== 4) { shopPopClose("cg"); cgShopShut = false; }
   if (!store.get("ns.code")) { box.innerHTML = `<div class="empty">Open the CHARACTER SHEET tab and enter the table code first.</div>`; return; }
-  const bar = `<div class="gsteps">${GSTEPS.map((s, i) => `<button class="gstep ${i === cg.step ? "on" : i < cg.step ? "done" : ""}" data-go="${i}" ${i === cg.step || canReach(i) ? "" : "disabled"} title="Step ${i + 1}: ${s}">${s}</button>`).join("")}</div>
+  const bar = `<div class="gsteps">${GSTEPS.map((s, i) => `<button class="gstep ${i === cg.step ? "on" : i < cg.step ? "done" : ""}" data-go="${i}" ${i === cg.step || canReach(i) ? "" : "disabled"} title="Step ${i + 1}: ${s}"><i>${i < cg.step ? "✓" : i + 1}</i><span>${s}</span></button>`).join("")}</div>
     <input id="gNameTop" class="gname" value="${esc2(cg.name)}" maxlength="60" placeholder="Character name (fill in any time)">`;
   const summary = () => `<div class="gsum"><div>${[cg.type ? esc2(cg.type) + (cg.god ? ` (${esc2(cg.god)})` : "") : "No type yet",
       cg.preset != null || cg.custom ? ATTRS.map(a => `${SHORT[a]} ${sgn(cg.attrs[a])}`).join(" ") : "",
-      `Skills ${cg.skills.length}/8`].filter(Boolean).map((x, i) => i === 0 && cg.name.trim() ? `<b>${esc2(cg.name.trim())}</b> · ${x}` : x).join(" · ")}</div><small>Your progress saves automatically, so you can close this and come back.</small></div>`;
-  const nav = (why, info = "") => `<div class="gerr ginfo" id="gerr">${why || info}</div><div class="g2 gnav"><button id="gBack" class="sbtn" ${cg.step ? "" : "disabled"}>◀ BACK</button>${cg.step < 4 ? `<button id="gNext" class="sbtn on" ${why ? "disabled" : ""}>NEXT ▶</button>` : `<button id="gMake" class="sbtn on" ${why ? "disabled" : ""}>CREATE CHARACTER</button>`}</div>
-    ${cg.step < 4 ? summary() : ""}<button id="gReset" class="greset">START OVER</button>
+      `Skills ${cg.skills.length}/8`].filter(Boolean).map((x, i) => i === 0 && cg.name.trim() ? `<b>${esc2(cg.name.trim())}</b> · ${x}` : x).join(" · ")}</div><small>Saves by itself: close this and come back any time.</small></div>`;
+  // Dec 24: BACK / NEXT and what you've picked so far stay at the bottom of the panel, so there's no scrolling to find them
+  const nav = (why, info = "") => `<div class="gfoot"><div class="gerr ginfo" id="gerr">${why || info}</div><div class="g2 gnav"><button id="gBack" class="sbtn" ${cg.step ? "" : "disabled"}>◀ BACK</button>${cg.step < 4 ? `<button id="gNext" class="sbtn on" ${why ? "disabled" : ""}>NEXT ▶</button>` : `<button id="gMake" class="sbtn on" ${why ? "disabled" : ""}>CREATE CHARACTER</button>`}</div>
+    ${cg.step < 4 ? summary() : ""}</div><button id="gReset" class="greset">START OVER</button>
     ${helpHidden() ? `<button id="gHelpT" class="ghelpt" title="Show the FIRST TIME? boxes again">Show first-time help</button>` : ""}`;
   const go = (d) => { cg.step = Math.max(0, Math.min(4, cg.step + d)); cgSave(); showGen(); };
   // Dec 9 (Jake): the picture is picked on the Gear & Portrait step (it was on Finish)
@@ -4474,26 +4604,27 @@ async function showGen() {
       const card = (t, ti) => { const who = String((ti?.rows.find(([a]) => /^who they are/i.test(a)) || [])[1] || "");
         const nd = ti ? attrNeeds(ti, sl) : null, rank = nd ? ATTRS.slice().sort((a, b) => nd[b].w - nd[a].w || (a === "Adroitness" ? -1 : b === "Adroitness" ? 1 : 0)) : [];
         const main = rank[0] || "", second = rank[1] && nd[rank[1]].w >= 1 ? rank[1] : ""; // a second attribute only when the type's skills or powers use it
-        return `<button class="gtc2 ${t === cg.type ? "on" : ""}" data-ty="${esc2(t)}"><b>${esc2(t)}</b>${main && nd[main].w ? `<span class="gtats"><span class="gtat">${esc2(main)}</span>${second ? `<span class="gtat two">${esc2(second)}</span>` : ""}</span>` : ""}<span class="gtw">${esc2(who)}</span></button>`; };
+        return `<button class="gtc2 ${t === cg.type ? "on" : ""}" data-ty="${esc2(t)}">${typeIcon(t)}<b>${esc2(t)}</b>${main && nd[main].w ? `<span class="gtats"><span class="gtat">${esc2(main)}</span>${second ? `<span class="gtat two">${esc2(second)}</span>` : ""}</span>` : ""}<span class="gtw">${esc2(who)}</span></button>`; };
       put(bar + `<div class="sec">PICK A CHARACTER TYPE</div>
         <div class="gtcards">${names.map((t, i) => card(t, infos[i])).join("")}</div>
-        ${info ? `<div class="sec">${esc2(cg.type.toUpperCase())}</div>` : ""}
+        ${info ? `<div class="ghero" id="gHero">${typeIcon(cg.type)}<b>${esc2(cg.type)}</b></div>` : ""}
         ${info ? `<div class="grun">${info.rows.map(([a, b]) => `<div><small>${esc2(a)}</small>${esc2(b)}</div>`).join("")}</div>
-          ${info.powers.map(p => `<div class="gpow"><div class="gpn">⚡ ${esc2(p.name)}</div>${p.rules.map(([a, b]) => `<div>${a ? `<b>${esc2(a)}:</b> ` : ""}${esc2(b)}</div>`).join("")}</div>`).join("")}` : `<div class="empty">Tap a type to read about it.</div>`}
+          ${info.powers.map(p => `<div class="gpow"><div class="gpn">${esc2(p.name)}<span class="gkind ${p.kind || ""}">${/^(priest|mage)$/i.test(cg.type) ? "once a day" : p.kind || ""}</span></div>${p.rules.map(([a, b]) => `<div>${a ? `<b>${esc2(a)}:</b> ` : ""}${esc2(b)}</div>`).join("")}</div>`).join("")}` : `<div class="empty">Tap a type to read about it.</div>`}
         ${cg.type === "Priest" && info ? `<div class="sec">YOUR GOD</div>
           <div class="gnote">Your god shapes how your powers look and what your god will do for you. Read them all, then choose one. (Also in REFERENCE → The Gods.)</div>
           <div class="gpicked">Your god: <b>${esc2(cg.god || "—")}</b></div>
           <div class="gcards">${info.gods.map(([g, d]) => `<div class="gcard ${g === cg.god ? "on" : ""}"><b>${esc2(g)}${g === cg.god ? " <small>YOUR GOD</small>" : ""}</b><span>${esc2(d)}</span>
             <div class="gcb2"><button class="sbtn ${g === cg.god ? "on" : ""}" data-god="${esc2(g)}">${g === cg.god ? "Chosen" : "Choose"}</button></div></div>`).join("")}</div>` : ""}
         ${cg.type === "Mage" && info ? `<div class="sec">YOUR SCHOOLS</div>
-          <div class="gnote"><b>Major</b>: small, big or huge spells. <b>Minor</b>: small spells only. Pick one of each. Your spells use your school's verbs. At Level 5 your minor becomes a major. (Also in REFERENCE → Schools of Magic.)</div>
+          <div class="gnote"><b>Major</b>: every size of spell. <b>Minor</b>: Tricks, Small and Medium only. Pick one of each. Your spells use your school's verbs. At Level 5 your minor becomes a major. (Also in REFERENCE → Schools of Magic.)</div>
           <div class="gpicked">Major: <b>${esc2(cg.major || "—")}</b> · Minor: <b>${esc2(cg.minor || "—")}</b></div>
           <div class="gcards">${info.schools.map(([n, d, vb]) => `<div class="gcard ${n === cg.major ? "on" : n === cg.minor ? "on2" : ""}"><b>${esc2(n)}${n === cg.major ? " <small>MAJOR</small>" : n === cg.minor ? " <small>MINOR</small>" : ""}</b><span>${esc2(d)}</span>${vb ? `<span class="gvb"><i>Verbs:</i> ${esc2(vb)}</span>` : ""}
             <div class="gcb2"><button class="sbtn ${n === cg.major ? "on" : ""}" data-sch="major" data-n="${esc2(n)}">Major</button><button class="sbtn ${n === cg.minor ? "on" : ""}" data-sch="minor" data-n="${esc2(n)}" ${cg.major === n ? "disabled" : ""}>Minor</button></div></div>`).join("")}</div>` : ""}
         ${nav(stepWhy(0))}`);
       cg.power = info?.power || "";
       document.querySelectorAll("[data-ty]").forEach(b => b.onclick = () => { if (cg.type !== b.dataset.ty) { cg.type = b.dataset.ty; cg.god = cg.major = cg.minor = "";
-        cg.skills = cg.skills.filter(s => !/^(prayer|spellcasting)/i.test(s.base)); } cgSave(); showGen(); });
+        cg.skills = cg.skills.filter(s => !/^(prayer|spellcasting|hacking|telekinesis|spirit tether)/i.test(s.base)); } cgSave();
+        showGen().then(() => $("gHero")?.scrollIntoView({ behavior: "smooth", block: "start" })); }); // straight to what the type does
       document.querySelectorAll("[data-god]").forEach(b => b.onclick = () => { cg.god = cg.god === b.dataset.god ? "" : b.dataset.god; cgSave(); showGen(); });
       document.querySelectorAll("[data-sch]").forEach(b => b.onclick = () => { const k = b.dataset.sch, n = b.dataset.n;
         cg[k] = cg[k] === n ? "" : n; if (cg.major && cg.major === cg.minor) cg.minor = ""; cgSave(); showGen(); });
@@ -4613,7 +4744,7 @@ async function showGen() {
       const canFill = [...suggList, ...fillFight].some(s => pickedIdx(s.name) < 0) && cg.skills.length < 8;
       put(bar + firstTime("How skills work", `<p>You get <b>8 skills</b>. Each one goes in a slot: one <b>+1</b>, three <b>0</b>, two <b>-2</b> and two <b>-3</b>.</p>
           <p>A skill's total is its attribute plus its slot. That total is what you add when you roll it. Example: Adroitness +1 in the 0 slot = <b>+1</b>.</p>
-          <p>Put the skills you'll use most in the best slots. <b>★</b> marks skills suggested for your type, and <b>★ Fill suggested</b> fills the open slots for you. Most characters take one way to fight: Ranged Weapons or Melee Weapon Fighting. Take one, both, or neither.</p>`) + `<div class="gtray"><div class="gtt">SKILLS ${cg.skills.length}/8</div><div class="gtip">${genMove != null ? "Now tap another slot to move it there (or swap)." : `👉 Tap a skill below to fill the next slot.${cg.skills.length ? "<br>Once a skill is in, you can <b>drag it</b> (or tap it) to another slot to move or swap it, or tap <b>✕</b> to take it out." : ""}`}</div>${tray}</div>
+          <p>Put the skills you'll use most in the best slots. <b>★</b> marks skills suggested for your type, and <b>★ Fill suggested</b> fills the open slots for you. Most characters take one way to fight: Ranged Weapons or Melee Weapon Fighting. Take one, both, or neither.</p>`) + `<div class="gtray"><div class="gtt">SKILLS ${cg.skills.length}/8</div><div class="gtip">${genMove != null ? "Now tap another slot to move it there (or swap)." : `${cg.skills.length >= 8 ? "All 8 slots are filled." : "Tap a skill below to fill the next slot."}${cg.skills.length ? "<br>Once a skill is in, you can <b>drag it</b> (or tap it) to another slot to move or swap it, or tap <b>✕</b> to take it out." : ""}`}</div>${tray}</div>
         <div class="gnote">Tap a skill to pick it. Total = attribute + slot level. Tap a filled slot (or drag it) to move it.${need ? ` ${cg.type}s must take ${requiredSkill(cg.type)}.` : ""}</div>
         <div class="gtools"><input id="gq" class="gq" placeholder="Search skills…" value="${esc2(genQ)}">${canFill ? `<button id="gFill" class="sbtn" title="Put your type's suggested skills in the open slots, in order">★ Fill suggested</button>` : ""}</div>
         <div id="gsl">${suggList.length ? `<div class="gsh">★ SUGGESTED FOR ${esc2(cg.type.toUpperCase())}</div>${suggNote ? `<div class="gsnote">${esc2(suggNote)}</div>` : ""}${suggList.map(row).join("")}` : ""}${fightList.length ? `<div class="gsh">⚔ HOW YOU FIGHT <span>pick one, both, or none</span></div><div class="gsnote2">One is enough, both is fine, or tap None and fight another way.</div>${cg.noFight ? "" : fightList.map(row).join("")}<button id="gNoFight" class="sbtn gnofight ${cg.noFight ? "on" : ""}" title="${cg.noFight ? "Show the fighting skills again" : "No fighting skill: hide these"}">${cg.noFight ? "✓ None (tap to undo)" : "None"}</button>` : ""}${groups}${lockedRows ? `<div class="gsh">OTHER TYPES ONLY <span>ask your GM</span></div>${lockedRows}` : ""}</div>
@@ -4674,12 +4805,14 @@ async function showGen() {
       const rs = cg.attrs["Raw Strength"], e = cg.equip;
       const melee = Math.max(0, (e.melee ? 2 : 0) + rs), ranged = e.ranged ? 4 : 0, armor = e.armor ? Math.max(1, 2 + rs) : Math.max(0, rs);
       const item = (k, label, rule) => `<label class="gl">${label} <small>${rule}</small><input id="ge_${k}" value="${esc2(e[k])}" placeholder="Name it, or leave blank for none"></label>`;
+      const IDEAS = ORB ? { armor: `"Boiled leather", "Dented breastplate", "A duellist's coat", "Chain under a black cloak", "Blessed robes"`, melee: `"Rapier", "Grandfather's cleaver", "Boar spear", "Silvered shortsword", "Iron-shod staff"`, ranged: `"Yew longbow", "Hand crossbow", "Throwing knives", "Flintlock pistol", "Hunting bow"` }
+        : { armor: `"Flak vest", "Patched riot plates", "Armored trench coat", "Scavenged mech plating", "Blessed robes"`, melee: `"Las. sword", "Stun baton", "Rusty pipe", "Grandpa's machete", "Vibro-knife"`, ranged: `"Pistol", "Laser rifle", "Sawed-off scattergun", "Precinct-issue sidearm", "Homemade rail pistol"` };
       put(bar + firstTime("What to put here", `<p>You name your own armor and weapons, so pick whatever fits your character. The name is just flavor: every armor gives the same bonus, every melee weapon gives the same bonus, and every ranged weapon gives the same bonus. Leave a box blank if you don't carry one.</p>
-          <p>Armor ideas: "Flak vest", "Patched riot plates", "Armored trench coat", "Scavenged mech plating", "Blessed robes".<br>
-          Melee ideas: "Las. sword", "Stun baton", "Rusty pipe", "Grandpa's machete", "Vibro-knife".<br>
-          Ranged ideas: "Pistol", "Laser rifle", "Sawed-off scattergun", "Precinct-issue sidearm", "Homemade rail pistol".</p>
+          <p>Armor ideas: ${IDEAS.armor}.<br>
+          Melee ideas: ${IDEAS.melee}.<br>
+          Ranged ideas: ${IDEAS.ranged}.</p>
           <p>Armor adds +2 to your Defense Rating, a melee weapon +2 to Offense, and a ranged weapon +4 to Offense. The bonus boxes update as you type.</p>
-          <p>Your armor and both weapons are <b>free</b>. You'll spend your <b>1,000 credits</b> at the Zero Level Shop on the last step.</p>
+          <p>Your armor and both weapons are <b>free</b>. ${ORB ? "You also start with <b>100 gold</b>." : "You'll spend your <b>1,000 credits</b> at the Zero Level Shop on the last step."}</p>
           <p>Add a picture if you have one and frame your face in the circle: that's your portrait and your pog for the map. No picture yet? Skip it and add one later in Manage Character.</p>`) + `<div class="sec">STARTING EQUIPMENT</div>
         ${item("armor", "Armor", "+2 Defense Rating")}${item("melee", "Melee weapon", "+2 Offense Rating")}${item("ranged", "Ranged weapon", "+4 Offense Rating")}
         <div class="g3">${`<div class="fld"><small>Melee Dmg Bonus</small><div>${sgn(melee)}</div></div><div class="fld"><small>Ranged Dmg Bonus</small><div>${sgn(ranged)}</div></div><div class="fld"><small>Armor Bonus</small><div>${sgn(armor)}</div></div>`}</div>
@@ -4697,12 +4830,13 @@ async function showGen() {
       if (cg.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cg.email)) return "That email doesn't look right.";
       return cg.name.trim() ? "" : "Give your character a name (step 1 above)."; };
     const xpBtns = [-10, -1, 1, 10].map(d => `<button class="sbtn" data-xp="${d}">${d > 0 ? "+" : ""}${d}</button>`).join("");
-    put(bar + firstTime("Last step", `<p><b>1.</b> Name your character. <b>2.</b> Shop: the Zero Level Shop slides out beside this panel, with 1,000 credits to spend. <b>3.</b> Extras are optional (your Google email lets you view the sheet in Google Drive).</p>
+    put(bar + firstTime("Last step", `<p><b>1.</b> Name your character. <b>2.</b> ${ORB ? "You start with 100 gold. Ferrow's Dockside Goods opens later." : "Shop: the Zero Level Shop slides out beside this panel, with 1,000 credits to spend."} <b>3.</b> Extras are optional (your Google email lets you view the sheet in Google Drive).</p>
           <p>Leave "Start with XP" off unless your GM tells you to start at a higher level. Check the preview, then tap <b>CREATE CHARACTER</b>. After that, pick your character on the CHARACTER SHEET tab.</p>`) + `<div class="sec">FINISH</div>
       <div class="gbig ${cg.name.trim() ? "ok" : "need"}" id="gStepName"><div class="gbn">1</div><div class="gbb"><b>NAME YOUR CHARACTER</b>
         <input id="gNameBig" class="gnamebig" value="${esc2(cg.name)}" maxlength="60" placeholder="Type your character's name"></div></div>
-      <div class="gbig"><div class="gbn">2</div><div class="gbb"><b>ZERO LEVEL SHOP</b> <small>optional: 1,000 credits to spend. What you buy goes in your Loadout while it fits, the rest in your Stash House.</small>
-        <div id="cgShop" class="shopbox"><div class="empty">Opening the shop…</div></div></div></div>
+      <div class="gbig"><div class="gbn">2</div><div class="gbb">${ORB ? `<b>YOUR PURSE</b> <small>100 gold. Ferrow's Dockside Goods, on the Knellbridge docks, isn't open yet: your GM will say when.</small></div></div>`
+        : `<b>ZERO LEVEL SHOP</b> <small>optional: 1,000 credits to spend. What you buy goes in your Loadout while it fits, the rest in your Stash House.</small>
+        <div id="cgShop" class="shopbox"><div class="empty">Opening the shop…</div></div></div></div>`}
       <div class="gbig"><div class="gbn">3</div><div class="gbb"><b>EXTRAS</b> <small>optional</small>
         <label class="gl">Your Google email <small>(lets you view the sheet in Google Drive)</small><input id="gEmail" value="${esc2(cg.email)}" placeholder="you@gmail.com" inputmode="email"></label>
         <label class="gchk"><input type="checkbox" id="gXpOn" ${cg.xpOn ? "checked" : ""}> Start with XP (only if your GM says so)</label>
@@ -4717,7 +4851,7 @@ async function showGen() {
     }
     const recheck = () => { const w = finishWhy(); $("gerr").textContent = w; $("gMake").disabled = !!w; $("gNameTop").classList.toggle("need", !cg.name.trim()); };
     genRecheck = recheck; recheck();
-    cgShopDraw();
+    if (!ORB) cgShopDraw(); // the shop is all sci-fi gear; Orb Psalm gets Ferrow's instead (Dec 24)
     $("gEmail").oninput = () => { cg.email = $("gEmail").value.trim(); cgSave(); recheck(); };
     $("gXpOn").onchange = () => { cg.xpOn = $("gXpOn").checked; if (!cg.xpOn) cg.xp = 0; cgSave(); showGen(); };
     document.querySelectorAll("[data-xp]").forEach(b => b.onclick = () => { cg.xp = Math.max(0, Math.min(1000, cg.xp + +b.dataset.xp)); cgSave(); showGen(); });
@@ -4729,17 +4863,19 @@ async function showGen() {
         skills: cg.skills.map(s => ({ name: s.name.trim(), attr: s.attr, level: s.level })),
         gmOk: (cg.gmOk || []).filter(n => cg.skills.some(k => baseShort(k.base) === n)), // other types' skills the GM said yes to
         equip: cg.equip, spent: 0, buy: (cg.cart || []).map(c => ({ n: c.n, qty: c.qty || 1 })), gear: [], notes } };
+      if (ORB) body.create.buy = []; // nothing from the New Scolos shop
       const r = await bfetch({ method: "POST", body: JSON.stringify({ code: store.get("ns.code"), campaign, ...body }) }).then(x => x.json()).catch(e => ({ ok: false, error: e.message }));
       sync(-1);
       if (!r.ok) { $("gerr").classList.remove("ginfo"); $("gerr").textContent = "Didn't create the sheet: " + (r.error || "unknown error"); $("gMake").disabled = false; $("gMake").textContent = "CREATE CHARACTER"; return; }
       if (body.create.email) store.set("ns.email", body.create.email);
       cache.set(ck("chars"), null); cg = cgNew(); cgSave(); genQ = ""; genInfo = "";
       setSheetId(r.id);
-      $("cg").innerHTML = `<div class="sec">DONE!</div><div class="grun"><div><b>${esc2(r.name)}</b> is in New Scolos → Characters${body.create.email ? ` and ${esc2(body.create.email)} can view it in Google Drive` : ""}.</div>${r.warn ? `<div class="err">${esc2(r.warn)}</div>` : ""}</div>
+      $("cg").innerHTML = `<div class="sec">DONE!</div><div class="grun"><div><b>${esc2(r.name)}</b> is ${ORB ? "ready to play" : "in New Scolos → Characters"}${body.create.email ? ` and ${esc2(body.create.email)} can view it in Google Drive` : ""}.</div>${r.warn ? `<div class="err">${esc2(r.warn)}</div>` : ""}</div>
         <div id="gPtOut"></div>
         <button id="gOpen" class="sbtn on" style="width:100%;margin-top:8px">OPEN MY NEW CHARACTER</button>`;
       $("gOpen").onclick = () => document.querySelector('.tab[data-t="sheet"]').click();
       // Jake, Nov 26: portrait + pog right at the end of the Creator. Same Sheet Bridge calls as Manage Character → Portrait.
+      if (ORB) bridgePost({ id: r.id, cells: { F7: START_MONEY } }).catch(() => {}); // the bridge starts everyone on 1,000; Orb Psalm starts on 100 gold
       sheetVals = null; // the new character's sheet loads fresh when opened
       const newId = r.id, newName = r.name, out = $("gPtOut");
       const say = (cls, t) => { out.innerHTML = `<div class="${cls === "bad" ? "err" : "help"}" style="margin-top:6px">${t}</div>`; };
@@ -4935,9 +5071,10 @@ async function coFoes(one = false, nm = "") { // the enemy the option is aimed a
 }
 // The buttons under a Combat Option's description
 async function coPanelHtml(name) {
-  const d = coDef(name), left = copLeft(), none = left === 0;
+  const stopped = !!actGet("the master's lesson"); // Orb Psalm: no Combat Options during the two extra turns
+  const d = coDef(name), left = copLeft(), none = left === 0 || stopped;
   const lt = left == null ? "" : ` (${left} left)`;
-  const note = none ? `<div class="pwused">No COP left. A fight starting fills them back up.</div>` : "";
+  const note = stopped ? `<div class="pwused">Time is stopped: no Combat Options during The Master's Lesson.</div>` : none ? `<div class="pwused">No COP left. A fight starting fills them back up.</div>` : "";
   if (!d) return `<div class="pwrolls">${note}<button class="pwroll cogo" data-u="1" ${none ? "disabled" : ""}>⚔<span>Use it: spend 1 COP${lt}</span></button></div>`;
   let h = "";
   if (d.roll) {
@@ -5028,13 +5165,44 @@ async function fxAdd(nm, fx, to, extra) {
   const md = actMd || await OBR.room.getMetadata(), st = md?.[INIT], open = !!st?.open;
   const n = fx.grab ? 1 + Math.max(0, num(V("C8")) ?? 0) : fx.n || 0;
   const e = { id: crypto.randomUUID().slice(0, 6), by: myChar(), o: nm, t: fx.t, x: fx.x, end: fx.end, to: to.slice(0, fx.hold || fx.save ? 12 : 6), ts: Date.now(),
-    sid: open ? st.sid : "", r0: open ? st.round || 1 : 0, c0: open ? st.cur || "" : "" };
+    sid: open && !fx.free ? st.sid : "", r0: open ? st.round || 1 : 0, c0: open ? st.cur || "" : "" }; // free: outlives the fight
+  if (fx.pw) e.pw = 1; if (fx.lb) e.lb = fx.lb;
   if (n) e.n = n; if (fx.on) { e.on = fx.on; e.v = fx.v; } if (fx.vs) { e.vs = 1; e.v = fx.v; } if (fx.dmg) e.dmg = fx.dmg; if (fx.coin) e.coin = 1; if (fx.arm) e.arm = fx.arm; if (fx.hold) e.hold = fx.hold; if (fx.save) e.save = fx.save;
   if (extra) { if (extra.once) e.once = 1; if (extra.nohit) e.nohit = 1; if (extra.ranged) e.ranged = 1; if (extra.uses) e.uses = extra.uses; }
   const same = (a) => a.o === e.o && sameName(a.by, e.by) && [...a.to].sort().join("|").toLowerCase() === [...e.to].sort().join("|").toLowerCase();
   if (fx.stack) { await fxWrite(l => fxStack(l, e, fx.stack)); return e.id; } // Destroy Armor: a second use on the same opponent stacks to -2
   await fxWrite(l => [...l.filter(a => !same(a)), e]); // using the same option again on the same people refreshes it instead of stacking
   return e.id;
+}
+// ---- Orb Psalm (Dec 24), done once by the GM's panel ----
+// Weak Spot: the first hit that lands on that enemy breaks something. A card tells the table, and a strip stays for the fight.
+function weakTick(md) {
+  if (standalone || !isGM || PARTYPOP || UPLINK) return;
+  const list = fxList(md); if (!list.some(e => e.o === "Weak Spot" && !e.brk)) return;
+  for (const r of allRolls(md).filter(x => x.sd).sort((a, b) => a.ts - b.ts)) {
+    const e = weakHit(list.filter(x => r.ts >= x.ts), r, sdResult(r).hit); if (!e) continue;
+    const k = "ns.weak:" + e.id; if (store.get(k)) return; store.set(k, "1");
+    fxWrite(l => [...l.map(x => x.id === e.id ? { ...x, brk: 1, x: "The whole party gets +2 to hit it (added for you). Something already broke." } : x),
+      { ...e, id: crypto.randomUUID().slice(0, 6), o: "Weak Spot (broken)", t: "SOMETHING BROKE", x: `${r.att} landed the hit. Decide together what gave way (a wing, its healing, a sword arm). It stays broken for the fight.`, vs: undefined, v: undefined, pw: undefined, lb: undefined, end: "combat", ts: Date.now() }]).catch(() => {});
+    setTimeout(() => announcePower("weak spot broken", "", `${(e.to || [])[0]}: ${e.by} and the GM say what gives way`, r.att), 2600); return; } }
+// The Master's Lesson: when the next round starts, the noble's place in the order moves to where they stopped time
+async function lessonTick(md) {
+  const q = md?.[LESSON], st = md?.[INIT]; if (standalone || !isGM || PARTYPOP || UPLINK || !q) return;
+  if (!st?.open || st.sid !== q.sid) return void OBR.room.setMetadata({ [LESSON]: null }).catch(() => {});
+  if ((st.round || 1) <= q.r) return;
+  const ch = lessonOrder(initEntries(md), q.id, q.before), up = { [LESSON]: null };
+  for (const [k, v] of Object.entries(md)) if (k.startsWith(INIT + "/p/") && v?.id && ch[v.id] !== undefined) up[k] = { ...v, k: ch[v.id] };
+  const ms = md[INIT + "/m"]; if (Array.isArray(ms) && ms.some(e => e && ch[e.id] !== undefined)) up[INIT + "/m"] = ms.map(e => e && ch[e.id] !== undefined ? { ...e, k: ch[e.id] } : e);
+  const first = initEntries({ ...md, ...up })[0]; if (first && Object.keys(ch).length && first.id !== st.cur) up[INIT] = { ...st, cur: first.id, sub: 0, auto: 0 }; // the round starts with whoever is first now
+  await OBR.room.setMetadata(up).catch(() => {});
+}
+// Subject Zero (Dec 24): a Shockwave that misses comes with a nosebleed; on everyone within 10 ft it's "pushing it"
+const missSeen = new Set();
+function missNote(md) {
+  if (standalone || isGM) return; const me5 = myChar(); if (!me5) return;
+  for (const r of allRolls(md)) { if (!r.sd || missSeen.has(r.id) || Date.now() - r.ts > 15e3) continue; missSeen.add(r.id);
+    const l = String(r.ar?.l || ""); if (!sameName(r.att, me5) || !/meltdown\s*·\s*shockwave/i.test(l) || sdResult(r).hit) continue;
+    setTimeout(() => obrNote(`Your Shockwave missed ${r.def}: nosebleed.${/everyone/i.test(l) ? " It was pushing it, so ask the GM if it goes wild (-2 to all rolls for the scene)." : ""}`, "INFO"), 2600); }
 }
 const fxEnd = (id) => fxWrite(l => l.filter(e => e.id !== id)).catch(() => {});
 // Bonuses from the shared list, added to a roll as it's made (called from the roll itself, after targets are known)
@@ -5121,7 +5289,8 @@ const ACTIVE = {
   "death mark": { t: "DEATH MARK", x: "You sense your target's direction and rough distance until your next night's sleep. Your first attack on them ignores armour (only the first). They feel watched.", until: "manual" },
   "corpse walk": { t: "CORPSE WALK", x: "You're in the corpse for the scene: your skills and attributes, its body. Wounds go on the corpse, not you, and it ignores wound penalties until it reaches Dead. Its first attack after rising gets +2. When it's destroyed, a death burst hits everyone next to it (Damage Bonus +3), and you reform beside it. You can also set it off on purpose: it takes your action (no attacking and bursting on the same turn).", until: "manual", strike: 2, keep: true },
 };
-for (const [k, d] of Object.entries(ACTIVE)) d.c = POWER_CARDS[k]?.c || "bs";
+if (ORB) for (const [k, d] of Object.entries(ORB_ACTIVE)) ACTIVE[k] = { ...(ACTIVE[k] || {}), ...d };
+for (const [k, d] of Object.entries(ACTIVE)) d.c = cardOf(k)?.c || "bs";
 // Two slots (Jake, Dec 14): one combat power and one utility power can be on at once (Hit and Fade + Disappear Completely,
 // Corpse Walk + Spirit Walk, Bullet Stop + Mind Over Matter, Flash Forward + Hive Link). Slot "c" keeps the old key.
 const actSlotOf = (n) => actSlot(n);
@@ -5192,6 +5361,8 @@ async function fadeSync() {
 // Each screen draws its own rings (Owlbear local items: nobody needs permission, nothing is saved in the scene). The ring is
 // stuck to the token, so it moves with it. Allies inside it get Bullet Stop's +2 automatically on their defense rolls.
 const AURA_MD = "com.newscolos.aura";
+// The Master's Lesson (Orb Psalm, Dec 24): asked by the noble's window, done by the GM's when the next round starts
+const LESSON = "com.newscolos.lesson";
 const AURAS = { "bullet stop": { ft: 10, color: "#b38cff" } };
 const auraUsers = () => { const list = [...partyAct, ...actAll().map(me2 => ({ name: me2.who || ownName(), n: me2.n, bat: me2.bat }))];
   const seen = new Set(); return list.filter(x => x?.name && AURAS[x.n] && !seen.has(nm(x.name)) && seen.add(nm(x.name))); };
@@ -5297,9 +5468,13 @@ function actBar(bar, a) {
     ? `<br><button class="actrr ${sceneLeft ? "" : "on"}" ${sceneLeft ? "" : "disabled"}>${sceneLeft ? `Use a reroll (${sceneLeft} of ${d.scene} left this scene)` : "No rerolls left this scene"}</button>${a.sl ? ` <button class="actrr actun">Undo</button>` : ""}`
     : `<br><button class="actrr ${rr ? "on" : ""}">${rr ? `Reroll used (round ${rnd}). Tap to undo` : `Use this round's reroll`}</button>`;
   const cw = a.n === "corpse walk" && a.corpse ? `<br><b>In: ${esc2(a.corpse)}</b><button class="cwboom" title="Takes your action. Blow the corpse apart: pick who's next to it for the death burst, then you reform beside it. Tap twice.">💥 ACTIVATE DEATH BURST <small>(takes your action)</small></button>` : "";
-  bar.innerHTML = `<span><b>${esc2(d.t)}</b><br>${esc2(d.x)}${cw}${rrBtn}</span><button class="actx" title="End it">✕</button>`;
+  // Orb Psalm (Dec 24): which beast, and The Master's Lesson's two extra turns
+  const bst = a.n === "beast shape" && BEASTS[a.v] ? `<br><b>${BEASTS[a.v].t}:</b> ${esc2(BEASTS[a.v].x)}` : "";
+  const les = d.lesson ? `<br><b>Extra turn ${Math.min(d.lesson, (a.lt || 0) + 1)} of ${d.lesson}</b><button class="actrr lesgo">${(a.lt || 0) + 1 < d.lesson ? "Done: take the next one" : "Done: time starts again"}</button>` : "";
+  bar.innerHTML = `<span><b>${esc2(d.t)}</b><br>${esc2(d.x)}${bst}${les}${cw}${rrBtn}</span><button class="actx" title="End it">✕</button>`;
   bar.querySelector(".actx").onclick = () => { // a Corpse Walk this window didn't start still ends the normal way (Dec 3)
     if (!actGet("corpse walk") && a.n === "corpse walk") { cwSend({ op: "end", who: myChar(), corpse: a.corpse }); return; } endActive("", a.n); };
+  const lg = bar.querySelector(".lesgo"); if (lg) lg.onclick = () => { const t = (a.lt || 0) + 1; if (t < d.lesson) { setActive(a.n, { ...a, lt: t }); updateActive(); } else endActive("Time starts again.", a.n); };
   // Jake, Dec 1: set the burst off on purpose (tap twice, so a stray tap can't blow up the corpse)
   const cb = bar.querySelector(".cwboom"); if (cb) cb.onclick = (ev) => { ev.stopPropagation();
     // takes your action (Jake, Dec 1): in a fight, only on your own turn
@@ -5307,7 +5482,7 @@ function actBar(bar, a) {
     if (!cb.dataset.arm) { cb.dataset.arm = "1"; cb.textContent = "💥 TAP AGAIN: BLOW IT UP"; cb.classList.add("arm");
       setTimeout(() => { if (cb.isConnected) { delete cb.dataset.arm; cb.innerHTML = "💥 ACTIVATE DEATH BURST <small>(takes your action)</small>"; cb.classList.remove("arm"); } }, 4000); return; }
     cwBurst(myChar(), a.corpse, true); };
-  const rb = bar.querySelector(".actrr:not(.actun)");
+  const rb = bar.querySelector(".actrr:not(.actun):not(.lesgo)");
   const spend = () => { if (outC) { if (!sceneLeft) return false; setActive(a.n, { ...a, sl: (a.sl || 0) + 1 }); } else setActive(a.n, { ...a, fr: rr ? "" : rnd }); updateActive(); return true; };
   if (rb) rb.onclick = () => { spend(); };
   // Dec 9 (Jake): on the last attack, pick who rerolls: the attacker, the defender, or both (Success Delta re-roll, done by the GM's window)
@@ -5328,11 +5503,11 @@ function actSync(md) {
     } }
   updateActive(); // new round: the reroll tracker resets
 }
-async function announcePower(n, name = "") {
+async function announcePower(n, name = "", sub = "", char = "") { // sub: the card's small line, for cards that name someone
   if (standalone) return;
   const who = await OBR.player.getName();
-  const r = { id: crypto.randomUUID().slice(0, 8), pid: me || "local", who, ap: n, label: POWER_CARDS[n]?.t || String(name || n).toUpperCase().slice(0, 40), dice: [], mod: 0, total: 0, ts: Date.now() };
-  if (myChar()) r.char = myChar();
+  const r = { id: crypto.randomUUID().slice(0, 8), pid: me || "local", who, ap: n, label: cardOf(n)?.lab ? String(sub || "").slice(0, 90) : cardOf(n)?.t || String(name || n).toUpperCase().slice(0, 40), dice: [], mod: 0, total: 0, ts: Date.now() };
+  if (char || myChar()) r.char = char || myChar();
   try { localStorage.setItem("ns.toastReq", JSON.stringify(r)); } catch {}
   saveRoll(r);
 }
@@ -5368,12 +5543,28 @@ const POWER_ROLLS = {
   // Dec 9 (Jake): pick the target, tap Mind Touch, one window: type the feeling, fits +1 / against -2, or push it (room)
   "mind touch": { fn: "Planting another feeling?", fl: "Plant a feeling", follow: [{ k: "Insight", t: "Plant a feeling (or push it on the room)", feel: 1 }] },
 };
+// Orb Psalm (Dec 24): the new types' powers. uses: several ways to use one power, one button each
+if (ORB) Object.assign(POWER_ROLLS, {
+  "commune": { act: [{ k: "Prayer", t: "In combat: free Smite (roll Prayer, no invocations)", l: "Free Smite (Prayer)" }], use: "Or ask your god one question (no roll):", ut: "Ask one question" },
+  "tapping the quietwire": { act: [{ k: "Streetwise", t: "+2 Friendly place (locals, allies, your own turf)", l: "Friendly place +2 (Streetwise)" }, { k: "Streetwise", t: "+4 Neutral place (strangers)", l: "Neutral place +4 (Streetwise)" }, { k: "Streetwise", t: "+6 Hostile place (they hate hunters, or serve the monsters)", l: "Hostile place +6 (Streetwise)" }, { k: "Streetwise", t: "+8 Enemy's inner circle (inside the cult or household)", l: "Inner circle +8 (Streetwise)" }] },
+  "weak spot": { ut: "Call out its weak spot: +2 to hit it for the whole party until your next turn", un: "Pick the enemy first (◎), or in the list that opens. Doesn't take your action. The first hit that lands breaks something on it: you and the GM decide what." },
+  "swarm of bats": { ut: "Burst into bats", un: "Doesn't take your action. Until the start of your next turn, attacks that would hit you pass through the bats. Move your token to where you land.", fn: "When you land next to someone:", follow: [{ k: "@melee", t: "Free attack as you land", l: "Free attack" }] },
+  "beast shape": { uses: Object.entries(BEASTS).map(([k, b]) => ({ v: k, t: `Become a ${k}: ${b.x}` })), fn: "Wolf only:", follow: [{ k: "@melee", t: "Bite", l: "Wolf's bite" }] },
+  "do you know who i am?": { act: [{ k: "Public Speaking", t: "Give an order in your family's name: roll Public Speaking", l: "Family name (Public Speaking)" }], use: "Or, no roll:", ut: "Call in an old debt", us: "Someone in this town owes the family" },
+  "an expensive education": { ut: "Remember the lesson: +2 on your next skill roll", un: "Then roll any skill from your sheet, even an untrained one. Not attacks, Spellcasting or Prayer." },
+  "the master's lesson": { ut: "Stop time: two extra turns, right now", un: "Use it between any two turns. You still get your normal turn this round. From next round, this is your place in the initiative order. Say your master's words out loud." },
+  "the whispered name": { ut: "Whisper their name", un: "You need their real name, or something of theirs: hair, blood, a worn glove." },
+});
 const ATTR_CELL = { Adroitness: "C7", "Raw Strength": "C8", Intellect: "C9", Charm: "C10" };
 // Manage Character (Jake, Nov 30): the attribute's rank beside its name, "Adroitness (+2)"
 const attrRank = (a) => { const k = Object.keys(ATTR_CELL).find(x => x.toLowerCase() === String(a || "").trim().toLowerCase()); if (!k) return "";
   const n = parseInt(String(V(ATTR_CELL[k])).replace("−", "-"), 10); return Number.isFinite(n) ? ` (${n > 0 ? "+" + n : n})` : ""; };
 // Find what to add for a power roll: an attribute, or a skill on the character's sheet (trained, then untrained)
 function powerMod(k) {
+  if (k === "@melee") { // the character's best melee skill, whatever they called it ("Rapier", "Boxing"), else untrained
+    const L = layout(); let best = null;
+    for (const [a, b] of [L.trained, L.untrained]) for (let r = a; r <= b; r++) { const nm = V("B" + r); if (nm && W_MEL.test(nm) && (!best || (num(V("F" + r)) ?? -9) > best.m)) best = { m: num(V("F" + r)) ?? 0, br: V("C" + r) && V("D" + r) !== "" ? `${V("C" + r)}|${V("D" + r)}|${V("E" + r)}` : "" }; }
+    return best || { m: (num(V("C7")) ?? 0) - 4, br: "", un: true }; }
   if (ATTR_CELL[k]) return { m: num(V(ATTR_CELL[k])) ?? 0, br: "" };
   const L = layout(), n = normName(k);
   for (const [a, b] of [L.trained, L.untrained]) for (let r = a; r <= b; r++) {
@@ -5384,7 +5575,7 @@ function powerMod(k) {
   const a = SKILL_ATTR[k]; if (a) return { m: (num(V(ATTR_CELL[a])) ?? 0) - 4, br: "", un: true };
   return null;
 }
-const SKILL_ATTR = { "Prayer": "Charm", "Streetwise": "Charm", "Hacking": "Intellect", "Insight": "Intellect", "Sneak": "Adroitness", "Acting / Impersonation": "Charm", "Telekinesis": "Intellect", "Spirit Tether": "Intellect" };
+const SKILL_ATTR = { "Prayer": "Charm", "Streetwise": "Charm", "Hacking": "Intellect", "Insight": "Intellect", "Sneak": "Adroitness", "Acting / Impersonation": "Charm", "Telekinesis": "Intellect", "Spirit Tether": "Intellect", "Public Speaking": "Charm" };
 // Using a power ticks "Used today" (F6) on its own. Tries again for a few seconds if another save is still going.
 // pwPending covers the moment between the click and the sheet saving, so a second click can't use it again.
 // Two daily uses (Jake, Nov 25): one combat use (F6) and one utility use (F8). Priests and Mages only have the combat one.
@@ -5416,12 +5607,17 @@ function powerRollBtns(name) {
   const btn = (r, cls, dis, lbl) => { const pm = powerMod(r.k);
     if (!pm) return `<div class="pwmiss">${esc2(r.k)} isn't on your sheet. Ask your GM.</div>`;
     const tot = pm.m + (r.x || 0);
-    return `<button class="pwroll ${cls}" ${dis ? "disabled" : ""} data-m="${tot}" data-l="${esc2(`⚡ ${name} · ${lbl ? lbl + " (" + (r.l || r.k) + ")" : r.l || r.k}${r.x ? ` ${r.x}` : ""}${pm.un ? " untrained" : ""}`)}" data-b="${esc2(r.x ? "" : pm.br)}">${ROLL_ICON}<span>${esc2(r.t)}${pm.un ? " (untrained)" : ""}</span><b>${tot >= 0 ? "+" : ""}${tot}</b></button>`; };
+    return `<button class="pwroll ${cls}" ${dis ? "disabled" : ""} data-m="${tot}" data-l="${esc2(`⚡ ${name} · ${r.k === "@melee" ? r.l + " (melee weapon)" : lbl ? lbl + " (" + (r.l || r.k) + ")" : r.l || r.k}${r.x ? ` ${r.x}` : ""}${pm.un ? " untrained" : ""}`)}" data-b="${esc2(r.x ? "" : pm.br)}">${ROLL_ICON}<span>${esc2(r.t)}${pm.un ? " (untrained)" : ""}</span><b>${tot >= 0 ? "+" : ""}${tot}</b></button>`; };
   if (e === "arm") return `<div class="pwrolls">${usedNote}<button class="pwroll ksarm ${ksArmed() ? "on" : ""}" ${on && !ksArmed() ? "disabled" : ""}><span>${ksArmed() ? "Kill Shot is armed. Tap to cancel" : "Arm Kill Shot: your next attack roll is +, +, +, +"}</span></button></div>`;
   if (e === "aura") { const a = !!actGet("bullet stop"); // Jake, Nov 24: using Bullet Stop always gives the +2 Armor Bonus
     return `<div class="pwrolls">${usedNote}<button class="pwroll bsaura ${a ? "on" : ""}" ${on && !a ? "disabled" : ""}>⚡<span>${a ? "Bullet Stop is on: +2 Armor Bonus. Tap to end it" : on ? "Used Today" : "Use Bullet Stop: +2 Armor Bonus until the combat ends (checks Used Today)"}</span></button>` +
       `<div class="pwtn">Use it on your turn. It doesn't take your action, so you can still fight. The +2 ends when the GM ends the combat, or with ✕. Using Bullet Stop spends your Meltdown for today.</div></div>`; }
   const useBtn = (lbl) => `<button class="pwroll pwuse" data-act="${ACTIVE[key] ? esc2(key) : ""}" data-k="${esc2(key)}" data-n="${esc2(name)}" ${on ? "disabled" : ""}>⚡<span>${on ? (actGet(key) ? "On now. End it with ✕ on the bar" : "Used Today") : lbl || `Use ${esc2(name)}: checks Used Today`}</span></button>`;
+  if (e.uses || (e.ut && !e.act)) { const dis = on || (key === "the master's lesson" && !(actMd || lastMd)?.[INIT]?.open && !standalone);
+    const one = (t, v = "") => `<button class="pwroll pwuse" data-act="${ACTIVE[key] ? esc2(key) : ""}" data-k="${esc2(key)}" data-n="${esc2(name)}" data-v="${esc2(v)}" ${dis ? "disabled" : ""}>⚡<span>${on ? (actGet(key) ? "On now. End it with ✕ on the bar" : "Used Today") : esc2(t)}</span></button>`;
+    const go = on || !e.uses ? one(e.ut || "") : e.uses.map(u => one(u.t, u.v)).join("");
+    const fol = e.follow ? `<div class="pwtn">${esc2(e.fn)}${on ? "" : " (unlocks once you use it)"}</div>` + e.follow.map(r => btn(r, "pwtether", !on || (key === "beast shape" && actGet(key)?.v !== "wolf"), "")).join("") : "";
+    return `<div class="pwrolls">${usedNote}${e.un ? `<div class="pwtn">${esc2(e.un)}</div>` : ""}${dis && !on ? `<div class="pwused">Only in a fight (it needs an initiative order).</div>` : ""}${go}${fol}</div>`; }
   const start = e.act ? e.act.map(r => btn(r, "", on)).join("") + (e.use ? `<div class="pwtn">${esc2(e.use)}</div>` + useBtn(esc2(e.ut)) : "") : useBtn();
   const alt = e.alt ? `<div class="pwtn">${esc2(e.an)}</div>` + e.alt.map(r => btn(r, "", on)).join("") : "";
   const follow = e.follow ? `<div class="pwtn">${esc2(e.fn)} ${on ? "Roll it here:" : "These rolls unlock once you use it."}</div>` + e.follow.map(r => btn(r, r.feel ? "pwtether pwfeel" : "pwtether", !on, e.fl)).join("") : "";
@@ -5461,7 +5657,8 @@ async function fillPowers() {
       if (!x) { box.hidden = true; box.innerHTML = ""; return; }
       box.hidden = false;
       box.innerHTML = `<div class="gpn">${k[0] === "a" ? "Always on · " : "⚡ "}${esc2(x.name)}<button class="pwx" title="Close">✕</button></div>` +
-        (k[0] === "a" ? `<div>${esc2(x.text)}</div>` : ([...x.rules.filter(([a]) => /^timing$/i.test(a)), ...x.rules.filter(([a]) => !/^timing$/i.test(a))].map(([a, b]) => /^timing$/i.test(a) ? `<div class="pwtime">⏱ <b>Timing:</b> ${esc2(b)}</div>` : `<div>${a ? `<b>${esc2(a)}:</b> ` : ""}${esc2(b)}</div>`).join("") || `<div>No details on the type tab.</div>`) + powerRollBtns(x.name));
+        // Dec 24: the buttons come first (they sat under a page of rules), the rules below for reading
+        (k[0] === "a" ? `<div>${esc2(x.text)}</div>` : powerRollBtns(x.name) + ([...x.rules.filter(([a]) => /^timing$/i.test(a)), ...x.rules.filter(([a]) => !/^timing$/i.test(a))].map(([a, b]) => /^timing$/i.test(a) ? `<div class="pwtime">⏱ <b>Timing:</b> ${esc2(b)}</div>` : `<div>${a ? `<b>${esc2(a)}:</b> ` : ""}${esc2(b)}</div>`).join("") || `<div>No details on the type tab.</div>`));
       box.querySelector(".pwx").onclick = () => { pwOpen = ""; show(); };
       const kd = x.kind || "combat";
       // Dec 15 (Jake): Kill Shot = pick the power, pick the target, then roll. Arming asks who first (◀ Back = not armed)
@@ -5501,8 +5698,26 @@ async function fillPowers() {
           await fxAdd("Overclock", overclockFx(inFight), crew).catch(() => {}); announcePower(b.dataset.k, "Overclock the crew");
           obrNote(`Overclock: +2 Damage Bonus for ${crew.join(", ")}${inFight ? " until " + (myChar() || "the Hacker") + "'s next turn" : " (✕ on the strip when it's done)"}. Then the gear smokes.`, "INFO");
           show(); return; }
+        // ---- Orb Psalm (Dec 24) ----
+        if (b.dataset.k === "weak spot" && !standalone) { // pick the enemy first; nothing is spent until there is one
+          const pick = await coFoes(true, "Weak Spot"); if (pick === null) return;
+          if (!pick.length) { b.insertAdjacentHTML("afterend", `<div class="pwused">Pick an enemy first: tap ◎ on it, or select its token. Nothing was spent.</div>`); return; }
+          markPowerUsed(kd); infOpen = ""; const foe = pick[0], me4 = myChar();
+          await fxAdd("Weak Spot", { t: "WEAK SPOT", x: "The whole party gets +2 to hit it (added for you). The first hit that lands breaks something on it.", end: "turn", vs: 1, v: 2, pw: 1, lb: "Weak Spot" }, [foe]).catch(() => {});
+          announcePower("weak spot", "", `${foe}: the whole party gets +2 to hit it`, me4); drawSheet(); return; }
+        if (b.dataset.k === "swarm of bats" && !standalone) { markPowerUsed(kd); infOpen = "";
+          await fxAdd("Swarm of Bats", { t: "SWARM OF BATS", x: "Attacks that would hit you pass through the bats (counted for you)", end: "turn" }, [myChar()], { nohit: 1 }).catch(() => {});
+          announcePower("swarm of bats"); show(); return; }
+        if (b.dataset.k === "beast shape") { const bs = BEASTS[b.dataset.v] || BEASTS.wolf; markPowerUsed(kd); infOpen = "";
+          setActive("beast shape", { v: b.dataset.v }); announcePower("beast shape", "", `${bs.t}. ${bs.x}`); drawSheet(); return; }
+        if (b.dataset.k === "the master's lesson") { const st = (actMd || lastMd)?.[INIT], mine = initEntries(actMd || lastMd || {}).find(e => e.pc && sameName(e.name, myChar()));
+          if (!standalone && !mine) { b.insertAdjacentHTML("afterend", `<div class="pwused">Roll initiative first. Nothing was spent.</div>`); return; }
+          markPowerUsed(kd); infOpen = ""; startActive("the master's lesson", { lt: 0 });
+          if (mine) OBR.room.setMetadata({ [LESSON]: { sid: st.sid, r: st.round || 1, id: mine.id, before: st.cur } }).catch(() => {});
+          drawSheet(); return; }
         markPowerUsed(kd); infOpen = "";
-        if (b.dataset.act) { startActive(b.dataset.act); drawSheet(); } else { announcePower(b.dataset.k, b.dataset.n); show(); }
+        const er = POWER_ROLLS[b.dataset.k], sub = typeof er === "object" ? er.us || "" : "";
+        if (b.dataset.act) { startActive(b.dataset.act); drawSheet(); } else { announcePower(b.dataset.k, b.dataset.n, sub); show(); }
         } finally { pwUseBusy = false; } }); // every daily gets a table card
       box.querySelectorAll(".pwtether").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (rollBusy || !powerUsed(kd)) return;
         if (b.classList.contains("pwfeel")) { const got = await feelAsk(false); if (got && !got.ch.just) await feelRoll(got.ch, got.tg); return; }
@@ -8630,7 +8845,9 @@ let condSeen = {}, pingSeen = 0;
 // show a wound the GM's window just marked right away (row 16, columns B-H), before the sheet's reload comes back
 function markNow(i) { try { if (!sheetVals || i < 0 || i > 6) return; sheetVals[15] = sheetVals[15] || []; sheetVals[15][i + 1] = "X"; if (!mgrOn) drawSheet(); fadeCheck(); } catch {} }
 // Hit and Fade ends on a Critical Wound or worse (Nov 30: nothing ended it)
-function fadeCheck() { try { if (standalone || !actGet("hit and fade")) return;
+function fadeCheck() { try { if (standalone) return;
+  if (actGet("beast shape") && fadeEnds("BCDEFGH".split("").map(c => !!V(c + "16")))) endActive("Critical Wound: you change back.", "beast shape");
+  if (!actGet("hit and fade")) return;
   if (fadeEnds("BCDEFGH".split("").map(c => !!V(c + "16")))) endActive("Critical Wound: you can't fade anymore. Hit and Fade ends.", "hit and fade"); } catch {} }
 function adMeta(md, first) {
   const hiChanged = JSON.stringify(lastMd?.[HEALIT] || {}) !== JSON.stringify(md?.[HEALIT] || {});
@@ -9728,7 +9945,7 @@ if (standalone) {
       fixMarkScale(); OBR.scene.onReadyChange((r) => { if (r) fixMarkScale(); }); }
     if (!UPLINK && !PARTYPOP && !FULLSHEET) applySize();
     render(rollLog(OBR.room.id, allRolls(await OBR.room.getMetadata())));
-    OBR.room.onMetadataChange((md) => { try { adMeta(md); } catch {} render(rollLog(OBR.room.id, allRolls(md))); updateInitBanner(md); actSync(md); try { cwSync(md); } catch {} try { fxSync(md); } catch {} try { tipsMeta(md); } catch {} try { partyStrips(); } catch {} });
+    OBR.room.onMetadataChange((md) => { try { adMeta(md); } catch {} render(rollLog(OBR.room.id, allRolls(md))); updateInitBanner(md); actSync(md); try { cwSync(md); } catch {} try { fxSync(md); } catch {} try { weakTick(md); lessonTick(md); } catch {} try { missNote(md); } catch {} try { tipsMeta(md); } catch {} try { partyStrips(); } catch {} });
     updateInitBanner(); actSync(await OBR.room.getMetadata()); try { cwSync(await OBR.room.getMetadata()); } catch {} try { fxSync(await OBR.room.getMetadata()); tipsRoom = (await OBR.room.getMetadata())[TIPS_MD] || []; } catch {} adMeta(await OBR.room.getMetadata(), true);
     if (!FULLSHEET) window.addEventListener("storage", (e) => { if (e.key === "ns.sd:" + OBR.room.id) { autoDamage(); taserTick(); } }); // the panel does it, not the full-screen copy
     if (isGM && !UPLINK && !FULLSHEET) { const beat = () => store.set("ns.adAlive:" + OBR.room.id, String(Date.now())); beat(); setInterval(beat, 2000); }

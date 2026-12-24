@@ -4,6 +4,8 @@ import { feelResult } from "./logic/feeling.js";
 import { roomFit } from "./logic/room.js";
 import { clockTick, notesWithClock, notesHtml } from "./logic/notes.js";
 import { myNotesAdd } from "./logic/pnotes.js";
+import { sameName } from "./logic/name.js";
+import { ORB_CARDS } from "./logic/orbpowers.js";
 // Shared roll storage: each player keeps their own last rolls in room metadata.
 // Per-player keys mean two people rolling at once never overwrite each other.
 export const NS = "com.newscolos.dice";
@@ -66,6 +68,7 @@ export function allRolls(metadata) {
 
 // Table cards for powers that stay on (c: the look, t: card title, s: line under it)
 export const POWER_CARDS = {
+  "disaster": { c: "cdg", t: "☠ DISASTER ☠", s: "Everyone within 30 ft, friend or foe: 6 damage minus Armor Bonus. Then they pass out" }, // Meltdown, all minuses (Dec 24: only the roller used to see it)
   "bullet stop": { c: "bs", n: "Bullet Stop", t: "BULLET STOP ACTIVATED", s: "+2 Armor Bonus for the combat. Allies inside the 10 ft ring: +2 while it's up" },
   "avatar": { c: "av", n: "Avatar", t: "AVATAR", s: "Becomes living magic: +1 Armor, +1 Spellcasting" },
   "flash forward": { c: "ff", t: "FLASH FORWARD", s: "Sees it coming: one forced reroll every round (three a scene out of combat)" },
@@ -94,7 +97,10 @@ export const POWER_CARDS = {
   "commune": { c: "av", t: "COMMUNE", s: "Asks their god one question. A cryptic vision answers" },
 };
 // Any other daily power: gold card with its name
-export const powerCard = (n, label) => n === "inv" ? { c: "inv", t: String(label || "INVOCATION"), s: "Invocation" } : POWER_CARDS[n]?.lab ? { ...POWER_CARDS[n], s: String(label || POWER_CARDS[n].s) } : POWER_CARDS[n] || { c: "dp", t: String(label || n || "POWER").toUpperCase(), s: "Daily Extraordinary Power" };
+// orb: an Orb Psalm room shows its own cards (logic/orbpowers.js); left out, it goes by this browser's room setting
+const orbRoom = () => { try { return localStorage.getItem("ns.game") === "orb"; } catch { return false; } };
+export const cardOf = (n, orb = orbRoom()) => (orb && ORB_CARDS[n]) || POWER_CARDS[n] || ORB_CARDS[n] || null;
+export const powerCard = (n, label, orb = orbRoom()) => n === "inv" ? { c: "inv", t: String(label || "INVOCATION"), s: "Invocation" } : cardOf(n, orb)?.lab ? { ...cardOf(n, orb), s: String(label || cardOf(n, orb).s) } : cardOf(n, orb) || { c: "dp", t: String(label || n || "POWER").toUpperCase(), s: "Daily Extraordinary Power" };
 
 // ---------------- Success Delta ----------------
 // Damage = Success Delta + Damage Bonus - defender's Armor Bonus, landing on the Vitality Track (Main Sheet row 15).
@@ -150,10 +156,7 @@ export function bannerKind(r) {
   if (r.ks) return "kill"; if (r.spc) return "spell"; if (r.dbl) return r.dbl === 2 ? "copy" : "dbl";
   return d.every(x => x === 1) ? "up" : d.every(x => x === -1) ? "down" : "";
 }
-export function sameName(a, b) {
-  const x = String(a || "").toLowerCase().replace(/\s+/g, " ").trim(), y = String(b || "").toLowerCase().replace(/\s+/g, " ").trim();
-  return !!x && !!y && (x === y || x.startsWith(y + " ") || y.startsWith(x + " "));
-}
+export { sameName };
 
 // Looser than sameName (Dec 1): a sheet name that starts a token's first word ("Mort" / "Morty the Ninja Wraith")
 export function looseName(a, b) {

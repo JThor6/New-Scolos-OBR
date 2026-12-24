@@ -1,6 +1,7 @@
 import { powerTimings } from "./logic/combat.js";
 import { jumpHtml, jumpKey, skillAttrs, ATTRS } from "./logic/jump.js";
-import { NS_MASTER, ORB_MASTER, NS_TYPES, ORB_TYPES } from "./logic/orbterms.js?v=20261213h";
+import { hideRow } from "./logic/orbpowers.js";
+import { NS_MASTER, ORB_MASTER, NS_TYPES, ORB_TYPES } from "./logic/orbterms.js?v=20261224a";
 // Orb Psalm rooms (Dec 13 2026) read the Orb Psalm rules sheet and its types. The page reloads when the GM flips the game.
 export const ORB = (() => { try { return localStorage.getItem("ns.game") === "orb"; } catch { return false; } })();
 // Shared by the RULES tab and the pop-out rules panel.
@@ -56,7 +57,7 @@ export async function getTab(tab) {
 const COST = /^(.*?)\s*\(([^)]*\b\d+\s*(?:invocations?|SP)\b[^)]*)\)\s*$/i;
 const CAPS = (t) => t.length > 3 && /[A-Z]/.test(t) && t === t.toUpperCase();
 function rowsHtml(values) {
-  return values.map(row => row.map(c => String(c).trim()).filter(Boolean)).filter(c => c.length).map(c => {
+  return values.map(row => row.map(c => String(c).trim()).filter(Boolean)).filter(c => c.length && !hideRow(c[0])).map(c => { // hideRow: Jake's own design notes
     if (c.length === 1) return c[0].length < 40 ? `<div class="rh">${esc2(c[0])}</div>` : `<div class="rr">${esc2(c[0])}</div>`;
     const label = c.slice(0, -1).join(" · "), text = c[c.length - 1], m = label.match(COST);
     if (CAPS(label)) return `<div class="rh">${esc2(label)}</div><div class="rr">${esc2(text)}</div>`;
