@@ -2,16 +2,17 @@
 // characters; players can put an item down instead of deleting it, and it waits in the GM's Dropped Items bag until the
 // GM gives it back to someone or deletes it.
 import { SIZES, sizeOf, qtyOf, loadPts, fitsLoadout, splitStacks, LOAD_MAX, itemPts } from "./gear.js";
+import { asAmmo, isAmmo, countOf, ammoKind } from "./ammo.js";
 
 // What the GM typed: a name, a size (S / M / L / Worn / Free) and how many. null when there's no name.
 export function giftOf(name, size, qty, note) {
   const n = String(name || "").replace(/\s+/g, " ").trim().slice(0, 80); if (!n) return null;
-  return { n, size: SIZES.includes(size) ? size : sizeOf(size), qty: qtyOf(qty), note: String(note || "").trim().slice(0, 200) };
+  return { n, size: SIZES.includes(size) ? size : sizeOf(size), qty: ammoKind(n) ? Math.min(999, Math.max(1, Math.round(Number(qty)) || 1)) : qtyOf(qty), note: String(note || "").trim().slice(0, 200) };
 }
 // Into the Loadout when it fits (armor: worn when the Armor slot is free), otherwise the Stash House. Never refused:
 // a GM's gift always lands somewhere. Returns { items, where }.
 export function giveItem(items, it) {
-  const list = (items || []).map(x => ({ ...x })), add = { n: it.n, where: "Loadout", size: it.size || "S", qty: it.qty || 1, note: it.note || "" };
+  const list = (items || []).map(x => ({ ...x })), add = asAmmo({ n: it.n, where: "Loadout", size: it.size || "S", qty: it.qty ?? 1, note: it.note || "" });
   if (add.size === "Worn" && !list.some(x => x.where === "Armor")) { list.push({ ...add, where: "Armor" }); return { items: list, where: "Armor" }; }
   const where = fitsLoadout(list, add) ? "Loadout" : "Stash House";
   list.push({ ...add, where }); return { items: splitStacks(list), where };
@@ -22,7 +23,7 @@ export const stashWhy = (items, it) => `Loadout ${loadPts(items)} / ${LOAD_MAX},
 // The Dropped Items bag (room): newest first, at most 40
 export const BAG_MAX = 20, BAG_CHARS = 2500; // Dec 10 bug pass: the room's storage is tiny (about 16 kB for everything)
 export function bagEntry(it, by, byId, id, ts) {
-  return { id, n: String(it.n || "").slice(0, 80), size: it.size || "S", qty: 1, note: String(it.note || "").slice(0, 120), by: String(by || "Someone").slice(0, 40), byId: byId || "", ts };
+  return { id, n: String(it.n || "").slice(0, 80), size: it.size || "S", qty: isAmmo(it) ? countOf(it) : 1, note: String(it.note || "").slice(0, 120), by: String(by || "Someone").slice(0, 40), byId: byId || "", ts };
 }
 export function bagAdd(bag, e) {
   const out = [e, ...(Array.isArray(bag) ? bag : []).filter(x => x?.id !== e.id)].slice(0, BAG_MAX);

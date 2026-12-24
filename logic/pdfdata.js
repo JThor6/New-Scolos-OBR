@@ -1,6 +1,7 @@
 // What goes on the printed character sheet (Jake, Dec 24 2026). Pure: the page hands in what it already has on screen (the
 // sheet's values, the Gear tab, the type tab's powers, Combat Options, the Spell Book) and gets back plain data;
 // logic/pdfsheet.js draws it. For taking to a table in the real world: everything known is filled in, the rest is for a pencil.
+import { isAmmo, countOf } from "./ammo.js";
 import { LOAD_MAX, itemPts, loadPts, TINY_MAX, isBag } from "./gear.js";
 
 const s = (x) => String(x ?? "").replace(/\s+/g, " ").trim();
@@ -35,7 +36,7 @@ const CO_NAME = (n) => s(n).toLowerCase();
 export const skillName = (n) => { const t = plain(n); return t.length > 30 ? t.replace(/\s*\([^)]*\)\s*$/, "") : t; };
 // The Gear tab's items -> the slots on the page
 export function gearSlots(items) {
-  const g = items || [], nm = (it) => plain(it.n) + ((it.qty || 1) > 1 ? ` x${it.qty}` : ""), at = (w) => g.find(it => it.where === w);
+  const g = items || [], nm = (it) => plain(it.n) + (isAmmo(it) || (it.qty || 1) > 1 ? ` x${countOf(it)}` : ""), at = (w) => g.find(it => it.where === w);
   const row = (it) => ({ n: nm(it), size: { S: "S", M: "M", L: "L", Worn: "L", Free: "" }[it.size] ?? "S", pts: itemPts({ ...it, where: "Loadout" }), note: clip(it.note, 60) });
   const ld = g.filter(it => it.where === "Loadout");
   return { armor: at("Armor") ? nm(at("Armor")) : "", left: at("Left hand") ? nm(at("Left hand")) : "", right: at("Right hand") ? nm(at("Right hand")) : "",

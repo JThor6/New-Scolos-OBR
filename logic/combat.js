@@ -46,8 +46,8 @@ export const copLadder = (lvl) => lvl >= 20 ? 4 : lvl >= 10 ? 3 : lvl >= 4 ? 2 :
 export const copMaxOf = (cell, lvl) => { const m = parseInt(cell); return isNaN(m) ? copLadder(Number(lvl) || 0) : m; };
 // Skill names that count as attacks (Kill Shot, attack Combat Options), melee and ranged
 export const W_MEL = /melee|martial|\b(sword|knife|knives|blade|axe|club|spear|hammer|staff|brawl|boxing|kung fu|cqc|unarmed)/i;
-export const W_RNG = /ranged|unconventional|\b(rifle|pistol|gun|blaster|laser|bow|shotgun|sniper|grenade|thrown)/i;
-export const KS_ATTACK = /ranged weapon|melee weapon|martial art|unconventional weapon|\b(sword|knife|knives|blade|axe|club|spear|hammer|brawl|boxing|kung fu|cqc|unarmed|rifle|pistol|gun|blaster|laser|bow|shotgun|sniper|grenade|thrown)/i;
+export const W_RNG = /ranged|unconventional|\b(rifle|pistol|gun|blaster|laser|bow|crossbow|longbow|shortbow|sling|flintlock|musket|shotgun|sniper|grenade|thrown)/i;
+export const KS_ATTACK = /ranged weapon|melee weapon|martial art|unconventional weapon|\b(sword|knife|knives|blade|axe|club|spear|hammer|brawl|boxing|kung fu|cqc|unarmed|rifle|pistol|gun|blaster|laser|bow|crossbow|longbow|shortbow|sling|flintlock|musket|shotgun|sniper|grenade|thrown)/i;
 // Tier rolls (Dec 9, Jake): the GM calls the tier, the player picks it (+2 / +4 / +6 / +8) and rolls. Label "... · Surge +4 (...)"
 // or "... · Big feat +6 (...)". All + always makes it, all − always misses; all − on Meltdown is the Disaster. null: not a tier roll.
 export function tierRoll(label, dice, total) {

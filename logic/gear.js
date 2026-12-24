@@ -2,10 +2,11 @@
 // Rules (Jake's calls): hands (Right, Left) and the Armor slot are their own slots and cost nothing. Everything else you
 // have ON you is your Loadout: 8 points, Small 1, Medium 2, Large 4 (Raw Strength doesn't change it; the backpack is part
 // of it). Over 8 isn't allowed. Tiny things are Free. The rest sits in the Stash House (the ship, a locker, a safehouse).
-// Consumables (grenades) count one Small each and get crossed off as they're used; ammo isn't tracked. In a fight: one
+// Consumables (grenades) count one Small each and get crossed off as they're used; ammo is tracked in Orb Psalm only (logic/ammo.js). In a fight: one
 // free swap per turn between hand and Loadout. New characters start with their armor worn and a weapon in each hand.
 // The sheet keeps it all on a "Gear" tab: Item | Where | Size | Qty | Notes (row 1 is the header).
 import { nm } from "./util.js";
+import { isAmmo, asAmmo, countOf, ammoKind } from "./ammo.js";
 
 export const LOAD_MAX = 8;
 export const SIZES = ["S", "M", "L", "Worn", "Free"];
@@ -22,27 +23,31 @@ export const whereOf = (w) => { const t = String(w || "").trim().toLowerCase();
   return WHERE.find(x => x.toLowerCase() === t) || (/stash/.test(t) ? "Stash House" : /load|carr|on you/.test(t) ? "Loadout" : /armou?r/.test(t) ? "Armor"
     : /both|right/.test(t) ? "Right hand" : /left/.test(t) ? "Left hand" : "Stash House"); };
 export const qtyOf = (q) => { const n = Math.round(Number(String(q ?? "").replace(/[^\d.]/g, ""))); return n > 0 ? Math.min(n, 99) : 1; };
-export const consumable = (it) => /\b(grenade|bomb|flashbang|charge|flare|stim|ration|one use|1 use|single use|consumable)s?\b/i.test(`${it?.n || ""} ${it?.note || ""}`) && !isTaser(it); // Dec 7 (tasers have TASE instead): "1 use." and bombs too
+export const consumable = (it) => !isAmmo(it) && /\b(grenade|bomb|flashbang|charge|flare|stim|ration|one use|1 use|single use|consumable)s?\b/i.test(`${it?.n || ""} ${it?.note || ""}`) && !isTaser(it); // Dec 7 (tasers have TASE instead): "1 use." and bombs too
 // Dec 7 (Jake): every weapon is Medium (2 Loadout points when carried, nothing in a hand). A weapon = anything in a hand,
 // a shop item that says Melee / Ranged, a starting weapon, "Offense Rating", or a Taser. Hands hold S or M only (Dec 7). Grenades and other one-use things keep their size.
 export const WEAPON_SIZE = "M";
-export const isWeapon = (it) => !consumable(it) && (isTaser(it) || /^(melee|ranged)\b|starting (melee|ranged) weapon|offense rating/i.test(String(it?.note || "")));
+export const isWeapon = (it) => !isAmmo(it) && !consumable(it) && (isTaser(it) || /^(melee|ranged)\b|starting (melee|ranged) weapon|offense rating/i.test(String(it?.note || "")));
 
+// ammo's count as it's written (0 = empty, up to 999); New Scolos keeps the old way of reading it
+const ammoRow = (it, q) => { if (isAmmo(it)) return { ...it, qty: Math.min(999, Math.max(0, Math.round(Number(String(q ?? "").replace(/[^\d.]/g, ""))) || 0)) };
+  const x = asAmmo({ ...it, qty: q }); return isAmmo(x) ? x : it; };
 // the Gear tab's rows -> items (header row skipped, empty rows dropped)
 export function readGear(rows) {
   if (!Array.isArray(rows)) return null;
   const out = rows.filter((r, i) => !(i === 0 && /^item$/i.test(String(r?.[0] || "").trim())) && String(r?.[0] ?? "").trim())
-    .map(r => ({ n: String(r[0]).trim(), where: whereOf(r[1]), size: sizeOf(r[2]), qty: qtyOf(r[3]), note: String(r[4] ?? "").trim(), both: /both/i.test(String(r[1] ?? "")) }));
+    .map(r => { const it = { n: String(r[0]).trim(), where: whereOf(r[1]), size: sizeOf(r[2]), qty: qtyOf(r[3]), note: String(r[4] ?? "").trim(), both: /both/i.test(String(r[1] ?? "")) };
+      return isAmmo(it) || ammoKind(it.n) ? ammoRow(it, r[3]) : it; });
   for (const it of out) { if (!it.both) continue; // an old two-handed row: a free hand, else the Stash House
     const taken = (h) => out.some(x => x !== it && x.where === h);
     it.where = !taken("Right hand") ? "Right hand" : !taken("Left hand") ? "Left hand" : "Stash House"; }
   return splitStacks(out.map(({ both, ...it }) => isWeapon(it) ? { ...it, size: WEAPON_SIZE } : it));
 }
-export const gearRows = (items) => [["Item", "Where", "Size", "Qty", "Notes"], ...(items || []).map(it => [it.n, it.where, it.size, it.qty || 1, it.note || ""])];
+export const gearRows = (items) => [["Item", "Where", "Size", "Qty", "Notes"], ...(items || []).map(it => [it.n, it.where, it.size, countOf(it), it.note || ""])];
 
 // Bags (Jake, Dec 8): "Gravity Reverse Rocks (bag of 5)" is ONE item of its size however many are inside; USE takes one
 // out (x5 -> x4). A bag: "bag", "pouch" or "sack" in the name, or "Bag." in the notes (the GM's BAG button).
-export const isBag = (it) => /\b(bag|pouch|sack)s?\b/i.test(String(it?.n || "")) || /(^|\.\s*)bag\.?(\s|$)/i.test(String(it?.note || ""));
+export const isBag = (it) => isAmmo(it) || /\b(bag|pouch|sack)s?\b/i.test(String(it?.n || "")) || /(^|\.\s*)bag\.?(\s|$)/i.test(String(it?.note || ""));
 // Dec 8 (Jake: dragging one Frag Grenade moved both): "x2" is two separate things, each moved on its own. Bags stay one
 // item; a pile over 20 stays a pile (the Gear tab has a row limit). A hand / Armor keeps one, the rest go to the Stash House.
 export const splitStacks = (items) => (items || []).flatMap(it => { const n = it.qty || 1; if (n < 2 || n > 20 || isBag(it)) return [it];
@@ -71,7 +76,7 @@ export function moveItem(items, i, where) {
 // Use one of a consumable (a grenade): the count goes down, the last one is gone
 export function useOne(items, i) {
   const list = (items || []).map(x => ({ ...x })), it = list[i]; if (!it) return list;
-  if ((it.qty || 1) > 1) it.qty -= 1; else list.splice(i, 1);
+  if (!isAmmo(it) && (it.qty || 1) > 1) it.qty -= 1; else list.splice(i, 1);
   return list;
 }
 
@@ -104,7 +109,7 @@ export function buy(items, credits, s, qty = 1) {
   if (!s || s.price == null) return { err: "That one's priced by the GM. Ask them." };
   const cost = s.price * qty; if (cost > (Number(credits) || 0)) return { err: `Not enough credits: ${cost.toLocaleString()} needed, ${(Number(credits) || 0).toLocaleString()} left.` };
   const list = (items || []).map(x => ({ ...x }));
-  const it = { n: s.n, where: "Loadout", size: s.size, qty, note: s.note };
+  const it = asAmmo({ n: s.n, where: "Loadout", size: s.size, qty, note: s.note }); // a quiver comes full
   let where; const tinyOk = s.size !== "Free" || tinyCount(list) + qty <= TINY_MAX; // Dec 7: 8 tiny things at most
   if (s.size === "Worn" && !list.some(x => x.where === "Armor")) where = "Armor";
   else where = s.size !== "Worn" && tinyOk && fitsLoadout(list, it) ? "Loadout" : "Stash House";
@@ -162,14 +167,14 @@ export function parseLoot(text) {
     if (cr) return { n: "Credits", cr: Number(cr[1].replace(/,/g, "")) || 0 };
     let n = t, size = "S", qty = 1, m;
     if ((m = n.match(/\s*[([]\s*(S|M|L|Small|Medium|Large|Worn|Free)\s*[)\]]\s*/i)) || (m = n.match(/\s+-\s*(S|M|L|Small|Medium|Large|Worn|Free)\s*$/i))) { size = sizeOf(m[1]); n = (n.slice(0, m.index) + " " + n.slice(m.index + m[0].length)).trim(); }
-    if ((m = n.match(/\s*[x×]\s*(\d+)\s*$/i)) || (m = n.match(/^(\d+)\s*[x×]\s+/i))) { qty = qtyOf(m[1]); n = n.replace(m[0], " ").trim(); }
+    if ((m = n.match(/\s*[x×]\s*(\d+)\s*$/i)) || (m = n.match(/^(\d+)\s*[x×]\s+/i))) { qty = ammoKind(n.replace(m[0], " ")) ? Math.min(999, Number(m[1]) || 1) : qtyOf(m[1]); n = n.replace(m[0], " ").trim(); }
     return { n, size, qty };
   });
 }
 // Picking it up: into the Loadout if it fits (armor: worn if the slot is free). Nothing goes to the Stash House from
 // the field: no room means drop something first.
 export function pickUp(items, it) {
-  const list = (items || []).map(x => ({ ...x })), add = { n: it.n, where: "Loadout", size: it.size || "S", qty: it.qty || 1, note: it.note || (it.from ? `Looted from ${it.from}` : "") };
+  const list = (items || []).map(x => ({ ...x })), add = asAmmo({ n: it.n, where: "Loadout", size: it.size || "S", qty: it.qty ?? 1, note: it.note || (it.from ? `Looted from ${it.from}` : "") });
   if (add.size === "Worn" && !list.some(x => x.where === "Armor")) { list.push({ ...add, where: "Armor" }); return { items: list, where: "Armor" }; }
   if (!fitsLoadout(list, add)) return { err: `No room: your Loadout is ${loadPts(list)} / ${LOAD_MAX} and this needs ${itemPts(add)}. Stash or drop something first.` };
   list.push(add); return { items: splitStacks(list), where: "Loadout" };
