@@ -14,6 +14,10 @@ Party pop-out; the other `.html` files are Owlbear pop-ups and the background pa
   - `chargen.js`: Character Creator rules
   - `sim.js`: fight simulator (party vs an encounter, many runs, difficulty rating)
   - `confirm.js`: tap-twice buttons; `turns.js`: moving the initiative turn; `tokens.js`: monster tokens and HIDE
+  - `views.js`: Fight View switching, computer / tablet / phone modes (`screens.js` applies them to a page)
+  - `pdfdata.js` / `pdfsheet.js`: the printed character sheet, gathered and drawn in the browser (`vendor/` = pdf-lib and
+    fontkit, `fonts/` = headings). Only Mages and Priests get page 2. The Sheet Bridge's old exportPdf is no longer used.
+- Fight View = the same sheet HTML; a block shows there only if it has `data-fv="n"` (n = its place in the order).
 - `shared.js`, `rules.js`: shared by several pages (roll storage, Success Delta, initiative order, rules text).
 - Pages import from these. Put new rules math in `logic/` as a plain function and call it from the page.
 

@@ -1,7 +1,7 @@
 import { powerTimings } from "./logic/combat.js";
 import { jumpHtml, jumpKey, skillAttrs, ATTRS } from "./logic/jump.js";
 import { hideRow } from "./logic/orbpowers.js";
-import { NS_MASTER, ORB_MASTER, NS_TYPES, ORB_TYPES } from "./logic/orbterms.js?v=20261224b";
+import { NS_MASTER, ORB_MASTER, NS_TYPES, ORB_TYPES } from "./logic/orbterms.js?v=20261224c";
 // Orb Psalm rooms (Dec 13 2026) read the Orb Psalm rules sheet and its types. The page reloads when the GM flips the game.
 export const ORB = (() => { try { return localStorage.getItem("ns.game") === "orb"; } catch { return false; } })();
 // Shared by the RULES tab and the pop-out rules panel.

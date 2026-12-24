@@ -74,8 +74,8 @@
 <div id="band" hidden><div id="cmp"></div><button data-bk="__msgs">MESSAGES</button><button data-bk="__pnotes">NOTES</button><button id="sv" class="svb" title="Save what's here to your computer as a text file">⬇ SAVE</button><button id="cp" class="svb" title="Copy all the text shown here, to paste into Discord, a doc or anywhere">COPY ALL TEXT</button></div><main id="m"><div class="rr">Loading…</div></main>
 <script type="module">
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
-import { themeWatch } from "./theme.js?v=20261224b"; themeWatch(OBR);
-import { SECTIONS, REF_GROUPS, sectionHtml, esc2 } from "./rules.js?v=20261224b";
+import { themeWatch } from "./theme.js?v=20261224c"; themeWatch(OBR); import("./screens.js?v=20261224c").then(m => m.screenWatch(OBR)).catch(() => {}); // tablet / phone text sizes
+import { SECTIONS, REF_GROUPS, sectionHtml, esc2 } from "./rules.js?v=20261224c";
 import { NOTES_CSS, notesClocks } from "./logic/notes.js";
 import { allRolls, rollLine, ROLL_CSS, rollLog, LOG_MAX, clearBtn, bindClear, CLEAR_CSS, bindReroll, replacedIds, askReroll, spotWant, spotApply, spotHideUnder, msgHistHtml, MSG_HIST_CSS, clockBind, clockFollow, myNotesGet, msgSaveBind, pnTabKeep } from "./shared.js";
 import { PNOTES_CSS, pnotesHtml, myNotesAdd, myNotesDel, pnHideAdd } from "./logic/pnotes.js";

@@ -1417,10 +1417,11 @@
 </main>
 <script type="module">
 import OBR, { buildImage, buildImageUpload, buildLabel, buildShape } from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
-import { themeWatch, setGame, gameNow, saveTerms } from "./theme.js?v=20261224b";
+import { themeWatch, setGame, gameNow, saveTerms, orbWords } from "./theme.js?v=20261224c";
 themeWatch(OBR);
-import { screenWatch, screenPick, screenNow, screenSeen, screenSet } from "./screens.js?v=20261224b";
+import { screenWatch, screenPick, screenNow, screenSeen, screenSet } from "./screens.js?v=20261224c";
 import { fightNext, screenStep, panelSize } from "./logic/views.js";
+import { pdfData, pdfName } from "./logic/pdfdata.js";
 import { NS, KEEP, looseName, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, CWSTATE, CWNO, askReroll, POWER_CARDS, cardOf, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, memOf, HIDDEN, guardRoom, SPOT_KEYS, spotOpened, spotWant, spotApply, spotStartH, spotHideUnder, msgHistHtml, MSG_HIST_CSS, clockBind, clockFollow, myNotesGet, myNotesSet, msgSaveBind, pnTabKeep, msgDing, msgDingListen, msgTyping, pnHidGet, pnHidSet } from "./shared.js";
 import { pnotesFromRows, pnoteSplit, myNotesAdd, myNotesDel, pnotesHtml, PNOTES_CSS, pnoteEdit, pnotesToolsHtml, PNOTES_TOOLS_CSS, pnHideAdd, pnoteStore } from "./logic/pnotes.js";
 guardRoom(OBR, (t) => OBR.player.getRole().then(r => { if (r === "GM") OBR.notification.show(t, "ERROR"); }).catch(() => {}));
@@ -1440,10 +1441,10 @@ import { HIRE_AVAIL, hireAvailOf, hireAvailSet, HIRE, hireList, hireAdd, hireOf,
 import { sessionExport, exportName, bigMoment } from "./logic/export.js";
 import { msgUnread, msgReadAdd, msgText, msgAdd, msgsFor, msgPinned, msgTargetOk, msgReady, msgImgOk } from "./logic/msgs.js";
 import { giftOf, giveItem, bagEntry, bagAdd, bagTake, agoText, encounterLoot, creditsOf, parseNotesLoot } from "./logic/items.js";
-import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml, rulesLines, ORB } from "./rules.js?v=20261224b";
+import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml, rulesLines, ORB } from "./rules.js?v=20261224c";
 // Orb Psalm (Dec 13): the rules sheet's Conversion tab (A New Scolos word, B Orb Psalm word) feeds the on-screen word swap
 if (ORB) getTab("Conversion").then(v => saveTerms((v || []).slice(1))).catch(() => {});
-import { powerKey } from "./logic/orbterms.js?v=20261224b";
+import { powerKey } from "./logic/orbterms.js?v=20261224c";
 import { ORB_ACTIVE, BEASTS, eduApplies, lessonOrder, mainPower, weakHit, hideRow as hideNote } from "./logic/orbpowers.js";
 // this room's game decides how a Combat Option reads and which weapons The Killing Stroke / Kill Shot works with (Dec 24)
 const coDef = (n) => coDef0(n, ORB), ksWeapon = (l) => ksWeapon0(l, ORB);
@@ -1464,7 +1465,7 @@ import { NPC, npcList, npcToggle, forPlayer, mustRepick } from "./logic/npc.js";
 const BL = limiter(3); // Sheet Bridge: 3 calls at a time from this window, saves first (Nov 30)
 import { cwFreshBox, cwFor, cwBySid, cwIsCorpse, cwHit, cwToggle, cwEnded, cwByCorpse, cwRedirect, cwNewlyDead, cwBurstHere, cwActive } from "./logic/corpse.js";
 import { levelOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTable, canLower, slotChoices, openSlot, skillTotal, isEmptySkillRow, xpTakeBack, xpOver } from "./logic/sheet.js";
-import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, bestPlacement, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill, fixDraftType } from "./logic/chargen.js?v=20261224b";
+import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, bestPlacement, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill, fixDraftType } from "./logic/chargen.js?v=20261224c";
 import { tapTwice } from "./logic/confirm.js";
 import { FITS, feelMod, feelLabel, feelBanner, parseFeel, cleanFeel, FEEL_MAX } from "./logic/feeling.js";
 import { bulkRun, bulkSettle, slowTwice } from "./logic/bulk.js";
@@ -4289,7 +4290,8 @@ function drawManager() {
     <div id="fixBox">${fixHtml()}</div></section>` : ""}
     <section class="mgc" id="mg-pdf"><h3>PRINT</h3>
     <button id="pdfGo" class="sbtn" style="width:100%">⬇ EXPORT TO PDF</button>
-    <div id="pdfOut" class="mnote" style="color:var(--dim)">Saves this character as a fillable PDF you can download, print, or keep filling in on screen. It opens in a new browser tab.</div></section>
+    <div id="pdfOut" class="mnote" style="color:var(--dim)">Everything filled in, ready to print and take to a game: mark wounds, uses and items with a pencil. It downloads right away.</div>
+    <button id="pdfBlank" class="sbtn" style="margin-top:6px;font-size:11px;opacity:.75" title="The same sheet with nothing on it, for a new character on paper">Blank sheet</button></section>
     <button id="mgr2" class="sbtn mgdone mgw" style="margin-top:12px">✓ DONE MANAGING</button></div>`;
   document.querySelectorAll("[data-mg]").forEach(b => b.onclick = () => $("mg-" + b.dataset.mg)?.scrollIntoView({ behavior: "smooth", block: "start" }));
   const err = (m) => { $("sherr").hidden = false; $("sherr").textContent = m; $("sherr").scrollIntoView({ block: "center", behavior: "smooth" }); };
@@ -4401,21 +4403,7 @@ function drawManager() {
   document.querySelectorAll("[data-inv]").forEach(b => b.onclick = () => { const i = b.dataset.inv; mgrSave({ ["B" + i]: "", ["C" + i]: "", ["D" + i]: "" }); });
   drawMgrCombat(err);
   bindPtMgr();
-  $("pdfGo").onclick = async () => {
-    const b = $("pdfGo"), out = $("pdfOut"); b.disabled = true; b.textContent = "BUILDING PDF…"; out.textContent = "This takes about 10–20 seconds."; sync(1);
-    let r = await bridgePost({ exportPdf: 1 }).catch(e => ({ ok: false, error: e.message }));
-    // the bridge builds it in the background: ask for the result every 2 seconds (up to ~90 s)
-    for (let i = 0; r && r.ok && r.job && i < 45; i++) {
-      await new Promise(res => setTimeout(res, 2000));
-      const q = await bridgeGet({ pdfjob: r.job }).catch(() => ({ ok: true, pending: true, job: r.job }));
-      r = q.pending ? { ...q, job: r.job } : q;
-      if (!q.pending) break;
-    }
-    if (r && r.ok && (r.pending || r.job) && !r.url) r = { ok: false, error: "it's taking too long. Try again in a minute." };
-    sync(-1); b.disabled = false; b.textContent = "⬇ EXPORT TO PDF";
-    if (!r || !r.ok) { out.innerHTML = `<span class="err">Couldn't make the PDF: ${esc2(/failed to fetch/i.test(r?.error || "") ? "the Sheet Bridge didn't answer. It may need redeploying (see the project notes)." : r?.error || "no answer from the Sheet Bridge")}</span>`; return; }
-    out.innerHTML = `Ready: <a href="${esc2(r.url)}" target="_blank" rel="noopener" style="color:var(--accent);font-weight:800">Open ${esc2(r.name)}</a><br>Download it to keep a fillable copy for game night.`;
-  };
+  $("pdfGo").onclick = () => pdfExport(); $("pdfBlank").onclick = () => pdfExport(true);
   $("noteGo").onclick = () => {
     const room = L.nc === "G" ? 200 : Math.min(30, L.notes[1] - L.notes[0] + 1), lines = $("notes").value.split("\n").slice(0, room), cells = {};
     const used = notes.length; // clear old lines past the new end
@@ -4424,6 +4412,44 @@ function drawManager() {
     mgrSave(cells); };
 }
 
+
+// ---------------- PRINT: the PDF sheet (Jake, Dec 24) ----------------
+// Made right here in the browser in a second or two (it was 10 to 20 seconds in the Sheet Bridge, on a sheet from before the
+// new gear rules). logic/pdfdata.js gathers it, logic/pdfsheet.js draws it. The PDF library only loads when it's needed.
+async function pdfPic() { // the portrait as JPG / PNG bytes, framed like the round one on screen
+  const p = ptHidden() ? null : await ptGet(sheetId()).catch(() => null); if (!p?.url) return null;
+  const bytes = async (u) => new Uint8Array(await (await fetch(u)).arrayBuffer());
+  try { if (/^data:image\/(png|jpe?g)/i.test(p.url)) return { bytes: await bytes(p.url), png: /^data:image\/png/i.test(p.url), f: p.f };
+    const im = new Image(); im.crossOrigin = "anonymous"; await new Promise((ok, no) => { im.onload = ok; im.onerror = no; im.src = p.url; }); // webp and friends: redrawn as a JPG
+    const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext("2d").drawImage(im, 0, 0); return { bytes: await bytes(c.toDataURL("image/jpeg", .9)), png: false, f: p.f }; } catch { return null; }
+}
+async function pdfGather() {
+  const L = layout(), W = (t) => ORB ? orbWords(String(t ?? "")) : t, skills = [];
+  for (const [a, z, t] of [[...L.trained, true], [...L.untrained, false]]) for (let i = a; i <= z; i++) if (V("B" + i)) skills.push({ n: tc(V("B" + i)), attr: V("C" + i), level: V("E" + i), total: V("F" + i), trained: t });
+  const notes = [], inv = [], eq = []; for (let i = L.notes[0]; i <= L.notes[1]; i++) if (V(L.nc + i)) notes.push(V(L.nc + i));
+  for (let i = L.inv[0]; i <= L.inv[1]; i++) { const t = [V("B" + i), V("C" + i), V("D" + i)].filter(Boolean).join(" - "); if (t) inv.push(W(t)); if (V("E" + i)) eq.push(W(V("E" + i))); }
+  const type = V("C4").trim(), tab = TYPES.find(t => t.trim().toLowerCase() === type.toLowerCase()), always = [], daily = []; let typeRows = [];
+  if (tab) { typeRows = rows(await getTab(tab)); const info = await typeInfo(tab.trim());
+    for (const [b, c] of typeRows) if (/^always on/i.test(b)) always.push({ name: b.replace(/^always on/i, "").replace(/\([^)]*\)/g, "").replace(/^[\s:]+/, "").trim(), text: c });
+    for (const p of info.powers) daily.push({ name: p.name.replace(/\s*\((once|one) per day\)\s*/ig, " ").trim(), kind: p.kind, rules: p.rules }); }
+  const optionText = {}; try { for (const v of await getTab("Combat Options")) if (/^\d+$/.test(String(v[1] || "").trim())) optionText[String(v[2] || "").trim()] = String(v[3] || ""); } catch {}
+  const mage = /^mage$/i.test(type), chart = []; for (let i = 4; i <= 12; i++) if (V("G" + i) && V("H" + i)) chart.push([V("G" + i), V("H" + i)]);
+  return pdfData({ orb: ORB, V, attrs: [["Adroitness", V("C7")], ["Raw Strength", V("C8")], ["Intellect", V("C9")], ["Charm", V("C10")]], skills, wounds: "BCDEFGH".split("").map(c => !!V(c + "16")),
+    powers: { always, daily }, options: list(coSlots()), optionText, gear: Array.isArray(gearNow()) ? gearNow().map(it => ({ ...it, n: W(it.n), note: W(it.note) })) : null, equipped: eq, inventory: inv, notes,
+    book: mage ? (await getTab("Spell Book")).slice(1) : [], schools: mage ? mageSchools() : null, typeRows, god: (notes.map(n => /^god:\s*(.+)$/i.exec(n)).find(Boolean) || [])[1] || "", pointsMax: ptMaxV(), copMax: parseInt(copMaxNow()) || 0, chart, healUsed: hiUsed(V("C3") || "") });
+}
+async function pdfExport(blank = false) {
+  const b = $("pdfGo"), out = $("pdfOut"); if (!b || b.disabled) return; b.disabled = true; b.textContent = "MAKING THE PDF…";
+  try {
+    const grab = async (u) => { const r = await fetch(new URL(u, location.href)); if (!r.ok) throw new Error("a font didn't load"); return r.arrayBuffer(); };
+    const [PL, fk, draw, head, d, pic] = await Promise.all([import("./vendor/pdf-lib.js"), import("./vendor/fontkit.js"), import("./logic/pdfsheet.js?v=20261224c"), grab(ORB ? "fonts/grenze-gotisch.ttf" : "fonts/bangers.ttf"),
+      blank ? pdfData({ orb: ORB, gear: [] }) : pdfGather(), blank ? null : pdfPic()]);
+    const url = URL.createObjectURL(new Blob([await draw.drawSheet(PL, fk.default, { head }, d, pic)], { type: "application/pdf" })), name = pdfName(d);
+    const a = document.createElement("a"); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
+    if ($("pdfOut")) $("pdfOut").innerHTML = `Done: <b>${esc2(name)}</b> is in your downloads. Print it at 100% on Letter paper. <a href="${url}" target="_blank" rel="noopener" style="color:var(--accent);font-weight:800">Open it here</a>`;
+  } catch (e) { if ($("pdfOut")) $("pdfOut").innerHTML = `<span class="err">Couldn't make the PDF: ${esc2(e?.message || e)}. Reload and try again.</span>`; }
+  if ($("pdfGo")) { $("pdfGo").disabled = false; $("pdfGo").textContent = "⬇ EXPORT TO PDF"; }
+}
 
 // ---------------- CHARACTER GENERATOR ----------------
 // Walks a player through type, attributes, skills and gear, then the bridge copies the Master into a new character sheet.
