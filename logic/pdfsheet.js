@@ -94,10 +94,11 @@ export async function drawSheet(PL, fk, fonts, d, pic = null) {
   // XP strip: what the next step costs
   const xb = [["XP to spend", "XP", d.xp, 46], ["XP spent", "XPSpent", d.xpSpent, 40], ["Attr. points left", "AttrLeft", d.attrLeft, 52]]; let xx = M; for (const [lab, k, vv, w] of xb) { box(xx, ly, w, 24); label(lab, xx, ly + 7, { size: 4.9, align: "c", w }); val(k, vv, xx + 2, ly + 8, w - 4, 15, 10, { align: "c", b: true }); xx += w + 3; }
   { const w = M + lw2 - xx, ch = d.chart; box(xx, ly, w, 24, { fill: T.tint }); label("XP to raise a skill", xx + 4, ly + 6.6, { size: 4.9 });
-    // Dec 25 (Jake): a small table. Digits line up on their middles, and a + or - hangs off to the left instead of pushing its number over
-    if (ch.length) { const x0 = xx + 20, c1 = (w - 23) / ch.length, z = 6.2, by = [ly + 13.8, ly + 21.6]; label("Level", xx + 4, by[0], { size: 3.9 }); label("Costs", xx + 4, by[1], { size: 3.9 }); line(xx + 4, ly + 15.7, xx + w - 4, ly + 15.7, T.line, .4);
-      ch.forEach(([a, b], i) => { const raw = String(a).split(/\s*to\s*/).pop(), num = parseInt(raw), mid = x0 + (i + .5) * c1, dg = Number.isNaN(num) ? raw : String(Math.abs(num)), sg = num > 0 ? "+" : num < 0 ? "-" : "", dw = textWidth(reg, dg, z);
-        text(dg, mid - dw / 2, by[0], z); if (sg) text(sg, mid - dw / 2 - textWidth(reg, sg, z) - .1, by[0], z); text(b, mid - 10, by[1], z, { f: bold, align: "c", w: 20 }); }); } }
+    // Dec 25 (Jake): a small grid, a line between every number, each one in the middle of its own cell
+    if (ch.length) { const x0 = xx + 20, c1 = (w - 20) / ch.length, top = ly + 8.6, mid = ly + 16.2, z = 5.8; page.drawRectangle({ x: x0, y: Y(ly + 23.4), width: w - 20.6, height: 23.4 - 8.6, color: white });
+      label("Level", xx + 3.5, ly + 14, { size: 4.2 }); label("Costs", xx + 3.5, ly + 21.7, { size: 4.2 }); line(xx + .5, top, xx + w - .5, top, T.line, .5); line(xx + .5, mid, xx + w - .5, mid, T.line, .5);
+      ch.forEach(([a, b], i) => { const raw = String(a).split(/\s*to\s*/).pop(), num = parseInt(raw), x = x0 + i * c1; line(x, top, x, ly + 23.5, T.line, .5);
+        text(Number.isNaN(num) ? raw : sign(num), x, ly + 14.5, z, { align: "c", w: c1 }); text(b, x, ly + 22.1, z, { f: bold, align: "c", w: c1 }); }); box(xx, ly, w, 24); } }
   // ---- RIGHT: powers, Combat Options
   let ry = heading("Extraordinary Powers", rx, y, rw); const coN = Math.max(1, d.copMax || 1), optList = d.options.map(o => ({ n: o.n, t: o.t })), isBlank = !d.type && !d.name, blankOpt = isBlank ? 6 : Math.max(2, 2 * (coN - optList.length));
   const optH = Math.min(midH * .42, 39 + optList.length * 22 + (optList.length ? 12 : blankOpt * 14)), powH = midH - 14 - optH - 7;
