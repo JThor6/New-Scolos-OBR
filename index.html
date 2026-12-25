@@ -3430,7 +3430,7 @@ function gearHtml() {
 // Dec 24 (Jake: "make an option so people can rename it"): your own names for weapons, shields and armor. What it is stays in its notes.
 let grenOn = false; const grenTxt = {}; // typed but not saved yet, so a redraw doesn't eat it
 const grenHtml = (g) => { const l = g.map((it, i) => [it, i]).filter(([it]) => canRename(it)); if (!l.length) return "";
-  return `<button id="grenB" class="gbtn grenb">${grenOn ? "✓ Done renaming" : "✎ Rename weapons & armor"}</button>${grenOn ? `<div class="grenp">${l.map(([it, i]) => `<label><span>${esc2(baseName(it))}</span><input data-gren="${i}" data-was="${esc2(it.n)}" maxlength="60" value="${esc2(grenTxt[i + "|" + it.n] ?? it.n)}"></label>`).join("")}</div>` : ""}`; };
+  return `<button id="grenB" class="tgtme on grenb" title="Give your weapons and armor your own names">${grenOn ? "✓ DONE RENAMING" : "✎ RENAME WEAPONS &amp; ARMOR"}</button>${grenOn ? `<div class="grenp">${l.map(([it, i]) => `<label><span>${esc2(baseName(it))}</span><input data-gren="${i}" data-was="${esc2(it.n)}" maxlength="60" value="${esc2(grenTxt[i + "|" + it.n] ?? it.n)}"></label>`).join("")}</div>` : ""}`; };
 function bindGren() {
   if ($("grenB")) $("grenB").onclick = (e) => { e.stopPropagation(); grenOn = !grenOn; for (const k in grenTxt) delete grenTxt[k]; gearOpen = -1; gearRedraw(); };
   document.querySelectorAll("#shbody [data-gren]").forEach(t => { const i = +t.dataset.gren, k = i + "|" + t.dataset.was;
