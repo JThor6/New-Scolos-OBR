@@ -101,7 +101,7 @@ export async function drawSheet(PL, fk, fonts, d, pic = null) {
         text(Number.isNaN(num) ? raw : sign(num), x, ly + 14.5, z, { align: "c", w: c1 }); text(b, x, ly + 22.1, z, { f: bold, align: "c", w: c1 }); }); box(xx, ly, w, 24); } }
   // ---- RIGHT: powers, Combat Options
   let ry = heading("Extraordinary Powers", rx, y, rw); const coN = Math.max(1, d.copMax || 1), optList = d.options.map(o => ({ n: o.n, t: o.t })), isBlank = !d.type && !d.name, blankOpt = isBlank ? 6 : Math.max(2, 2 * (coN - optList.length));
-  const optH = Math.min(midH * .42, 39 + optList.length * 22 + (optList.length ? 12 : blankOpt * 14)), powH = midH - 14 - optH - 7;
+  const optH = Math.min(midH * .45, 56 + optList.length * 22 + (optList.length ? 12 : blankOpt * 14)), powH = midH - 14 - optH - 7;
   box(rx, ry, rw, powH); label("Used today", rx + 6, ry + 11, { c: T.ink, size: 6 });
   if (d.caster) { tick("UsedDaily", d.used.combat, rx + 48, ry + 4); text("Daily power", rx + 60, ry + 11, 7); } else { tick("UsedCombat", d.used.combat, rx + 48, ry + 4); text("Combat", rx + 60, ry + 11, 7); tick("UsedUtility", d.used.utility, rx + 94, ry + 4); text("Utility", rx + 106, ry + 11, 7); }
   text(d.caster ? "1/Day" : "1/Day each", rx, ry + 11, 6, { align: "r", w: rw - 6, c: T.soft }); line(rx + 5, ry + 17, rx + rw - 5, ry + 17);
@@ -113,10 +113,14 @@ export async function drawSheet(PL, fk, fonts, d, pic = null) {
   if (bot - q0 > 34) { line(rx, q0, rx + rw, q0, T.line, .8); label("Notes", rx + 6, q0 + 9, { c: T.ink, size: 6 }); q0 += 11; let zz = 7.6; const put = d.notes.slice(); while (put.length && paras(put.map(t => ({ n: "", t })), 0, 0, rw - 12, 0, { size: zz, gap: 1.5, dots: "measure" }) > bot - q0) { if (zz > 6.4) zz -= .2; else { put.splice(-2); if (!put.length) break; put.push(`(${d.notes.length - put.length} more notes on your sheet)`); } }
     if (put.length) q0 = paras(put.map(t => ({ n: "", t })), rx + 6, q0, rw - 12, bot - q0, { size: zz, gap: 1.5 }); }
   for (let q = q0 + 12; q < bot; q += 13) line(rx + 6, q, rx + rw - 6, q);
-  ry += powH + 7; let oy = heading("Combat Options", rx, ry, rw); box(rx, oy, rw, optH - 14); // Dec 25 (Jake): two boxes to write in, not circles to cross off
-  { let cx = rx + 6; for (const [lab, k, vv] of [["Current points", "COPNow", d.copMax ? String(d.copMax) : ""], ["Points spent", "COPSpent", ""]]) { label(lab, cx, oy + 13, { c: T.ink, size: 6 }); cx += textWidth(bold, lab.toUpperCase(), 6) + 4; box(cx, oy + 3, 26, 15, { r: d.orb ? 0 : 2 }); val(k, vv, cx + 1, oy + 4, 24, 13, 10, { align: "c", b: true }); cx += 36; }
-    const nt = d.copMax ? "Refills each combat" : "Level 1: 1 / 4: 2 / 10: 3 / 20: 4", nw = rx + rw - 6 - cx; text(nt, cx, oy + 13, fit(nt, reg, 5.8, nw, 4), { align: "r", w: nw, c: T.soft }); line(rx + 5, oy + 22, rx + rw - 5, oy + 22); }
-  const qy = optList.length ? paras(optList, rx + 6, oy + 23, rw - 12, optH - 41, { size: 7.8 }) : oy + 23; for (let q = qy + 11; q < oy + optH - 17; q += 13) line(rx + 6, q, rx + rw - 6, q);
+  ry += powH + 7; let oy = heading("Combat Options", rx, ry, rw); box(rx, oy, rw, optH - 14); // Dec 25 (Jake): the total and how you get it, then one big box per point to mark off. Used every fight, so it's big
+  { const big = 13, row = 18, bx = rx + 104; label("Total Combat Points", rx + 6, oy + 13.5, { c: T.ink, size: 7 }); box(bx, oy + 3, 24, 15, { r: d.orb ? 0 : 2 }); val("COPTotal", d.copMax ? String(d.copMax) : "", bx + 1, oy + 4, 22, 13, 11, { align: "c", b: true });
+    const steps = [["Level 1", 1], ["Level 4", 2], ["Level 10", 3], ["Level 20", 4]], x0 = bx + 30, tw0 = rx + rw - 6 - x0, cw2 = tw0 / 4, ty = oy + 3, tm = ty + 7.6; // the level ladder as a grid like the XP one, yours filled in
+    page.drawRectangle({ x: x0, y: Y(tm), width: tw0, height: 7.6, color: T.tint }); steps.forEach(([l, n2], k) => { const me = n2 === d.copMax, x = x0 + k * cw2; if (me) page.drawRectangle({ x, y: Y(ty + 15), width: cw2, height: 15, color: T.line }); const c = me ? white : T.ink;
+      text(l, x, ty + 5.8, 5.6, { f: me ? bold : reg, align: "c", w: cw2, c }); text(String(n2), x, ty + 13.4, 6.4, { f: bold, align: "c", w: cw2, c }); if (k) line(x, ty, x, ty + 15, T.line, .5); }); line(x0, tm, x0 + tw0, tm, T.line, .5); box(x0, ty, tw0, 15, { r: d.orb ? 0 : 2 });
+    line(rx + 5, oy + 21, rx + rw - 5, oy + 21); label("Points Spent", rx + 6, oy + 21 + row / 2 + 2.6, { c: T.ink, size: 7 }); const many = d.copMax || 4, gap2 = Math.min(22, (rw - 112 - 70) / many);
+    for (let k = 0; k < many; k++) tick("COP" + (k + 1), false, bx + k * gap2, oy + 21 + (row - big) / 2, big); text("Refills each combat", rx, oy + 21 + row / 2 + 2, 6, { align: "r", w: rw - 6, c: T.soft }); line(rx + 5, oy + 39, rx + rw - 5, oy + 39); }
+  const qy = optList.length ? paras(optList, rx + 6, oy + 40, rw - 12, optH - 58, { size: 7.8 }) : oy + 40; for (let q = qy + 11; q < oy + optH - 17; q += 13) line(rx + 6, q, rx + rw - 6, q);
   // ---- GEAR: what you wear and hold, the Loadout, Tiny things, the Stash
   const g = d.gear, hw = (IW - 8) / 3, stashN = d.orb ? "Stash" : "Stash House"; let q = heading("Gear", M, gy, IW, "S 1 / M 2 / L 4 / Max 8") + 3;
   [["Armor", "Armor", g.armor], ["Left hand", "Left", g.left], ["Right hand", "Right", g.right]].forEach(([lab, k, vv], i) => { const x = M + i * (hw + 4), nt = g[["armorNote", "leftNote", "rightNote"][i]] || ""; fbox(lab, k + "Slot", vv, x, q, hw, 26, 9.5); if (nt) text(nt, x, q + 8, fit(nt, reg, 6, hw - 52, 4.8), { c: T.soft, align: "r", w: hw - 5 }); }); q += 30;

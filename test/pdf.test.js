@@ -72,9 +72,9 @@ test("the 2 healing boxes sit in the Vitality Track band, and today's are ticked
   for (const orb of [false, true]) { const b = await drawSheet(PL, fk, font(orb), pdfData({ orb, V: V({ C4: "Mercenary" }), healUsed: 1 })), form = (await PL.PDFDocument.load(b)).getForm();
     const h = form.getFields().filter(x => /^HealItem/.test(x.getName())), w = form.getFields().find(x => /^Wound1/.test(x.getName())), top = (x) => x.acroField.getWidgets()[0].getRectangle();
     assert.equal(h.length, 2); assert.deepEqual(h.map(x => x.isChecked()), [true, false]); for (const x of h) { const d = top(x).y - top(w).y; assert.ok(d > 40 && d < 75, "above the wound boxes: " + d); } } });
-test("Combat Options: current points filled in, points spent left for the pencil", async () => { // Dec 25 (Jake)
-  const f = Object.fromEntries((await make({ V: V({ C4: "Wraith" }), copMax: 3 })).f); assert.equal(f.COPNow, "3"); assert.equal(f.COPSpent, "");
-  assert.equal(Object.fromEntries((await make({ V: V({}) })).f).COPNow, "", "a blank sheet"); });
+test("Combat Options: the total filled in, one box to mark off per point", async () => { // Dec 25 (Jake)
+  for (const [max, boxes] of [[3, 3], [1, 1], [0, 4]]) { const b = await drawSheet(PL, fk, font(false), pdfData({ V: V({ C4: "Wraith" }), copMax: max })), form = (await PL.PDFDocument.load(b)).getForm(), names = form.getFields().map(x => x.getName());
+    assert.equal(names.filter(x => /^COP\d#/.test(x)).length, boxes, "total " + max); assert.equal(form.getTextField(names.find(x => /^COPTotal/.test(x))).getText() || "", max ? String(max) : ""); } });
 test("players never see the words Fudge dice (Jake, Dec 25)", () => { const root = new URL("../", import.meta.url);
   for (const dir of ["", "logic/", "sheet-bridge/"]) for (const f of fs.readdirSync(new URL(dir || "./", root)).filter(f => /\.(html|js|gs)$/.test(f))) {
     const hit = fs.readFileSync(new URL(dir + f, root), "utf8").split("\n").find(l => /fudge\s*dice|\bfudge die\b|\b4dF\b/i.test(l)); assert.equal(hit, undefined, dir + f + ": " + String(hit).slice(0, 120)); } });
