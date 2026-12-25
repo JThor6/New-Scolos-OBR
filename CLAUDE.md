@@ -12,7 +12,7 @@ Party pop-out; the other `.html` files are Owlbear pop-ups and the background pa
   - `ammo.js`: Orb Psalm only: arrows, bolts, stones and shot. "Ammo." in an item's notes means it's counted; a ranged attack
     takes one for the weapon in hand (`ammoSpend` in index.html saves it)
   - `hands.js`: Orb Psalm only: one / two-handed weapons, shields, bows. The gear in hand sets Melee / Ranged Damage and Armor
-    (`handNumbers`); shared as room key `com.newscolos.hands/<sheet id>` because the bridge can't write H23:H25
+    (`handNumbers`); shared as room key `com.newscolos.hands/<sheet id>`; the bridge (2026-12-25a) copies them to H23:H25 and lists worn / held gear under Equipped on every gear save (`frontGear`)
   - `kit.js`: the basic weapons and armor players pick from in the Creator (both games), and renaming. A renamed item keeps
     "Basic type: Rapier." in its notes; rules that go by an item's name use `baseName(it)` (`basetype.js`), not `it.n`
   - `deal.js`: Orb Psalm only: dice as dealt cards (`ns.dice`, the "dice:" switch beside "screen:" under the sheet). A card must

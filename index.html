@@ -3357,7 +3357,7 @@ async function saveGear(items, credits) {
   // (and come back if the gear doesn't save), so no new deployment is needed.
   const big = credits > 1e9, post = (b) => bridgePost({ id, ...b }).catch(e => ({ ok: false, error: e.message }));
   let r = big ? await post({ cells: { F7: credits } }) : { ok: true };
-  if (r?.ok) { r = await post({ gear: gearRows(items), ...(credits != null && !big ? { credits } : {}) });
+  if (r?.ok) { r = await post({ gear: gearRows(items), ...(ORB ? { hands: handsKey(handNumbers(items, num(V("C8")) ?? 0)) } : {}), ...(credits != null && !big ? { credits } : {}) });
     if (!r?.ok && big && num(oldCr) != null) await post({ cells: { F7: num(oldCr) } }); }
   gearBusy = ""; writeGen++;
   if (!r?.ok) { gearState.set(id, old); cache.set("gear." + id, old ?? null); if (credits != null) setCell("F7", oldCr);
@@ -4624,7 +4624,7 @@ async function orbStart(id, gear, key, gold) {
   const nums = key.split("/"), list = gear.filter(x => /^(armor|right hand|left hand)$/i.test(x.where) && !isAmmo(x)).map(x => { const h = heldAs(x); return x.where === "Armor" ? `${x.n} (+2 armor)` : h?.k === "shield" ? `${x.n} (+1 armor)` : `${x.n} (${h?.two ? "two-handed" : "one-handed"}, +${h?.db} damage)`; });
   gearState.set(id, gear); cache.set("gear." + id, gear); handMd = { ...handMd, [id]: key }; if (!standalone) OBR.room.setMetadata({ [HANDSMD + id]: key }).catch(() => {});
   const go = async (body) => { for (let t = 0; t < 3; t++) { const r = await bridgePost({ id, ...body }).catch(() => null); if (r?.ok) return true; await new Promise(x => setTimeout(x, 2000 * (t + 1))); } return false; };
-  const ok = await go({ gear: gearRows(gear) }); if (!ok) obrNote("Your starting gear didn't save, so nothing was charged. Open your character and tell your GM.", "WARNING");
+  const ok = await go({ gear: gearRows(gear), hands: key }); if (!ok) obrNote("Your starting gear didn't save, so nothing was charged. Open your character and tell your GM.", "WARNING");
   const s = await bridgeGet({ id }).catch(() => null), inv = (s?.values || []).findIndex(r => /^inventory$/i.test(String(r?.[1] || "").trim())) + 1, cells = { F7: ok ? gold : START_MONEY };
   if (inv) for (let i = 0; i < Math.max(3, list.length); i++) cells["E" + (inv + 1 + i)] = list[i] || "";
   await go({ cells });

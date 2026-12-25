@@ -8,7 +8,7 @@
  */
 
 const TABLE_CODE = 'CHANGE-ME';                          // pick a code; players type it once in Owlbear
-const BRIDGE_VER = '2026-12-15d';                       // bumped with each bridge change; the extension checks it
+const BRIDGE_VER = '2026-12-25a';                       // bumped with each bridge change; the extension checks it
 const CHARACTER_FOLDER_ID = '1AGoMytVf6xI8DWzMewiEtZF65M9kie88';
 // Folders the bridge may open: characters, plus the GM's encounter sheets
 const ENCOUNTER_FOLDER_ID = '1UQ_Zq4skyRzjUcaly95g98C2figf6tQs'; // Game Master > <campaign> > session sheets (Jake's layout, Dec 6)
@@ -287,6 +287,27 @@ function writeGearTab(ss, rows) {
   t.clearContents();
   t.getRange(1, 1, out.length, 5).setValues(out);
   t.getRange(1, 1, 1, 5).setFontWeight('bold');
+}
+// Dec 25 (Jake: the Google Sheet and Owlbear must never drift apart): what's worn and held is also written under "Equipped" on
+// the front page every time gear is saved. Lines a player typed there themselves stay, below. hands = "melee/ranged/armor"
+// (Orb Psalm, where the gear in hand sets the numbers): written only if the boxes are really at H23:H25.
+function frontGear(sh, rows, hands) {
+  const grid = sh.getRange('B1:G80').getDisplayValues(), low = function (v) { return String(v == null ? '' : v).trim().toLowerCase(); };
+  let inv = 0; grid.forEach(function (r, i) { if (!inv && low(r[0]) === 'inventory' && low(r[3]) === 'equipped') inv = i + 1; });
+  if (inv) {
+    const list = [], names = {};
+    ['armor', 'right hand', 'left hand'].forEach(function (w) { rows.slice(1).forEach(function (r) { const n = String(r[0] || '').trim(); if (!n || low(r[1]) !== w || /(^|\.\s*)ammo\./i.test(String(r[4] || ''))) return;
+      list.push(n + ' (' + (w !== 'armor' && /two-handed/i.test(String(r[4] || '')) ? 'both hands' : w) + ')'); }); });
+    rows.slice(1).forEach(function (r) { names[low(r[0])] = 1; });
+    const SPAN = 15, at = 'E' + (inv + 1) + ':E' + (inv + SPAN), was = sh.getRange(at).getDisplayValues().map(function (r) { return String(r[0]).trim(); });
+    const ours = /\s*\((armor|right hand|left hand|both hands|\+\d+ (armor|defense rating|offense rating)|(one|two)-handed, [^)]*)\)$/i;
+    const mine = was.filter(function (t) { return t && !ours.test(t) && !names[low(t)]; });
+    const out = list.concat(mine).slice(0, SPAN); while (out.length < SPAN) out.push('');
+    if (out.join('\n') !== was.join('\n')) sh.getRange(at).setValues(out.map(function (t) { return [gearText(t)]; }));
+  }
+  const p = String(hands || '').split('/');
+  if (p.length === 3 && p.every(function (n) { return /^-?\d{1,2}$/.test(n); }) && low(grid[22][5]) === 'melee damage bonus')
+    [23, 24, 25].forEach(function (r, i) { sh.getRange('H' + r).setValue(Number(p[i])); });
 }
 // New characters: free armor worn, ranged weapon in the right hand, melee in the left, then what they bought at Flicker
 // Surplus (prices and sizes from the shop sheet, never from the browser): into the Loadout while it fits (8 points:
@@ -1267,6 +1288,7 @@ function doPost(e) {
       try {
         if (b.credits !== undefined) { const cr = Math.round(Number(b.credits)); if (!(cr >= 0 && cr <= 999999999999)) throw new Error('Bad credits.'); sh.getRange('F7').setValue(cr); }
         writeGearTab(SpreadsheetApp.openById(b.id), b.gear);
+        try { frontGear(sh, b.gear, b.hands); } catch (e) {} // the front page is a copy: a problem there never loses the gear
       } finally { lock.releaseLock(); }
       return json({ ok: true });
     }
