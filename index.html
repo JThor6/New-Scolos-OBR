@@ -1453,7 +1453,7 @@ import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml, rulesLines, ORB } fro
 handsMode(ORB); ammoMode(ORB); // Dec 24 (Jake): arrows, bolts and bags of rocks count down in Orb Psalm; New Scolos doesn't track ammo
 if (ORB) getTab("Conversion").then(v => saveTerms((v || []).slice(1))).catch(() => {});
 import { powerKey } from "./logic/orbterms.js?v=20261224c";
-import { ORB_ACTIVE, BEASTS, eduApplies, lessonOrder, mainPower, weakHit, hideRow as hideNote } from "./logic/orbpowers.js";
+import { ORB_ACTIVE, BEASTS, eduApplies, lessonOrder, mainPower, weakHit, hideRow as hideNote, biteDamage, batsBit } from "./logic/orbpowers.js";
 // this room's game decides how a Combat Option reads and which weapons The Killing Stroke / Kill Shot works with (Dec 24)
 const coDef = (n) => coDef0(n, ORB), ksWeapon = (l) => ksWeapon0(l, ORB);
 // Pure game logic, unit tested in test/ (npm test)
@@ -1762,7 +1762,7 @@ async function doQuickRoll(modText, label, whoName, pen = 0, br = "", real = nul
     else if (/^⚡\s*hijack\b.*burn their gear/i.test(r.label)) { r.atk = 1; r.db = 2; r.dbk = "power"; r.dfa = "Intellect"; } // Hacker: vs their Intellect, Damage Bonus +2
     else if (KS_ATTACK.test(r.label) || /spellcast/i.test(r.label) || melt) { r.atk = 1;
       const spc = /spellcast/i.test(r.label), mel = !spc && W_MEL.test(r.label), rng = !spc && !mel && W_RNG.test(r.label); // a spell named "Blade Storm" is still a spell
-      const db = melt ? 4 : mel ? (ORB && /wolf's bite/i.test(r.label) ? Math.max(0, 2 + (num(V("C8")) ?? 0)) : num(V("H23"))) : rng ? num(V("H24")) : null; // Meltdown's shockwave: Damage = Delta + 4 (Subject Zero tab)
+      const db = melt ? 4 : mel ? ((ORB ? biteDamage(r.label, num(V("C8"))) : null) ?? num(V("H23"))) : rng ? num(V("H24")) : null; // Meltdown's shockwave: Damage = Delta + 4 (Subject Zero tab)
       if (db != null) { r.db = db; r.dbk = melt ? "power" : mel ? "melee" : "ranged"; } else if (melt) r.pwd = 1; else if (/spellcast/i.test(r.label)) r.sp = 1; }
   } else if (cs) { // a monster card: Attack uses its Offense, and its Armor counts when it defends
     const ab = num(cs.ab), db = num(cs.db); if (ab != null) r.ab = ab;
@@ -5407,6 +5407,22 @@ async function lessonTick(md) {
 }
 // Subject Zero (Dec 24): a Shockwave that misses comes with a nosebleed; on everyone within 10 ft it's "pushing it"
 const missSeen = new Set();
+// Swarm of Bats (Jake, Dec 24): the bats are up until the next turn, and the first bite that lands heals one step, once.
+// Only the window that rolled the bites heals, so two screens showing the same sheet can't both do it.
+let batsOut = null;
+const batsUp = () => fxAdd("Swarm of Bats", { t: "SWARM OF BATS", x: "Attacks that would hit you pass through the bats (counted for you)", end: "turn" }, [myChar()], { nohit: 1 }).catch(() => {});
+function batsTick(md) {
+  const b = batsOut; if (!b) return; if (Date.now() - b.at > 10 * 60e3) { batsOut = null; return; }
+  if (!batsBit(allRolls(md), b.me, b.at, r => sdResult(r).hit)) return;
+  batsOut = null;
+  setTimeout(async () => {
+    if (sheetId() !== b.id) return obrNote("A bite landed: heal 1 step with HEAL on your sheet.", "INFO");
+    if (!"BCDEFG".split("").some(c => V(c + "16"))) return; // not wounded: nothing to heal
+    for (let i = 0; i < 6 && (busy || Date.now() < healWait); i++) await new Promise(x => setTimeout(x, 500));
+    const was = "BCDEFG".split("").map(c => V(c + "16")).join("|"); await heal(1);
+    obrNote("BCDEFG".split("").map(c => V(c + "16")).join("|") !== was ? "The bats drank: you healed 1 step." : "A bite landed: heal 1 step with HEAL on your sheet.", "INFO");
+  }, 2600);
+}
 function missNote(md) {
   if (standalone || isGM) return; const me5 = myChar(); if (!me5) return;
   for (const r of allRolls(md)) { if (!r.sd || missSeen.has(r.id) || Date.now() - r.ts > 15e3) continue; missSeen.add(r.id);
@@ -5757,7 +5773,7 @@ if (ORB) Object.assign(POWER_ROLLS, {
   "commune": { act: [{ k: "Prayer", t: "In combat: free Smite (roll Prayer, no invocations)", l: "Free Smite (Prayer)" }], use: "Or ask your god one question (no roll):", ut: "Ask one question" },
   "tapping the quietwire": { act: [{ k: "Streetwise", t: "+2 Friendly place (locals, allies, your own turf)", l: "Friendly place +2 (Streetwise)" }, { k: "Streetwise", t: "+4 Neutral place (strangers)", l: "Neutral place +4 (Streetwise)" }, { k: "Streetwise", t: "+6 Hostile place (they hate hunters, or serve the monsters)", l: "Hostile place +6 (Streetwise)" }, { k: "Streetwise", t: "+8 Enemy's inner circle (inside the cult or household)", l: "Inner circle +8 (Streetwise)" }] },
   "weak spot": { ut: "Call out its weak spot: +2 to hit it for the whole party until your next turn", un: "Pick the enemy first (◎), or in the list that opens. Doesn't take your action. The first hit that lands breaks something on it: you and the GM decide what." },
-  "swarm of bats": { ut: "Burst into bats", un: "Doesn't take your action. Until the start of your next turn, attacks that would hit you pass through the bats. Move your token to where you land.", fn: "When you land next to someone:", follow: [{ k: "@melee", t: "Free attack as you land", l: "Free attack" }] },
+  "swarm of bats": { act: [{ k: "@melee", x: 2, t: "Burst into bats and bite everyone in your path", l: "Bite everyone" }], un: "Takes your action. Fly up to 90 ft and pick every enemy you pass through: one roll at +2, each of them defends. If any bite lands and you're wounded, you heal 1 step (done for you). Until the start of your next turn, attacks against you miss.", use: "Or, nobody in the way (no roll):", ut: "Burst into bats and fly" },
   "beast shape": { uses: Object.entries(BEASTS).map(([k, b]) => ({ v: k, t: `Become a ${k}: ${b.x}` })), fn: "Wolf only:", follow: [{ k: "@melee", t: "Bite", l: "Wolf's bite" }] },
   "do you know who i am?": { act: [{ k: "Public Speaking", t: "Give an order in your family's name: roll Public Speaking", l: "Family name (Public Speaking)" }], use: "Or, no roll:", ut: "Call in an old debt", us: "Someone in this town owes the family" },
   "an expensive education": { ut: "Remember the lesson: +2 on your next skill roll", un: "Then roll any skill from your sheet, even an untrained one. Not attacks, Spellcasting or Prayer." },
@@ -5816,7 +5832,7 @@ function powerRollBtns(name) {
   const btn = (r, cls, dis, lbl) => { const pm = powerMod(r.k);
     if (!pm) return `<div class="pwmiss">${esc2(r.k)} isn't on your sheet. Ask your GM.</div>`;
     const tot = pm.m + (r.x || 0);
-    return `<button class="pwroll ${cls}" ${dis ? "disabled" : ""} data-m="${tot}" data-l="${esc2(`⚡ ${name} · ${r.k === "@melee" ? r.l + " (melee weapon)" : lbl ? lbl + " (" + (r.l || r.k) + ")" : r.l || r.k}${r.x ? ` ${r.x}` : ""}${pm.un ? " untrained" : ""}`)}" data-b="${esc2(r.x ? "" : pm.br)}">${ROLL_ICON}<span>${esc2(r.t)}${pm.un ? " (untrained)" : ""}</span><b>${tot >= 0 ? "+" : ""}${tot}</b></button>`; };
+    return `<button class="pwroll ${cls}" ${dis ? "disabled" : ""} data-m="${tot}" data-l="${esc2(`⚡ ${name} · ${r.k === "@melee" ? r.l + " (melee weapon)" : lbl ? lbl + " (" + (r.l || r.k) + ")" : r.l || r.k}${r.x ? ` ${r.x > 0 ? "+" : ""}${r.x}` : ""}${pm.un ? " untrained" : ""}`)}" data-b="${esc2(r.x ? "" : pm.br)}">${ROLL_ICON}<span>${esc2(r.t)}${pm.un ? " (untrained)" : ""}</span><b>${tot >= 0 ? "+" : ""}${tot}</b></button>`; };
   if (e === "arm") return `<div class="pwrolls">${usedNote}<button class="pwroll ksarm ${ksArmed() ? "on" : ""}" ${on && !ksArmed() ? "disabled" : ""}><span>${ksArmed() ? "Kill Shot is armed. Tap to cancel" : "Arm Kill Shot: your next attack roll is +, +, +, +"}</span></button></div>`;
   if (e === "aura") { const a = !!actGet("bullet stop"); // Jake, Nov 24: using Bullet Stop always gives the +2 Armor Bonus
     return `<div class="pwrolls">${usedNote}<button class="pwroll bsaura ${a ? "on" : ""}" ${on && !a ? "disabled" : ""}>⚡<span>${a ? "Bullet Stop is on: +2 Armor Bonus. Tap to end it" : on ? "Used Today" : "Use Bullet Stop: +2 Armor Bonus until the combat ends (checks Used Today)"}</span></button>` +
@@ -5834,7 +5850,7 @@ function powerRollBtns(name) {
     const bs = (myDaily || []).some(n => /^bullet stop$/i.test(n)) ? "" : (() => { const a = !!actGet("bullet stop");
       return `<div class="pwtn"><b>Bullet Stop:</b> +2 Armor Bonus for the rest of this combat (allies inside the 10 ft ring get +2 too, for as long as it's up). Doesn't take your action.</div><button class="pwroll bsaura ${a ? "on" : ""}" ${on && !a ? "disabled" : ""}>⚡<span>${a ? "Bullet Stop is on: +2 Armor Bonus. Tap to end it" : on ? "Used Today" : "Bullet Stop: +2 Armor Bonus until the combat ends"}</span></button>`; })();
     return `<div class="pwrolls">${usedNote}<div class="pwtn"><b>Pick one.</b> Surge, Shockwave or Bullet Stop: any of them spends today's combat use.</div><div class="pwtn"><b>Surge:</b> one big act. Tell the GM what you\'re doing, the GM calls the tier, then tap that tier to roll.</div>${start}<div class="pwtn"><b>${esc2(e.an)}</b></div>${e.alt.map(r => btn(r, "", on)).join("")}${bs}</div>`; }
-  return `<div class="pwrolls">${usedNote}${start}${alt}${follow}</div>`;
+  return `<div class="pwrolls">${usedNote}${e.un ? `<div class="pwtn">${esc2(e.un)}</div>` : ""}${start}${alt}${follow}</div>`;
 }
 let pwOpen = ""; // which power's rules are open under the Extraordinary Power box (kept across refreshes)
 // A type tab or the Skill List changed in the Master since this browser last saw it: redraw the sheet with the new version
@@ -5915,7 +5931,7 @@ async function fillPowers() {
           await fxAdd("Weak Spot", { t: "WEAK SPOT", x: "The whole party gets +2 to hit it (added for you). The first hit that lands breaks something on it.", end: "turn", vs: 1, v: 2, pw: 1, lb: "Weak Spot" }, [foe]).catch(() => {});
           announcePower("weak spot", "", `${foe}: the whole party gets +2 to hit it`, me4); drawSheet(); return; }
         if (b.dataset.k === "swarm of bats" && !standalone) { markPowerUsed(kd); infOpen = "";
-          await fxAdd("Swarm of Bats", { t: "SWARM OF BATS", x: "Attacks that would hit you pass through the bats (counted for you)", end: "turn" }, [myChar()], { nohit: 1 }).catch(() => {});
+          await batsUp();
           announcePower("swarm of bats"); show(); return; }
         if (b.dataset.k === "beast shape") { const bs = BEASTS[b.dataset.v] || BEASTS.wolf; markPowerUsed(kd); infOpen = "";
           setActive("beast shape", { v: b.dataset.v }); announcePower("beast shape", "", `${bs.t}. ${bs.x}`); drawSheet(); return; }
@@ -5937,6 +5953,7 @@ async function fillPowers() {
         // Dec 15 (Jake): an attack power picks its target first, before the daily use is spent (◀ Back costs nothing)
         if (!(await targetFirst(b.dataset.l))) { show(); return; }
         markPowerUsed(kd);
+        if (ORB && !standalone && /swarm of bats/i.test(b.dataset.l)) { batsOut = { id: sheetId(), me: myChar(), at: Date.now() }; await batsUp(); }
         await quickRoll(b.dataset.m, b.dataset.l, "", b.dataset.b); show(); });
     };
     document.querySelectorAll(".pwb").forEach(b => b.onclick = () => { pwOpen = pwOpen === b.dataset.pk ? "" : b.dataset.pk; show(); });
@@ -10162,7 +10179,7 @@ if (standalone) {
       fixMarkScale(); OBR.scene.onReadyChange((r) => { if (r) fixMarkScale(); }); }
     if (!UPLINK && !PARTYPOP && !FULLSHEET) applySize();
     render(rollLog(OBR.room.id, allRolls(await OBR.room.getMetadata())));
-    OBR.room.onMetadataChange((md) => { try { adMeta(md); } catch {} render(rollLog(OBR.room.id, allRolls(md))); updateInitBanner(md); actSync(md); try { cwSync(md); } catch {} try { fxSync(md); } catch {} try { weakTick(md); lessonTick(md); } catch {} try { missNote(md); } catch {} try { tipsMeta(md); } catch {} try { partyStrips(); } catch {} });
+    OBR.room.onMetadataChange((md) => { try { adMeta(md); } catch {} render(rollLog(OBR.room.id, allRolls(md))); updateInitBanner(md); actSync(md); try { cwSync(md); } catch {} try { fxSync(md); } catch {} try { weakTick(md); lessonTick(md); } catch {} try { missNote(md); batsTick(md); } catch {} try { tipsMeta(md); } catch {} try { partyStrips(); } catch {} });
     updateInitBanner(); actSync(await OBR.room.getMetadata()); try { cwSync(await OBR.room.getMetadata()); } catch {} try { fxSync(await OBR.room.getMetadata()); tipsRoom = (await OBR.room.getMetadata())[TIPS_MD] || []; } catch {} adMeta(await OBR.room.getMetadata(), true);
     if (!FULLSHEET) window.addEventListener("storage", (e) => { if (e.key === "ns.sd:" + OBR.room.id) { autoDamage(); taserTick(); } }); // the panel does it, not the full-screen copy
     if (isGM && !UPLINK && !FULLSHEET) { const beat = () => store.set("ns.adAlive:" + OBR.room.id, String(Date.now())); beat(); setInterval(beat, 2000); }

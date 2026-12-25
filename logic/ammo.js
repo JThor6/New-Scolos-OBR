@@ -6,8 +6,9 @@
 export const AMMO_MAX = 200;      // a quiver, case or pouch holds this many (Jake, Dec 13)
 export const AMMO_BUNDLE = 20;    // loose "Arrows" with no number
 export const AMMO_LOW = 5;
-let on = false;                   // the page turns it on in an Orb Psalm room
-export const ammoMode = (v) => { on = !!v; };
+// The page turns it on in an Orb Psalm room. On globalThis so every copy of this file sees it (see hands.js, Dec 24).
+const isOn = () => !!globalThis.__nsOrbAmmo;
+export const ammoMode = (v) => { globalThis.__nsOrbAmmo = !!v; };
 
 const MARK = /(^|\.\s*)ammo\.?(\s|$)/i;
 export const isAmmo = (it) => MARK.test(String(it?.note || ""));
@@ -38,7 +39,7 @@ export const AMMO_WORD = { arrow: "arrows", bolt: "bolts", stone: "stones", shot
 
 // An item as it comes in (the sheet, a gift, loot, a shop) -> with its count worked out once. Anything else: unchanged.
 export function asAmmo(it, force = false) {
-  if (!it || (!on && !force) || isAmmo(it) || !ammoKind(it.n)) return it;
+  if (!it || (!isOn() && !force) || isAmmo(it) || !ammoKind(it.n)) return it;
   let n = String(it.n).trim(), qty = Math.max(0, Math.round(Number(String(it.qty ?? "").replace(/[^\d.]/g, ""))) || 0);
   if (qty <= 1) { // no count in Qty: a number in the name ("Arrows x20", "Quiver (holds 200)", "Bag of 30 rocks"), else the default
     const m = n.match(/(?:^|[^+\d])(\d{1,3})(?!\d)/);

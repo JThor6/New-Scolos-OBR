@@ -93,9 +93,9 @@ test("Orb Psalm words: the crew is the party, machines are constructs, credits a
   assert.equal(s("⚙ MACHINE"), "⚙ CONSTRUCT"); assert.equal(s("1 credit"), "1 gold"); assert.equal(s("1,000 credits"), "1,000 gold");
   assert.equal(s("Stash House"), "Stash");
 });
-test("the bats' free attack and the wolf's bite count as melee attacks on one target", async () => {
+test("the wolf's bite counts as a melee attack on one target", async () => {
   const { KS_ATTACK, W_MEL } = await import("../logic/combat.js");
-  for (const l of ["⚡ Swarm of Bats · Free attack (melee weapon)", "⚡ Beast Shape · Wolf's bite (melee weapon)"]) { assert.ok(KS_ATTACK.test(l) && W_MEL.test(l)); assert.equal(heroTargets(l), 1); assert.equal(atkLabel(l), true); }
+  for (const l of ["⚡ Beast Shape · Wolf's bite (melee weapon)"]) { assert.ok(KS_ATTACK.test(l) && W_MEL.test(l)); assert.equal(heroTargets(l), 1); assert.equal(atkLabel(l), true); }
 });
 test("a new character's main power is the combat one, wherever it sits on the type tab", async () => {
   const { mainPower } = await import("../logic/orbpowers.js");

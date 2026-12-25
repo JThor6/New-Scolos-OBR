@@ -20,7 +20,7 @@ export const ORB_CARDS = {
   "followed": { c: "dm", t: "SOMETHING FOLLOWS", s: "A thing from the thin space came back with them. The GM decides what it wants" },
   "swarm of bats": { c: "wr", t: "SWARM OF BATS", s: "A hundred wings where they stood. Blows pass through the bats" },
   "beast shape": { c: "rv", t: "BEAST SHAPE", s: "Bones shift. Something else looks back", lab: 1 },
-  "blood sight": { c: "dm", t: "BLOOD SIGHT", s: "One taste, and the blood shows what it remembers" },
+  "blood sight": { c: "dm", t: "BLOOD SIGHT", s: "One taste, and the blood gives its owner away" },
   "name on the bills": { c: "dp", t: "NAME ON THE BILLS", s: "Someone here knows that name" },
   "feat of strength": { c: "dp", t: "FEAT OF STRENGTH", s: "No magic. Only muscle, and it holds" },
   "do you know who i am?": { c: "dp", t: "DO YOU KNOW WHO I AM?", s: "An old name still opens doors", lab: 1 },
@@ -66,6 +66,11 @@ export function lessonOrder(list, id, before) {
 
 // Weak Spot: the first hit that lands on the marked enemy (anyone's, armor or not) breaks something. Returns the effect or null.
 export const weakHit = (list, res, hit) => hit && (list || []).find(e => /^weak spot$/i.test(e?.o || "") && !e.brk && (e.to || []).some(t => sameName(t, res?.def))) || null;
+
+// Swarm of Bats (Jake, Dec 24): bites do one-handed damage (+1 and Raw Strength); the wolf's bite is two-handed (+2). null: not a bite.
+export const biteDamage = (label, rawStr) => { const l = String(label || ""), b = /wolf's bite/i.test(l) ? 2 : /swarm of bats/i.test(l) ? 1 : 0; return b ? Math.max(0, b + (Number(rawStr) || 0)) : null; };
+// Did any bite from this use land? rolls: the room's rolls; since: when the bats went out; hit: is this result a hit
+export const batsBit = (rolls, me, since, hit) => (rolls || []).some(r => r?.sd && r.ts >= since && sameName(r.att, me) && /swarm of bats/i.test(r.ar?.l || "") && hit(r));
 
 // Jake's own working notes on a type tab ("Open (Jake to decide)", "On the table (not built)"): never shown to players
 export const hideRow = (label) => /^(open\s*\(|on the table\b|parked\b)/i.test(String(label || "").trim());

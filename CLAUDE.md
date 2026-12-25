@@ -27,6 +27,8 @@ Party pop-out; the other `.html` files are Owlbear pop-ups and the background pa
   `bridgeGet` shares identical reads that overlap (`sharer` in `queue.js`); any save cancels the sharing.
 - Remembered in the browser: `drawOpen` (open / shut sections, `ns.folds`), `ns.lastTab`. Room storage is ~16 kB for
   everything: `room.js` trims it, rolls older than 10 minutes leave the room (`rollsPatch`).
+- Two copies of a module: go.html loads the page's imports as `file.js?t=…`, while modules import each other plain. A setting kept in a
+  plain top-level `let` only reaches one copy, so shared modes live on `globalThis` (`handsMode`, `ammoMode`). Test with a `?t=1` import.
 - Pages import from these. Put new rules math in `logic/` as a plain function and call it from the page.
 
 ## Tests
