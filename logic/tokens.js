@@ -164,6 +164,16 @@ export function targetList(names, partyNames, stateOf, alliesFirst = false) {
   return out.map((x, i) => [x, i]).sort((a, b) => (alliesFirst ? b[0].pal - a[0].pal : a[0].pal - b[0].pal) || a[1] - b[1]).map(x => x[0]);
 }
 
+// Dec 25 (Jake, on his phone: 25 targets filled the screen): "Riot Robot 1" to "Riot Robot 5" become one line, the name once and a
+// button for each number. Three or more of the same side; it sits where the first of them stood. raw lists (undo, bodies) stay.
+export function groupTargets(list) {
+  const base = (x) => { const m = x.raw ? null : /^(.*\S)\s+#?(\d+)$/.exec(x.n); return m && { k: (x.foe ? "f|" : "p|") + m[1].toLowerCase(), b: m[1], num: m[2] }; };
+  const by = new Map(); for (const x of list || []) { const b = base(x); if (b) (by.get(b.k) || by.set(b.k, []).get(b.k)).push({ ...x, num: b.num }); }
+  const out = [], done = new Set();
+  for (const x of list || []) { const b = base(x), g = b && by.get(b.k); if (!g || g.length < 3) { out.push(x); continue; }
+    if (done.has(b.k)) continue; done.add(b.k); out.push({ group: b.b, foe: x.foe, items: g.sort((p, q) => p.num - q.num) }); }
+  return out;
+}
 // Exchange Places (Jake, Dec 8): the two tokens trade spots. { moves: [{ id, position }] } or { err }
 export function swapPlan(items, me, ally) {
   if (sameName(me, ally)) return { err: "Pick someone else: you can't swap places with yourself." };

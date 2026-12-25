@@ -17,8 +17,8 @@ export function screenMode({ pick = "", vw = 0, vh = 0, touch = false, sw = 0, s
 export const screenStep = (pick) => { const l = ["", ...SCREENS]; return l[(l.indexOf(SCREENS.includes(pick) ? pick : "") + 1) % l.length]; };
 // How wide and tall the panel asks to be. size: "S" narrow / "L" wide (the arrows button). null height = the page's own rule
 export function panelSize(mode, size, vw, vh) {
-  if (mode === "phone") return [Math.max(280, Math.min(520, (vw || 390) - 16)), Math.max(360, (vh || 700) - 84)];
-  if (mode === "tablet") return size === "S" ? [300, Math.max(360, (vh || 760) - 70)] : [Math.max(340, Math.min(470, Math.round((vw || 900) * .55))), Math.max(360, (vh || 760) - 70)];
+  if (mode === "phone") return [Math.max(280, Math.min(520, (vw || 390) - 16)), Math.max(200, (vh || 700) - 84)];
+  if (mode === "tablet") return size === "S" ? [300, Math.max(200, (vh || 760) - 70)] : [Math.max(340, Math.min(470, Math.round((vw || 900) * .55))), Math.max(200, (vh || 760) - 70)];
   return null;
 }
 // Text sizes on small screens: nothing under the floor, small print grows a little, big headings stay put

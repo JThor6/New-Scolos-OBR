@@ -809,17 +809,32 @@
   .pcard.offt { opacity:.45; } .pcard.offt:hover { opacity:.8; }
   /* attack, then target (Nov 29) */
   .tpick { position:fixed; inset:0; z-index:200; background:rgba(10,8,20,.55); display:flex; align-items:center; justify-content:center; padding:14px; }
-  .tpick .tpb { width:100%; max-width:420px; background:#1e1830; border:1px solid #5a4a90; border-radius:12px; padding:12px; box-shadow:0 6px 24px rgba(0,0,0,.5); }
+  .tpick { box-sizing:border-box; overscroll-behavior:contain; }
+  .tpick .tpb { box-sizing:border-box; display:flex; flex-direction:column; max-height:100%; overflow-y:auto; overscroll-behavior:contain; width:100%; max-width:420px; background:#1e1830; border:1px solid #5a4a90; border-radius:12px; padding:12px; box-shadow:0 6px 24px rgba(0,0,0,.5); }
   .tpick .tph { color:#d9ccf5; font:700 14px system-ui; margin-bottom:8px; } .tpick .tph b { color:#fff; }
-  .tpick .tpl { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+  .tpick .tpb > * { flex:none; } .tpick .tphd { display:flex; flex-wrap:wrap; }
+  /* Dec 25 (Jake, on his phone): only the names scroll. Back, the question, ROLL and Cancel stay put, and it's never taller than the panel */
+  .tpick .tpb > .tpl { flex:0 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; align-content:flex-start; padding:3px; margin:0 -3px 8px; }
+  .tpick .tpb > .tpl.tplong { min-height:104px; }
+  .tpick .tpl { display:flex; flex-wrap:wrap; gap:6px; }
+  .tpick .tpmore { margin:-6px 0 4px; text-align:center; color:#b9b0dc; font:800 11px/14px system-ui; } .tpick .tpmore.end { visibility:hidden; } .tpick .tpmore[hidden] { display:none; }
+  .tpick .tgr { flex:1 1 100%; box-sizing:border-box; padding:6px 8px 8px; border-radius:9px; border:1px solid #2f7d78; background:#122a2a; } .tpick .tgr.foe { border-color:#6a2c38; background:#2b1520; }
+  .tpick .tgn { font:800 13px/1.2 system-ui; color:#d4fbf6; margin-bottom:5px; overflow-wrap:anywhere; } .tpick .tgr.foe .tgn { color:#ffdce1; }
+  .tpick .tgb { display:grid; grid-template-columns:repeat(auto-fit, minmax(44px, 1fr)); gap:6px; } .tpick .tpl .tgb button { flex:none; min-width:0; padding:4px 0; min-height:40px; } .tpick .tgb .kill { font-size:9px; margin:0; }
+  .tpick .tpl button { overflow-wrap:anywhere; }
+  @media (max-height:420px) { .tpick .tpgo + .tpn:not(.fjust) { display:none; } .tpick .tph { margin-bottom:4px; } .tpick .tpback, .tpick .tpreset { margin-bottom:4px; } .tpick .tpgo { margin-bottom:0; } } /* a phone held sideways: Back does what Cancel does */
+  .scr-phone .tpick, .scr-tablet .tpick { padding:8px; } .scr-phone .tpick .tpb { padding:10px; }
+  .scr-phone .tpick .tpl button, .scr-tablet .tpick .tpl button { flex:1 1 120px; min-height:44px; padding:6px 8px; font-size:.85rem; line-height:1.15; } .scr-phone .tpick .tpl .tgb button, .scr-tablet .tpick .tpl .tgb button { padding:4px 0; font-size:1rem; }
+  .scr-phone .tpick .tpback, .scr-phone .tpick .tpreset, .scr-tablet .tpick .tpback, .scr-tablet .tpick .tpreset { min-height:36px; padding:4px 12px; } .scr-phone .tpick .tpn, .scr-tablet .tpick .tpn, .scr-phone .tpick .tpgo, .scr-tablet .tpick .tpgo { min-height:40px; padding:6px; }
+  .scr-phone .healpick button, .scr-tablet .healpick button, .scr-phone .ptgt .pt, .scr-tablet .ptgt .pt { min-height:36px; min-width:36px; }
   .tpick .tpb { position:relative; } .tpick .tpback, .tpick .tpreset { font:700 11px system-ui; padding:3px 9px; margin:0 6px 8px 0; border-radius:6px; border:1px solid #4a4466; background:transparent; color:#b9b0dc; cursor:pointer; }
   .tpick .tpl button.tpm.on { background:#5b3fa0; border-color:#a58cf0; }
   .tpick .tpgo { width:100%; padding:10px; margin-bottom:6px; border-radius:9px; border:1px solid #7a6fb8; background:#2e2450; color:#f1e9ff; font:800 14px system-ui; cursor:pointer; } .tpick .tpgo:disabled { opacity:.5; cursor:default; }
   .tpick .tpl button { flex:1 1 140px; padding:10px 12px; border-radius:9px; border:1px solid #6a4fa0; background:#3b2563; color:#f1e9ff; font:800 14px system-ui; cursor:pointer; }
-  .tpick .tpl button:hover { background:#4a2f7a; }
+  @media (hover:hover) { .tpick .tpl button:hover { background:#4a2f7a; } }
   /* Targeting (Jake, Dec 6): enemies muted crimson, allies teal, picked = red glow, downed = any hit kills */
-  .tpick .tpl button.foe { border-color:#8a3442; background:#3a1a26; color:#ffdce1; } .tpick .tpl button.foe:hover { background:#4a2030; }
-  .tpick .tpl button.pal { border-color:#2f7d78; background:#163838; color:#d4fbf6; } .tpick .tpl button.pal:hover { background:#1d4848; }
+  .tpick .tpl button.foe { border-color:#8a3442; background:#3a1a26; color:#ffdce1; } @media (hover:hover) { .tpick .tpl button.foe:hover { background:#4a2030; } }
+  .tpick .tpl button.pal { border-color:#2f7d78; background:#163838; color:#d4fbf6; } @media (hover:hover) { .tpick .tpl button.pal:hover { background:#1d4848; } }
   .tpick .tpl button.on, .ptgt .pt.on { box-shadow:0 0 0 2px #ff4d5e, 0 0 12px rgba(255,77,94,.65); }
   .tpick .tpl .kill { display:block; margin-top:2px; font:800 10px system-ui; letter-spacing:.4px; color:#ffb3bb; }
   .tpick .tpl .tsec { flex-basis:100%; font:800 10px system-ui; letter-spacing:.8px; color:#8a82a8; margin-top:2px; }
@@ -836,6 +851,7 @@
   /* Player target buttons (Nov 29 #31): quiet, deep purple when picked */
   .ptgt { display:flex; flex-wrap:wrap; gap:4px; align-items:center; margin:4px 0 2px; }
   .ptgt:empty, .ptgt[hidden] { display:none; }
+  .ptgt .ptg3 { display:inline-flex; flex-wrap:wrap; gap:4px; align-items:center; padding:2px 3px 2px 8px; border-radius:8px; border:1px solid #3a3d55; color:#d6ccff; font:700 11.5px system-ui; } .ptgt .ptg3.foe { border-color:#5a2a36; color:#ffd0d6; }
   .ptgt small { color:#8a82a8; font:800 10px system-ui; letter-spacing:.8px; margin-right:2px; }
   .ptgt .pt { padding:3px 8px; border-radius:6px; border:1px solid #3a3d55; background:transparent; color:#b8bdd6; font:700 11.5px system-ui; cursor:pointer; }
   .ptgt .pt.pal { color:#8f96b3; border-style:dashed; }
@@ -1001,7 +1017,7 @@
   .shopstrip { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:6px 0 10px; padding:7px 10px; border-radius:10px; border:1px solid #6a8a2a; background:#141a0c; color:#d8ff7a; font:700 12px system-ui; box-shadow:0 0 10px rgba(182,255,0,.15); }
   body.gdragging [data-drop] { outline:1.5px dashed #6a5a9a; outline-offset:2px; }
   [data-drop].gdrop { outline:2px solid #bb99ff !important; box-shadow:0 0 14px rgba(187,153,255,.4); background:rgba(187,153,255,.06); }
-  .gitem[data-drag], .ldtile[data-drag] { cursor:pointer; touch-action:none; user-select:none; }
+  .gitem[data-drag], .ldtile[data-drag] { cursor:pointer; touch-action:pan-y; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; } /* Dec 25: a finger that starts on an item can still scroll the page */
   .gghost { position:fixed; left:0; top:0; z-index:80; pointer-events:none; opacity:.85; box-shadow:0 10px 24px rgba(0,0,0,.6); outline:2px solid #bb99ff; border-radius:8px; background:#2a1f4a; }
   /* Dec 7 (Jake): the Stash House as compact cards, 3 across */
   .gstash .drb { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:5px; }
@@ -1483,7 +1499,7 @@ import { xpRows, xpAward, attendFrom, groupOk, sessionSheet, attendWho } from ".
 import { startBuys, clearHands, SHOP_SOLD, stockLeft, stockSell, isThrownItem, grenadeInfo, isBag, isHeel, heelOn, inHeel, hideInHeel, LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, gearUndoOk, GEAR_UNDO_MS, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, CREDITS_MAX, keepPins, healItemTap, isHealItem, healItemSteps, healItemOk, healUsedUp, ZERO_SHOP, isSpareSec, spareNote, startShop, shopSections } from "./logic/gear.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow, initReorder, isTurnOf } from "./logic/turns.js";
 import { withinFt, bulletStopAllyOn } from "./logic/area.js";
-import { TOKEN_RINGS, TOKEN_FT, tokenName, tokenKey, isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, selTargetNames, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList , swapPlan} from "./logic/tokens.js";
+import { groupTargets, TOKEN_RINGS, TOKEN_FT, tokenName, tokenKey, isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, selTargetNames, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList , swapPlan} from "./logic/tokens.js";
 
 const $ = (id) => document.getElementById(id);
 let mod = 0, me = null, standalone = !OBR.isAvailable, localRolls = [];
@@ -1627,7 +1643,7 @@ function heldSure(label) {
   if (!w) return Promise.resolve(true);
   return new Promise((done) => { document.getElementById("tpick")?.remove();
     const d = document.createElement("div"); d.id = "tpick"; d.className = "tpick";
-    d.innerHTML = `<div class="tpb"><button class="tpback" title="Go back: nothing is rolled or spent">◀ Back</button>
+    d.innerHTML = `<div class="tpb"><div class="tphd"><button class="tpback" title="Go back: nothing is rolled or spent">◀ Back</button></div>
       <div class="tph"><b>Are you sure?</b> ${w.n ? `<b>${esc2(w.n)}</b> isn't in your hands. It's in your Loadout.` : "You don't have a ranged weapon in your hands."}</div>
       <button class="tpgo">Attack anyway</button><div class="pwtn">To switch weapons, tap the item under Gear, then tap a hand.</div></div>`;
     d.querySelector(".tpback").onclick = (e) => { e.stopPropagation(); d.remove(); done(false); };
@@ -3491,6 +3507,8 @@ function gDragStart(e, el) {
   const r = el.getBoundingClientRect(), cw = ($("ldgrid")?.getBoundingClientRect().width || 400) / 4, rh = r.height / Math.max(1, Math.round(r.height / 78));
   gDrag = { el, pid: e.pointerId, i: +el.dataset.gt, n: (gearNow() || [])[+el.dataset.gt]?.n, k: el.dataset.gk || "", x0: e.clientX, y0: e.clientY, on: false, ghost: null, over: null,
     off: el.classList.contains("ldtile") ? [Math.floor((e.clientX - r.left) / cw), Math.floor((e.clientY - r.top) / rh)] : [0, 0] };
+  // Dec 25 (phones): a finger holds for a moment to pick an item up; a swipe scrolls the page, and a tap still picks it up
+  if (e.pointerType === "touch") { const d = gDrag; d.finger = true; d.hold = setTimeout(() => { if (gDrag === d && el.isConnected) { gDragLift(d, d.x0, d.y0); try { navigator.vibrate?.(15); } catch {} } }, 300); }
   // Dec 8 (Jake: a Frag Grenade got stuck mid-drag): listen on the window, not the item. The sheet can redraw while you drag,
   // which throws the item away, and then nothing heard you let go.
   addEventListener("pointermove", gDragMove); addEventListener("pointerup", gDragEnd); addEventListener("pointercancel", gDragStop);
@@ -3498,13 +3516,16 @@ function gDragStart(e, el) {
 }
 function gDragMove(e) { const d = gDrag; if (!d || e.pointerId !== d.pid) return;
   if (!e.buttons) return gDragStop(); // let go somewhere we couldn't hear it
-  if (!d.on) { if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 6) return;
-    d.on = true; document.body.classList.add("gdragging"); const g = d.el.cloneNode(true); g.className += " gghost"; g.style.width = d.el.offsetWidth + "px"; document.body.appendChild(g); d.ghost = g;
-    try { document.body.setPointerCapture(d.pid); } catch {} }
-  d.ghost.style.transform = `translate(${e.clientX + 6}px, ${e.clientY + 6}px)`;
-  d.ghost.hidden = true; const t = document.elementFromPoint(e.clientX, e.clientY); d.ghost.hidden = false;
+  if (!d.on) { if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < (d.finger ? 9 : 6)) return; if (d.finger) return void gDragStop();
+    gDragLift(d, e.clientX, e.clientY); }
+  gDragAt(d, e.clientX, e.clientY); }
+function gDragLift(d, x, y) { d.on = true; document.body.classList.add("gdragging"); const g = d.el.cloneNode(true); g.className += " gghost"; g.style.width = d.el.offsetWidth + "px"; document.body.appendChild(g); d.ghost = g;
+    if (!d.finger) try { document.body.setPointerCapture(d.pid); } catch {}
+    gDragAt(d, x, y); }
+function gDragAt(d, x, y) { d.ghost.style.transform = `translate(${x + 6}px, ${y + 6}px)`;
+  d.ghost.hidden = true; const t = document.elementFromPoint(x, y); d.ghost.hidden = false;
   const z = t?.closest("[data-drop]"); if (z !== d.over) { d.over?.classList.remove("gdrop"); z?.classList.add("gdrop"); d.over = z; } }
-function gDragStop() { const d = gDrag; gDrag = null; if (!d) return null;
+function gDragStop() { const d = gDrag; gDrag = null; if (!d) return null; clearTimeout(d.hold);
   removeEventListener("pointermove", gDragMove); removeEventListener("pointerup", gDragEnd); removeEventListener("pointercancel", gDragStop);
   removeEventListener("blur", gDragStop); document.body.removeEventListener("lostpointercapture", gDragStop);
   d.ghost?.remove(); d.over?.classList.remove("gdrop"); document.body.classList.remove("gdragging"); return d; }
@@ -3569,9 +3590,10 @@ function bindGear() {
       gSelect(i); }; // one tap picks up (a new pick replaces the old one), no redraw
     // Dec 7 (Jake: double-click didn't work): RIGHT-CLICK is the quick move. Loadout → Stash House; Stash House, a hand
     // or Armor → Loadout
-    b.oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); if (!gearEdit()) return; const i = +b.dataset.gt, it = (gearNow() || [])[i]; if (!it) return;
+    b.oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); if (!gearEdit() || gDrag?.finger) return; // holding a finger down is a drag, not a right-click
+      const i = +b.dataset.gt, it = (gearNow() || [])[i]; if (!it) return;
       gearOpen = -1; gMove(i, it.where === "Loadout" ? "Stash House" : "Loadout"); };
-    b.onpointerdown = (e) => gDragStart(e, b); }); // Dec 7: our own drag (the browser's could get stuck inside Owlbear: "a hand that won't grab")
+    b.onpointerdown = (e) => gDragStart(e, b); b.addEventListener("touchmove", (e) => { if (gDrag?.on && e.cancelable) e.preventDefault(); }, { passive: false }); }); // carrying: the page holds still // Dec 7: our own drag (the browser's could get stuck inside Owlbear: "a hand that won't grab")
   // carrying something: tap a slot (or an empty Loadout box) to put it there
   document.querySelectorAll("#shbody [data-drop]").forEach(z => z.addEventListener("click", (e) => { if (gearOpen < 0 || !gearEdit()) return; if (e.target.closest(".gitem, .ldtile, summary, .ginfo")) return;
     e.stopPropagation(); const i = gearOpen, it = (gearNow() || [])[i]; if (!it) return; const c = e.target.closest("[data-cell]");
@@ -9736,8 +9758,15 @@ const tgtEntries = (names, o = {}) => o.raw ? (names || []).map(n => ({ n, raw: 
 const KILL_TAG = `<span class="kill">DOWN · ANY HIT WILL KILL</span>`;
 function tgtSections(list, btn) { // ENEMIES / ALLIES headings when a picker has both
   const both = list.some(x => x.foe) && list.some(x => !x.foe && !x.raw); let last = null;
-  return list.map(x => { const k = x.raw ? "" : x.foe ? "ENEMIES" : "ALLIES", h = both && k !== last ? `<div class="tsec">${k}</div>` : ""; last = k; return h + btn(x); }).join("");
+  return list.map(x => { const k = x.raw ? "" : x.foe ? "ENEMIES" : "ALLIES", h = both && k !== last ? `<div class="tsec">${k}</div>` : ""; last = k; return h + (x.group ? `<div class="tgr ${x.foe ? "foe" : "pal"}"><div class="tgn">${esc2(x.group)}</div><div class="tgb">${x.items.map(btn).join("")}</div></div>` : btn(x)); }).join("");
 }
+// "Scroll for more" at the bottom of a list that's longer than the window (phones hide scroll bars). Gone at the end of the list.
+function tpFit(d) { const l = d.querySelector(".tpl"); if (!l) return; if (l.scrollHeight > 104) l.classList.add("tplong");
+  const m = document.createElement("div"); m.className = "tpmore"; m.textContent = "Scroll for more ▾"; m.hidden = l.scrollHeight - l.clientHeight < 4; l.after(m);
+  const see = () => { if (!l.isConnected) return; const more = l.scrollHeight - l.clientHeight; if (more > 4) m.hidden = false; m.classList.toggle("end", more - l.scrollTop < 12); };
+  // a finger outside the names doesn't drag the sheet behind the window
+  d.addEventListener("touchmove", (e) => { const b = d.querySelector(".tpb"); if (e.cancelable && !l.contains(e.target) && !(b.scrollHeight > b.clientHeight + 1 && b.contains(e.target))) e.preventDefault(); }, { passive: false });
+  l.addEventListener("scroll", see, { passive: true }); see(); try { new ResizeObserver(see).observe(l); } catch {} }
 const TGRING = "com.newscolos.tgring";
 let tgGlowKey = "", tgGlowT = 0;
 async function tgtGlow(names, keepMs = 0) {
@@ -9760,13 +9789,14 @@ function askTargets(label, names, o = {}) { // o.go: the button word (default RO
   return new Promise((done) => {
     document.getElementById("tpick")?.remove();
     const d = document.createElement("div"); d.id = "tpick"; d.className = "tpick"; const on = new Set();
-    const list = tgtEntries(names, o), cls = (x) => x.raw ? "" : x.foe ? "foe" : "pal";
-    const inner = (x) => `${on.has(x.n) ? "● " : "○ "}${esc2(x.n)}${x.down ? KILL_TAG : ""}`;
+    const list = tgtEntries(names, o), rows = groupTargets(list), cls = (x) => x.raw ? "" : x.foe ? "foe" : "pal";
+    const nums = new Map(rows.flatMap(g => g.items || []).map(i => [i.n, i.num])); // grouped: the button is just the number
+    const inner = (x) => nums.has(x.n) ? `${nums.get(x.n)}${x.down ? `<span class="kill">DOWN</span>` : ""}` : `${on.has(x.n) ? "● " : "○ "}${esc2(x.n)}${x.down ? KILL_TAG : ""}`;
     const fin = (v, ms) => { tgtGlow(v && v.length ? v : [], v && v.length ? ms : 0); if (!(v && v.length)) tgtGlow([]); done(v); };
-    d.innerHTML = `<div class="tpb"><button class="tpback" title="Go back: nothing is rolled">◀ Back</button><button class="tpreset" title="Clear the picks and start over">↺ Start over</button><div class="tph">${o.one ? `<b>${esc2(label)}</b> Tap one.` : `Area: who did <b>${esc2(String(label).replace(/^attack\s*·\s*/i, ""))}</b> hit? Tap everyone in it, then roll.`}</div>
-      <div class="tpl">${tgtSections(list, x => `<button class="tpm ${cls(x)}" data-n="${esc2(x.n)}">${inner(x)}</button>`)}</div>
+    d.innerHTML = `<div class="tpb"><div class="tphd"><button class="tpback" title="Go back: nothing is rolled">◀ Back</button><button class="tpreset" title="Clear the picks and start over">↺ Start over</button></div><div class="tph">${o.one ? `<b>${esc2(label)}</b> Tap one.` : `Area: who did <b>${esc2(String(label).replace(/^attack\s*·\s*/i, ""))}</b> hit? Tap everyone in it, then roll.`}</div>
+      <div class="tpl">${tgtSections(rows, x => `<button class="tpm ${cls(x)}" data-n="${esc2(x.n)}" aria-label="${esc2(x.n)}${x.down ? ", down: any hit will kill" : ""}">${inner(x)}</button>`)}</div>
       <button class="tpgo" ${o.none ? "" : "disabled"}>${o.none ? `${o.go} (nobody next to it)` : "⚔ ROLL (pick targets)"}</button><button class="tpn">Cancel</button></div>`;
-    document.body.appendChild(d);
+    document.body.appendChild(d); tpFit(d);
     const go = d.querySelector(".tpgo");
     d.querySelectorAll("[data-n]").forEach(b => b.onclick = (e) => { e.stopPropagation(); const n = b.dataset.n;
       const now = pickToggle([...on], n, !!o.one); on.clear(); now.forEach(x => on.add(x)); // one-target options: one pick only (Dec 1)
@@ -9800,10 +9830,10 @@ function askTarget(label, names, o = {}) { // o.bodyOnly: a body picker (Corpse 
     document.getElementById("tpick")?.remove();
     const d = document.createElement("div"); d.id = "tpick"; d.className = "tpick"; const x = pickerExtras(o, isGM, myChar());
     const list = tgtEntries(names, { raw: !o.tgt, allies: o.allies, mon: o.mon });
-    d.innerHTML = `<div class="tpb"><button class="tpback" title="Go back: nothing is rolled or spent">◀ Back</button><div class="tph">${o.head ? `<b>${esc2(o.head)}</b>` : `Who are you aiming <b>${esc2(String(label).replace(/\s*·.*$/, ""))}</b> at?`}</div>
-      <div class="tpl">${tgtSections(list, t => `<button class="${t.raw ? "" : t.foe ? "foe" : "pal"}" data-n="${esc2(t.n)}">◎ ${esc2(t.n)}${t.down ? KILL_TAG : ""}</button>`)}${x.self ? `<button class="pal" data-n="${esc2(myChar())}" title="Aim it at yourself">◎ Self</button>` : ""}</div>
+    d.innerHTML = `<div class="tpb"><div class="tphd"><button class="tpback" title="Go back: nothing is rolled or spent">◀ Back</button></div><div class="tph">${o.head ? `<b>${esc2(o.head)}</b>` : `Who are you aiming <b>${esc2(String(label).replace(/\s*·.*$/, ""))}</b> at?`}</div>
+      <div class="tpl">${tgtSections(groupTargets(list), t => `<button class="${t.raw ? "" : t.foe ? "foe" : "pal"}" data-n="${esc2(t.n)}" aria-label="${esc2(t.n)}${t.down ? ", down: any hit will kill" : ""}">${t.num ? `${t.num}${t.down ? `<span class="kill">DOWN</span>` : ""}` : `◎ ${esc2(t.n)}${t.down ? KILL_TAG : ""}`}</button>`)}${x.self ? `<button class="pal" data-n="${esc2(myChar())}" title="Aim it at yourself">◎ Self</button>` : ""}</div>
       ${x.none ? `<button class="tpn">No target</button>` : ""}</div>`;
-    document.body.appendChild(d);
+    document.body.appendChild(d); tpFit(d);
     d.querySelectorAll("[data-n]").forEach(b => b.onclick = (e) => { e.stopPropagation(); d.remove(); if (o.tgt) { tgtGlow([b.dataset.n]); tgtGlow([b.dataset.n], 6000); } done([b.dataset.n]); });
     if (o.tgt) d.querySelectorAll("[data-n]").forEach(b => { b.onmouseenter = () => tgtGlow([b.dataset.n]); }); // hover shows who it is on the map
     d.querySelector(".tpn")?.addEventListener("click", (e) => { e.stopPropagation(); d.remove(); done([]); });
@@ -9825,7 +9855,7 @@ function askFeeling(tg, fromUse) {
     const d = document.createElement("div"); d.id = "tpick"; d.className = "tpick"; let fit = "", feel = "";
     const ok = () => !!cleanFeel(feel) && !!fit;
     const draw = () => {
-      d.innerHTML = `<div class="tpb"><button class="tpback" title="Go back: nothing is rolled or spent">◀ Back</button>
+      d.innerHTML = `<div class="tpb"><div class="tphd"><button class="tpback" title="Go back: nothing is rolled or spent">◀ Back</button></div>
         <div class="tph"><b>Mind Touch</b>${tg ? ` on <b>${esc2(tg)}</b>` : ""}: what are you planting?</div>
         <input class="fin" maxlength="${FEEL_MAX}" placeholder="One word is fine: trust, doubt, hunger…" value="${esc2(feel)}">
         <div class="tpl fit">${Object.entries(FITS).map(([k, v]) => `<button class="tpm ${fit === k ? "on" : ""}" data-t="${k}"><b>${v.t} ${v.s}</b><small>${v.h}${tg ? "" : ". Pick a target next"}</small></button>`).join("")}
@@ -9915,7 +9945,8 @@ async function pTgtDraw() {
   tgtGlow(pTgt); // picked targets glow red on the map (Dec 6)
   if (!names.length) { box.hidden = true; pTgtHtml = ""; return; } // nothing to aim at: no stale row on the next redraw
   box.hidden = false;
-  box.innerHTML = `<small>TARGET</small>${foes.map(n => `<button class="pt foe ${pTgt.includes(n) ? "on" : ""}" data-n="${esc2(n)}" title="${pTgt.includes(n) ? "Picked: tap to un-pick" : "Tap to aim your next attack at " + esc2(n)}${downN.has(n) ? " (down: any hit will kill)" : ""}">◎ ${esc2(n)}${downN.has(n) ? ` <span class="kill">· ANY HIT KILLS</span>` : ""}</button>`).join("")}${allies.length && foes.length ? `<span class="ptsep"></span>` : ""}${allies.map(n => `<button class="pt ally ${pTgt.includes(n) ? "on" : ""}" data-n="${esc2(n)}" title="${pTgt.includes(n) ? "Picked: tap to un-pick" : "Tap to aim a heal or help at " + esc2(n)}">✚ ${esc2(n)}${sameName(n, me) ? " (you)" : ""}</button>`).join("")}`;
+  const fb = (n, num) => `<button class="pt foe ${pTgt.includes(n) ? "on" : ""}" data-n="${esc2(n)}" title="${pTgt.includes(n) ? "Picked: tap to un-pick" : "Tap to aim your next attack at " + esc2(n)}${downN.has(n) ? " (down: any hit will kill)" : ""}">${num || `◎ ${esc2(n)}`}${downN.has(n) ? ` <span class="kill">${num ? "DOWN" : "· ANY HIT KILLS"}</span>` : ""}</button>`; // three or more of a kind share one box (Dec 25)
+  box.innerHTML = `<small>TARGET</small>${groupTargets(ents.map(x => ({ n: x.n, foe: 1 }))).map(x => x.group ? `<span class="ptg3 foe">${esc2(x.group)} ${x.items.map(i => fb(i.n, i.num)).join("")}</span>` : fb(x.n)).join("")}${allies.length && foes.length ? `<span class="ptsep"></span>` : ""}${allies.map(n => `<button class="pt ally ${pTgt.includes(n) ? "on" : ""}" data-n="${esc2(n)}" title="${pTgt.includes(n) ? "Picked: tap to un-pick" : "Tap to aim a heal or help at " + esc2(n)}">✚ ${esc2(n)}${sameName(n, me) ? " (you)" : ""}</button>`).join("")}`;
   pTgtHtml = box.innerHTML;
   box.querySelectorAll(".pt").forEach(b => b.onclick = (e) => { e.stopPropagation(); const n = b.dataset.n;
     pTgt = pTgt.includes(n) ? pTgt.filter(x => x !== n) : [...pTgt, n].slice(0, 12); coRowChanged(); pTgtDraw(); });
