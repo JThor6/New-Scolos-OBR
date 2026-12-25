@@ -7,7 +7,7 @@
 <title>New Scolos Dice</title>
 <!-- Every module this page uses, fetched at once (test/preload.test.js keeps the list right) -->
 <link rel="preconnect" href="https://script.google.com"><link rel="modulepreload" href="https://esm.sh/@owlbear-rodeo/sdk@3.1.0">
-<link rel="modulepreload" href="theme.js?v=20261225b"><link rel="modulepreload" href="logic/orbcolor.js?v=20261225a"><link rel="modulepreload" href="logic/orbterms.js?v=20261225a"><link rel="modulepreload" href="screens.js?v=20261225b"><link rel="modulepreload" href="logic/views.js"><link rel="modulepreload" href="logic/pdfdata.js"><link rel="modulepreload" href="logic/ammo.js"><link rel="modulepreload" href="logic/gear.js"><link rel="modulepreload" href="logic/util.js"><link rel="modulepreload" href="logic/hands.js"><link rel="modulepreload" href="logic/kit.js"><link rel="modulepreload" href="logic/basetype.js"><link rel="modulepreload" href="logic/deal.js"><link rel="modulepreload" href="shared.js"><link rel="modulepreload" href="logic/spot.js"><link rel="modulepreload" href="logic/msgs.js"><link rel="modulepreload" href="logic/feeling.js"><link rel="modulepreload" href="logic/room.js"><link rel="modulepreload" href="logic/notes.js"><link rel="modulepreload" href="logic/jump.js"><link rel="modulepreload" href="logic/pnotes.js"><link rel="modulepreload" href="logic/name.js"><link rel="modulepreload" href="logic/orbpowers.js"><link rel="modulepreload" href="logic/gmview.js"><link rel="modulepreload" href="logic/encpick.js"><link rel="modulepreload" href="logic/district.js"><link rel="modulepreload" href="logic/hire.js"><link rel="modulepreload" href="logic/export.js"><link rel="modulepreload" href="logic/items.js"><link rel="modulepreload" href="rules.js?v=20261225a"><link rel="modulepreload" href="logic/combat.js"><link rel="modulepreload" href="logic/wounds.js"><link rel="modulepreload" href="logic/tokens.js"><link rel="modulepreload" href="logic/live.js"><link rel="modulepreload" href="logic/spells.js"><link rel="modulepreload" href="logic/effects.js"><link rel="modulepreload" href="logic/fix.js"><link rel="modulepreload" href="logic/chargen.js"><link rel="modulepreload" href="logic/respec.js"><link rel="modulepreload" href="logic/queue.js"><link rel="modulepreload" href="logic/sim.js"><link rel="modulepreload" href="logic/sheet.js"><link rel="modulepreload" href="logic/maps.js"><link rel="modulepreload" href="logic/npc.js"><link rel="modulepreload" href="logic/corpse.js"><link rel="modulepreload" href="logic/chargen.js?v=20261225a"><link rel="modulepreload" href="logic/confirm.js"><link rel="modulepreload" href="logic/bulk.js"><link rel="modulepreload" href="logic/xp.js"><link rel="modulepreload" href="logic/turns.js"><link rel="modulepreload" href="logic/area.js">
+<link rel="modulepreload" href="theme.js?v=20261225c"><link rel="modulepreload" href="logic/orbcolor.js?v=20261225a"><link rel="modulepreload" href="logic/orbterms.js?v=20261225a"><link rel="modulepreload" href="screens.js?v=20261225b"><link rel="modulepreload" href="logic/views.js"><link rel="modulepreload" href="logic/pdfdata.js"><link rel="modulepreload" href="logic/ammo.js"><link rel="modulepreload" href="logic/gear.js"><link rel="modulepreload" href="logic/util.js"><link rel="modulepreload" href="logic/hands.js"><link rel="modulepreload" href="logic/kit.js"><link rel="modulepreload" href="logic/basetype.js"><link rel="modulepreload" href="logic/deal.js?v=20261225c"><link rel="modulepreload" href="shared.js"><link rel="modulepreload" href="logic/spot.js"><link rel="modulepreload" href="logic/msgs.js"><link rel="modulepreload" href="logic/feeling.js"><link rel="modulepreload" href="logic/room.js"><link rel="modulepreload" href="logic/notes.js"><link rel="modulepreload" href="logic/jump.js"><link rel="modulepreload" href="logic/pnotes.js"><link rel="modulepreload" href="logic/name.js"><link rel="modulepreload" href="logic/orbpowers.js"><link rel="modulepreload" href="logic/gmview.js"><link rel="modulepreload" href="logic/encpick.js"><link rel="modulepreload" href="logic/district.js"><link rel="modulepreload" href="logic/hire.js"><link rel="modulepreload" href="logic/export.js"><link rel="modulepreload" href="logic/items.js"><link rel="modulepreload" href="rules.js?v=20261225a"><link rel="modulepreload" href="logic/combat.js"><link rel="modulepreload" href="logic/wounds.js"><link rel="modulepreload" href="logic/tokens.js"><link rel="modulepreload" href="logic/live.js"><link rel="modulepreload" href="logic/spells.js"><link rel="modulepreload" href="logic/effects.js"><link rel="modulepreload" href="logic/fix.js"><link rel="modulepreload" href="logic/chargen.js"><link rel="modulepreload" href="logic/respec.js"><link rel="modulepreload" href="logic/queue.js"><link rel="modulepreload" href="logic/sim.js"><link rel="modulepreload" href="logic/sheet.js"><link rel="modulepreload" href="logic/maps.js"><link rel="modulepreload" href="logic/npc.js"><link rel="modulepreload" href="logic/corpse.js"><link rel="modulepreload" href="logic/chargen.js?v=20261225a"><link rel="modulepreload" href="logic/confirm.js"><link rel="modulepreload" href="logic/bulk.js"><link rel="modulepreload" href="logic/xp.js"><link rel="modulepreload" href="logic/turns.js"><link rel="modulepreload" href="logic/area.js">
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Creepster&family=Luckiest+Guy&display=swap" rel="stylesheet">
 <style>
   :root { --bg:transparent; --paper:rgba(15,17,28,.55); --ink:#f1f3f9; --dim:#9aa0b8; --accent:#bb99ff; --plus:#5fd38d; --minus:#ff6b6b; }
@@ -1417,7 +1417,7 @@
 </main>
 <script type="module">
 import OBR, { buildImage, buildImageUpload, buildLabel, buildShape } from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
-import { themeWatch, setGame, gameNow, saveTerms, orbWords, dealtNow, dicePick, diceSet } from "./theme.js?v=20261225b"; import { dealCards, turnCard, diceLabel, diceStep } from "./logic/deal.js";
+import { themeWatch, setGame, gameNow, saveTerms, orbWords, dealtNow, dicePick, diceSet } from "./theme.js?v=20261225c"; import { DEAL, dealCards, turnCard, diceLabel, diceStep } from "./logic/deal.js?v=20261225c";
 themeWatch(OBR);
 import { screenWatch, screenPick, screenNow, screenSeen, screenSet } from "./screens.js?v=20261225b";
 import { screenStep, panelSize } from "./logic/views.js";
@@ -1520,7 +1520,7 @@ function spin(r) {
   return new Promise((done) => {
     $("last").innerHTML = `<div class="card big"><div class="who">Rolling…</div><div class="dice">${
       r.dice.map((_, i) => `<div class="die" id="d${i}"></div>`).join("")}${r.mod ? `<span class="modtag">${fmt(r.mod)}</span>` : ""}<span class="total" id="tot">?</span></div></div>`;
-    let locked = 0; const cards = dealtNow(); // Orb Psalm: dealt cards (logic/deal.js), same beat
+    let locked = 0; const cards = dealtNow(); // Orb Psalm: dealt cards (logic/deal.js), quicker
     if (cards) dealCards([0, 1, 2, 3].map(i => $("d" + i)));
     const tick = cards ? 0 : setInterval(() => {
       for (let i = locked; i < 4; i++) { const d = rollDie(), el = $("d" + i); el.className = cls(d); el.textContent = face(d); }
@@ -1528,11 +1528,11 @@ function spin(r) {
     const lockNext = () => {
       const el = $("d" + locked); if (cards) turnCard(el, r.dice[locked]); else { el.className = cls(r.dice[locked]); el.textContent = face(r.dice[locked]); }
       locked++;
-      if (locked < 4) return setTimeout(lockNext, 350);
+      if (locked < 4) return setTimeout(lockNext, cards ? DEAL.step : 350);
       clearInterval(tick);
-      setTimeout(() => { $("last").innerHTML = card(r, true); done(); }, 300);
+      setTimeout(() => { $("last").innerHTML = card(r, true); done(); }, cards ? DEAL.flip : 300);
     };
-    setTimeout(lockNext, 900);
+    setTimeout(lockNext, cards ? DEAL.first : 900);
   });
 }
 

@@ -1,11 +1,13 @@
-// DEALT DICE (Jake, Dec 25 2026), Orb Psalm only: four cards dealt face down, then turned over left to right at the moments the
-// slot-machine dice lock in. A card takes exactly the space of a die, so no window changes size. New Scolos keeps the slot machine.
+// DEALT DICE (Jake, Dec 25 2026), Orb Psalm only: four cards dealt face down, then turned over left to right. A card takes exactly the space of a die, so no window changes size. New Scolos keeps the slot machine.
 // The player's pick is kept in this browser ("ns.dice": "" = dealt, "classic" = the slot machine).
 export const DICE_KEY = "ns.dice";
 export const dealtDice = (game, pick) => game === "orb" && pick !== "classic";
 export const diceLabel = (pick) => `dice: ${pick === "classic" ? "classic" : "dealt"}`;
 export const diceStep = (pick) => pick === "classic" ? "" : "classic";
-export const DEAL = { gap: 90, slide: 220, flip: 240 }; // ms: between cards, a card sliding in, a card turning over
+// ms: between cards, a card sliding in, a card turning over; the first card turns at `first`, the rest every `step`. About a second in all
+// (Jake, Dec 25: "it just needs to be faster"; it was 2.2). The panel and the pop-up use the same beat.
+export const DEAL = { gap: 55, slide: 170, flip: 160, first: 400, step: 160 };
+export const dealtDone = (n = 4) => DEAL.first + (n - 1) * DEAL.step + DEAL.flip; // the last card is up: show the total
 export const dealtBy = (n = 4) => (n - 1) * DEAL.gap + DEAL.slide; // every card is on the table by then
 
 // Put cards face down; turnCard shows one. els = the .die boxes that are already on the page.

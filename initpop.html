@@ -25,7 +25,7 @@
 <body><div class="p" id="p"><span class="ic">⚔</span><div class="t"><div class="h">ROLL FOR INITIATIVE!</div><div class="s">Your next Adroitness roll counts</div></div><button class="r" id="r" title="Roll Adroitness from your character sheet for initiative">⚔ ROLL INITIATIVE</button></div>
 <script type="module">
   import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
-import { themeWatch } from "./theme.js?v=20261225b"; themeWatch(OBR);
+import { themeWatch } from "./theme.js?v=20261225c"; themeWatch(OBR);
   const q = new URLSearchParams(location.search), ID = "com.newscolos.initpop", sid = q.get("sid") || "";
   // the panel's own "roll initiative" banner stays hidden while this pop-up is up, so it only asks once (#1)
   const mark = (v) => { try { localStorage.setItem("ns.initPopUp", v); } catch {} }; mark(sid);
