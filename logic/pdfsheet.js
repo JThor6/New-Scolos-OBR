@@ -24,8 +24,8 @@ export async function drawSheet(PL, fk, fonts, d, pic = null) {
   const text = (t, x, y, size = 8, { f = reg, c = T.ink, align = "l", w = 0 } = {}) => { t = plain(t); if (!t) return; const tw = textWidth(f, t, size);
     page.drawText(t, { x: align === "c" ? x + (w - tw) / 2 : align === "r" ? x + w - tw : x, y: Y(y), size, font: f, color: c }); };
   const fit = (t, f, size, w, min = 5) => { t = plain(t); while (size > min && textWidth(f, t, size) > w) size -= .25; return size; };
-  const box = (x, y, w, h, { fill, lw = 1, c = T.line, r = rad } = {}) => { r = Math.min(r, w / 2, h / 2);
-    page.drawSvgPath(`M${r} 0H${w - r}Q${w} 0 ${w} ${r}V${h - r}Q${w} ${h} ${w - r} ${h}H${r}Q0 ${h} 0 ${h - r}V${r}Q0 0 ${r} 0Z`, { x, y: Y(y), color: fill, borderColor: lw ? c : undefined, borderWidth: lw }); };
+  const box = (x, y, w, h, { fill, lw = 1, c = T.line, r = rad, dash } = {}) => { r = Math.min(r, w / 2, h / 2);
+    page.drawSvgPath(`M${r} 0H${w - r}Q${w} 0 ${w} ${r}V${h - r}Q${w} ${h} ${w - r} ${h}H${r}Q0 ${h} 0 ${h - r}V${r}Q0 0 ${r} 0Z`, { x, y: Y(y), color: fill, borderColor: lw ? c : undefined, borderWidth: lw, ...(dash ? { borderDashArray: dash } : {}) }); };
   const line = (x1, y1, x2, y2, c = T.faint, th = .6) => page.drawLine({ start: { x: x1, y: Y(y1) }, end: { x: x2, y: Y(y2) }, thickness: th, color: c });
   const label = (t, x, y, o = {}) => text(t.toUpperCase(), x, y, o.size || 5.8, { f: bold, c: T.soft, ...o });
   const heading = (t, x, y, w, note = "") => { box(x, y, w, 14, { fill: T.tint, r: d.orb ? 0 : 3 }); if (d.orb) page.drawRectangle({ x, y: Y(y + 14), width: 3, height: 14, color: T.acc });
@@ -35,7 +35,7 @@ export async function drawSheet(PL, fk, fonts, d, pic = null) {
   const val = (key, t, x, y, w, h, size = 10, { align = "l", b = false } = {}) => { t = plain(t); const f = form.createTextField(`${key}#${++n}`), fo = b ? bold : reg;
     f.addToPage(page, { x, y: Y(y + h), width: w, height: h, borderWidth: 0, textColor: T.ink, font: fo }); clear(f); f.acroField.setDefaultAppearance(`/${fo.name} ${size} Tf 0 g`);
     f.setAlignment(align === "c" ? PL.TextAlignment.Center : PL.TextAlignment.Left); f.setFontSize(fit(t, fo, size, w - 5)); if (t) f.setText(t); f.updateAppearances(fo); };
-  const tick = (key, on, x, y, s = 9) => { box(x, y, s, s, { fill: white, r: d.orb ? 0 : 1.5, lw: .9 }); const c = form.createCheckBox(`${key}#${++n}`);
+  const tick = (key, on, x, y, s = 9, o = {}) => { box(x, y, s, s, { fill: white, r: d.orb ? 0 : 1.5, lw: .9, ...o }); const c = form.createCheckBox(`${key}#${++n}`);
     c.addToPage(page, { x: x + .5, y: Y(y + s - .5), width: s - 1, height: s - 1, borderWidth: 0, textColor: T.ink }); if (on) c.check(); };
   const fbox = (lab, key, t, x, y, w, h, size, o = {}) => { box(x, y, w, h); label(lab, x + (o.align === "c" ? 0 : 5), y + 8, { align: o.align || "l", w }); val(key, t, x + 2, y + 9, w - 4, h - 10, size, o); };
   // words wrapped to a width
@@ -115,11 +115,12 @@ export async function drawSheet(PL, fk, fonts, d, pic = null) {
   for (let q = q0 + 12; q < bot; q += 13) line(rx + 6, q, rx + rw - 6, q);
   ry += powH + 7; let oy = heading("Combat Options", rx, ry, rw); box(rx, oy, rw, optH - 14); // Dec 25 (Jake): the total and how you get it, then one big box per point to mark off. Used every fight, so it's big
   { const big = 13, row = 18, bx = rx + 104; label("Total Combat Points", rx + 6, oy + 13.5, { c: T.ink, size: 7 }); box(bx, oy + 3, 24, 15, { r: d.orb ? 0 : 2 }); val("COPTotal", d.copMax ? String(d.copMax) : "", bx + 1, oy + 4, 22, 13, 11, { align: "c", b: true });
-    const steps = [["Level 1", 1], ["Level 4", 2], ["Level 10", 3], ["Level 20", 4]], x0 = bx + 30, tw0 = rx + rw - 6 - x0, cw2 = tw0 / 4, ty = oy + 3, tm = ty + 7.6; // the level ladder as a grid like the XP one, yours filled in
-    page.drawRectangle({ x: x0, y: Y(tm), width: tw0, height: 7.6, color: T.tint }); steps.forEach(([l, n2], k) => { const me = n2 === d.copMax, x = x0 + k * cw2; if (me) page.drawRectangle({ x, y: Y(ty + 15), width: cw2, height: 15, color: T.line }); const c = me ? white : T.ink;
-      text(l, x, ty + 5.8, 5.6, { f: me ? bold : reg, align: "c", w: cw2, c }); text(String(n2), x, ty + 13.4, 6.4, { f: bold, align: "c", w: cw2, c }); if (k) line(x, ty, x, ty + 15, T.line, .5); }); line(x0, tm, x0 + tw0, tm, T.line, .5); box(x0, ty, tw0, 15, { r: d.orb ? 0 : 2 });
-    line(rx + 5, oy + 21, rx + rw - 5, oy + 21); label("Points Spent", rx + 6, oy + 21 + row / 2 + 2.6, { c: T.ink, size: 7 }); const many = d.copMax || 4, gap2 = Math.min(22, (rw - 112 - 70) / many);
-    for (let k = 0; k < many; k++) tick("COP" + (k + 1), false, bx + k * gap2, oy + 21 + (row - big) / 2, big); text("Refills each combat", rx, oy + 21 + row / 2 + 2, 6, { align: "r", w: rw - 6, c: T.soft }); line(rx + 5, oy + 39, rx + rw - 5, oy + 39); }
+    const steps = [["Level 1", 1], ["Level 4", 2], ["Level 10", 3], ["Level 20", 4]], x0 = bx + 30, tw0 = rx + rw - 6 - x0, cw2 = tw0 / 4, ty = oy + 3, tm = ty + 7.6; // the level ladder as a grid like the XP one
+    page.drawRectangle({ x: x0, y: Y(tm), width: tw0, height: 7.6, color: T.tint }); steps.forEach(([l, n2], k) => { const x = x0 + k * cw2;
+      text(l, x, ty + 5.8, 5.6, { align: "c", w: cw2 }); text(String(n2), x, ty + 13.4, 6.4, { f: bold, align: "c", w: cw2 }); if (k) line(x, ty, x, ty + 15, T.line, .5); }); line(x0, tm, x0 + tw0, tm, T.line, .5); box(x0, ty, tw0, 15, { r: d.orb ? 0 : 2 });
+    line(rx + 5, oy + 21, rx + rw - 5, oy + 21); label("Points Spent", rx + 6, oy + 21 + row / 2 + 2.6, { c: T.ink, size: 7 }); const many = Math.max(4, d.copMax || 0), // always 4: yours bold, the rest dotted, to ink in by hand when they level up
+      gap2 = Math.min(22, (rw - 112 - 70) / many);
+    for (let k = 0; k < many; k++) tick("COP" + (k + 1), false, bx + k * gap2, oy + 21 + (row - big) / 2, big, k < d.copMax ? { lw: 1.9, c: T.ink } : { lw: .8, c: T.line, dash: [1.6, 1.8] }); text("Refills each combat", rx, oy + 21 + row / 2 + 2, 6, { align: "r", w: rw - 6, c: T.soft }); line(rx + 5, oy + 39, rx + rw - 5, oy + 39); }
   const qy = optList.length ? paras(optList, rx + 6, oy + 40, rw - 12, optH - 58, { size: 7.8 }) : oy + 40; for (let q = qy + 11; q < oy + optH - 17; q += 13) line(rx + 6, q, rx + rw - 6, q);
   // ---- GEAR: what you wear and hold, the Loadout, Tiny things, the Stash
   const g = d.gear, hw = (IW - 8) / 3, stashN = d.orb ? "Stash" : "Stash House"; let q = heading("Gear", M, gy, IW, "S 1 / M 2 / L 4 / Max 8") + 3;
