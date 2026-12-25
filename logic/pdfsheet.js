@@ -90,7 +90,7 @@ export async function drawSheet(PL, fk, fonts, d, pic = null) {
     for (let i = 1; i < rows; i++) line(M, q + i * RH, M + lw2, q + i * RH, T.faint, .5); cols.slice(1).forEach(([, o], i) => line(M + o, q, M + o, q + rows * RH, i === 2 ? T.line : T.faint, i === 2 ? 1 : .5));
     for (let i = 0; i < rows; i++) { const s = list[i] || {}, yy = q + i * RH; val(ttl + i, s.n || "", M + 2, yy + .5, 138, RH - 1, 8.4); val("a", s.attr || "", M + 143, yy + .5, 48, RH - 1, 7.4, { align: "c" }); val("l", s.level || "", M + 193, yy + .5, 30, RH - 1, 8.4, { align: "c" }); val("t", s.total || "", M + 225, yy + .5, 36, RH - 1, 10, { align: "c", b: true }); }
     return q + rows * RH; };
-  let ly = table("Skills", tr, nT, y, "Roll 4 Dice + Skill Total") + 5; ly = table("Untrained Skills", un, nU, ly, "Untrained: Attribute - 4") + 5;
+  let ly = table("Skills", tr, nT, y, "Roll 4 Dice + Skill Total") + 5; ly = table("Untrained Skills", un, nU, ly, "Start at Skill Level -4") + 5;
   // XP strip: what the next step costs
   const xb = [["XP to spend", "XP", d.xp, 46], ["XP spent", "XPSpent", d.xpSpent, 40], ["Attr. points left", "AttrLeft", d.attrLeft, 52]]; let xx = M; for (const [lab, k, vv, w] of xb) { box(xx, ly, w, 24); label(lab, xx, ly + 7, { size: 4.9, align: "c", w }); val(k, vv, xx + 2, ly + 8, w - 4, 15, 10, { align: "c", b: true }); xx += w + 3; }
   { const w = M + lw2 - xx, ch = d.chart; box(xx, ly, w, 24, { fill: T.tint }); label("XP to raise a skill", xx + 4, ly + 6.6, { size: 4.9 });
