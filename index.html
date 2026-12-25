@@ -1431,7 +1431,7 @@ import OBR, { buildImage, buildImageUpload, buildLabel, buildShape } from "https
 import { themeWatch, setGame, gameNow, saveTerms, orbWords, dealtNow, dicePick, diceSet } from "./theme.js?v=20261225b"; import { dealCards, turnCard, diceLabel, diceStep } from "./logic/deal.js";
 themeWatch(OBR);
 import { screenWatch, screenPick, screenNow, screenSeen, screenSet } from "./screens.js?v=20261225b";
-import { fightNext, screenStep, panelSize } from "./logic/views.js";
+import { fightNext, fightAuto, fightSwitch, screenStep, panelSize } from "./logic/views.js";
 import { pdfData, pdfName } from "./logic/pdfdata.js";
 import { NS, KEEP, looseName, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, CWSTATE, CWNO, askReroll, POWER_CARDS, cardOf, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, memOf, HIDDEN, guardRoom, SPOT_KEYS, spotOpened, spotWant, spotApply, spotStartH, spotHideUnder, msgHistHtml, MSG_HIST_CSS, clockBind, clockFollow, myNotesGet, myNotesSet, msgSaveBind, pnTabKeep, msgDing, msgDingListen, msgTyping, pnHidGet, pnHidSet } from "./shared.js";
 import { pnotesFromRows, pnoteSplit, myNotesAdd, myNotesDel, pnotesHtml, PNOTES_CSS, pnoteEdit, pnotesToolsHtml, PNOTES_TOOLS_CSS, pnHideAdd, pnoteStore } from "./logic/pnotes.js";
@@ -2271,15 +2271,16 @@ function coSlots() {
 let mgrOn = false; // Sheet Manager view on/off (per sheet view)
 // ---------------- FIGHT VIEW (Jake, Dec 24) ----------------
 // The same sheet with only what gets tapped in a fight, big and in the order it's used: wounds, target, attacks and
-// Defend, Combat Options, powers, things to use, attributes. Off to start (the full sheet is still the normal one). The
-// switch by TARGETS opens it by itself when initiative starts. Blocks marked data-fv="n" show, in that order.
-const fvOn = () => store.get("ns.fview") === "1", fvAuto = () => store.get("ns.fviewAuto") === "1";
-const fvAutoTxt = () => "FIGHT VIEW IN COMBAT: " + (fvAuto() ? "ON" : "OFF");
-const fvAutoBtn = () => standalone ? "" : `<button id="fvauto" class="tgtme ${fvAuto() ? "on" : ""}" title="On: your sheet switches to the Fight View when initiative starts, and back when combat ends.">${fvAutoTxt()}</button>`;
+// Defend, Combat Options, powers, things to use, attributes. The switch by TARGETS
+// (on to start, Dec 25) opens it by itself when initiative starts; turning it off goes straight back to the normal sheet. Blocks marked data-fv="n" show, in that order.
+const fvOn = () => store.get("ns.fview") === "1", fvAuto = () => fightAuto(store.get("ns.fightAuto"));
+const fvAutoTxt = () => "AUTO FIGHT VIEW: " + (fvAuto() ? "ON" : "OFF");
+const fvAutoBtn = () => standalone ? "" : `<button id="fvauto" class="tgtme ${fvAuto() ? "on" : ""}" title="On: your sheet switches to the Fight View when initiative starts, and back when combat ends. Off: always the normal sheet.">${fvAutoTxt()}</button>`;
 function fvSet(on, byAuto = false) { store.set("ns.fview", on ? "1" : ""); store.set("ns.fviewBy", on && byAuto ? "1" : "");
   if (sheetVals && $("shbody") && !partyOn && !mgrOn) { drawSheet(); if (!byAuto) window.scrollTo(0, 0); } }
 let fvWas = null; // was a fight running, last time the room was looked at
-function fvSync(md) { if (standalone || !md) return; const open = !!md[INIT]?.open, on = fvOn(), n = fightNext({ auto: fvAuto(), open, was: fvWas, on, byAuto: store.get("ns.fviewBy") === "1" });
+function fvSync(md) { if (standalone || !md) return; const open = !!md[INIT]?.open, on = fvOn(), n = fightNext({ auto: fvAuto(), open, was: fvWas, on, byAuto: store.get("ns.fviewBy") === "1", left: store.get("ns.fviewLeft") === "1" });
+  if (!open && store.get("ns.fviewLeft")) store.set("ns.fviewLeft", "");
   fvWas = open; if (n.on !== on) fvSet(n.on, n.byAuto); else if (!n.byAuto) store.set("ns.fviewBy", ""); }
 const fvSkill = (n) => ATK_LABEL(n) || /^(spellcasting|prayer|telekinesis)\b/i.test(n);
 const fvShort = (n) => tc(n).replace(/\s*\([^)]*\)\s*/g, " ").replace(/\bWeapon Fighting\b/i, "Weapons").trim();
@@ -2374,8 +2375,10 @@ function drawSheet() { if (ORB) handsSync();
   if ($("splist")) $("splist").onclick = (e) => { e.stopPropagation(); spellListToggle(); };
   if ($("tgtme")) $("tgtme").onclick = (e) => { e.stopPropagation(); flipTgt(); };
   if ($("camme")) $("camme").onclick = (e) => { e.stopPropagation(); flipCam(); };
-  if ($("fvb")) $("fvb").onclick = (e) => { e.stopPropagation(); fvSet(!fvOn()); };
-  if ($("fvauto")) $("fvauto").onclick = (e) => { e.stopPropagation(); store.set("ns.fviewAuto", fvAuto() ? "0" : "1"); const b = $("fvauto"); b.textContent = fvAutoTxt(); b.classList.toggle("on", fvAuto()); if (fvAuto()) { fvWas = null; fvSync(actMd || lastMd); } };
+  if ($("fvb")) $("fvb").onclick = (e) => { e.stopPropagation(); store.set("ns.fviewLeft", fvOn() && fvWas ? "1" : ""); fvSet(!fvOn()); };
+  if ($("fvauto")) $("fvauto").onclick = (e) => { e.stopPropagation(); const md = actMd || lastMd, n = fightSwitch({ auto: fvAuto(), open: !!md?.[INIT]?.open, on: fvOn() }), flip = n.on !== fvOn();
+    store.set("ns.fightAuto", n.auto ? "1" : "0"); store.set("ns.fviewLeft", ""); if (flip) return fvSet(n.on, n.byAuto);
+    const b = $("fvauto"); b.textContent = fvAutoTxt(); b.classList.toggle("on", n.auto); };
   if ($("diceb")) $("diceb").onclick = (e) => { e.stopPropagation(); diceSet(diceStep(dicePick())); $("diceb").textContent = diceLabel(dicePick()); };
   if ($("scrb")) $("scrb").onclick = (e) => { e.stopPropagation(); screenSet(screenStep(screenPick())); $("scrb").textContent = scrLabel(); applySize(); };
   if ($("ptme")) $("ptme").onclick = (e) => { e.stopPropagation(); store.set(PTGT_KEY(), pTgtOn() ? "0" : "1"); if (!pTgtOn()) pTgt = [];
