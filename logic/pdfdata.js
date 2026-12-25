@@ -3,7 +3,7 @@
 // logic/pdfsheet.js draws it. For taking to a table in the real world: everything known is filled in, the rest is for a pencil.
 import { twoHanded } from "./hands.js";
 import { isAmmo, countOf } from "./ammo.js";
-import { LOAD_MAX, itemPts, loadPts, TINY_MAX, isBag } from "./gear.js";
+import { LOAD_MAX, itemPts, loadPts, TINY_MAX, isBag, grenadeInfo } from "./gear.js";
 
 const s = (x) => String(x ?? "").replace(/\s+/g, " ").trim();
 // The PDF's plain fonts only know Western letters: swap the usual suspects, drop the rest (an emoji would stop the export)
@@ -30,6 +30,24 @@ export function shortRule(rules, max = 230) {
   const tm = at(/^timing$/i); if (tm) { const t = clip(tm[1], 90); if (!t.endsWith("...") && out.length + t.length < max + picks.length * 140) out += " " + t; }
   return out;
 }
+// The same power with everything on it but the examples and long lists, for when the page has room
+export function fullRule(rules, max = 620) {
+  const rs = (rules || []).map(([a, b]) => [s(a), s(b)]).filter(([a, b]) => b && !/^(example|daily use|contacts?|favors|what a contact|the price|burned|old contacts|your master|on a roll|out of a fight)/i.test(a)); let out = "";
+  for (const [a, b] of rs) { const t = clip(b, 330), bit = /^(what it does|timing)$/i.test(a) ? t : `${plain(a)}: ${t}`; if (out && out.length + bit.length > max) break; out += (out ? " " : "") + bit; }
+  return out;
+}
+// A few words beside an item. A grenade's damage and a medkit's healing matter more than how their notes happen to start.
+export function itemNote(it, max = 60) {
+  const t = s(it?.note), g = /radius/i.test(t) ? grenadeInfo(it) : null, h = /heals? (\d) steps?/i.exec(t);
+  if (g?.db != null && g.radius) return `Damage +${g.db}, ${g.radius} ft. radius`;
+  if (h && /outside of combat|not? be applied in combat/i.test(t)) return `Heals ${h[1]} step${h[1] === "1" ? "" : "s"}, out of combat`;
+  return clip(t.replace(/\b(Basic type: [^.]*|Melee|Ranged|Armor|Two-handed|One-handed|Ammo|Shield|Starting (?:gear|armor))(?:\.\s*|$)/gi, "").trim(), max).replace(/([^.])\.$/, "$1");
+}
+// "Frag Grenade" six times over -> "Frag Grenade x6"
+export function grouped(items) {
+  const m = new Map(); for (const it of items) { const n = plain(it.n), k = n.toLowerCase(), c = isAmmo(it) || (it.qty || 1) > 1 ? countOf(it) : 1, was = m.get(k); if (was) { was.c += c; was.many = true; } else m.set(k, { n, c, many: isAmmo(it) || c > 1 }); }
+  return [...m.values()].map(x => x.many ? `${x.n} x${x.c}` : x.n);
+}
 export const CASTER = /^\s*(mage|priest)\s*$/i;
 const CO_NAME = (n) => s(n).toLowerCase();
 
@@ -38,12 +56,13 @@ export const skillName = (n) => { const t = plain(n); return t.length > 30 ? t.r
 // The Gear tab's items -> the slots on the page
 export function gearSlots(items) {
   const g = items || [], nm = (it) => plain(it.n) + (isAmmo(it) || (it.qty || 1) > 1 ? ` x${countOf(it)}` : ""), at = (w) => g.find(it => it.where === w);
-  const row = (it) => ({ n: nm(it), size: { S: "S", M: "M", L: "L", Worn: "L", Free: "" }[it.size] ?? "S", pts: itemPts({ ...it, where: "Loadout" }), note: clip(it.note, 60) });
+  const row = (it) => ({ n: nm(it), size: { S: "S", M: "M", L: "L", Worn: "L", Free: "" }[it.size] ?? "S", pts: itemPts({ ...it, where: "Loadout" }), note: itemNote(it) });
   const hand = (w, other) => at(w) ? nm(at(w)) : at(other) && twoHanded(at(other)) ? "(both hands)" : ""; // Orb Psalm two-handers
   const ld = g.filter(it => it.where === "Loadout");
   return { armor: at("Armor") ? nm(at("Armor")) : "", left: hand("Left hand", "Right hand"), right: hand("Right hand", "Left hand"),
+    armorNote: itemNote(at("Armor")), leftNote: itemNote(at("Left hand")), rightNote: itemNote(at("Right hand")),
     loadout: ld.filter(it => it.size !== "Free").map(row), used: loadPts(g), max: LOAD_MAX,
-    tiny: ld.filter(it => it.size === "Free").map(nm), tinyMax: TINY_MAX, stash: g.filter(it => it.where === "Stash House").map(nm) };
+    tiny: grouped(ld.filter(it => it.size === "Free")), tinyMax: TINY_MAX, stash: grouped(g.filter(it => it.where === "Stash House")) };
 }
 // Older sheets with no Gear tab: the Equipped and Inventory columns, as well as they fit
 export const gearFromLists = (equipped, inventory) => ({ armor: plain(equipped?.[0] || ""), left: plain(equipped?.[1] || ""), right: plain(equipped?.[2] || ""),
@@ -69,25 +88,30 @@ export function priestPrayers(rows) {
   return out;
 }
 
+// The Mage tab's four summons, short enough for one line of boxes
+export const mageSummons = (rows) => (rows || []).map(([a0, b0]) => { const m = /^(Small|Medium|Large|Huge) \((\d+) SP, difficulty (\+\d+)\)/i.exec(s(a0)), b = s(b0), w = /Wounds:\s*([^.]*)/i.exec(b); if (!m || !w) return null;
+  return { n: m[1], cost: `${m[2]} SP / ${m[3]}`, nums: plain(b.slice(0, w.index).replace(/ Bonus/g, "").replace(/\.\s*$/, "")), wounds: plain(w[1]) }; }).filter(Boolean);
+
 // o: { orb, values(fn: "C3" -> text), skills: [{ n, attr, level, total, trained }], attrs: [[name, value]], wounds: [bool x7],
 //      powers: { always: [{name,text}], daily: [{name,kind,rules}] }, options: [name], optionText: {name: text}, gear, equipped, inventory, notes,
 //      book, schools: { major, minor }, typeRows, god, chart: [[from-to, cost]], healUsed, copMax, blank }
 export function pdfData(o) {
   const v = (a) => plain(o.V?.(a) ?? ""), type = v("C4"), caster = CASTER.test(type), mage = /mage/i.test(type) && caster, priest = /priest/i.test(type) && caster;
   const opt = Object.fromEntries(Object.entries(o.optionText || {}).map(([k, t]) => [CO_NAME(k), t]));
+  const zero = (x) => plain(x) === "+0" ? "0" : x, sk = (x) => ({ ...x, n: skillName(x.n), level: zero(x.level), total: zero(x.total) });
   return {
     orb: !!o.orb, name: v("C3"), type, level: v("F5"), money: v("F7"), xp: v("F3"), xpSpent: v("F4"), attrLeft: v("F12"), caster, mage, priest,
     attrs: o.attrs || [], pen: v("C12"), wounds: o.wounds || [], healUsed: o.healUsed || 0,
     used: { combat: /^true$/i.test(v("F6")), utility: /^true$/i.test(v("F8")) },
     combat: { melee: v("H23"), ranged: v("H24"), armor: v("H25") }, copMax: o.copMax ?? (parseInt(v("H28")) || 0),
-    trained: (o.skills || []).filter(x => x.trained).map(x => ({ ...x, n: skillName(x.n) })), untrained: (o.skills || []).filter(x => !x.trained).map(x => ({ ...x, n: skillName(x.n) })),
-    always: (o.powers?.always || []).filter(x => x.name || x.text).map(x => ({ n: plain(x.name) || "Always on", t: clip(x.text, 150) })),
-    powers: (o.powers?.daily || []).map(x => ({ n: plain(x.name), kind: caster ? "daily" : x.kind === "utility" ? "utility" : "combat", t: shortRule(x.rules, x.kind === "utility" ? 230 : 400) })),
+    trained: (o.skills || []).filter(x => x.trained).map(sk), untrained: (o.skills || []).filter(x => !x.trained).map(sk),
+    always: (o.powers?.always || []).filter(x => x.name || x.text).map(x => ({ n: plain(x.name) || "Always on", t: clip(x.text, 150), full: clip(x.text, 420) })),
+    powers: (o.powers?.daily || []).map(x => ({ n: plain(x.name), kind: caster ? "daily" : x.kind === "utility" ? "utility" : "combat", t: shortRule(x.rules, x.kind === "utility" ? 230 : 400), full: fullRule(x.rules) })),
     options: (o.options || []).map(n => ({ n: plain(n), t: clip(opt[CO_NAME(n)] || "", 260) })),
-    gear: o.gear ? gearSlots(o.gear) : gearFromLists(o.equipped, o.inventory), notes: (o.notes || []).map(plain).filter(Boolean),
+    gear: o.gear ? gearSlots(o.gear) : gearFromLists(o.equipped, o.inventory), notes: (o.notes || []).map(plain).filter(x => x && !/^(god|major|minor)( school)?:/i.test(x)),
     chart: (o.chart || []).map(([a, b]) => [plain(a), plain(b)]), points: v("F13"), pointsMax: o.pointsMax || "",
     god: plain(o.god || ""), godText: clip((o.typeRows || []).find(([a]) => o.god && s(a).toLowerCase() === s(o.god).toLowerCase())?.[1] || "", 320), schools: o.schools || { major: [], minor: [] }, spells: mage ? mageSpells(o.book, o.schools?.major, o.schools?.minor) : [],
-    prayers: priest ? priestPrayers(o.typeRows) : [],
+    prayers: priest ? priestPrayers(o.typeRows) : [], summons: mage ? mageSummons(o.typeRows) : [],
   };
 }
 export const pdfName = (d) => `${(d.name || (d.orb ? "Orb Psalm" : "New Scolos") + " blank").replace(/[^\p{L}\p{N} ._-]/gu, "").trim() || "Character"} - ${d.orb ? "Orb Psalm" : "New Scolos"} Sheet.pdf`;

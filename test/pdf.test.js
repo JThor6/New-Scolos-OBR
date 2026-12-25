@@ -12,7 +12,7 @@ test("a high level Mage's spells run onto another page instead of off the paper"
 test("everything on the character is filled in", async () => {
   const gear = [{ n: "Longcoat", where: "Armor", size: "Worn" }, { n: "Cutlass", where: "Left hand", size: "M" }, { n: "Medkit", where: "Loadout", size: "M", note: "Heals 1 step" }, { n: "Chalk", where: "Loadout", size: "Free" }, { n: "Old rifle", where: "Stash House", size: "M" }];
   const { f } = await make({ V: V({ C3: "Raxx Veldt", C4: "Mercenary", F5: "7", F7: "1,250", H23: "3" }), gear, skills: [{ n: "Sneak", attr: "Adroitness", level: "0", total: "+2", trained: true }] }), t = f.map(x => x[1]);
-  for (const w of ["Raxx Veldt", "Mercenary", "7", "1,250", "Longcoat", "Cutlass", "Medkit  (Heals 1 step)".replace("  ", " "), "Chalk", "Old rifle", "Sneak", "+2"]) assert.ok(t.some(x => x.replace(/ {2,}/g, " ") === w), w); });
+  for (const w of ["Raxx Veldt", "Mercenary", "7", "1,250", "Longcoat", "Cutlass", "Medkit", "Heals 1 step", "Chalk", "Old rifle", "Sneak", "+2"]) assert.ok(t.some(x => x.replace(/ {2,}/g, " ") === w), w); });
 test("the Loadout adds up, Tiny things and the Stash don't count", () => {
   const g = gearSlots([{ n: "Tent", where: "Loadout", size: "L" }, { n: "Rope", where: "Loadout", size: "S" }, { n: "Dice", where: "Loadout", size: "Free" }, { n: "Cannon", where: "Stash House", size: "L" }]);
   assert.equal(g.used, 5); assert.deepEqual(g.loadout.map(x => x.pts), [4, 1]); assert.deepEqual(g.tiny, ["Dice"]); assert.deepEqual(g.stash, ["Cannon"]); });
@@ -37,3 +37,30 @@ test("gearSlots: Orb Psalm's two-handed weapon fills both hands on paper; New Sc
   handsMode(true); const o = gearSlots(g); handsMode(false); const n = gearSlots(g);
   assert.equal(o.right, "Greatsword"); assert.equal(o.left, "(both hands)"); assert.equal(n.left, "");
 });
+
+// Dec 25: going over printed sheets of the real characters. Each of these was wrong on paper.
+import * as SH from "../logic/pdfsheet.js";
+const texts = async (o) => (await make(o)).f;
+test("six of the same thing in the Stash is one line, x6, not six lines", () => {
+  const g = gearSlots([...Array(6)].map(() => ({ n: "Frag Grenade", where: "Stash House", size: "S" })).concat({ n: "Sword", where: "Stash House", size: "M" }, { n: "Rad Filter", where: "Loadout", size: "Free" }, { n: "Rad Filter", where: "Loadout", size: "Free", qty: 2 }));
+  assert.deepEqual(g.stash, ["Frag Grenade x6", "Sword"]); assert.deepEqual(g.tiny, ["Rad Filter x3"]); });
+test("nothing carried disappears: more than 8 Loadout or Tiny things still all print", async () => {
+  const f = await texts({ V: V({ C4: "Mercenary" }), gear: [...Array(11)].flatMap((_, i) => [{ n: "Tool " + i + "a", where: "Loadout", size: "S" }, { n: "Bit " + i + "b", where: "Loadout", size: "Free" }]) }), all = f.map(x => x[1]).join(" | ");
+  for (let i = 0; i < 11; i++) { assert.ok(all.includes(`Tool ${i}a`), "Tool " + i); assert.ok(all.includes(`Bit ${i}b`), "Bit " + i); } });
+test("a packed Stash gets more, smaller lines instead of one line running off the page", async () => {
+  const f = await texts({ V: V({ C4: "Mercenary" }), gear: [...Array(22)].map((_, i) => ({ n: "Thing number " + i, where: "Stash House", size: "S" })) }), st = f.filter(x => /^Stash/.test(x[0]) && x[1]).map(x => x[1]);
+  assert.equal(st.length, 22); assert.ok(st.every(x => !x.includes(","))); });
+test("a Priest's Commune says what it does in combat", () => {
+  const d = pdfData({ V: V({ C4: "Priest" }), powers: { daily: [{ name: "Commune", kind: "combat", rules: [["What it does", "Ask your god one question."], ["In combat", "Instead of a question, ask your god to strike: a Smite that costs no invocations."], ["Example", "Long story."]] }] } });
+  assert.match(d.powers[0].full, /In combat: .*Smite that costs no invocations/); assert.doesNotMatch(d.powers[0].full, /Long story/); });
+test("+0 prints as 0, like every other number", () => { const d = pdfData({ V: V({}), skills: [{ n: "insight", level: "0", total: "+0", trained: true }] }); assert.equal(d.trained[0].total, "0"); });
+test("notes beside an item: a grenade says its damage, a medkit says what it does", () => {
+  const g = gearSlots([{ n: "Frag Grenade", where: "Loadout", size: "S", note: "5 ft. Radius / Aim for a point using Unconventional Weapons skill, explodes outward in a 5 ft. radius. Your roll is the attack against each target's Adroitness, Damage Bonus +2. 1 use." }, { n: "Medkit", where: "Loadout", size: "M", note: "Cannot be applied in combat, used outside of combat and heals 1 step to the left, maximum 2 can be used per day on one character" }, { n: "Rifle", where: "Right hand", size: "M", note: "Ranged. Ignores 1 Armor Bonus." }]);
+  assert.equal(g.loadout[0].note, "Damage +2, 5 ft. radius"); assert.equal(g.loadout[1].note, "Heals 1 step, out of combat"); assert.equal(g.rightNote, "Ignores 1 Armor Bonus"); });
+test("a line of text is measured the way it's drawn, so words never touch or cross the box", async () => {
+  const doc = await PL.PDFDocument.create(), f = await doc.embedFont("Helvetica-Bold"), one = (c) => f.widthOfTextAtSize(c, 10), t = "Do You Know Who I Am? AVATAR";
+  assert.ok(Math.abs(SH.textWidth(f, t, 10) - [...t].reduce((a, c) => a + one(c), 0)) < .01); });
+test("a Mage's page carries the four summons", () => {
+  const d = pdfData({ V: V({ C4: "Mage" }), typeRows: [["SUMMONED CREATURES", "x"], ["Small (2 SP, difficulty +2)", "Attack +0, Damage Bonus +1, Armor Bonus +1, Adroitness -1. Wounds: 1 Light, then gone. Good for fetching."], ["Huge (8 SP, difficulty +8)", "Attack +3, Damage Bonus +4, Armor Bonus +3, Adroitness +2. Wounds: Light, Light, Medium, Medium, Critical, then gone. Major school only."]] });
+  assert.deepEqual(d.summons[0], { n: "Small", cost: "2 SP / +2", nums: "Attack +0, Damage +1, Armor +1, Adroitness -1", wounds: "1 Light, then gone" }); assert.equal(d.summons.length, 2); });
+test("the character's own notes print", () => { const d = pdfData({ V: V({}), notes: ["God: Volzurich", "Owes Ix a favor"] }); assert.deepEqual(d.notes, ["Owes Ix a favor"]); });

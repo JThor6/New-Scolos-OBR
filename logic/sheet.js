@@ -63,3 +63,10 @@ export function xpTakeBack(now, spent, n) {
   const left = now - n; return { now: left, over: Math.max(0, -left) };
 }
 export const xpOver = (now) => { const n = Number(now); return Number.isFinite(n) && n < 0 ? -n : 0; };
+
+// What to show someone with no sheet open: the table code box, the list of characters, or "Google didn't answer" with a
+// TRY AGAIN button (Dec 25: the list and the code box used to call each other for ever, hundreds of requests, no message).
+export function joinStep({ code, isGM, sheet, failed }) {
+  if (!code || isGM || sheet) return "code";
+  return failed ? "failed" : "pick";
+}

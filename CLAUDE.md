@@ -49,6 +49,9 @@ Party pop-out; the other `.html` files are Owlbear pop-ups and the background pa
   Does not play Combat Options, Extraordinary Powers, spells, Smite, healing, movement or monster specials: say so in
   every report, and run each party tactic so Jake sees the spread.
 
+- `node sim/deep.js [runs]` plays the main party's powers too (Kill Shot, Combat Options, heals, spells). `node sim/library.js <lib.json>
+  [runs]` rates the ready-made fights kept in Drive: Game Assets > Misc Encounters (FIGHT lists them in every room as "Misc").
+
 ## Other checks before pushing
 - ESLint (`no-undef`, `no-redeclare`) over every page's module script.
 - Playwright screenshots in standalone mode for anything visible.

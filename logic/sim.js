@@ -33,8 +33,8 @@ export function heroFromSheet(v, opt = {}) {
   if (!atks.length) atks.push({ name: "Melee Weapon Fighting (untrained)", mod: adr - 4, db: mdb });
   const best = atks.sort((a, b) => (b.mod + b.db) - (a.mod + a.db))[0];
   const track = "BCDEFGH".split("").map(c => !!opt.current && !!pCell(v, c + "16"));
-  // Kill Shot (Dec 15): a Mercenary whose combat power isn't used today opens with a +,+,+,+ attack
-  const type = pCell(v, "C4"), ks = /mercenary/i.test(type) && String(pCell(v, "F6") || "").toUpperCase() !== "TRUE";
+  // Kill Shot (Dec 15), and The Killing Stroke in Orb Psalm (Dec 25): a Mercenary / Pit Fighter whose combat power isn't used today opens with a +,+,+,+ attack
+  const type = pCell(v, "C4"), ks = /mercenary|pit fighter/i.test(type) && String(pCell(v, "F6") || "").toUpperCase() !== "TRUE";
   return { side: "party", name, type, adr, ab, atk: best, track, mook: false, ks };
 }
 // The encounter's Extension Tracker rows -> monsters (row 3 is the header: Name, Group, Kind, Raw Str, Adroitness,

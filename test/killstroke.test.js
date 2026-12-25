@@ -1,0 +1,3 @@
+import test from "node:test"; import assert from "node:assert/strict"; import { heroFromSheet } from "../logic/sim.js";
+const sheet = (type, used = "FALSE") => { const v = Array.from({ length: 30 }, () => Array(12).fill("")); v[2][2] = "Bo"; v[3][2] = type; v[5][5] = used; return v; };
+test("FIGHT ODDS counts a Pit Fighter's Killing Stroke the way it counts Kill Shot", () => { assert.equal(heroFromSheet(sheet("Pit Fighter")).ks, true); assert.equal(heroFromSheet(sheet("Mercenary")).ks, true); assert.equal(heroFromSheet(sheet("Pit Fighter", "TRUE")).ks, false); assert.equal(heroFromSheet(sheet("Hex Hunter")).ks, false); });
