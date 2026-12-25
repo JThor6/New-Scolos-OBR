@@ -1,6 +1,6 @@
 // Mage spells: sizes, odds, what a spell's text means, and which spells do something by themselves. Pure.
 export const SPELL_SIZES = [["Trick", 0, 0, null], ["Small", 2, 2, 3], ["Medium", 4, 4, 3], ["Large", 6, 6, 4], ["Huge", 8, 8, 5]]; // name, SP, difficulty, Damage Bonus (Mage tab)
-// 4 Fudge dice: chance the total meets or beats the difficulty
+// 4 dice: chance the total meets or beats the difficulty
 export const FUDGE = [1, 4, 10, 16, 19, 16, 10, 4, 1]; // ways to roll -4..+4, out of 81
 export const castOdds = (mod, diff) => Math.round(100 * FUDGE.reduce((a, w, i) => a + (i - 4 + mod >= diff ? w : 0), 0) / 81);
 // "Major school: Cryo" / "Minor school: Ion" lines in Notes (the Character Creator writes them)

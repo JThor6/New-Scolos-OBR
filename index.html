@@ -2476,7 +2476,7 @@ if (ORB) Object.assign(SCHOOL_LOOK, {
   Wind: ["#c9d2b4", "rgba(28,32,22,.97)", "A wind from nowhere tugs at your cloak."],
 });
 const spLook = (s) => SCHOOL_LOOK[s] || ["#c9b8ff", "rgba(40,26,76,.96)", ORB ? "Something old leans in to listen." : "The forces of the universe lean in to listen."];
-// 4 Fudge dice: chance the total meets or beats the difficulty
+// 4 dice: chance the total meets or beats the difficulty
 let spellPk = null, pendingSpell = null, pendingGren = null; // pendingGren: the grenade being thrown (Dec 16)
 function mageSchools() { // "Major school: Cryo" / "Minor school: Ion" lines in Notes (the Character Creator writes them)
   const L = layout(), cells = [];
@@ -4550,7 +4550,7 @@ async function pdfExport(blank = false) {
   const b = $("pdfGo"), out = $("pdfOut"); if (!b || b.disabled) return; b.disabled = true; b.textContent = "MAKING THE PDF…";
   try {
     const grab = async (u) => { const r = await fetch(new URL(u, location.href)); if (!r.ok) throw new Error("a font didn't load"); return r.arrayBuffer(); };
-    const [PL, fk, draw, head, d, pic] = await Promise.all([import("./vendor/pdf-lib.js"), import("./vendor/fontkit.js"), import("./logic/pdfsheet.js?v=20261225e"), grab(ORB ? "fonts/grenze-gotisch.ttf" : "fonts/bangers.ttf"),
+    const [PL, fk, draw, head, d, pic] = await Promise.all([import("./vendor/pdf-lib.js"), import("./vendor/fontkit.js"), import("./logic/pdfsheet.js?v=20261225f"), grab(ORB ? "fonts/grenze-gotisch.ttf" : "fonts/bangers.ttf"),
       blank ? pdfData({ orb: ORB, gear: [] }) : pdfGather(), blank ? null : pdfPic()]);
     const url = URL.createObjectURL(new Blob([await draw.drawSheet(PL, fk.default, { head }, d, pic)], { type: "application/pdf" })), name = pdfName(d);
     const a = document.createElement("a"); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();

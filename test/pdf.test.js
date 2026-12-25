@@ -75,3 +75,6 @@ test("the 2 healing boxes sit in the Vitality Track band, and today's are ticked
 test("Combat Options: current points filled in, points spent left for the pencil", async () => { // Dec 25 (Jake)
   const f = Object.fromEntries((await make({ V: V({ C4: "Wraith" }), copMax: 3 })).f); assert.equal(f.COPNow, "3"); assert.equal(f.COPSpent, "");
   assert.equal(Object.fromEntries((await make({ V: V({}) })).f).COPNow, "", "a blank sheet"); });
+test("players never see the words Fudge dice (Jake, Dec 25)", () => { const root = new URL("../", import.meta.url);
+  for (const dir of ["", "logic/", "sheet-bridge/"]) for (const f of fs.readdirSync(new URL(dir || "./", root)).filter(f => /\.(html|js|gs)$/.test(f))) {
+    const hit = fs.readFileSync(new URL(dir + f, root), "utf8").split("\n").find(l => /fudge\s*dice|\bfudge die\b|\b4dF\b/i.test(l)); assert.equal(hit, undefined, dir + f + ": " + String(hit).slice(0, 120)); } });
