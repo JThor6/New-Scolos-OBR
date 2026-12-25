@@ -133,6 +133,10 @@ export function upgradeFrom(equipped, inventory, shop) {
   const out = [], armorish = (t) => /armou?r|suit|vest|defen[cs]e|plate|coat|jacket/i.test(t);
   const clean = (t) => String(t || "").replace(/\s*\([^)]*(rating|bonus)[^)]*\)\s*$/i, "").trim();
   for (const raw of equipped || []) { const t = String(raw || "").trim(); if (!t) continue;
+    // the Creator's own words say what it is (Dec 25): +2 Defense = armor, +2 Offense = melee, +4 Offense = ranged
+    const rate = /\(\+(\d+) (offense|defense) rating\)\s*$/i.exec(t), kind = !rate ? "" : /def/i.test(rate[2]) ? "Armor" : +rate[1] >= 4 ? "Ranged" : "Melee";
+    if (kind) { const want = { Armor: "Armor", Ranged: "Right hand", Melee: "Left hand" }[kind], free = !out.some(x => x.where === want);
+      out.push({ n: clean(t), size: kind === "Armor" ? "Worn" : WEAPON_SIZE, qty: 1, note: kind + ".", where: free ? want : "Stash House" }); continue; }
     const s = shopFind(shop, clean(t)), it = { n: clean(t) || t, size: s?.size || (armorish(t) ? "Worn" : "S"), qty: 1, note: s?.note || (t !== clean(t) ? t.slice(clean(t).length).trim().replace(/^\(|\)$/g, "") : "") };
     const where = armorish(t) && !out.some(x => x.where === "Armor") ? "Armor" : !out.some(x => x.where === "Right hand") ? "Right hand" : !out.some(x => x.where === "Left hand") ? "Left hand" : "Stash House";
     out.push({ ...it, where }); }

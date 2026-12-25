@@ -1,11 +1,14 @@
 // What goes on the printed character sheet (Jake, Dec 24 2026). Pure: the page hands in what it already has on screen (the
 // sheet's values, the Gear tab, the type tab's powers, Combat Options, the Spell Book) and gets back plain data;
 // logic/pdfsheet.js draws it. For taking to a table in the real world: everything known is filled in, the rest is for a pencil.
+import { tc } from "./util.js";
 import { twoHanded } from "./hands.js";
 import { isAmmo, countOf } from "./ammo.js";
 import { LOAD_MAX, itemPts, loadPts, TINY_MAX, isBag, grenadeInfo } from "./gear.js";
 
 const s = (x) => String(x ?? "").replace(/\s+/g, " ").trim();
+const lines = (x) => s(String(x ?? "").replace(/([^\s.!?:;,])[ \t]*\n\s*/g, "$1. ")); // a line break ends a sentence
+const money = (x) => /^\d{4,}$/.test(x) ? x.replace(/\B(?=(\d{3})+$)/g, ",") : x;
 // The PDF's plain fonts only know Western letters: swap the usual suspects, drop the rest (an emoji would stop the export)
 export function plain(t) {
   return String(t ?? "").replace(/[\u2212\u2010\u2011]/g, "-").replace(/[\u2190-\u21ff\u25b6\u25c0]/g, ">").replace(/[\u00d7\u2715\u2716]/g, "x").replace(/\u00a0|\u2009|\u202f/g, " ")
@@ -32,7 +35,7 @@ export function shortRule(rules, max = 230) {
 }
 // The same power with everything on it but the examples and long lists, for when the page has room
 export function fullRule(rules, max = 620) {
-  const rs = (rules || []).map(([a, b]) => [s(a), s(b)]).filter(([a, b]) => b && !/^(example|daily use|contacts?|favors|what a contact|the price|burned|old contacts|your master|on a roll|out of a fight)/i.test(a)); let out = "";
+  const rs = (rules || []).map(([a, b]) => [s(a), lines(b)]).filter(([a, b]) => b && !/^(example|daily use|contacts?|favors|what a contact|the price|burned|old contacts|your master|on a roll|out of a fight)/i.test(a)); let out = "";
   for (const [a, b] of rs) { const t = clip(b, 330), bit = /^(what it does|timing)$/i.test(a) ? t : `${plain(a)}: ${t}`; if (out && out.length + bit.length > max) break; out += (out ? " " : "") + bit; }
   return out;
 }
@@ -41,7 +44,7 @@ export function itemNote(it, max = 60) {
   const t = s(it?.note), g = /radius/i.test(t) ? grenadeInfo(it) : null, h = /heals? (\d) steps?/i.exec(t);
   if (g?.db != null && g.radius) return `Damage +${g.db}, ${g.radius} ft. radius`;
   if (h && /outside of combat|not? be applied in combat/i.test(t)) return `Heals ${h[1]} step${h[1] === "1" ? "" : "s"}, out of combat`;
-  return clip(t.replace(/\b(Basic type: [^.]*|Melee|Ranged|Armor|Two-handed|One-handed|Ammo|Shield|Starting (?:gear|armor))(?:\.\s*|$)/gi, "").trim(), max).replace(/([^.])\.$/, "$1");
+  return clip(t.replace(/\b(Basic type: [^.]*|Melee|Ranged|Armor|Two-handed|One-handed|Ammo|Shield|Starting (?:gear|armor|(?:melee |ranged )?weapon))(?:\.\s*|$)/gi, "").trim(), max).replace(/([^.])\.$/, "$1");
 }
 // A note that's too long ends where a phrase ends, never in "..." (Jake: dots look like something is missing)
 export function noteFit(t, ok) { let q = plain(t).replace(/\.{3}$/, ""); if (ok(q) && q === plain(t)) return q;
@@ -52,6 +55,7 @@ export function grouped(items) {
   return [...m.values()].map(x => x.many ? `${x.n} x${x.c}` : x.n);
 }
 export const CASTER = /^\s*(mage|priest)\s*$/i;
+const noRating = (n) => s(n).replace(/\s*\(\+\d+ (?:offense|defense) rating\)\s*$/i, "");
 const CO_NAME = (n) => s(n).toLowerCase();
 
 // "Melee Weapon Fighting (Swords, Axes, Knives, Poles)" -> "Melee Weapon Fighting": the list doesn't fit the line
@@ -103,15 +107,15 @@ export function pdfData(o) {
   const opt = Object.fromEntries(Object.entries(o.optionText || {}).map(([k, t]) => [CO_NAME(k), t]));
   const zero = (x) => plain(x) === "+0" ? "0" : x, sk = (x) => ({ ...x, n: skillName(x.n), level: zero(x.level), total: zero(x.total) });
   return {
-    orb: !!o.orb, name: v("C3"), type, level: v("F5"), money: v("F7"), xp: v("F3"), xpSpent: v("F4"), attrLeft: v("F12"), caster, mage, priest,
+    orb: !!o.orb, name: v("C3"), type, level: v("F5"), money: money(v("F7")), xp: v("F3"), xpSpent: v("F4"), attrLeft: v("F12"), caster, mage, priest,
     attrs: o.attrs || [], pen: v("C12"), wounds: o.wounds || [], healUsed: o.healUsed || 0,
     used: { combat: /^true$/i.test(v("F6")), utility: /^true$/i.test(v("F8")) },
     combat: { melee: v("H23"), ranged: v("H24"), armor: v("H25") }, copMax: o.copMax ?? (parseInt(v("H28")) || 0),
     trained: (o.skills || []).filter(x => x.trained).map(sk), untrained: (o.skills || []).filter(x => !x.trained).map(sk),
-    always: (o.powers?.always || []).filter(x => x.name || x.text).map(x => ({ n: plain(x.name) || "Always on", t: clip(x.text, 150), full: clip(x.text, 420) })),
+    always: (o.powers?.always || []).filter(x => x.name || x.text).map(x => ({ n: /^always on$/i.test(plain(x.name)) ? "" : plain(x.name), t: clip(x.text, 150), full: clip(x.text, 420) })),
     powers: (o.powers?.daily || []).map(x => ({ n: plain(x.name), kind: caster ? "daily" : x.kind === "utility" ? "utility" : "combat", t: shortRule(x.rules, x.kind === "utility" ? 230 : 400), full: fullRule(x.rules) })),
-    options: (o.options || []).map(n => ({ n: plain(n), t: clip(opt[CO_NAME(n)] || "", 260) })),
-    gear: o.gear ? gearSlots(o.gear) : gearFromLists(o.equipped, o.inventory), notes: (o.notes || []).map(plain).filter(x => x && !/^(god|major|minor)( school)?:/i.test(x)),
+    options: (o.options || []).map(n => ({ n: tc(plain(n)), t: clip(opt[CO_NAME(n)] || "", 260) })),
+    gear: o.gear ? gearSlots(o.gear) : gearFromLists((o.equipped || []).map(noRating), o.inventory), notes: (o.notes || []).map(plain).filter(x => x && !/^(god|major|minor)( school)?:/i.test(x)),
     chart: (o.chart || []).map(([a, b]) => [plain(a), plain(b)]), points: v("F13"), pointsMax: o.pointsMax || "",
     god: plain(o.god || ""), godText: clip((o.typeRows || []).find(([a]) => o.god && s(a).toLowerCase() === s(o.god).toLowerCase())?.[1] || "", 320), schools: o.schools || { major: [], minor: [] }, spells: mage ? mageSpells(o.book, o.schools?.major, o.schools?.minor) : [],
     prayers: priest ? priestPrayers(o.typeRows) : [], summons: mage ? mageSummons(o.typeRows) : [],

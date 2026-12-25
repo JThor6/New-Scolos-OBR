@@ -48,7 +48,7 @@ test("buying: credits come off, Loadout while it fits, then the Stash House; wor
 test("upgrading an old sheet: armor worn, weapons in hand, inventory to the Stash House with shop sizes", () => {
   const g = upgradeFrom(["A smart suit with knife-proof underweave (+2 Defense Rating)", "Reinforced knuckle dusters (+2 Offense Rating)", "Standard issue NSP pistol (+4 Offense Rating)"],
     ["NSP Badge", "Rope (100 ft)", "Frag Grenade x3"], SHOP);
-  assert.deepEqual(g.map(x => x.where), ["Armor", "Right hand", "Left hand", "Stash House", "Stash House", "Stash House"]);
+  assert.deepEqual(g.map(x => x.where), ["Armor", "Left hand", "Right hand", "Stash House", "Stash House", "Stash House"]);
   assert.equal(g[0].n, "A smart suit with knife-proof underweave"); assert.equal(g[4].size, "M"); assert.equal(g[5].qty, 3);
 });
 test("a new character: free kit in hands and armor, purchases into the Loadout, 1,000 credits", () => {

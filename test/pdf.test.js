@@ -81,3 +81,13 @@ test("players never see the words Fudge dice (Jake, Dec 25)", () => { const root
 test("nothing on the sheet gets the viewer's blue tint, and no tick box covers its own edge", async () => { // Dec 25 (Jake)
   for (const orb of [false, true]) { const b = await drawSheet(PL, fk, font(orb), pdfData({ orb, V: V({ C4: "Mage" }), copMax: 2 })), fs2 = (await PL.PDFDocument.load(b)).getForm().getFields();
     assert.ok(fs2.length > 50); assert.ok(fs2.every(f => f.isReadOnly())); const w = fs2.find(f => /^Wound1#/.test(f.getName())).acroField.getWidgets()[0].getRectangle(); assert.ok(w.width <= 15.01, "18 wide box, 1.5 clear on each side"); } });
+// Dec 25: printed all ten real characters. These only showed up on theirs.
+test("real sheets: money has commas, Combat Options are capitalized, and an unnamed trait isn't printed as 'ALWAYS ON Always on'", () => {
+  const d = pdfData({ V: V({ F7: "181800" }), options: ["acid touch"], optionText: { "Acid Touch": "Auto Hit." }, powers: { always: [{ name: "Always on", text: "Hard to notice." }, { name: "", text: "Sees well." }] } });
+  assert.equal(d.money, "181,800"); assert.equal(d.options[0].n, "Acid Touch"); assert.equal(d.options[0].t, "Auto Hit."); assert.deepEqual(d.always.map(x => x.n), ["", ""]);
+  assert.equal(pdfData({ V: V({ F7: "1,000" }) }).money, "1,000"); assert.equal(pdfData({ V: V({}) }).money, ""); });
+test("real sheets: filler notes and old rating words don't print", () => {
+  const g = gearSlots([{ n: "Pistol", where: "Right hand", size: "M", note: "Starting ranged weapon" }, { n: "Knife", where: "Left hand", size: "M", note: "Starting melee weapon" }]); assert.equal(g.rightNote, ""); assert.equal(g.leftNote, "");
+  const d = pdfData({ V: V({}), equipped: ["Smart suit (+2 Defense Rating)", "Knuckle dusters (+2 Offense Rating)", "Pistol (+4 Offense Rating)"], inventory: [] });
+  assert.doesNotMatch(JSON.stringify(d.gear), /Rating/); });
+test("a rule written on several lines reads as sentences", () => assert.match(pdfData({ V: V({}), powers: { daily: [{ name: "Spirit Walk", kind: "utility", rules: [["What it does", "Leave the body."], ["Range", "Past 100 yards: Difficulty +2\nPast 200 yards: Difficulty +4\nPast 300 yards"]] }] } }).powers[0].full, /\+2\. Past 200 yards: Difficulty \+4\. Past 300/));
