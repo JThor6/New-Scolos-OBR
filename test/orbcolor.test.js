@@ -29,3 +29,8 @@ test("no purple or blue survives a swap", () => {
   assert.match(out, /rgba\(\d+,\d+,\d+,\.9\)/, "alpha kept");
 });
 test("ids that look like colours are not touched", () => assert.equal(orbSwap("#add{color:red}"), "#add{color:red}"));
+test("the shop's neon green is New Scolos: Ferrow's goes crimson and charcoal (Dec 24)", () => {
+  for (const c of [[0xb6, 0xff, 0], [0xd8, 0xff, 0x7a], [0x6a, 0x8a, 0x2a]]) { const h = hue(orbColor(...c)); assert.ok(h > 340 || h < 10, c + " -> red"); }
+  for (const c of [[0x12, 0x1a, 0x0c], [0x1d, 0x24, 0x10], [0xe4, 0xff, 0xa8]]) assert.ok(isGrey(orbColor(...c)), c + " -> grey");
+  assert.deepEqual(orbColor(0xa8, 0xd0, 0x8d), [0xa8, 0xd0, 0x8d]); // the odds chart keeps its green
+});

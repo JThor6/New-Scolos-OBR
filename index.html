@@ -7,7 +7,7 @@
 <title>New Scolos Dice</title>
 <!-- Every module this page uses, fetched at once (test/preload.test.js keeps the list right) -->
 <link rel="preconnect" href="https://script.google.com"><link rel="modulepreload" href="https://esm.sh/@owlbear-rodeo/sdk@3.1.0">
-<link rel="modulepreload" href="theme.js?v=20261224c"><link rel="modulepreload" href="logic/orbcolor.js?v=20261224c"><link rel="modulepreload" href="logic/orbterms.js?v=20261224c"><link rel="modulepreload" href="screens.js?v=20261224c"><link rel="modulepreload" href="logic/views.js"><link rel="modulepreload" href="logic/pdfdata.js"><link rel="modulepreload" href="logic/ammo.js"><link rel="modulepreload" href="logic/gear.js"><link rel="modulepreload" href="logic/util.js"><link rel="modulepreload" href="logic/hands.js"><link rel="modulepreload" href="logic/kit.js"><link rel="modulepreload" href="logic/basetype.js"><link rel="modulepreload" href="shared.js"><link rel="modulepreload" href="logic/spot.js"><link rel="modulepreload" href="logic/msgs.js"><link rel="modulepreload" href="logic/feeling.js"><link rel="modulepreload" href="logic/room.js"><link rel="modulepreload" href="logic/notes.js"><link rel="modulepreload" href="logic/jump.js"><link rel="modulepreload" href="logic/pnotes.js"><link rel="modulepreload" href="logic/name.js"><link rel="modulepreload" href="logic/orbpowers.js"><link rel="modulepreload" href="logic/gmview.js"><link rel="modulepreload" href="logic/encpick.js"><link rel="modulepreload" href="logic/district.js"><link rel="modulepreload" href="logic/hire.js"><link rel="modulepreload" href="logic/export.js"><link rel="modulepreload" href="logic/items.js"><link rel="modulepreload" href="rules.js?v=20261224c"><link rel="modulepreload" href="logic/combat.js"><link rel="modulepreload" href="logic/wounds.js"><link rel="modulepreload" href="logic/tokens.js"><link rel="modulepreload" href="logic/live.js"><link rel="modulepreload" href="logic/spells.js"><link rel="modulepreload" href="logic/effects.js"><link rel="modulepreload" href="logic/fix.js"><link rel="modulepreload" href="logic/chargen.js"><link rel="modulepreload" href="logic/respec.js"><link rel="modulepreload" href="logic/queue.js"><link rel="modulepreload" href="logic/sim.js"><link rel="modulepreload" href="logic/sheet.js"><link rel="modulepreload" href="logic/maps.js"><link rel="modulepreload" href="logic/npc.js"><link rel="modulepreload" href="logic/corpse.js"><link rel="modulepreload" href="logic/chargen.js?v=20261224c"><link rel="modulepreload" href="logic/confirm.js"><link rel="modulepreload" href="logic/bulk.js"><link rel="modulepreload" href="logic/xp.js"><link rel="modulepreload" href="logic/turns.js"><link rel="modulepreload" href="logic/area.js">
+<link rel="modulepreload" href="theme.js?v=20261224d"><link rel="modulepreload" href="logic/orbcolor.js?v=20261224d"><link rel="modulepreload" href="logic/orbterms.js?v=20261224d"><link rel="modulepreload" href="screens.js?v=20261224d"><link rel="modulepreload" href="logic/views.js"><link rel="modulepreload" href="logic/pdfdata.js"><link rel="modulepreload" href="logic/ammo.js"><link rel="modulepreload" href="logic/gear.js"><link rel="modulepreload" href="logic/util.js"><link rel="modulepreload" href="logic/hands.js"><link rel="modulepreload" href="logic/kit.js"><link rel="modulepreload" href="logic/basetype.js"><link rel="modulepreload" href="shared.js"><link rel="modulepreload" href="logic/spot.js"><link rel="modulepreload" href="logic/msgs.js"><link rel="modulepreload" href="logic/feeling.js"><link rel="modulepreload" href="logic/room.js"><link rel="modulepreload" href="logic/notes.js"><link rel="modulepreload" href="logic/jump.js"><link rel="modulepreload" href="logic/pnotes.js"><link rel="modulepreload" href="logic/name.js"><link rel="modulepreload" href="logic/orbpowers.js"><link rel="modulepreload" href="logic/gmview.js"><link rel="modulepreload" href="logic/encpick.js"><link rel="modulepreload" href="logic/district.js"><link rel="modulepreload" href="logic/hire.js"><link rel="modulepreload" href="logic/export.js"><link rel="modulepreload" href="logic/items.js"><link rel="modulepreload" href="rules.js?v=20261224d"><link rel="modulepreload" href="logic/combat.js"><link rel="modulepreload" href="logic/wounds.js"><link rel="modulepreload" href="logic/tokens.js"><link rel="modulepreload" href="logic/live.js"><link rel="modulepreload" href="logic/spells.js"><link rel="modulepreload" href="logic/effects.js"><link rel="modulepreload" href="logic/fix.js"><link rel="modulepreload" href="logic/chargen.js"><link rel="modulepreload" href="logic/respec.js"><link rel="modulepreload" href="logic/queue.js"><link rel="modulepreload" href="logic/sim.js"><link rel="modulepreload" href="logic/sheet.js"><link rel="modulepreload" href="logic/maps.js"><link rel="modulepreload" href="logic/npc.js"><link rel="modulepreload" href="logic/corpse.js"><link rel="modulepreload" href="logic/chargen.js?v=20261224d"><link rel="modulepreload" href="logic/confirm.js"><link rel="modulepreload" href="logic/bulk.js"><link rel="modulepreload" href="logic/xp.js"><link rel="modulepreload" href="logic/turns.js"><link rel="modulepreload" href="logic/area.js">
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Creepster&family=Luckiest+Guy&display=swap" rel="stylesheet">
 <style>
   :root { --bg:transparent; --paper:rgba(15,17,28,.55); --ink:#f1f3f9; --dim:#9aa0b8; --accent:#bb99ff; --plus:#5fd38d; --minus:#ff6b6b; }
@@ -1427,9 +1427,9 @@
 </main>
 <script type="module">
 import OBR, { buildImage, buildImageUpload, buildLabel, buildShape } from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
-import { themeWatch, setGame, gameNow, saveTerms, orbWords } from "./theme.js?v=20261224c";
+import { themeWatch, setGame, gameNow, saveTerms, orbWords } from "./theme.js?v=20261224d";
 themeWatch(OBR);
-import { screenWatch, screenPick, screenNow, screenSeen, screenSet } from "./screens.js?v=20261224c";
+import { screenWatch, screenPick, screenNow, screenSeen, screenSet } from "./screens.js?v=20261224d";
 import { fightNext, screenStep, panelSize } from "./logic/views.js";
 import { pdfData, pdfName } from "./logic/pdfdata.js";
 import { NS, KEEP, looseName, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, CWSTATE, CWNO, askReroll, POWER_CARDS, cardOf, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, memOf, HIDDEN, guardRoom, SPOT_KEYS, spotOpened, spotWant, spotApply, spotStartH, spotHideUnder, msgHistHtml, MSG_HIST_CSS, clockBind, clockFollow, myNotesGet, myNotesSet, msgSaveBind, pnTabKeep, msgDing, msgDingListen, msgTyping, pnHidGet, pnHidSet } from "./shared.js";
@@ -1453,11 +1453,11 @@ import { msgUnread, msgReadAdd, msgText, msgAdd, msgsFor, msgPinned, msgTargetOk
 import { handsMode, heldAs, twoHanded, handNumbers, handsKey, handsApply, setHold, holdKey, HOLDS, SETS, startGear, START_AMMO, notHeld, setNeeds, skillGap } from "./logic/hands.js";
 import { ammoMode, ammoKind, isAmmo, isShot, ammoPlan, ammoTake, addAmmo, markAmmo, countOf, asAmmo, AMMO_LOW, AMMO_WORD } from "./logic/ammo.js";
 import { giftOf, giveItem, bagEntry, bagAdd, bagTake, agoText, encounterLoot, creditsOf, parseNotesLoot } from "./logic/items.js";
-import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml, rulesLines, ORB } from "./rules.js?v=20261224c";
+import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml, rulesLines, ORB } from "./rules.js?v=20261224d";
 // Orb Psalm (Dec 13): the rules sheet's Conversion tab (A New Scolos word, B Orb Psalm word) feeds the on-screen word swap
 handsMode(ORB); ammoMode(ORB); // Dec 24 (Jake): arrows, bolts and bags of rocks count down in Orb Psalm; New Scolos doesn't track ammo
 if (ORB) getTab("Conversion").then(v => saveTerms((v || []).slice(1))).catch(() => {});
-import { powerKey } from "./logic/orbterms.js?v=20261224c";
+import { powerKey } from "./logic/orbterms.js?v=20261224d";
 import { ORB_ACTIVE, BEASTS, eduApplies, lessonOrder, mainPower, weakHit, hideRow as hideNote, biteDamage, batsBit } from "./logic/orbpowers.js";
 // this room's game decides how a Combat Option reads and which weapons The Killing Stroke / Kill Shot works with (Dec 24)
 const coDef = (n) => coDef0(n, ORB), ksWeapon = (l) => ksWeapon0(l, ORB);
@@ -1480,7 +1480,7 @@ const BL = limiter(3); // Sheet Bridge: 3 calls at a time from this window, save
 import { cwFreshBox, cwFor, cwBySid, cwIsCorpse, cwHit, cwToggle, cwEnded, cwByCorpse, cwRedirect, cwNewlyDead, cwBurstHere, cwActive } from "./logic/corpse.js";
 import { levelOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTable, canLower, slotChoices, openSlot, skillTotal, isEmptySkillRow, xpTakeBack, xpOver } from "./logic/sheet.js";
 import { NONE, listFor, slotsFor, ownName as kitOwn, kitPick, kitName, kitSet, kitFix, kitWhy, canRename, renameItem } from "./logic/kit.js"; import { baseName } from "./logic/basetype.js";
-import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, bestPlacement, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill, fixDraftType } from "./logic/chargen.js?v=20261224c";
+import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, bestPlacement, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill, fixDraftType } from "./logic/chargen.js?v=20261224d";
 import { tapTwice } from "./logic/confirm.js";
 import { FITS, feelMod, feelLabel, feelBanner, parseFeel, cleanFeel, FEEL_MAX } from "./logic/feeling.js";
 import { bulkRun, bulkSettle, slowTwice } from "./logic/bulk.js";
@@ -2633,6 +2633,7 @@ async function cgShopDraw() {
   let shop; try { shop = starterShop(await shopLoad({ sid: START.sid, tab: START.tab }), START.cap); } catch (e) { box.innerHTML = `<div class="err">${esc2(e.message)}</div>`; return; }
   if (!$("cgShop")) return;
   const sim = ORB ? startBuys(startGear(cg.equip), cg.cart, shop, START_MONEY) : starterGear(cg.equip, cg.cart, shop), spent = cartTotal(cg.cart, shop), left = START_MONEY - spent, items = sim.items || [];
+  if ($("cgLeft")) $("cgLeft").textContent = left.toLocaleString(); // the preview under the shop
   const secs = shopSections(shop), inCart = (n) => cg.cart.find(c => c.n === n)?.qty || 0, pop = !standalone && OBR.isAvailable;
   const html = `<div class="shophd"><b class="flick">${ZERO_SHOP.toUpperCase()}<small class="shopwhere">${ORB ? "On the Knellbridge docks · 100 gold or less" : "Flicker Surplus &amp; Salvage · 1,000 credits or less"}</small></b>${pop ? `<button class="shopx" title="Close the shop">✕</button>` : ""}</div>
     <div class="shoprem">✔ ${ORB ? "You already have your starting weapons and armor free." : "You already have your armor, melee weapon and ranged weapon free."}</div>
@@ -4546,7 +4547,7 @@ async function pdfExport(blank = false) {
   const b = $("pdfGo"), out = $("pdfOut"); if (!b || b.disabled) return; b.disabled = true; b.textContent = "MAKING THE PDF…";
   try {
     const grab = async (u) => { const r = await fetch(new URL(u, location.href)); if (!r.ok) throw new Error("a font didn't load"); return r.arrayBuffer(); };
-    const [PL, fk, draw, head, d, pic] = await Promise.all([import("./vendor/pdf-lib.js"), import("./vendor/fontkit.js"), import("./logic/pdfsheet.js?v=20261224c"), grab(ORB ? "fonts/grenze-gotisch.ttf" : "fonts/bangers.ttf"),
+    const [PL, fk, draw, head, d, pic] = await Promise.all([import("./vendor/pdf-lib.js"), import("./vendor/fontkit.js"), import("./logic/pdfsheet.js?v=20261224d"), grab(ORB ? "fonts/grenze-gotisch.ttf" : "fonts/bangers.ttf"),
       blank ? pdfData({ orb: ORB, gear: [] }) : pdfGather(), blank ? null : pdfPic()]);
     const url = URL.createObjectURL(new Blob([await draw.drawSheet(PL, fk.default, { head }, d, pic)], { type: "application/pdf" })), name = pdfName(d);
     const a = document.createElement("a"); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
@@ -4633,7 +4634,7 @@ async function sheetPreview() {
   const extra = cg.god ? `God: ${cg.god}` : cg.major ? `Major: ${cg.major} · Minor: ${cg.minor}` : "";
   const gear = ORB ? startGear(cg.equip).map(x => isAmmo(x) ? `${x.n} (${x.qty})` : x.n) : [e.armor, e.melee, e.ranged].filter(Boolean), other = cg.gear.split("\n").map(x => x.trim()).filter(Boolean);
   return `<div class="shp">
-    <div class="shead"><div class="shn"><b>${esc2(cg.name.trim() || "Unnamed")}</b><small>${esc2(cg.type)} · Level 0 · ${(START_MONEY - cgSpent()).toLocaleString()} credits${cg.xpOn && cg.xp ? ` · ${cg.xp} XP to spend` : ""}</small></div></div>
+    <div class="shead"><div class="shn"><b>${esc2(cg.name.trim() || "Unnamed")}</b><small>${esc2(cg.type)} · Level 0 · <span id="cgLeft">${(START_MONEY - cgSpent()).toLocaleString()}</span> credits${cg.xpOn && cg.xp ? ` · ${cg.xp} XP to spend` : ""}</small></div></div>
     <div class="stab">VITALITY TRACK</div>
     <div class="vit">${wounds.map(t => { const m = t.match(/^(\S+)\s+(.*)$/) || [, t, ""]; return `<div class="box"><b>${esc2(m[1])}</b>${esc2(m[2])}<span class="chk"></span></div>`; }).join("")}</div>
     <div class="g2b"><div class="fld"><small>Extraordinary Power</small><div>${esc2(cg.power || "—")}</div>${extra ? `<div class="pwl">${esc2(extra)}</div>` : ""}</div><div class="fld c"><small>Used Today</small><span class="chk"></span></div></div>

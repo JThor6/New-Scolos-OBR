@@ -1,7 +1,7 @@
 // ORB PSALM COLOURS (Jake, Dec 13 2026): no purples, no browns. Stark like Symphony of the Night:
 // near-black and charcoal greys, silver-white text, crimson for headings, borders and accents.
 // Every purple / blue / magenta in the New Scolos look is turned into one of those by rule, so colours added later
-// never slip through. Reds, greens, golds and plain greys are left alone (pluses, minuses, wounds keep their meaning).
+// never slip through. The shops' neon green too. Reds, other greens, golds and plain greys are left alone (pluses, minuses, wounds keep their meaning).
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
@@ -23,7 +23,7 @@ export function fromHsl(h, s, l) {
 // one colour -> its Orb Psalm colour
 export function orbColor(r, g, b) {
   const [h, s, l] = toHsl(r, g, b);
-  const cool = h >= 195 && h <= 335 && s > 0.06;
+  const cool = (h >= 195 && h <= 335 || h >= 62 && h <= 95) && s > 0.06; // 62-95: the shops' neon green (Dec 24)
   if (!cool) return [r, g, b];
   if (l <= 0.35) { const v = Math.round(l * 0.6 * 255); return [v, v, v]; }        // panels, backgrounds: near-black charcoal
   if (s >= 0.35 && l < 0.8) return fromHsl(352, 0.55, clamp(l * 0.75, 0.28, 0.4));   // headings, borders, accents: blood red
