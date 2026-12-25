@@ -47,3 +47,10 @@ test("turnSkipTags: dead always skipped, KO'd only with the KO skip on, standing
   assert.equal(turnSkipTags("Jead Merc", t, true), null);
   assert.equal(turnSkipTags("x", {}, true), null);
 });
+
+// Dec 25 (Jake): the combat skills glow only when it's your turn
+import { isTurnOf } from "../logic/turns.js";
+test("your turn: only the character whose turn it is, only while the fight runs", () => {
+  const md = fight({ cur: "b" });
+  assert.equal(isTurnOf(md, "Mort"), true); assert.equal(isTurnOf(md, "Raxx"), false); assert.equal(isTurnOf(md, ""), false);
+  assert.equal(isTurnOf(fight({ cur: "" }), "Mort"), false); assert.equal(isTurnOf(fight({ cur: "b", open: false }), "Mort"), false); assert.equal(isTurnOf({}, "Mort"), false); });

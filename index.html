@@ -865,9 +865,10 @@
   .ksbar { display:flex; gap:8px; align-items:flex-start; margin:4px 0 8px; padding:7px 9px; border:2px solid #e04a3f; border-radius:8px; background:rgba(150,25,25,.45); color:#ffe3e0; font-size:12.5px; line-height:1.4; } .ksbar[hidden] { display:none; }
   .ksbar b { color:#ff6b5e; font-size:13.5px; letter-spacing:.5px; } .ksbar span { flex:1; }
   .ksbar button { background:none; border:1px solid #e04a3f; border-radius:5px; color:#ffe3e0; cursor:pointer; font-weight:800; width:24px; height:24px; }
-  /* Dec 25 (Jake): the skills you fight with, during a fight. One soft swell as it starts, then a quiet steady edge */
-  #shbody .skc.fgt { border-color:#8f78dd; background:rgba(74,56,140,.34); box-shadow:0 0 7px rgba(143,120,221,.42); animation:fgtIn 1.3s ease-in-out 2; }
-  @keyframes fgtIn { 50% { box-shadow:0 0 15px rgba(143,120,221,.8); } } @media (prefers-reduced-motion: reduce) { #shbody .skc.fgt { animation:none; } }
+  /* Dec 25 (Jake): the skills you fight with, on your turn: a slow breathing glow around the edge. No fill: a filled one looked like a spent power */
+  #shbody .skc.fgt { --fg:214,204,255; animation:fgtB 2.8s ease-in-out infinite; } body.orb #shbody .skc.fgt { --fg:226,92,108; }
+  @keyframes fgtB { 0%, 100% { border-color:rgba(var(--fg),.28); box-shadow:0 0 2px rgba(var(--fg),.08); } 50% { border-color:rgba(var(--fg),.85); box-shadow:0 0 9px rgba(var(--fg),.5); } }
+  @media (prefers-reduced-motion: reduce) { #shbody .skc.fgt { animation:none; border-color:rgba(var(--fg),.6); box-shadow:0 0 6px rgba(var(--fg),.3); } }
   .skc.ksatk { outline:2px solid #e04a3f; outline-offset:-1px; background:rgba(150,25,25,.35) !important; }
   .skc.ksatk { animation:kspulse 1.6s ease-in-out infinite; } /* Nov 30 night #9: the attacks Kill Shot works with pulse a little */
   @keyframes kspulse { 50% { outline-color:#ff8a7f; box-shadow:0 0 12px rgba(255,90,80,.55); } }
@@ -1475,7 +1476,7 @@ import { FITS, feelMod, feelLabel, feelBanner, parseFeel, cleanFeel, FEEL_MAX } 
 import { bulkRun, bulkSettle, slowTwice } from "./logic/bulk.js";
 import { xpRows, xpAward, attendFrom, groupOk, sessionSheet, attendWho } from "./logic/xp.js";
 import { startBuys, clearHands, SHOP_SOLD, stockLeft, stockSell, isThrownItem, grenadeInfo, isBag, isHeel, heelOn, inHeel, hideInHeel, LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, gearUndoOk, GEAR_UNDO_MS, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, CREDITS_MAX, keepPins, healItemTap, isHealItem, healItemSteps, healItemOk, healUsedUp, ZERO_SHOP, isSpareSec, spareNote, startShop, shopSections } from "./logic/gear.js";
-import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow, initReorder } from "./logic/turns.js";
+import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow, initReorder, isTurnOf } from "./logic/turns.js";
 import { withinFt, bulletStopAllyOn } from "./logic/area.js";
 import { TOKEN_RINGS, TOKEN_FT, tokenName, tokenKey, isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, selTargetNames, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList , swapPlan} from "./logic/tokens.js";
 
@@ -2258,14 +2259,14 @@ function coSlots() {
 }
 let mgrOn = false; // Sheet Manager view on/off (per sheet view)
 // ---------------- COMBAT SKILLS (Jake, Dec 25) ----------------
-// While a fight runs, the skills you attack or cast with glow softly, so players see at a glance what to do. Every other skill stays
+// On your turn in a fight, the skills you attack or cast with glow softly, so players see at a glance what to do. Every other skill stays
 // as it is: anything can be used in a fight. The switch by TARGETS turns it off (on to start). Which skills: fightSkills, logic/combat.js.
 const hlOn = () => store.get("ns.skillGlow") !== "0", hlTxt = () => "HIGHLIGHT COMBAT SKILLS: " + (hlOn() ? "ON" : "OFF");
-const hlBtn = () => standalone ? "" : `<button id="hlb" class="tgtme ${hlOn() ? "on" : ""}" title="On: during a fight, the skills you attack with glow a little. You can still use any skill.">${hlTxt()}</button>`;
+const hlBtn = () => standalone ? "" : `<button id="hlb" class="tgtme ${hlOn() ? "on" : ""}" title="On: when it's your turn in a fight, the skills you attack with glow a little. You can still use any skill.">${hlTxt()}</button>`;
 let hlPeek = 0; // turned on outside a fight: a short look at what it does
 function skillGlow() {
   const rows = [...document.querySelectorAll("#shbody .skc")]; if (!rows.length) return;
-  const on = !standalone && hlOn() && (!!(actMd || lastMd)?.[INIT]?.open || Date.now() < hlPeek), L = layout();
+  const on = !standalone && hlOn() && (isTurnOf(actMd || lastMd, myChar()) || Date.now() < hlPeek), L = layout();
   const list = rows.map(el => { const i = +(el.querySelector("[data-inf^='sk:']")?.dataset.inf.slice(3) || 0); return { n: V("B" + i), trained: i >= L.trained[0] && i <= L.trained[1] }; }), hit = on ? fightSkills(list) : [];
   rows.forEach((el, k) => el.classList.toggle("fgt", hit.includes(k)));
 }
@@ -2347,7 +2348,7 @@ function drawSheet() { if (ORB) handsSync();
   if ($("tgtme")) $("tgtme").onclick = (e) => { e.stopPropagation(); flipTgt(); };
   if ($("camme")) $("camme").onclick = (e) => { e.stopPropagation(); flipCam(); };
   if ($("hlb")) $("hlb").onclick = (e) => { e.stopPropagation(); store.set("ns.skillGlow", hlOn() ? "0" : "1"); const b = $("hlb"); b.textContent = hlTxt(); b.classList.toggle("on", hlOn());
-    hlPeek = hlOn() ? Date.now() + 2500 : 0; skillGlow(); if (hlPeek) setTimeout(skillGlow, 2600); };
+    hlPeek = hlOn() ? Date.now() + 5600 : 0; skillGlow(); if (hlPeek) setTimeout(skillGlow, 5650); };
   if ($("diceb")) $("diceb").onclick = (e) => { e.stopPropagation(); diceSet(diceStep(dicePick())); $("diceb").textContent = diceLabel(dicePick()); };
   if ($("scrb")) $("scrb").onclick = (e) => { e.stopPropagation(); screenSet(screenStep(screenPick())); $("scrb").textContent = scrLabel(); applySize(); };
   if ($("ptme")) $("ptme").onclick = (e) => { e.stopPropagation(); store.set(PTGT_KEY(), pTgtOn() ? "0" : "1"); if (!pTgtOn()) pTgt = [];

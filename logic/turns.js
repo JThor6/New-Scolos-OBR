@@ -1,5 +1,6 @@
 // Moving the initiative turn (NEXT TURN, END TURN, START TURNS, picking a name on the bar). Pure.
 import { INIT, initEntries, initMove, turnNames, memOf } from "../shared.js";
+import { sameName } from "../shared.js";
 import { nm } from "./util.js";
 
 // Everything that says whose turn it is, as one string: two screens that show the same key show the same turn
@@ -67,3 +68,6 @@ export function initReorder(list, id, d) {
   }
   return out;
 }
+
+// Is it this character's turn right now? (Jake, Dec 25: the combat skills glow only on your own turn)
+export const isTurnOf = (md, name) => { const c = turnNames(md).cur; return !!c && !!name && sameName(c, name); };
