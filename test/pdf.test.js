@@ -68,3 +68,7 @@ import { noteFit } from "../logic/pdfdata.js";
 test("a long item note ends at the end of a phrase, never in dots", () => { const ok = (n) => (q) => q.length <= n;
   assert.equal(noteFit("Meters, cutters, patch kits: needed for ship and machine repairs", ok(40)), "Meters, cutters, patch kits"); assert.equal(noteFit("Stick it on your neck and breathe anything: water, smoke", ok(45)), "Stick it on your neck and breathe anything");
   assert.equal(noteFit("Filters chemicals (filter 0)", ok(60)), "Filters chemicals (filter 0)"); assert.equal(noteFit("One very long run of words with no stops at all", ok(10)), ""); });
+test("the 2 healing boxes sit in the Vitality Track band, and today's are ticked", async () => { // Dec 25 (Jake)
+  for (const orb of [false, true]) { const b = await drawSheet(PL, fk, font(orb), pdfData({ orb, V: V({ C4: "Mercenary" }), healUsed: 1 })), form = (await PL.PDFDocument.load(b)).getForm();
+    const h = form.getFields().filter(x => /^HealItem/.test(x.getName())), w = form.getFields().find(x => /^Wound1/.test(x.getName())), top = (x) => x.acroField.getWidgets()[0].getRectangle();
+    assert.equal(h.length, 2); assert.deepEqual(h.map(x => x.isChecked()), [true, false]); for (const x of h) { const d = top(x).y - top(w).y; assert.ok(d > 40 && d < 75, "above the wound boxes: " + d); } } });

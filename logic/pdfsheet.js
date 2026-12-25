@@ -63,7 +63,10 @@ export async function drawSheet(PL, fk, fonts, d, pic = null) {
     page.pushOperators(PL.pushGraphicsState(), PL.moveTo(cx + r, cy), PL.appendBezierCurve(cx + r, cy + k, cx + k, cy + r, cx, cy + r), PL.appendBezierCurve(cx - k, cy + r, cx - r, cy + k, cx - r, cy), PL.appendBezierCurve(cx - r, cy - k, cx - k, cy - r, cx, cy - r), PL.appendBezierCurve(cx + k, cy - r, cx + r, cy - k, cx + r, cy), PL.closePath(), PL.clip(), PL.endPath());
     page.drawImage(im, { x: cx - r + (dd - iw) * fx / 100, y: cy + r - (dd - ih) * fy / 100 - ih, width: iw, height: ih }); page.pushOperators(PL.popGraphicsState()); } catch {}
   else label("Portrait", pcx - PR, pcy + 2, { align: "c", w: 2 * PR, c: T.faint });
-  const vx = M + 2 * PR + 12, vw = W - M - vx; heading("Vitality Track", vx, y, vw, "Mark the damage you take. Box full? Mark the next one to the right. Healing slides every mark left.");
+  const vx = M + 2 * PR + 12, vw = W - M - vx, vn = "Mark the damage you take. Box full? Mark the next one to the right. Healing slides every mark left."; heading("Vitality Track", vx, y, vw, vn);
+  // Dec 25 (Jake): the 2 healing items a day sit in this band, between the title and the note (they were at the bottom of the page)
+  { const a = vx + 7 + textWidth(head, d.orb ? "Vitality Track" : "VITALITY TRACK", d.orb ? 12 : 11), b = vx + vw - 6 - textWidth(reg, vn, 6), ht = "Healing items used on you today", hz = fit(ht, bold, 6, b - a - 40), hwd = textWidth(bold, ht, hz), hx = a + (b - a - hwd - 26) / 2;
+    text(ht, hx, y + 9.4, hz, { f: bold, c: T.ink }); for (let i = 0; i < 2; i++) tick("HealItem" + i, i < d.healUsed, hx + hwd + 4 + i * 13, y + 2.5, 9); }
   box(vx, y + 17, vw, 60); const cw = vw / 7;
   [["1-2", "Light Wound"], ["1-2", "Light Wound"], ["1-2", "Light Wound"], ["3-4", "Medium Wound"], ["5-6", "Critical Wound", "-1 to all rolls"], ["7-8", "Down & KO'ed", "-1 to all rolls"], ["9+", "Dead"]].forEach(([rg, nm, pen], i) => { const x = vx + i * cw;
     if (i) line(x, y + 18, x, y + 76); text(rg, x, y + 29.5, 11, { f: bold, align: "c", w: cw }); text(nm, x, y + 38.5, 6.6, { align: "c", w: cw }); if (pen) text(pen, x, y + 45.5, 5.6, { f: bold, align: "c", w: cw, c: T.acc }); tick("Wound" + (i + 1), d.wounds[i], x + cw / 2 - 9, y + 52, 18); });
@@ -119,7 +122,6 @@ export async function drawSheet(PL, fk, fonts, d, pic = null) {
   { const L = g.stash.length, cN = L <= 8 ? 1 : L <= 24 ? 2 : 3, sr = L <= 16 ? 8 : 12, sh = gh / sr, cW = sw / cN, st = join(g.stash, cN * sr); // more things: more columns, then shorter rows
     for (let i = 0; i < sr; i++) { const yy = ly0 + i * sh; if (i) line(sx, yy, sx + sw, yy, T.faint, .5); for (let c = 0; c < cN; c++) val("Stash" + (c * sr + i), st[c * sr + i] || "", sx + c * cW + 2, yy + .5, cW - 4, sh - 1, Math.min(cN === 1 ? 8 : 7, sh * .7)); }
     for (let c = 1; c < cN; c++) line(sx + c * cW, ly0, sx + c * cW, ly0 + gh, T.faint, .5); }
-  const heal = 14; text("Healing items used on you today (2 a day)", M, H - 11, 6, { c: T.soft }); for (let i = 0; i < 2; i++) tick("HealItem" + i, i < d.healUsed, M + 116 + i * heal, H - 18.5, 9);
   text(d.orb ? "Orb Psalm" : "New Scolos", M, H - 11, 6, { c: T.soft, align: "r", w: IW });
 
   // =============================================================== PAGE 2+: Mages and Priests only
