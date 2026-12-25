@@ -1480,7 +1480,7 @@ import { fightSkills, fitLabel, actSlot, actMerge, actSplit, overclockFx, overcl
 import { fxAlive, fxMine, fxPlan, fxAct, fxStack, holdFree, saveDone, saveTurnClears } from "./logic/effects.js";
 import { attrStartCost, attrFixCells, skillFixCells, xpFixCells } from "./logic/fix.js";
 import { checkSkills, checkAttrs, guessStarts, respecSummary, START_SLOTS, setOf, applySet, swapInSet, specSplit, specName, specErrors } from "./logic/respec.js";
-import { cellQueue, withTimeout, limiter, sharer } from "./logic/queue.js";
+import { cellQueue, withTimeout, limiter, sharer, saveLine } from "./logic/queue.js";
 import { heroFromSheet, monstersFromTracker, simBrief, pctSpan } from "./logic/sim.js";
 import { roomClean, bytesOf, staleInit, rollsPatch, handsStale } from "./logic/room.js";
 import { rawStore, liveOf, liveApply, liveDiff, liveFresh, isLiveBody, liveWins } from "./logic/live.js";
@@ -2664,7 +2664,7 @@ function cgShopReq(q) {
 // The character's "Gear" tab (read with the sheet). Armor and the two hands are their own slots; the Loadout is what you
 // carry (8 points: S 1, M 2, L 4; can't go over); the Stash House is everything else you own (ship, locker, safehouse).
 // (Dec 8: the UPGRADE TO LOADOUT button is gone; the Origins characters were moved over by hand.)
-const gearState = new Map(); let gearBusy = "", gearOpen = -1, shopOn = false, shopV = null, gearMsg = "";
+const gearState = new Map(), gearLine = saveLine(); let gearBusy = "", gearOpen = -1, shopOn = false, shopV = null, gearMsg = "";
 const gearNow = () => { const id = sheetId(); const g = gearState.has(id) ? gearState.get(id) : cache.get("gear." + id);
   return g ? shopSizes(g, shopV || cache.get("shop.|")?.v || []) : g; }; // Dec 7: the shop sets the size of what it sells
 const newShopHtml = () => gearEdit() && newShopper() && !shopOn ? `<div class="newshop"><button id="newShopGo" class="newshopb">🛒 NEW CHARACTER: GO SHOPPING<small>${(num(V("F7")) ?? 0).toLocaleString()} credits at ${ORB ? "" : "the "}${ZERO_SHOP}. Your armor and weapons are already free.</small></button><button id="newShopX" class="shopx" title="Done shopping">✕</button></div>` : "";
@@ -3356,11 +3356,14 @@ async function saveGear(items, credits) {
   // Dec 8: the deployed bridge's gear save stops at a billion credits. Over that, the credits go first in their own save
   // (and come back if the gear doesn't save), so no new deployment is needed.
   const big = credits > 1e9, post = (b) => bridgePost({ id, ...b }).catch(e => ({ ok: false, error: e.message }));
-  let r = big ? await post({ cells: { F7: credits } }) : { ok: true };
-  if (r?.ok) { r = await post({ gear: gearRows(items), ...(ORB ? { hands: handsKey(handNumbers(items, num(V("C8")) ?? 0)) } : {}), ...(credits != null && !big ? { credits } : {}) });
-    if (!r?.ok && big && num(oldCr) != null) await post({ cells: { F7: num(oldCr) } }); }
-  gearBusy = ""; writeGen++;
-  if (!r?.ok) { gearState.set(id, old); cache.set("gear." + id, old ?? null); if (credits != null) setCell("F7", oldCr);
+  // Dec 25: one gear save at a time per sheet (logic/queue.js saveLine), so a slow one can't undo a newer one
+  const r = await gearLine.run(id, async () => {
+    let r = big ? await post({ cells: { F7: credits } }) : { ok: true };
+    if (r?.ok) { r = await post({ gear: gearRows(items), ...(ORB ? { hands: handsKey(handNumbers(items, num(V("C8")) ?? 0)) } : {}), ...(credits != null && !big ? { credits } : {}) });
+      if (!r?.ok && big && num(oldCr) != null) await post({ cells: { F7: num(oldCr) } }); }
+    return r; }, credits == null);
+  if (!gearLine.busy(id)) { if (gearBusy === id) gearBusy = ""; } writeGen++;
+  if (!r?.ok) { gearState.set(id, old); cache.set("gear." + id, old ?? null); if (credits != null && sheetId() === id) setCell("F7", oldCr);
     gearMsg = "Didn't save: " + (r?.error || "no answer") + (/gear/i.test(r?.error || "") ? "" : " (if this keeps happening, the Sheet Bridge needs its new version)"); gearRedraw(); return false; }
   return true;
 }
