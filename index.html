@@ -7,7 +7,7 @@
 <title>New Scolos Dice</title>
 <!-- Every module this page uses, fetched at once (test/preload.test.js keeps the list right) -->
 <link rel="preconnect" href="https://script.google.com"><link rel="modulepreload" href="https://esm.sh/@owlbear-rodeo/sdk@3.1.0">
-<link rel="modulepreload" href="theme.js?v=20261225a"><link rel="modulepreload" href="logic/orbcolor.js?v=20261225a"><link rel="modulepreload" href="logic/orbterms.js?v=20261225a"><link rel="modulepreload" href="screens.js?v=20261225b"><link rel="modulepreload" href="logic/views.js"><link rel="modulepreload" href="logic/pdfdata.js"><link rel="modulepreload" href="logic/ammo.js"><link rel="modulepreload" href="logic/gear.js"><link rel="modulepreload" href="logic/util.js"><link rel="modulepreload" href="logic/hands.js"><link rel="modulepreload" href="logic/kit.js"><link rel="modulepreload" href="logic/basetype.js"><link rel="modulepreload" href="shared.js"><link rel="modulepreload" href="logic/spot.js"><link rel="modulepreload" href="logic/msgs.js"><link rel="modulepreload" href="logic/feeling.js"><link rel="modulepreload" href="logic/room.js"><link rel="modulepreload" href="logic/notes.js"><link rel="modulepreload" href="logic/jump.js"><link rel="modulepreload" href="logic/pnotes.js"><link rel="modulepreload" href="logic/name.js"><link rel="modulepreload" href="logic/orbpowers.js"><link rel="modulepreload" href="logic/gmview.js"><link rel="modulepreload" href="logic/encpick.js"><link rel="modulepreload" href="logic/district.js"><link rel="modulepreload" href="logic/hire.js"><link rel="modulepreload" href="logic/export.js"><link rel="modulepreload" href="logic/items.js"><link rel="modulepreload" href="rules.js?v=20261225a"><link rel="modulepreload" href="logic/combat.js"><link rel="modulepreload" href="logic/wounds.js"><link rel="modulepreload" href="logic/tokens.js"><link rel="modulepreload" href="logic/live.js"><link rel="modulepreload" href="logic/spells.js"><link rel="modulepreload" href="logic/effects.js"><link rel="modulepreload" href="logic/fix.js"><link rel="modulepreload" href="logic/chargen.js"><link rel="modulepreload" href="logic/respec.js"><link rel="modulepreload" href="logic/queue.js"><link rel="modulepreload" href="logic/sim.js"><link rel="modulepreload" href="logic/sheet.js"><link rel="modulepreload" href="logic/maps.js"><link rel="modulepreload" href="logic/npc.js"><link rel="modulepreload" href="logic/corpse.js"><link rel="modulepreload" href="logic/chargen.js?v=20261225a"><link rel="modulepreload" href="logic/confirm.js"><link rel="modulepreload" href="logic/bulk.js"><link rel="modulepreload" href="logic/xp.js"><link rel="modulepreload" href="logic/turns.js"><link rel="modulepreload" href="logic/area.js">
+<link rel="modulepreload" href="theme.js?v=20261225b"><link rel="modulepreload" href="logic/orbcolor.js?v=20261225a"><link rel="modulepreload" href="logic/orbterms.js?v=20261225a"><link rel="modulepreload" href="screens.js?v=20261225b"><link rel="modulepreload" href="logic/views.js"><link rel="modulepreload" href="logic/pdfdata.js"><link rel="modulepreload" href="logic/ammo.js"><link rel="modulepreload" href="logic/gear.js"><link rel="modulepreload" href="logic/util.js"><link rel="modulepreload" href="logic/hands.js"><link rel="modulepreload" href="logic/kit.js"><link rel="modulepreload" href="logic/basetype.js"><link rel="modulepreload" href="logic/deal.js"><link rel="modulepreload" href="shared.js"><link rel="modulepreload" href="logic/spot.js"><link rel="modulepreload" href="logic/msgs.js"><link rel="modulepreload" href="logic/feeling.js"><link rel="modulepreload" href="logic/room.js"><link rel="modulepreload" href="logic/notes.js"><link rel="modulepreload" href="logic/jump.js"><link rel="modulepreload" href="logic/pnotes.js"><link rel="modulepreload" href="logic/name.js"><link rel="modulepreload" href="logic/orbpowers.js"><link rel="modulepreload" href="logic/gmview.js"><link rel="modulepreload" href="logic/encpick.js"><link rel="modulepreload" href="logic/district.js"><link rel="modulepreload" href="logic/hire.js"><link rel="modulepreload" href="logic/export.js"><link rel="modulepreload" href="logic/items.js"><link rel="modulepreload" href="rules.js?v=20261225a"><link rel="modulepreload" href="logic/combat.js"><link rel="modulepreload" href="logic/wounds.js"><link rel="modulepreload" href="logic/tokens.js"><link rel="modulepreload" href="logic/live.js"><link rel="modulepreload" href="logic/spells.js"><link rel="modulepreload" href="logic/effects.js"><link rel="modulepreload" href="logic/fix.js"><link rel="modulepreload" href="logic/chargen.js"><link rel="modulepreload" href="logic/respec.js"><link rel="modulepreload" href="logic/queue.js"><link rel="modulepreload" href="logic/sim.js"><link rel="modulepreload" href="logic/sheet.js"><link rel="modulepreload" href="logic/maps.js"><link rel="modulepreload" href="logic/npc.js"><link rel="modulepreload" href="logic/corpse.js"><link rel="modulepreload" href="logic/chargen.js?v=20261225a"><link rel="modulepreload" href="logic/confirm.js"><link rel="modulepreload" href="logic/bulk.js"><link rel="modulepreload" href="logic/xp.js"><link rel="modulepreload" href="logic/turns.js"><link rel="modulepreload" href="logic/area.js">
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Creepster&family=Luckiest+Guy&display=swap" rel="stylesheet">
 <style>
   :root { --bg:transparent; --paper:rgba(15,17,28,.55); --ink:#f1f3f9; --dim:#9aa0b8; --accent:#bb99ff; --plus:#5fd38d; --minus:#ff6b6b; }
@@ -1385,7 +1385,7 @@
   .fvit { font:800 11px system-ui, sans-serif; letter-spacing:.4px; min-height:36px; padding:6px 11px; border-radius:8px; background:rgba(40,36,64,.95); border:1px solid #4a4170; color:#b9aede; cursor:pointer; } .fvit b { font-size:13px; letter-spacing:0; color:#ece6ff; }
   #shbody.fview .vit .box { min-height:74px; } #shbody.fview .vit .chk { width:24px; height:24px; }
   #shbody.fview .ptgt .pt { min-height:34px; font-size:13px; } #shbody.fview .cob { font-size:15px; padding:4px 0; } #shbody.fview .pwb { font-size:14px; padding:3px 0; } #shbody.fview .pwl div { line-height:1.7; }
-  .discw { display:flex; justify-content:center; align-items:center; gap:18px; flex-wrap:wrap; } #scrb { opacity:.6; } #scrb:hover { opacity:1; }
+  .discw { display:flex; justify-content:center; align-items:center; gap:18px; flex-wrap:wrap; } #scrb, #diceb { opacity:.6; } #scrb:hover, #diceb:hover { opacity:1; }
   body.orb #shbody .rd.fvatk { background:#161616; border-color:#5a5a5a; color:#ececec; border-radius:3px; } body.orb #shbody .rd.fvatk:hover { background:#222; } body.orb #shbody .rd.fvdef { background:#120a0b; border-color:#8e2130; }
   .ldtile i.ammon { font-size:15px; font-weight:800; color:#fff; } .fvammo { display:inline-flex; align-items:center; gap:4px; cursor:default; } .gq0, .fvammo.gq0, .ldtile i.gq0 { color:#ff8f8f !important; } .ammoset .gsz2 { width:auto; min-width:34px; }
   body.orb .fvit { background:#141414; border-color:#4a4a4a; color:#a8a8a8; border-radius:3px; } body.orb .fvit b { color:#ececec; }
@@ -1428,7 +1428,7 @@
 </main>
 <script type="module">
 import OBR, { buildImage, buildImageUpload, buildLabel, buildShape } from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
-import { themeWatch, setGame, gameNow, saveTerms, orbWords } from "./theme.js?v=20261225a";
+import { themeWatch, setGame, gameNow, saveTerms, orbWords, dealtNow, dicePick, diceSet } from "./theme.js?v=20261225b"; import { dealCards, turnCard, diceLabel, diceStep } from "./logic/deal.js";
 themeWatch(OBR);
 import { screenWatch, screenPick, screenNow, screenSeen, screenSet } from "./screens.js?v=20261225b";
 import { fightNext, screenStep, panelSize } from "./logic/views.js";
@@ -1531,12 +1531,13 @@ function spin(r) {
   return new Promise((done) => {
     $("last").innerHTML = `<div class="card big"><div class="who">Rolling…</div><div class="dice">${
       r.dice.map((_, i) => `<div class="die" id="d${i}"></div>`).join("")}${r.mod ? `<span class="modtag">${fmt(r.mod)}</span>` : ""}<span class="total" id="tot">?</span></div></div>`;
-    let locked = 0;
-    const tick = setInterval(() => {
+    let locked = 0; const cards = dealtNow(); // Orb Psalm: dealt cards (logic/deal.js), same beat
+    if (cards) dealCards([0, 1, 2, 3].map(i => $("d" + i)));
+    const tick = cards ? 0 : setInterval(() => {
       for (let i = locked; i < 4; i++) { const d = rollDie(), el = $("d" + i); el.className = cls(d); el.textContent = face(d); }
     }, 70);
     const lockNext = () => {
-      const el = $("d" + locked); el.className = cls(r.dice[locked]); el.textContent = face(r.dice[locked]);
+      const el = $("d" + locked); if (cards) turnCard(el, r.dice[locked]); else { el.className = cls(r.dice[locked]); el.textContent = face(r.dice[locked]); }
       locked++;
       if (locked < 4) return setTimeout(lockNext, 350);
       clearInterval(tick);
@@ -2359,7 +2360,7 @@ function drawSheet() { if (ORB) handsSync();
     ${drawer("notes", "NOTES", "", notes.length ? `<div class="lbox">${lines(notes)}</div>` : "")}
     </div>
     <div id="sherr" class="err" data-fv="0" hidden></div>
-    <div class="discw" data-fv="9">${isGM ? "" : `<button id="disc" class="discb" title="Pick a different character">⇄ Switch character</button>`}<button id="scrb" class="discb" title="How big things are on this screen. Tap to change. Auto works it out from your screen.">${scrLabel()}</button></div>`;
+    <div class="discw" data-fv="9">${isGM ? "" : `<button id="disc" class="discb" title="Pick a different character">⇄ Switch character</button>`}<button id="scrb" class="discb" title="How big things are on this screen. Tap to change. Auto works it out from your screen.">${scrLabel()}</button>${ORB ? `<button id="diceb" class="discb" title="How your dice look when you roll: cards dealt and turned over, or the classic spinning dice. Only changes what you see.">${diceLabel(dicePick())}</button>` : ""}</div>`;
   $("shbody").classList.toggle("fview", fvOn());
   fillPowers(); bindInfo(); updateKS(); updateActive(); publishActive(); bindPt(); pogQuick(); fxDraw(); bindGear();
   if ("BCDEFG".split("").some(c => V(c + "16"))) tip("wound", "You're hurt. Wound penalties are added to your rolls for you. HEAL moves wounds back to the left.");
@@ -2375,6 +2376,7 @@ function drawSheet() { if (ORB) handsSync();
   if ($("camme")) $("camme").onclick = (e) => { e.stopPropagation(); flipCam(); };
   if ($("fvb")) $("fvb").onclick = (e) => { e.stopPropagation(); fvSet(!fvOn()); };
   if ($("fvauto")) $("fvauto").onclick = (e) => { e.stopPropagation(); store.set("ns.fviewAuto", fvAuto() ? "0" : "1"); const b = $("fvauto"); b.textContent = fvAutoTxt(); b.classList.toggle("on", fvAuto()); if (fvAuto()) { fvWas = null; fvSync(actMd || lastMd); } };
+  if ($("diceb")) $("diceb").onclick = (e) => { e.stopPropagation(); diceSet(diceStep(dicePick())); $("diceb").textContent = diceLabel(dicePick()); };
   if ($("scrb")) $("scrb").onclick = (e) => { e.stopPropagation(); screenSet(screenStep(screenPick())); $("scrb").textContent = scrLabel(); applySize(); };
   if ($("ptme")) $("ptme").onclick = (e) => { e.stopPropagation(); store.set(PTGT_KEY(), pTgtOn() ? "0" : "1"); if (!pTgtOn()) pTgt = [];
     const b = $("ptme"); b.textContent = "TARGETS: " + (pTgtOn() ? "ON" : "OFF"); b.classList.toggle("on", pTgtOn()); pTgtDraw(); };

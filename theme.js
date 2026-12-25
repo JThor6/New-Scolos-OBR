@@ -4,6 +4,7 @@
 // The choice is a room setting (everyone in the room sees it) and is copied to this browser so every pop-up
 // (rolls, messages, initiative bar...) matches straight away.
 import { orbSwap } from "./logic/orbcolor.js?v=20261225a";
+import { DEAL_CSS, DICE_KEY, dealtDice } from "./logic/deal.js";
 import { DEFAULT_TERMS, mergeTerms, termRegex, swapTerms } from "./logic/orbterms.js?v=20261225a";
 export const GAME_KEY = "com.newscolos/game"; // room metadata: "orb" or "" (New Scolos)
 const LOCAL = "ns.game";
@@ -55,6 +56,11 @@ export const orbWords = (t) => { if (gameNow() !== "orb") return t; loadTerms();
 export function patchNotices(OBR) { try { const n = OBR?.notification; if (!n?.show || n.__orb) return; const show = n.show.bind(n); n.show = (m, k) => show(orbWords(m), k); n.__orb = 1; } catch {} }
 export const gameNow = () => { try { return localStorage.getItem(LOCAL) === "orb" ? "orb" : "scolos"; } catch { return "scolos"; } };
 let cur = "", mo = null;
+// Orb Psalm dice as dealt cards, unless this player picked the classic ones (logic/deal.js)
+export const dicePick = () => { try { return localStorage.getItem(DICE_KEY) || ""; } catch { return ""; } };
+export const dealtNow = () => dealtDice(gameNow(), dicePick());
+export function diceLook() { document.body?.classList.toggle("dealt", dealtNow()); }
+export function diceSet(p) { try { p ? localStorage.setItem(DICE_KEY, p) : localStorage.removeItem(DICE_KEY); } catch {} diceLook(); }
 
 function inline(el, on) {
   const o = el.getAttribute("data-ns-style");
@@ -74,9 +80,9 @@ export function applyGame(g, titleSel = "header h1") {
   if (cur) { cur = g; location.reload(); return; }
   cur = g; const on = g === "orb";
   if (on && !document.getElementById("nsOrbFonts")) { const l = document.createElement("link"); l.id = "nsOrbFonts"; l.rel = "stylesheet"; l.href = FONTS; document.head.appendChild(l); }
-  let x = document.getElementById("nsOrbCss"); if (!x) { x = document.createElement("style"); x.id = "nsOrbCss"; x.textContent = ORB_CSS; document.head.appendChild(x); }
+  let x = document.getElementById("nsOrbCss"); if (!x) { x = document.createElement("style"); x.id = "nsOrbCss"; x.textContent = ORB_CSS + DEAL_CSS; document.head.appendChild(x); }
   styles(on); document.querySelectorAll("[style]").forEach(e => inline(e, on));
-  document.body?.classList.toggle("orb", on);
+  document.body?.classList.toggle("orb", on); diceLook();
   if (on) { loadTerms(); wordsIn(document.body); }
   // show the page once the look is on and the gothic fonts are in (never more than a moment)
   const w = document.getElementById("nsOrbWait");
@@ -96,7 +102,7 @@ export function themeWatch(OBR, titleSel) {
   patchNotices(OBR);
   const go = () => applyGame(gameNow(), titleSel);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go, { once: true }); else go();
-  addEventListener("storage", (e) => { if (e.key === LOCAL) go(); });
+  addEventListener("storage", (e) => { if (e.key === LOCAL) go(); if (e.key === DICE_KEY) diceLook(); });
   const fromRoom = (md) => { const g = md?.[GAME_KEY] === "orb" ? "orb" : "scolos"; try { localStorage.setItem(LOCAL, g === "orb" ? "orb" : ""); } catch {} applyGame(g, titleSel); };
   if (OBR?.isAvailable) OBR.onReady(async () => { try { fromRoom(await OBR.room.getMetadata()); OBR.room.onMetadataChange(fromRoom); } catch {} });
   else { try { const q = new URLSearchParams(location.search).get("game"); if (q) { localStorage.setItem(LOCAL, q === "orb" ? "orb" : ""); go(); } } catch {} }

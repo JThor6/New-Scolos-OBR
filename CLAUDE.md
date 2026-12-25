@@ -15,6 +15,8 @@ Party pop-out; the other `.html` files are Owlbear pop-ups and the background pa
     (`handNumbers`); shared as room key `com.newscolos.hands/<sheet id>` because the bridge can't write H23:H25
   - `kit.js`: the basic weapons and armor players pick from in the Creator (both games), and renaming. A renamed item keeps
     "Basic type: Rapier." in its notes; rules that go by an item's name use `baseName(it)` (`basetype.js`), not `it.n`
+  - `deal.js`: Orb Psalm only: dice as dealt cards (`ns.dice`, the "dice:" switch beside "screen:" under the sheet). A card must
+    take exactly the space of a `.die`, so no window changes size. Player look-and-feel switches go in that same grey row
   - `effects.js`: the shared effects list: is an effect still on, and what it does to a roll (`fxPlan`, `fxAct`)
   - `sheet.js`: reading a character sheet's values (skills, New Day, COP, points)
   - `chargen.js`: Character Creator rules
