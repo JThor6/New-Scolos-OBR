@@ -32,3 +32,5 @@ test("screen: a phone is a phone even when Owlbear doesn't answer, or the browse
 test("screen: a computer stays a computer, answer or not", () => {
   assert.equal(screenMode({ vw: 0, vh: 0, sw: 1920, sh: 1080 }), "computer"); assert.equal(screenMode({ vw: 1900, vh: 950, sw: 1920, sh: 1080 }), "computer"); assert.equal(screenMode({ vw: 0, touch: true, sw: 1920, sh: 1080 }), "computer", "a big touch screen");
   assert.equal(screenMode({ pick: "computer", touch: true, sw: 390, sh: 844 }), "computer", "their own pick still wins"); });
+test("the CHARACTER in a tab's name is the tab's own colour (black when it's picked)", async () => { // Dec 25 (Jake): "header span" greyed it out
+  const s = (await import("node:fs")).readFileSync(new URL("../index.html", import.meta.url), "utf8"); assert.match(s, /header \.tab \.twide \{[^}]*color:inherit/); });

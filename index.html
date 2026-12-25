@@ -23,6 +23,7 @@
   /* same header height in both games (Grenze sits taller than Bangers): fixed line heights, Jake Dec 13 2026 */
   body > header h1 { line-height:1.2; } body > header .tab { line-height:1.2; }
   header span { font-family:'Bangers', Impact, sans-serif; font-size:16px; color:var(--dim); }
+  header .tab .twide { font:inherit; color:inherit; } /* Dec 25 (Jake): CHARACTER stayed grey on the picked tab */
   main { padding:10px 12px; }
   label { display:block; font-size:11px; font-weight:700; text-transform:uppercase; color:var(--dim); margin:6px 0 3px; }
   input { width:100%; padding:7px 8px; border-radius:6px; border:2px solid #444a66; background:var(--paper); color:var(--ink); font-size:14px; }
@@ -4550,7 +4551,7 @@ async function pdfExport(blank = false) {
   const b = $("pdfGo"), out = $("pdfOut"); if (!b || b.disabled) return; b.disabled = true; b.textContent = "MAKING THE PDF…";
   try {
     const grab = async (u) => { const r = await fetch(new URL(u, location.href)); if (!r.ok) throw new Error("a font didn't load"); return r.arrayBuffer(); };
-    const [PL, fk, draw, head, d, pic] = await Promise.all([import("./vendor/pdf-lib.js"), import("./vendor/fontkit.js"), import("./logic/pdfsheet.js?v=20261225f"), grab(ORB ? "fonts/grenze-gotisch.ttf" : "fonts/bangers.ttf"),
+    const [PL, fk, draw, head, d, pic] = await Promise.all([import("./vendor/pdf-lib.js"), import("./vendor/fontkit.js"), import("./logic/pdfsheet.js?v=20261225g"), grab(ORB ? "fonts/grenze-gotisch.ttf" : "fonts/bangers.ttf"),
       blank ? pdfData({ orb: ORB, gear: [] }) : pdfGather(), blank ? null : pdfPic()]);
     const url = URL.createObjectURL(new Blob([await draw.drawSheet(PL, fk.default, { head }, d, pic)], { type: "application/pdf" })), name = pdfName(d);
     const a = document.createElement("a"); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
