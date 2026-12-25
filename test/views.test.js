@@ -25,3 +25,10 @@ test("screen: the panel never asks for more than the screen", () => {
 test("text: small print grows, headings don't, computers are untouched", () => {
   assert.equal(fontFor(9, "computer"), 9); assert.ok(fontFor(7, "phone") >= 12.5); assert.ok(fontFor(9, "tablet") >= 12); assert.equal(fontFor(24, "phone"), 24);
   for (let p = 6; p < 24; p += .5) assert.ok(fontFor(p + .5, "phone") >= fontFor(p, "phone")); });
+// Dec 25 (Jake: opened it on my phone and Auto didn't go to phone mode). Owlbear hadn't said how big its window was, and nobody asked the phone itself
+test("screen: a phone is a phone even when Owlbear doesn't answer, or the browser asks for the desktop site", () => {
+  assert.equal(screenMode({ vw: 0, vh: 0, touch: true, sw: 390, sh: 844 }), "phone"); assert.equal(screenMode({ vw: 0, vh: 0, touch: true, sw: 915, sh: 412 }), "phone", "sideways");
+  assert.equal(screenMode({ vw: 980, vh: 2100, touch: true, sw: 412, sh: 915 }), "phone", "desktop site"); assert.equal(screenMode({ vw: 0, vh: 0, touch: true, sw: 820, sh: 1180 }), "tablet"); });
+test("screen: a computer stays a computer, answer or not", () => {
+  assert.equal(screenMode({ vw: 0, vh: 0, sw: 1920, sh: 1080 }), "computer"); assert.equal(screenMode({ vw: 1900, vh: 950, sw: 1920, sh: 1080 }), "computer"); assert.equal(screenMode({ vw: 0, touch: true, sw: 1920, sh: 1080 }), "computer", "a big touch screen");
+  assert.equal(screenMode({ pick: "computer", touch: true, sw: 390, sh: 844 }), "computer", "their own pick still wins"); });

@@ -12,9 +12,12 @@ export function fightNext({ auto = false, open = false, was = null, on = false, 
 
 // SCREEN MODES
 export const SCREENS = ["computer", "tablet", "phone"];
-// pick = the player's own choice ("" = work it out), vw / vh = the Owlbear window, touch = fingers, not a mouse
-export function screenMode({ pick = "", vw = 0, vh = 0, touch = false } = {}) {
+// pick = the player's own choice ("" = work it out), vw / vh = the Owlbear window (0 = it hasn't answered), touch = fingers,
+// not a mouse, sw / sh = the device's own screen: a phone is a phone whatever Owlbear says, or before it says anything (Dec 25)
+export function screenMode({ pick = "", vw = 0, vh = 0, touch = false, sw = 0, sh = 0 } = {}) {
   if (SCREENS.includes(pick)) return pick;
+  if (touch && sw > 0 && Math.min(sw, sh || sw) < 500) return "phone";
+  if (!(vw > 0) && touch) { vw = sw; vh = sh; }
   if (!(vw > 0)) return "computer";
   if (vw < 600 || (touch && Math.min(vw, vh || vw) < 500)) return "phone";
   if ((touch && vw <= 1400) || vw < 1100 || (vh > 0 && vh < 640)) return "tablet"; // a cramped laptop counts as a tablet
