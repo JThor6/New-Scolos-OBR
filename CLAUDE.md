@@ -22,10 +22,12 @@ Party pop-out; the other `.html` files are Owlbear pop-ups and the background pa
   - `chargen.js`: Character Creator rules
   - `sim.js`: fight simulator (party vs an encounter, many runs, difficulty rating)
   - `confirm.js`: tap-twice buttons; `turns.js`: moving the initiative turn; `tokens.js`: monster tokens and HIDE
-  - `views.js`: Fight View switching, computer / tablet / phone modes (`screens.js` applies them to a page)
+  - `views.js`: computer / tablet / phone modes (`screens.js` applies them to a page)
   - `pdfdata.js` / `pdfsheet.js`: the printed character sheet, gathered and drawn in the browser (`vendor/` = pdf-lib and
     fontkit, `fonts/` = headings). Only Mages and Priests get page 2. The Sheet Bridge's old exportPdf is no longer used.
-- Fight View = the same sheet HTML; a block shows there only if it has `data-fv="n"` (n = its place in the order).
+- Quick game switch (`gameBtn`, `gameDraw`, `flipGame`): "Game: …" at the top of FIGHT, PARTY and TOOLS, same as GAME in Settings; `ns.gameSw` hides it.
+- Combat skills glow on the sheet during a fight (`fightSkills` in `combat.js`, `skillGlow` in index.html, `ns.skillGlow`). There is no separate
+  combat layout on purpose: Jake removed one on Dec 25 because it steered players away from their other skills. Don't bring it back.
 - `shared.js`, `rules.js`: shared by several pages (roll storage, Success Delta, initiative order, rules text).
 - Loading: `index.html` lists every module in `<link rel="modulepreload">` (a test fails if an import is added without it).
   `bridgeGet` shares identical reads that overlap (`sharer` in `queue.js`); any save cancels the sharing.

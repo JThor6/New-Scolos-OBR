@@ -1,18 +1,4 @@
-// Which way the panel shows itself (Jake, Dec 24 2026): the Fight View of the character sheet, and the computer / tablet /
-// phone screen modes. Pure: the page passes in what it knows.
-
-// FIGHT VIEW. auto = the player's "AUTO FIGHT VIEW" switch (on unless they turned it off, Dec 25), open = a fight is running now,
-// was = it was running last time we looked (null = just loaded), on = the Fight View is showing, byAuto = the switch opened it (not a
-// tap), left = they tapped Full Sheet during this fight. Combat ending closes what it opened; a Fight View opened by hand stays.
-export const fightAuto = (saved) => saved !== "0";
-export function fightNext({ auto = false, open = false, was = null, on = false, byAuto = false, left = false } = {}) {
-  if (!auto) return { on, byAuto };
-  if (!open) return on && byAuto ? { on: false, byAuto: false } : { on, byAuto: false }; // also when the fight ended while this page was closed
-  if (was || left || on) return { on, byAuto };
-  return { on: true, byAuto: true };
-}
-// Tapping the switch. Off = the normal sheet, now, however the Fight View was opened. On = the Fight View now if there's a fight.
-export const fightSwitch = ({ auto = false, open = false, on = false } = {}) => auto ? { auto: false, on: false, byAuto: false } : open && !on ? { auto: true, on: true, byAuto: true } : { auto: true, on, byAuto: false };
+// Computer / tablet / phone screen modes (Jake, Dec 24 2026). Pure: the page passes in what it knows.
 
 // SCREEN MODES
 export const SCREENS = ["computer", "tablet", "phone"];

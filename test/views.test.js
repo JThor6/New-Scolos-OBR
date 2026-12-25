@@ -1,18 +1,5 @@
 import test from "node:test"; import assert from "node:assert/strict";
-import * as VW from "../logic/views.js"; import { fightNext, screenMode, screenStep, panelSize, fontFor, SCREENS } from "../logic/views.js";
-test("Fight View: the switch is off, so nothing opens by itself", () => {
-  assert.deepEqual(fightNext({ auto: false, open: true, was: false }), { on: false, byAuto: false }); });
-test("Fight View: switch on, a fight starts and ends", () => {
-  const a = fightNext({ auto: true, open: true, was: false }); assert.deepEqual(a, { on: true, byAuto: true });
-  assert.deepEqual(fightNext({ auto: true, open: true, was: true, ...a }), a);
-  assert.deepEqual(fightNext({ auto: true, open: false, was: true, ...a }), { on: false, byAuto: false }); });
-test("Fight View: opened by hand, combat ending leaves it alone", () => {
-  assert.deepEqual(fightNext({ auto: true, open: false, was: true, on: true, byAuto: false }), { on: true, byAuto: false }); });
-test("Fight View: back to the full sheet mid-fight stays there until the next fight", () => {
-  assert.equal(fightNext({ auto: true, open: true, was: true, on: false }).on, false);
-  assert.equal(fightNext({ auto: true, open: true, was: false, on: false }).on, true); });
-test("Fight View: the page loads in the middle of a fight", () => {
-  assert.equal(fightNext({ auto: true, open: true, was: null }).on, true); assert.equal(fightNext({ auto: true, open: false, was: null }).on, false); });
+import { screenMode, screenStep, panelSize, fontFor, SCREENS } from "../logic/views.js";
 test("screen: worked out from the window", () => {
   assert.equal(screenMode({ vw: 1920, vh: 1000 }), "computer"); assert.equal(screenMode({ vw: 390, vh: 844, touch: true }), "phone");
   assert.equal(screenMode({ vw: 844, vh: 390, touch: true }), "phone"); assert.equal(screenMode({ vw: 1180, vh: 820, touch: true }), "tablet");
@@ -34,13 +21,3 @@ test("screen: a computer stays a computer, answer or not", () => {
   assert.equal(screenMode({ pick: "computer", touch: true, sw: 390, sh: 844 }), "computer", "their own pick still wins"); });
 test("the CHARACTER in a tab's name is the tab's own colour (black when it's picked)", async () => { // Dec 25 (Jake): "header span" greyed it out
   const s = (await import("node:fs")).readFileSync(new URL("../index.html", import.meta.url), "utf8"); assert.match(s, /header \.tab \.twide \{[^}]*color:inherit/); });
-
-// Dec 25 (Jake): "you can't turn it off... when I unclick it, it just keeps it in the fight view", and it should be on from the start
-test("Auto Fight View is on unless the player turned it off", () => { assert.equal(VW.fightAuto(undefined), true); assert.equal(VW.fightAuto(""), true); assert.equal(VW.fightAuto("0"), false); assert.equal(VW.fightAuto("1"), true); });
-test("Auto Fight View off: back to the normal sheet right away, however the Fight View got there", () => {
-  for (const open of [true, false]) assert.deepEqual(VW.fightSwitch({ auto: true, open }), { auto: false, on: false, byAuto: false }); });
-test("Auto Fight View back on: opens now if a fight is running, otherwise waits for one", () => {
-  assert.deepEqual(VW.fightSwitch({ auto: false, open: true, on: false }), { auto: true, on: true, byAuto: true }); assert.deepEqual(VW.fightSwitch({ auto: false, open: false, on: false }), { auto: true, on: false, byAuto: false });
-  assert.equal(VW.fightSwitch({ auto: false, open: false, on: true }).on, true, "a Fight View opened by hand stays"); });
-test("tapped Full Sheet mid-fight: a reload doesn't throw them back into the Fight View, the next fight does", () => {
-  assert.equal(fightNext({ auto: true, open: true, was: null, left: true }).on, false); assert.equal(fightNext({ auto: true, open: true, was: false, left: false }).on, true); });

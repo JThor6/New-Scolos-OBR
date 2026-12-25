@@ -436,3 +436,7 @@ export function askTargetFirst({ label, standalone, whoName, picked, noAsk }) {
 // A roll's label, kept to what the cards show. Too long: the skill's own list goes first ("Melee Weapon Fighting (Swords, Axes,
 // Knives, Poles) +2 risen" lost its "+2 risen"), then the end is cut.
 export const fitLabel = (label, max = 60) => { const s = String(label || ""); return s.length <= max ? s : s.replace(/\s*\([^()]*,[^()]*\)/, "").slice(0, max); };
+// HIGHLIGHT COMBAT SKILLS (Jake, Dec 25): which skills on a sheet are the obvious ones in a fight. list: [{ n, trained }] in sheet order;
+// returns the places to light up. Trained ones only; someone with no trained fighting skill gets the untrained ones instead.
+export const isFightSkill = (n) => !!n && (!!atkLabel(String(n)) || /^(spellcasting|prayer|telekinesis)\b/i.test(n));
+export function fightSkills(list) { const all = (list || []).map((s, i) => [s, i]).filter(([s]) => isFightSkill(s?.n)), t = all.filter(([s]) => s.trained); return (t.length ? t : all).map(([, i]) => i); }

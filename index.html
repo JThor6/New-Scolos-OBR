@@ -686,6 +686,8 @@
   #mo .gfight > .gsec { flex-wrap:wrap; row-gap:4px; } #mo .gfight > .gsec > button { margin-left:6px; } #mo .gfight > .gsec > button:first-of-type { margin-left:auto; }
   #mo .gsec .sref.hist.ginib { font:500 11px system-ui; letter-spacing:.3px; color:#8b84a8; background:transparent; border:1px solid #3a3d58; border-radius:6px; padding:2px 8px; height:auto; }
   #mo .gsec .sref.hist.ginib:hover { color:#c9c0f0; border-color:#5b4f9a; background:#24223a; }
+  #mo .gfight > .gsec > button, #mo .gfight > .gsec > .sref.hist.ginib { padding:2px 6px; } #mo .gfight > .gsec > button:not(:first-of-type) { margin-left:4px; } /* five fit on one line */
+  #mo .gsec .gamesw { color:#d9d2f5; border-color:#6b5aa0; } #mo .gsec .gamesw[hidden] { display:none; }
   #mo .gsec .sref.hist.gtest.on { color:#d9d2f5; border-color:#6b5aa0; background:#2a2440; }
   #mo .grow.gquick2 { display:grid; grid-template-columns:1fr 1fr; } #mo .grow .sref.hist.gtest.on { background:#3a2f66; border-color:#7d6bc0; color:#efe9ff; }
   .gtrashask .gbtn#gDropYes { border-color:#7d6bc0; background:#2c2548; color:#e4dcff; }
@@ -863,6 +865,9 @@
   .ksbar { display:flex; gap:8px; align-items:flex-start; margin:4px 0 8px; padding:7px 9px; border:2px solid #e04a3f; border-radius:8px; background:rgba(150,25,25,.45); color:#ffe3e0; font-size:12.5px; line-height:1.4; } .ksbar[hidden] { display:none; }
   .ksbar b { color:#ff6b5e; font-size:13.5px; letter-spacing:.5px; } .ksbar span { flex:1; }
   .ksbar button { background:none; border:1px solid #e04a3f; border-radius:5px; color:#ffe3e0; cursor:pointer; font-weight:800; width:24px; height:24px; }
+  /* Dec 25 (Jake): the skills you fight with, during a fight. One soft swell as it starts, then a quiet steady edge */
+  #shbody .skc.fgt { border-color:#8f78dd; background:rgba(74,56,140,.34); box-shadow:0 0 7px rgba(143,120,221,.42); animation:fgtIn 1.3s ease-in-out 2; }
+  @keyframes fgtIn { 50% { box-shadow:0 0 15px rgba(143,120,221,.8); } } @media (prefers-reduced-motion: reduce) { #shbody .skc.fgt { animation:none; } }
   .skc.ksatk { outline:2px solid #e04a3f; outline-offset:-1px; background:rgba(150,25,25,.35) !important; }
   .skc.ksatk { animation:kspulse 1.6s ease-in-out infinite; } /* Nov 30 night #9: the attacks Kill Shot works with pulse a little */
   @keyframes kspulse { 50% { outline-color:#ff8a7f; box-shadow:0 0 12px rgba(255,90,80,.55); } }
@@ -1371,24 +1376,8 @@
   body.orb #cg .gstep i { border-radius:2px; transform:rotate(45deg) scale(.82); font-size:0; } body.orb #cg .gstep i { background:#0f0f0f; border-color:#555; } body.orb #cg .gstep.on i { background:#8e2130; border-color:#b03445; } body.orb #cg .gstep.done i { background:#3a0f16; border-color:#8e2130; } body.orb #cg .gstep.on::before, body.orb #cg .gstep.done::before { background:#8e2130; }
   body.orb #cg .gtat, body.orb #cg .gtat.two, body.orb .gkind { border-radius:2px; background:#050505; color:#b8b8b8; } body.orb #cg .gtat:not(.two) { color:#e8e8e8; } body.orb .gkind.combat { color:#d98a94; }
 
-  /* Dec 24: FIGHT VIEW */
-  #shbody.fview { display:flex; flex-direction:column; } #shbody.fview > :not([data-fv]) { display:none !important; } #shbody.fview > * { min-width:0; }
-  #shbody.fview > [data-fv="0"] { order:0; } #shbody.fview > [data-fv="1"] { order:1; } #shbody.fview > [data-fv="2"] { order:2; } #shbody.fview > [data-fv="3"] { order:3; } #shbody.fview > [data-fv="4"] { order:4; }
-  #shbody.fview > [data-fv="5"] { order:5; } #shbody.fview > [data-fv="6"] { order:6; } #shbody.fview > [data-fv="7"] { order:7; } #shbody.fview > [data-fv="8"] { order:8; } #shbody.fview > [data-fv="9"] { order:9; }
-  .fvhd { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:8px; } .fvh { font:800 11px system-ui, sans-serif; letter-spacing:.8px; color:var(--dim); }
-  .fvg { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:4px; }
-  #shbody .rd.fvatk { display:flex; align-items:center; gap:10px; width:100%; height:auto; min-height:52px; padding:6px 12px; border-radius:9px; background:rgba(48,38,84,.95); border:1px solid #5b4a92; color:#ece6ff; text-align:left; cursor:pointer; }
-  #shbody .rd.fvatk:hover { background:rgba(66,52,112,.95); } #shbody .rd.fvatk svg { width:24px; height:24px; flex:none; }
-  #shbody .rd.fvatk span { flex:1; min-width:0; font:700 15px/1.2 system-ui, sans-serif; } #shbody .rd.fvatk b { font:800 21px system-ui, sans-serif; font-variant-numeric:tabular-nums; }
-  #shbody .rd.fvdef { background:rgba(26,30,46,.95); border-color:#4c587e; }
-  .fvits { display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; } #fvitems:not(:empty) { margin-top:9px; }
-  .fvit { font:800 11px system-ui, sans-serif; letter-spacing:.4px; min-height:36px; padding:6px 11px; border-radius:8px; background:rgba(40,36,64,.95); border:1px solid #4a4170; color:#b9aede; cursor:pointer; } .fvit b { font-size:13px; letter-spacing:0; color:#ece6ff; }
-  #shbody.fview .vit .box { min-height:74px; } #shbody.fview .vit .chk { width:24px; height:24px; }
-  #shbody.fview .ptgt .pt { min-height:34px; font-size:13px; } #shbody.fview .cob { font-size:15px; padding:4px 0; } #shbody.fview .pwb { font-size:14px; padding:3px 0; } #shbody.fview .pwl div { line-height:1.7; }
   .discw { display:flex; justify-content:center; align-items:center; gap:18px; flex-wrap:wrap; } #scrb, #diceb { opacity:.6; } #scrb:hover, #diceb:hover { opacity:1; }
-  body.orb #shbody .rd.fvatk { background:#161616; border-color:#5a5a5a; color:#ececec; border-radius:3px; } body.orb #shbody .rd.fvatk:hover { background:#222; } body.orb #shbody .rd.fvdef { background:#120a0b; border-color:#8e2130; }
-  .ldtile i.ammon { font-size:15px; font-weight:800; color:#fff; } .fvammo { display:inline-flex; align-items:center; gap:4px; cursor:default; } .gq0, .fvammo.gq0, .ldtile i.gq0 { color:#ff8f8f !important; } .ammoset .gsz2 { width:auto; min-width:34px; }
-  body.orb .fvit { background:#141414; border-color:#4a4a4a; color:#a8a8a8; border-radius:3px; } body.orb .fvit b { color:#ececec; }
+  .ldtile i.ammon { font-size:15px; font-weight:800; color:#fff; } .gq0, .ldtile i.gq0 { color:#ff8f8f !important; } .ammoset .gsz2 { width:auto; min-width:34px; }
   /* Dec 24: TABLET and PHONE. screens.js grows the small print; this makes room for fingers and stacks what would be squeezed */
   .scr-tablet button, .scr-phone button { touch-action:manipulation; }
   .scr-phone #size { display:none; } .scr-phone nav { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; } .scr-phone nav .tab { white-space:nowrap; padding:7px 9px; } .scr-phone nav .twide { display:none; } .scr-phone #sh .g2b.g2p { grid-template-columns:1fr 1fr; } .scr-phone #sh .g2b.g2p > .fld:first-child { grid-column:1 / -1; } .scr-tablet nav .tab { padding:5px 7px; }
@@ -1398,7 +1387,6 @@
   .scr-phone .vit { display:grid !important; grid-template-columns:repeat(4, 1fr); } .scr-phone .vit .box { min-height:78px; } .scr-phone .chk, .scr-tablet .chk { min-width:24px; min-height:24px; }
   .scr-phone #sh .rd, .scr-tablet #sh .rd { min-width:42px; min-height:42px; } .scr-phone .tgtme, .scr-tablet .tgtme, .scr-phone .healb, .scr-tablet .healb, .scr-phone .nb, .scr-tablet .nb { min-height:32px; }
   .scr-phone .stabrow, .scr-tablet .stabrow, .scr-phone .vthd, .scr-tablet .vthd { flex-wrap:wrap; gap:6px; } .scr-phone .stabbtns, .scr-tablet .stabbtns, .scr-phone .vtl, .scr-tablet .vtl { flex-wrap:wrap; }
-  #shbody .rd.fvatk { margin:0; box-sizing:border-box; } #shbody.fview .gcb3 { margin-top:8px; }
   .scr-phone .hichip small, .scr-tablet .hichip small { line-height:1.1; font-size:10px !important; } .scr-phone .ephd, .scr-tablet .ephd { flex-wrap:wrap; gap:4px; }
   .scr-phone #sh .g5 { grid-template-columns:1fr 1fr !important; } .scr-phone #sh .g5 .dp { grid-column:1 / -1; } .scr-phone .shcol .shbtns { margin-left:0; }
   .scr-phone #sh .att small { white-space:nowrap; overflow:visible; }
@@ -1431,7 +1419,7 @@ import OBR, { buildImage, buildImageUpload, buildLabel, buildShape } from "https
 import { themeWatch, setGame, gameNow, saveTerms, orbWords, dealtNow, dicePick, diceSet } from "./theme.js?v=20261225b"; import { dealCards, turnCard, diceLabel, diceStep } from "./logic/deal.js";
 themeWatch(OBR);
 import { screenWatch, screenPick, screenNow, screenSeen, screenSet } from "./screens.js?v=20261225b";
-import { fightNext, fightAuto, fightSwitch, screenStep, panelSize } from "./logic/views.js";
+import { screenStep, panelSize } from "./logic/views.js";
 import { pdfData, pdfName } from "./logic/pdfdata.js";
 import { NS, KEEP, looseName, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, CWSTATE, CWNO, askReroll, POWER_CARDS, cardOf, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, memOf, HIDDEN, guardRoom, SPOT_KEYS, spotOpened, spotWant, spotApply, spotStartH, spotHideUnder, msgHistHtml, MSG_HIST_CSS, clockBind, clockFollow, myNotesGet, myNotesSet, msgSaveBind, pnTabKeep, msgDing, msgDingListen, msgTyping, pnHidGet, pnHidSet } from "./shared.js";
 import { pnotesFromRows, pnoteSplit, myNotesAdd, myNotesDel, pnotesHtml, PNOTES_CSS, pnoteEdit, pnotesToolsHtml, PNOTES_TOOLS_CSS, pnHideAdd, pnoteStore } from "./logic/pnotes.js";
@@ -1466,7 +1454,7 @@ const coDef = (n) => coDef0(n, ORB), ksWeapon = (l) => ksWeapon0(l, ORB);
 import { num, sgn, nm, tc, pCell , encSplit, encFix, fitFont, errText } from "./logic/util.js";
 import { downNow, liveTrack, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, monWoundBox, isLightMook, undoPick, monSnap, monSnapDiff, pcMarksToRestore, withPending, woundSaid, trackOf, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF, monMarkState, marksToRestore } from "./logic/wounds.js";
 import { SPELL_SIZES, castOdds, schoolsFromNotes, spellMath, spellFx, holdOf, holdLabel, HOLD_MARK, saveOf, saveLabel, SAVE_MARK } from "./logic/spells.js";
-import { fitLabel, actSlot, actMerge, actSplit, overclockFx, overclockCrew, surgeFx, coRollTargets, coKey, coDef as coDef0, copLeftOf, copLadder, copMaxOf, W_MEL, W_RNG, KS_ATTACK, ksWeapon as ksWeapon0, atkLabel, askTargetFirst, tierRoll, meltDisaster, kindOfName, defAttr, canDefend, monRowOf, partyMatch, pickToggle, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monLineFor, SAY, deathBurstWound, fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, heroTargets, encounterWith, turnSkipTags, attackKind, pickerExtras, coPick } from "./logic/combat.js";
+import { fightSkills, fitLabel, actSlot, actMerge, actSplit, overclockFx, overclockCrew, surgeFx, coRollTargets, coKey, coDef as coDef0, copLeftOf, copLadder, copMaxOf, W_MEL, W_RNG, KS_ATTACK, ksWeapon as ksWeapon0, atkLabel, askTargetFirst, tierRoll, meltDisaster, kindOfName, defAttr, canDefend, monRowOf, partyMatch, pickToggle, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monLineFor, SAY, deathBurstWound, fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, heroTargets, encounterWith, turnSkipTags, attackKind, pickerExtras, coPick } from "./logic/combat.js";
 import { fxAlive, fxMine, fxPlan, fxAct, fxStack, holdFree, saveDone, saveTurnClears } from "./logic/effects.js";
 import { attrStartCost, attrFixCells, skillFixCells, xpFixCells } from "./logic/fix.js";
 import { checkSkills, checkAttrs, guessStarts, respecSummary, START_SLOTS, setOf, applySet, swapInSet, specSplit, specName, specErrors } from "./logic/respec.js";
@@ -2269,33 +2257,18 @@ function coSlots() {
   return ["G32", "G33", "G34", "G35", "G36", "G37", "G38", "G39", "G40", "G41"];
 }
 let mgrOn = false; // Sheet Manager view on/off (per sheet view)
-// ---------------- FIGHT VIEW (Jake, Dec 24) ----------------
-// The same sheet with only what gets tapped in a fight, big and in the order it's used: wounds, target, attacks and
-// Defend, Combat Options, powers, things to use, attributes. The switch by TARGETS
-// (on to start, Dec 25) opens it by itself when initiative starts; turning it off goes straight back to the normal sheet. Blocks marked data-fv="n" show, in that order.
-const fvOn = () => store.get("ns.fview") === "1", fvAuto = () => fightAuto(store.get("ns.fightAuto"));
-const fvAutoTxt = () => "AUTO FIGHT VIEW: " + (fvAuto() ? "ON" : "OFF");
-const fvAutoBtn = () => standalone ? "" : `<button id="fvauto" class="tgtme ${fvAuto() ? "on" : ""}" title="On: your sheet switches to the Fight View when initiative starts, and back when combat ends. Off: always the normal sheet.">${fvAutoTxt()}</button>`;
-function fvSet(on, byAuto = false) { store.set("ns.fview", on ? "1" : ""); store.set("ns.fviewBy", on && byAuto ? "1" : "");
-  if (sheetVals && $("shbody") && !partyOn && !mgrOn) { drawSheet(); if (!byAuto) window.scrollTo(0, 0); } }
-let fvWas = null; // was a fight running, last time the room was looked at
-function fvSync(md) { if (standalone || !md) return; const open = !!md[INIT]?.open, on = fvOn(), n = fightNext({ auto: fvAuto(), open, was: fvWas, on, byAuto: store.get("ns.fviewBy") === "1", left: store.get("ns.fviewLeft") === "1" });
-  if (!open && store.get("ns.fviewLeft")) store.set("ns.fviewLeft", "");
-  fvWas = open; if (n.on !== on) fvSet(n.on, n.byAuto); else if (!n.byAuto) store.set("ns.fviewBy", ""); }
-const fvSkill = (n) => ATK_LABEL(n) || /^(spellcasting|prayer|telekinesis)\b/i.test(n);
-const fvShort = (n) => tc(n).replace(/\s*\([^)]*\)\s*/g, " ").replace(/\bWeapon Fighting\b/i, "Weapons").trim();
-function fightItems() { // healing items, grenades, tasers: whatever has a USE button and is on you
-  const g = gearNow(); if (!Array.isArray(g) || !gearEdit()) return "";
-  const b = g.map((it, i) => it.where === "Stash House" ? "" : isAmmo(it) ? `<span class="fvit fvammo ${countOf(it) ? "" : "gq0"}"><b>${esc2(it.n)}</b> ×${countOf(it)}</span>` : isTaser(it) ? `<button class="fvit" data-tz="${i}">TASE <b>${esc2(it.n)}</b>${usesOf(it) != null ? ` ×${usesOf(it)}` : ""}</button>`
-    : isHealItem(it) ? `<button class="fvit" data-gheal="${i}">HEAL <b>${esc2(it.n)}</b></button>` : consumable(it) || isBag(it) ? `<button class="fvit" data-gu="${i}">USE <b>${esc2(it.n)}</b>${(it.qty || 1) > 1 ? ` ×${it.qty}` : ""}</button>` : "").join("");
-  return b ? `<small class="fvh">THINGS TO USE</small><div class="fvits">${b}</div>` : ""; }
-function fightHtml() {
-  const L = layout(), sk = []; for (const [a, z, un] of [[...L.trained], [...L.untrained, 1]]) for (let i = a; i <= z; i++) if (V("B" + i) && fvSkill(V("B" + i))) sk.push([i, un]);
-  const rd = (m, l, b, t, cls = "") => `<button class="rd fvatk ${cls}" data-m="${esc2(m)}" data-l="${esc2(l)}" data-b="${esc2(b)}" title="Roll ${esc2(l)}">${ROLL_ICON}<span>${esc2(t)}</span><b>${esc2(/^\d/.test(m) && m !== "0" ? "+" + m : m || "0")}</b></button>`;
-  const br = (i) => V("C" + i) && V("D" + i) !== "" ? `${V("C" + i)}|${V("D" + i)}|${V("E" + i)}` : "";
-  return `<div class="fvhd" data-fv="3"><small class="fvh">ATTACK AND DEFEND</small>${nbChips("p")}</div>
-    <div class="fvg" data-fv="3">${sk.map(([i]) => rd(V("F" + i), tc(V("B" + i)), br(i), fvShort(V("B" + i)))).join("")}${rd(V("C7"), "Adroitness", "Adroitness|" + V("C7"), "Defend", "fvdef")}</div>
-    <div id="fvitems" data-fv="7">${fightItems()}</div><div id="itempick" class="healpick" data-fv="7" hidden></div>`; }
+// ---------------- COMBAT SKILLS (Jake, Dec 25) ----------------
+// While a fight runs, the skills you attack or cast with glow softly, so players see at a glance what to do. Every other skill stays
+// as it is: anything can be used in a fight. The switch by TARGETS turns it off (on to start). Which skills: fightSkills, logic/combat.js.
+const hlOn = () => store.get("ns.skillGlow") !== "0", hlTxt = () => "HIGHLIGHT COMBAT SKILLS: " + (hlOn() ? "ON" : "OFF");
+const hlBtn = () => standalone ? "" : `<button id="hlb" class="tgtme ${hlOn() ? "on" : ""}" title="On: during a fight, the skills you attack with glow a little. You can still use any skill.">${hlTxt()}</button>`;
+let hlPeek = 0; // turned on outside a fight: a short look at what it does
+function skillGlow() {
+  const rows = [...document.querySelectorAll("#shbody .skc")]; if (!rows.length) return;
+  const on = !standalone && hlOn() && (!!(actMd || lastMd)?.[INIT]?.open || Date.now() < hlPeek), L = layout();
+  const list = rows.map(el => { const i = +(el.querySelector("[data-inf^='sk:']")?.dataset.inf.slice(3) || 0); return { n: V("B" + i), trained: i >= L.trained[0] && i <= L.trained[1] }; }), hit = on ? fightSkills(list) : [];
+  rows.forEach((el, k) => el.classList.toggle("fgt", hit.includes(k)));
+}
 const scrLabel = () => { const p = screenPick(), n = screenNow(); return `screen: ${p || `auto (${n})`}`; };
 // Find each section by its heading in column B, so sheets with extra rows (like a longer inventory) still work
 function layout() {
@@ -2330,28 +2303,27 @@ function drawSheet() { if (ORB) handsSync();
   const trained = chips(...L.trained, "skills"), untrained = chips(...L.untrained, "untrained");
   const copMaxT = String(copMaxNow());
   $("shbody").innerHTML = `
-    ${V("H16") ? "" : (deadSeen.set(sheetId(), false), "")}<div class="shead" data-fv="0">${ptHead()}<div class="shn"><b>${esc2(V("C3") || "Unnamed")}${isGM && npcs.includes(sheetId()) ? ` <span class="npct" title="NPC: the GM plays this character">NPC</span>` : ""}${V("H16") ? ` <span class="deadtag">(DEAD)</span>` : ""}</b><button id="pogQuick" class="sbtn pogq" ${pogShown.get(sheetId()) ? "" : "hidden"} title="Put your pog in the middle of your screen">⬇ PUT POG ON THE TABLE</button><small>${[V("C4"), V("F5") !== "" ? "Level " + V("F5") : ""].filter(Boolean).map(esc2).join(" · ")}${xpOver(num(V("F3"))) ? `<span class="xpoverc" title="More XP spent than earned. Manage Character: lower skills until XP to spend is back to 0.">⚠ ${xpOver(num(V("F3")))} XP over budget</span>` : ""}${V("F7") !== "" ? `<span class="cred" title="Credits">¤ ${esc2((n => n == null ? V("F7") : n.toLocaleString("en-US"))(num(V("F7"))))} credits</span>` : ""}</small></div>
-      <span class="shcol"><span class="shbtns"><button id="fvb" class="ibtn mgrb fvb" title="${fvOn() ? "Back to the whole character sheet" : "Only what you use in a fight, nice and big"}">${fvOn() ? "Full Sheet" : "Fight View"}</button><button id="reload" class="ibtn" title="Reload from Google Sheet">↻</button><button id="mgr" class="ibtn mgrb" title="Manage character: XP, skills, gear, notes">⚙ Manage Character</button></span><button class="sref hist" data-k="__rolls" title="Open Roll History beside the map">${REF_SVG}Roll History</button></span></div>
-    <div id="ksbar" class="ksbar" data-fv="0" hidden></div><div id="actbar" class="actbar" data-fv="0" hidden></div><div id="cofxbar" class="cofxbar" data-fv="0" hidden></div>
-    <div class="stabrow" data-fv="8"><div class="stab">ATTRIBUTES</div>${nbChips("p")}</div>
-    <div class="g5" data-fv="8">${[["Adroitness", "C7"], ["Raw Str.", "C8"], ["Intellect", "C9"], ["Charm", "C10"]].map(([n, c]) => `<div class="att"><small class="inft" data-inf="at:${{ "Raw Str.": "Raw Strength" }[n] || n}" data-sec="attr">${n}</small><b>${esc2(V(c))}</b><button class="rd ra" data-m="${esc2(V(c))}" data-l="${{ "Raw Str.": "Raw Strength" }[n] || n}" data-b="${({ "Raw Str.": "Raw Strength" }[n] || n) + "|" + esc2(V(c))}" title="Roll ${n}">${ROLL_ICON}</button></div>`).join("")}
+    ${V("H16") ? "" : (deadSeen.set(sheetId(), false), "")}<div class="shead">${ptHead()}<div class="shn"><b>${esc2(V("C3") || "Unnamed")}${isGM && npcs.includes(sheetId()) ? ` <span class="npct" title="NPC: the GM plays this character">NPC</span>` : ""}${V("H16") ? ` <span class="deadtag">(DEAD)</span>` : ""}</b><button id="pogQuick" class="sbtn pogq" ${pogShown.get(sheetId()) ? "" : "hidden"} title="Put your pog in the middle of your screen">⬇ PUT POG ON THE TABLE</button><small>${[V("C4"), V("F5") !== "" ? "Level " + V("F5") : ""].filter(Boolean).map(esc2).join(" · ")}${xpOver(num(V("F3"))) ? `<span class="xpoverc" title="More XP spent than earned. Manage Character: lower skills until XP to spend is back to 0.">⚠ ${xpOver(num(V("F3")))} XP over budget</span>` : ""}${V("F7") !== "" ? `<span class="cred" title="Credits">¤ ${esc2((n => n == null ? V("F7") : n.toLocaleString("en-US"))(num(V("F7"))))} credits</span>` : ""}</small></div>
+      <span class="shcol"><span class="shbtns"><button id="reload" class="ibtn" title="Reload from Google Sheet">↻</button><button id="mgr" class="ibtn mgrb" title="Manage character: XP, skills, gear, notes">⚙ Manage Character</button></span><button class="sref hist" data-k="__rolls" title="Open Roll History beside the map">${REF_SVG}Roll History</button></span></div>
+    <div id="ksbar" class="ksbar" hidden></div><div id="actbar" class="actbar" hidden></div><div id="cofxbar" class="cofxbar" hidden></div>
+    <div class="stabrow"><div class="stab">ATTRIBUTES</div>${nbChips("p")}</div>
+    <div class="g5">${[["Adroitness", "C7"], ["Raw Str.", "C8"], ["Intellect", "C9"], ["Charm", "C10"]].map(([n, c]) => `<div class="att"><small class="inft" data-inf="at:${{ "Raw Str.": "Raw Strength" }[n] || n}" data-sec="attr">${n}</small><b>${esc2(V(c))}</b><button class="rd ra" data-m="${esc2(V(c))}" data-l="${{ "Raw Str.": "Raw Strength" }[n] || n}" data-b="${({ "Raw Str.": "Raw Strength" }[n] || n) + "|" + esc2(V(c))}" title="Roll ${n}">${ROLL_ICON}</button></div>`).join("")}
       <!-- Easter egg: the 9+ DEAD box marked turns Dmg Pen. into a skull and crossbones -->
       <div class="att dp ${sheetPen() ? "on" : ""}"><small class="inft" data-inf="dp" data-sec="attr">Dmg Pen.</small>${V("H16") ? `<b class="egg ${skullPop()}" title="Dead"><svg class="skull" viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M32 4C17 4 7 14.5 7 28.5c0 8 3.8 13.6 9 16.8V52c0 3 2 5 5 5h22c3 0 5-2 5-5v-6.7c5.2-3.2 9-8.8 9-16.8C57 14.5 47 4 32 4Z M14.5 30.5c0-4.6 3.6-7.5 8-7.5s7.5 3.3 7 7.5c-.4 3.9-3.6 6.5-7.5 6.5s-7.5-2.4-7.5-6.5Z M34.5 30.5c-.5-4.2 2.6-7.5 7-7.5s8 2.9 8 7.5c0 4.1-3.6 6.5-7.5 6.5s-7.1-2.6-7.5-6.5Z M32 38.5l-4 7h8Z M24.5 50h2.6v7h-2.6Z M30.7 50h2.6v7h-2.6Z M36.9 50h2.6v7h-2.6Z"/></svg></b>` : `<b>${esc2(V("C12"))}</b>`}${sheetPen() ? `<em>all rolls</em>` : ""}</div></div>
-    <div class="infp gpow" data-for="attr" data-fv="8" hidden></div>
-    <div class="vthd" data-fv="1"><span class="vtl"><div class="stab">VITALITY TRACK</div><button id="heal" class="healb" title="Heal one step: every wound moves one box left; the leftmost Light Wound goes away. Dead stays until you uncheck it." ${"BCDEFG".split("").some(c => V(c + "16")) ? "" : "disabled"}>✚ HEAL 1 STEP</button><span class="healn"><button id="healGo" class="healb" title="Heal that many steps: every wound moves that many boxes left. Dead stays until you uncheck it." ${"BCDEFG".split("").some(c => V(c + "16")) ? "" : "disabled"}>✚ HEAL STEPS</button><button id="healDn" class="healb hstep" title="One less step" ${"BCDEFG".split("").some(c => V(c + "16")) ? "" : "disabled"}>−</button><input id="healN" type="number" min="1" max="6" inputmode="numeric" placeholder="#" value="${esc2(healNVal)}" title="How many steps to heal" ${"BCDEFG".split("").some(c => V(c + "16")) ? "" : "disabled"}><button id="healUp" class="healb hstep" title="One more step" ${"BCDEFG".split("").some(c => V(c + "16")) ? "" : "disabled"}>+</button></span>${(healUndo.get(sheetId()) || []).length ? `<button id="healUndo" class="healb undo" title="Put the vitality track back the way it was before the last heal">↶ UNDO (${healUndo.get(sheetId()).length})</button>` : ""}${"BCDEFGH".split("").some(c => V(c + "16")) ? `<button id="healClr" class="healb clr" title="Full heal: clear every wound on the vitality track, Dead too. Tap twice to confirm.">✚ FULL HEAL</button>` : ""}</span>${hiChip()}</div>
-    <div class="vit" data-fv="1">${["B", "C", "D", "E", "F", "G", "H"].map((c, i) => { const t = V(c + "15"); const m = t.match(/^(\S+)\s+(.*)$/) || [, t, ""]; return `<button class="box ${V(c + "16") ? "x" : ""}" data-w="${i}"><b>${esc2(m[1])}</b>${esc2(m[2])}<span class="chk ${V(c + "16") ? "x" : ""}">${V(c + "16") ? "✕" : ""}</span></button>`; }).join("")}</div><div class="cwwrap" data-fv="1">${cwTrackHtml()}</div>
-    <div class="g2b ${ptInEP() ? "g2p" : ""}" data-fv="6"><div class="fld"><div class="epl"><div class="ephd"><small>Extraordinary Power</small>${typeRefBtn()}</div><div id="pwname">${esc2(V("C5"))}</div><div id="pwlist" class="pwl"></div>${/^priest$/i.test(V("C4").trim()) ? `<button id="smite" class="pwroll" ${(parseInt(V("F13")) || 0) < 2 ? "disabled" : ""} title="${(parseInt(V("F13")) || 0) < 2 ? "Smite costs 2 invocations: not enough left" : "Prayer against the target's Adroitness. Damage = Success Delta + 4. Takes 2 invocations off by itself"}">⚔<span>Smite: roll Prayer (2 inv.)</span></button><button id="healb" class="pwroll pwsoft" ${(parseInt(V("F13")) || 0) < 1 ? "disabled" : ""} title="${(parseInt(V("F13")) || 0) < 1 ? "Heal costs 1 invocation: none left" : "Pick who to heal: 1 wound off (every box slides left). Takes 1 invocation off by itself"}">✚<span>Heal: pick who (1 inv.)</span></button><button id="mhealb" class="pwroll pwsoft" ${(parseInt(V("F13")) || 0) < 2 ? "disabled" : ""} title="${(parseInt(V("F13")) || 0) < 2 ? "Major Healing costs 2 invocations: not enough left" : "Pick who: 2 wounds off, then roll Prayer (difficulty +2): success 1 more, success by 3+ 2 more. Takes 2 invocations off by itself"}">✚✚<span>Major Heal: pick who (2 inv.)</span></button><button id="divb" class="pwroll pwsoft" ${(parseInt(V("F13")) || 0) < 3 ? "disabled" : ""} title="${(parseInt(V("F13")) || 0) < 3 ? "Divine Intervention costs 3 invocations: not enough left" : "Ask your god to act in the world: pick the tier, then roll Prayer at that difficulty. Takes 3 invocations off by itself. Never heals"}">✦<span>Divine Intervention (3 inv.)</span></button><div id="divpick" class="healpick" hidden></div><div id="healpick" class="healpick" hidden></div>` : /^mage$/i.test(V("C4").trim()) ? `<button id="castsp" class="pwroll pwsoft" title="Open the spell window: pick a school, a size and a spell">✦<span>Cast a spell (Spellcasting)</span></button><button id="splist" class="pwroll pwsoft" title="Every spell your schools know, with what each one does">📖<span>My spell list</span></button><div id="splistbox" class="splistbox" hidden></div>` : ""}</div></div>
+    <div class="infp gpow" data-for="attr" hidden></div>
+    <div class="vthd"><span class="vtl"><div class="stab">VITALITY TRACK</div><button id="heal" class="healb" title="Heal one step: every wound moves one box left; the leftmost Light Wound goes away. Dead stays until you uncheck it." ${"BCDEFG".split("").some(c => V(c + "16")) ? "" : "disabled"}>✚ HEAL 1 STEP</button><span class="healn"><button id="healGo" class="healb" title="Heal that many steps: every wound moves that many boxes left. Dead stays until you uncheck it." ${"BCDEFG".split("").some(c => V(c + "16")) ? "" : "disabled"}>✚ HEAL STEPS</button><button id="healDn" class="healb hstep" title="One less step" ${"BCDEFG".split("").some(c => V(c + "16")) ? "" : "disabled"}>−</button><input id="healN" type="number" min="1" max="6" inputmode="numeric" placeholder="#" value="${esc2(healNVal)}" title="How many steps to heal" ${"BCDEFG".split("").some(c => V(c + "16")) ? "" : "disabled"}><button id="healUp" class="healb hstep" title="One more step" ${"BCDEFG".split("").some(c => V(c + "16")) ? "" : "disabled"}>+</button></span>${(healUndo.get(sheetId()) || []).length ? `<button id="healUndo" class="healb undo" title="Put the vitality track back the way it was before the last heal">↶ UNDO (${healUndo.get(sheetId()).length})</button>` : ""}${"BCDEFGH".split("").some(c => V(c + "16")) ? `<button id="healClr" class="healb clr" title="Full heal: clear every wound on the vitality track, Dead too. Tap twice to confirm.">✚ FULL HEAL</button>` : ""}</span>${hiChip()}</div>
+    <div class="vit">${["B", "C", "D", "E", "F", "G", "H"].map((c, i) => { const t = V(c + "15"); const m = t.match(/^(\S+)\s+(.*)$/) || [, t, ""]; return `<button class="box ${V(c + "16") ? "x" : ""}" data-w="${i}"><b>${esc2(m[1])}</b>${esc2(m[2])}<span class="chk ${V(c + "16") ? "x" : ""}">${V(c + "16") ? "✕" : ""}</span></button>`; }).join("")}</div><div class="cwwrap">${cwTrackHtml()}</div>
+    <div class="g2b ${ptInEP() ? "g2p" : ""}"><div class="fld"><div class="epl"><div class="ephd"><small>Extraordinary Power</small>${typeRefBtn()}</div><div id="pwname">${esc2(V("C5"))}</div><div id="pwlist" class="pwl"></div>${/^priest$/i.test(V("C4").trim()) ? `<button id="smite" class="pwroll" ${(parseInt(V("F13")) || 0) < 2 ? "disabled" : ""} title="${(parseInt(V("F13")) || 0) < 2 ? "Smite costs 2 invocations: not enough left" : "Prayer against the target's Adroitness. Damage = Success Delta + 4. Takes 2 invocations off by itself"}">⚔<span>Smite: roll Prayer (2 inv.)</span></button><button id="healb" class="pwroll pwsoft" ${(parseInt(V("F13")) || 0) < 1 ? "disabled" : ""} title="${(parseInt(V("F13")) || 0) < 1 ? "Heal costs 1 invocation: none left" : "Pick who to heal: 1 wound off (every box slides left). Takes 1 invocation off by itself"}">✚<span>Heal: pick who (1 inv.)</span></button><button id="mhealb" class="pwroll pwsoft" ${(parseInt(V("F13")) || 0) < 2 ? "disabled" : ""} title="${(parseInt(V("F13")) || 0) < 2 ? "Major Healing costs 2 invocations: not enough left" : "Pick who: 2 wounds off, then roll Prayer (difficulty +2): success 1 more, success by 3+ 2 more. Takes 2 invocations off by itself"}">✚✚<span>Major Heal: pick who (2 inv.)</span></button><button id="divb" class="pwroll pwsoft" ${(parseInt(V("F13")) || 0) < 3 ? "disabled" : ""} title="${(parseInt(V("F13")) || 0) < 3 ? "Divine Intervention costs 3 invocations: not enough left" : "Ask your god to act in the world: pick the tier, then roll Prayer at that difficulty. Takes 3 invocations off by itself. Never heals"}">✦<span>Divine Intervention (3 inv.)</span></button><div id="divpick" class="healpick" hidden></div><div id="healpick" class="healpick" hidden></div>` : /^mage$/i.test(V("C4").trim()) ? `<button id="castsp" class="pwroll pwsoft" title="Open the spell window: pick a school, a size and a spell">✦<span>Cast a spell (Spellcasting)</span></button><button id="splist" class="pwroll pwsoft" title="Every spell your schools know, with what each one does">📖<span>My spell list</span></button><div id="splistbox" class="splistbox" hidden></div>` : ""}</div></div>
       <div class="fld c"><small>Used Today</small>${hasUtility() ? `<div class="uses"><span>Combat</span><button id="pw" class="chk ${used ? "x" : ""}" title="Combat use spent today">${used ? "✕" : ""}</button><span>Utility</span><button id="pwu" class="chk ${usedU ? "x" : ""}" title="Utility use spent today">${usedU ? "✕" : ""}</button></div>` : `<button id="pw" class="chk ${used ? "x" : ""}">${used ? "✕" : ""}</button>`}</div>${ptInEP() ? `
       <div class="fld c epp"><small>${esc2(V("E13"))}${ptMaxV() ? ` <span>/ ${esc2(ptMaxV())}</span>` : ""}</small>${ptCtl()}${/^priest$/i.test(V("C4").trim()) ? `<button class="sref epref" data-k="gods" title="Open The Gods beside the map">${REF_SVG}The Gods</button>` : /^mage$/i.test(V("C4").trim()) ? `<button class="sref epref" data-k="schools" title="Open Schools of Magic beside the map">${REF_SVG}Schools</button><button class="sref epref" data-k="spellbook" title="Open the Spell Book beside the map">${REF_SVG}Spell Book</button>` : ""}${ptMaxV() ? `<button id="ptfill" class="ptfill" title="Fill back up to ${esc2(ptMaxV())} (after a long rest). Asks first">↻ refill</button>` : ""}</div>` : ""}</div>
-    <div id="pwd" class="gpow pwd" data-fv="6" hidden></div>
-    ${V("E13") && !ptInEP() ? `<div class="g2" data-fv="6">${ptMaxV() ? F(esc2(/\d/.test(V("G13")) || !V("G13") ? "Max " + V("E13") : V("G13")), ptMaxV()) : ""}<div class="fld"><small>${esc2(V("E13"))}</small>${ptCtl()}</div></div>` : ""}
-    <div class="stabrow" data-fv="2"><div class="stab">COMBAT</div><span class="stabbtns">${pUse() ? ptBtn() : ""}${camBtn()}${fvAutoBtn()}${isGM ? tgtBtn() : ""}</span></div>${pUse() ? `<div id="ptgt" class="ptgt" data-fv="2" ${pTgtOn() && pTgtHtml ? "" : "hidden"}>${pTgtOn() ? pTgtHtml : ""}</div>` : ""}
-    ${fvOn() ? fightHtml() : ""}
-    <div class="gcb3" data-fv="4">${F("Melee Damage Bonus", V("H23"), "c", "cb:Melee Damage Bonus")}${F("Ranged Damage Bonus", V("H24"), "c", "cb:Ranged Damage Bonus")}${actDef()?.armor ? `<div class="fld c actarm ${actDef().c}"><small class="inft" data-inf="cb:Armor Bonus" data-sec="combat">Armor Bonus</small><div>${esc2(V("H25"))}<span class="actp ${actDef().c}" title="${esc2(actDef().armT || actDef().t)}">+${actDef().armor}</span><button class="actarmx" title="Turn the +${actDef().armor} off (combat's over)">✕</button></div><em class="actnote">${esc2(actAll().filter(x => ACTIVE[x.n]?.armor).map(x => POWER_CARDS[x.n]?.n || ACTIVE[x.n].t).join(" + ") || actDef().t)}: add +${actDef().armor}</em></div>` : auraIn && !isGM ? `<div class="fld c actarm bs"><small class="inft" data-inf="cb:Armor Bonus" data-sec="combat">Armor Bonus</small><div>${esc2(V("H25"))}<span class="actp bs" title="Inside ${esc2(auraIn.from)}'s Bullet Stop">+${auraIn.n}</span></div><em class="actnote">In ${esc2(auraIn.from)}'s Bullet Stop: add +${auraIn.n}</em></div>` : F("Armor Bonus", V("H25"), "c", "cb:Armor Bonus")}</div>
-    <div class="gcop" data-fv="5"><div class="fld"><small>Combat Options</small><div class="cowrap"><div class="copl">${opts.length ? opts.map(o => `<button class="cob" data-inf="co:${esc2(o)}" data-sec="combat">${esc2(tc(o))}</button>`).join("<br>") : `<span class="dimn2">None yet</span>`}</div><div class="codesc" hidden></div></div></div>
+    <div id="pwd" class="gpow pwd" hidden></div>
+    ${V("E13") && !ptInEP() ? `<div class="g2">${ptMaxV() ? F(esc2(/\d/.test(V("G13")) || !V("G13") ? "Max " + V("E13") : V("G13")), ptMaxV()) : ""}<div class="fld"><small>${esc2(V("E13"))}</small>${ptCtl()}</div></div>` : ""}
+    <div class="stabrow"><div class="stab">COMBAT</div><span class="stabbtns">${pUse() ? ptBtn() : ""}${camBtn()}${hlBtn()}${isGM ? tgtBtn() : ""}</span></div>${pUse() ? `<div id="ptgt" class="ptgt" ${pTgtOn() && pTgtHtml ? "" : "hidden"}>${pTgtOn() ? pTgtHtml : ""}</div>` : ""}
+    <div class="gcb3">${F("Melee Damage Bonus", V("H23"), "c", "cb:Melee Damage Bonus")}${F("Ranged Damage Bonus", V("H24"), "c", "cb:Ranged Damage Bonus")}${actDef()?.armor ? `<div class="fld c actarm ${actDef().c}"><small class="inft" data-inf="cb:Armor Bonus" data-sec="combat">Armor Bonus</small><div>${esc2(V("H25"))}<span class="actp ${actDef().c}" title="${esc2(actDef().armT || actDef().t)}">+${actDef().armor}</span><button class="actarmx" title="Turn the +${actDef().armor} off (combat's over)">✕</button></div><em class="actnote">${esc2(actAll().filter(x => ACTIVE[x.n]?.armor).map(x => POWER_CARDS[x.n]?.n || ACTIVE[x.n].t).join(" + ") || actDef().t)}: add +${actDef().armor}</em></div>` : auraIn && !isGM ? `<div class="fld c actarm bs"><small class="inft" data-inf="cb:Armor Bonus" data-sec="combat">Armor Bonus</small><div>${esc2(V("H25"))}<span class="actp bs" title="Inside ${esc2(auraIn.from)}'s Bullet Stop">+${auraIn.n}</span></div><em class="actnote">In ${esc2(auraIn.from)}'s Bullet Stop: add +${auraIn.n}</em></div>` : F("Armor Bonus", V("H25"), "c", "cb:Armor Bonus")}</div>
+    <div class="gcop"><div class="fld"><small>Combat Options</small><div class="cowrap"><div class="copl">${opts.length ? opts.map(o => `<button class="cob" data-inf="co:${esc2(o)}" data-sec="combat">${esc2(tc(o))}</button>`).join("<br>") : `<span class="dimn2">None yet</span>`}</div><div class="codesc" hidden></div></div></div>
       <div class="fld c"><small class="inft" data-inf="cop" data-sec="combat">COP${copMaxT !== "" ? ` <span class="dimn">/ ${esc2(copMaxT)}</span>` : ""}</small><div class="ctl"><button id="copm" title="Use a point">−</button><b id="copv" title="Points left this combat">${esc2((m => isNaN(m) ? (V("H29") || "0") : String(Math.max(0, m - (parseInt(V("H29")) || 0))))(parseInt(copMaxT)))}</b><button id="copp" title="Give a point back">+</button></div></div></div>
-    ${coUndoOn() ? `<button id="coUndo" class="coundo" data-fv="5" title="Gives the point back and takes the effect off">↶ Undo ${esc2(coLast.nm)}${coLast.two ? " (first attack)" : ""}</button>` : ""}
-    <div class="infp gpow" data-for="combat" data-fv="5" hidden></div>
+    ${coUndoOn() ? `<button id="coUndo" class="coundo" title="Gives the point back and takes the effect off">↶ Undo ${esc2(coLast.nm)}${coLast.two ? " (first attack)" : ""}</button>` : ""}
+    <div class="infp gpow" data-for="combat" hidden></div>
 
     ${trained.h ? `<div class="stabrow"><span><div class="stab">SKILLS</div><button class="sref" data-k="tab:Skill List" title="Open the Skill List beside the map">${REF_SVG}Skill List</button></span>${nbChips("p")}</div>${trained.h}` : ""}
     ${untrained.h ? `<div class="stab">UNTRAINED SKILLS</div><button class="sref" data-k="tab:Skill List" title="Open the Skill List beside the map">${REF_SVG}Skill List</button>${untrained.h}` : ""}
@@ -2360,10 +2332,9 @@ function drawSheet() { if (ORB) handsSync();
     <div class="drs">
     ${drawer("notes", "NOTES", "", notes.length ? `<div class="lbox">${lines(notes)}</div>` : "")}
     </div>
-    <div id="sherr" class="err" data-fv="0" hidden></div>
-    <div class="discw" data-fv="9">${isGM ? "" : `<button id="disc" class="discb" title="Pick a different character">⇄ Switch character</button>`}<button id="scrb" class="discb" title="How big things are on this screen. Tap to change. Auto works it out from your screen.">${scrLabel()}</button>${ORB ? `<button id="diceb" class="discb" title="How your dice look when you roll: cards dealt and turned over, or the classic spinning dice. Only changes what you see.">${diceLabel(dicePick())}</button>` : ""}</div>`;
-  $("shbody").classList.toggle("fview", fvOn());
-  fillPowers(); bindInfo(); updateKS(); updateActive(); publishActive(); bindPt(); pogQuick(); fxDraw(); bindGear();
+    <div id="sherr" class="err" hidden></div>
+    <div class="discw">${isGM ? "" : `<button id="disc" class="discb" title="Pick a different character">⇄ Switch character</button>`}<button id="scrb" class="discb" title="How big things are on this screen. Tap to change. Auto works it out from your screen.">${scrLabel()}</button>${ORB ? `<button id="diceb" class="discb" title="How your dice look when you roll: cards dealt and turned over, or the classic spinning dice. Only changes what you see.">${diceLabel(dicePick())}</button>` : ""}</div>`;
+  fillPowers(); bindInfo(); updateKS(); updateActive(); publishActive(); bindPt(); pogQuick(); fxDraw(); bindGear(); skillGlow();
   if ("BCDEFG".split("").some(c => V(c + "16"))) tip("wound", "You're hurt. Wound penalties are added to your rolls for you. HEAL moves wounds back to the left.");
   if (spellPk) { if (spellPk.id !== sheetId() || !/^mage$/i.test(V("C4").trim())) closeSpell(); else if (spellPk.sp !== V("F13")) { spellPk.sp = V("F13"); drawSpell(); } }
   document.querySelectorAll("#shbody .actarmx").forEach(b => b.onclick = (e) => { e.stopPropagation(); endActive("", actAll().find(a => ACTIVE[a.n]?.armor)?.n || ""); });
@@ -2375,10 +2346,8 @@ function drawSheet() { if (ORB) handsSync();
   if ($("splist")) $("splist").onclick = (e) => { e.stopPropagation(); spellListToggle(); };
   if ($("tgtme")) $("tgtme").onclick = (e) => { e.stopPropagation(); flipTgt(); };
   if ($("camme")) $("camme").onclick = (e) => { e.stopPropagation(); flipCam(); };
-  if ($("fvb")) $("fvb").onclick = (e) => { e.stopPropagation(); store.set("ns.fviewLeft", fvOn() && fvWas ? "1" : ""); fvSet(!fvOn()); };
-  if ($("fvauto")) $("fvauto").onclick = (e) => { e.stopPropagation(); const md = actMd || lastMd, n = fightSwitch({ auto: fvAuto(), open: !!md?.[INIT]?.open, on: fvOn() }), flip = n.on !== fvOn();
-    store.set("ns.fightAuto", n.auto ? "1" : "0"); store.set("ns.fviewLeft", ""); if (flip) return fvSet(n.on, n.byAuto);
-    const b = $("fvauto"); b.textContent = fvAutoTxt(); b.classList.toggle("on", n.auto); };
+  if ($("hlb")) $("hlb").onclick = (e) => { e.stopPropagation(); store.set("ns.skillGlow", hlOn() ? "0" : "1"); const b = $("hlb"); b.textContent = hlTxt(); b.classList.toggle("on", hlOn());
+    hlPeek = hlOn() ? Date.now() + 2500 : 0; skillGlow(); if (hlPeek) setTimeout(skillGlow, 2600); };
   if ($("diceb")) $("diceb").onclick = (e) => { e.stopPropagation(); diceSet(diceStep(dicePick())); $("diceb").textContent = diceLabel(dicePick()); };
   if ($("scrb")) $("scrb").onclick = (e) => { e.stopPropagation(); screenSet(screenStep(screenPick())); $("scrb").textContent = scrLabel(); applySize(); };
   if ($("ptme")) $("ptme").onclick = (e) => { e.stopPropagation(); store.set(PTGT_KEY(), pTgtOn() ? "0" : "1"); if (!pTgtOn()) pTgt = [];
@@ -3416,7 +3385,7 @@ async function saveGearUndoable(items) {
 function gearRedraw() {
   const sec = $("gearsec"); if (!sec || !Array.isArray(gearNow()) || mgrOn) return drawSheet(); // Dec 22: this called itself forever (a sheet with no Gear tab yet)
   if (ORB && handsSync()) return drawSheet(); // what's in hand changed the numbers above
-  const y = window.scrollY; sec.innerHTML = gearHtml(); if ($("fvitems")) $("fvitems").innerHTML = fightItems(); bindGear(); if (window.scrollY !== y) window.scrollTo(0, y);
+  const y = window.scrollY; sec.innerHTML = gearHtml(); bindGear(); if (window.scrollY !== y) window.scrollTo(0, y);
   document.querySelectorAll(".shead .cred").forEach(c => { c.textContent = `¤ ${(num(V("F7")) ?? 0).toLocaleString("en-US")} credits`; }); // the credits under the name
 }
 function gearHtml() {
@@ -5765,7 +5734,7 @@ function actBar(bar, a) {
   const ub = bar.querySelector(".actun"); if (ub) ub.onclick = () => { setActive(a.n, { ...a, sl: Math.max(0, (a.sl || 0) - 1) }); updateActive(); };
 }
 function actSync(md) {
-  actMd = md; try { fvSync(md); } catch {} const l = actAll(); if (!l.length) return; const st = md?.[INIT];
+  actMd = md; try { skillGlow(); } catch {} const l = actAll(); if (!l.length) return; const st = md?.[INIT];
   for (const a of l) { const d = ACTIVE[a.n];
     if (d.until === "combat") {
       if (!a.sid) { if (st?.open) setActive(a.n, { ...a, sid: st.sid }); }
@@ -6497,6 +6466,7 @@ function gmTools() {
     <button id="gmDay" class="sbtn" title="Combat and utility uses back, invocations / spell points refilled, everyone's COP back to 0">☀ NEW DAY</button><button id="gmCop" class="sbtn" title="Everyone's COP to full (CALL FOR INITIATIVE does this too)">⚡ FILL COP</button><button id="gmCop0" class="sbtn" title="Everyone's COP to 0">○ EMPTY COP</button></div>
     <button id="gmTgt" hidden class="sbtn" style="width:100%;margin-bottom:4px" title="Off: whoever rolls Adroitness next defends (fast). On: select the target token(s) on the map before you roll a monster's attack, and only they defend. Just for you.">TARGET LOCK: …</button>
     <button id="gmGame" data-noterms class="sbtn" style="width:100%;margin-bottom:4px" title="Which game this room is: New Scolos or Orb Psalm. Orb Psalm gives the add-on its gothic look (black and crimson, Castlevania colours) for everyone in this room. Same rules for now.">GAME: …</button>
+    <button id="gmGameSw" data-noterms class="sbtn" style="width:100%;margin-bottom:4px" title="On: a quick Game button at the top of FIGHT, PARTY and TOOLS switches the room between New Scolos and Orb Psalm. Off: only the GAME button here does. Just for you.">GAME SWITCH BUTTONS: …</button>
     <button id="gmSkipKo" class="sbtn" style="width:100%;margin-bottom:4px" title="On: initiative skips the turn of anyone KO'd (monsters and characters), like it skips the dead. Off: only the dead are skipped.">SKIP KO'D TURNS: …</button>
     <button id="gmCam" class="sbtn" style="width:100%;margin-bottom:4px" title="On: during a fight, your map moves to whoever's turn it is (monster or character). Just for you; each player has their own switch on their sheet.">CAMERA FOLLOW: …</button>
     <button id="gmRespec" class="sbtn" style="width:100%;margin-bottom:4px" title="On: players can RESPEC their characters (rebuild attributes and skills) in Manage Character. Off: only you can. NPCs can always be respecced. For everyone in this room.">PLAYER RESPEC: …</button>
@@ -6535,12 +6505,25 @@ function drawCam() {
   const p = $("camme"); if (p) { p.textContent = "CAMERA FOLLOW: " + (camOn() ? "ON" : "OFF"); p.classList.toggle("on", camOn()); }
 }
 const flipCam = () => { store.set("ns.camFollow", camOn() ? "0" : "1"); drawCam(); };
+// QUICK GAME SWITCH (Jake, Dec 25): "Game: …" in the top heading of FIGHT, PARTY and TOOLS, so the GM can flip the room between
+// New Scolos and Orb Psalm while testing. Same switch as GAME in Settings; GAME SWITCH BUTTONS there hides these (on to start).
+const gameSwOn = () => store.get("ns.gameSw") !== "0", gameName = (o) => o ? "Orb Psalm" : "New Scolos";
+async function flipGame() { const bs = document.querySelectorAll(".gamesw, #gmGame"); bs.forEach(b => { b.disabled = true; });
+  try { await setGame(OBR, gameNow() === "orb" ? "scolos" : "orb"); } catch (x) { gmNote("The game didn't switch: " + (x?.message || x), "WARNING"); }
+  bs.forEach(b => { b.disabled = false; }); gameDraw(); }
+function gameDraw() { const o = gameNow() === "orb";
+  document.querySelectorAll(".gamesw").forEach(b => { b.hidden = !gameSwOn(); b.textContent = "Game: " + gameName(o); b.title = `Switch the whole room to ${gameName(!o)}. Hide this button in PARTY, Settings.`; });
+  if ($("gmGame")) $("gmGame").textContent = "GAME: " + gameName(o).toUpperCase();
+  if ($("gmGameSw")) { $("gmGameSw").textContent = "GAME SWITCH BUTTONS: " + (gameSwOn() ? "ON" : "OFF"); $("gmGameSw").classList.toggle("on", gameSwOn()); } }
+addEventListener("storage", (e) => { if (e.key === "ns.game" || e.key === "ns.gameSw") gameDraw(); });
+const gameBtn = () => { const b = document.createElement("button"); b.className = "gscrbtn gamesw"; b.dataset.noterms = ""; b.onclick = flipGame; return b; };
 function bindGmTools() {
   try { fxDraw(); } catch {}
   if ($("gmTgt")) { drawTgt(); $("gmTgt").onclick = flipTgt; }
   if ($("gmCam")) { drawCam(); $("gmCam").onclick = flipCam; }
-  if ($("gmGame")) { const d = () => { const o = gameNow() === "orb"; $("gmGame").textContent = "GAME: " + (o ? "ORB PSALM" : "NEW SCOLOS"); };
-    d(); $("gmGame").onclick = async () => { await setGame(OBR, gameNow() === "orb" ? "scolos" : "orb").catch(() => {}); d(); }; addEventListener("storage", (e) => { if (e.key === "ns.game") d(); }); }
+  if ($("gmGame")) $("gmGame").onclick = flipGame;
+  if ($("gmGameSw")) $("gmGameSw").onclick = () => { store.set("ns.gameSw", gameSwOn() ? "0" : "1"); gameDraw(); };
+  gameDraw();
   if ($("gmRespec")) { const d = () => { $("gmRespec").textContent = "PLAYER RESPEC: " + (respecOff ? "OFF" : "ON"); $("gmRespec").classList.toggle("on", !respecOff); };
     d(); $("gmRespec").onclick = async () => { respecOff = !respecOff; d(); try { await OBR.room.setMetadata({ [RESPEC_OFF]: respecOff }); } catch {} }; }
   if ($("gmSkipKo")) { const d = () => { $("gmSkipKo").textContent = "SKIP KO'D TURNS: " + (skipKoOn() ? "ON" : "OFF"); $("gmSkipKo").classList.toggle("on", skipKoOn()); };
@@ -7416,7 +7399,7 @@ function gmLayout() {
   day.append(row($("gmDay"), $("gmCop"), $("gmCop0"))); take(day, $("gmMsg"));
   xp.append(row($("gmXp"), $("gmGive"))); take(xp, $("xpBox")); take(xp, $("giveBox")); take(xp, $("dropBox"));
   const clean = mk("gclean", "CLEAN UP"), stas = mk("gstas", "STASIS CHAMBER"), set = mk("gset", "SETTINGS", true, drawOpen.gmSet); set.ontoggle = () => { drawOpen.gmSet = set.open; };
-  take(set, $("gmGame")); take(set, $("gmRespec")); take(set, $("gmTgt")); take(set, $("gmSkipKo")); take(set, $("gmCam"));
+  take(set, $("gmGame")); take(set, $("gmGameSw")); take(set, $("gmRespec")); take(set, $("gmTgt")); take(set, $("gmSkipKo")); take(set, $("gmCam"));
   ["flipGo", "flipKoGo", "flipMsg", "cwResetGo", "cwResetMsg"].forEach(i => take(set, $(i))); take(set, $("adWrap"));
   take(clean, $("gmRoom")); take(clean, $("nukeSet")); take(stas, $("stBox"));
   [clean, stas].forEach(sec => sec.querySelectorAll(".sec").forEach(h => h.remove())); // their old headings say the same thing again
@@ -7426,6 +7409,8 @@ function gmLayout() {
   // MONSTERS: encounter picker, the table buttons, then the cards and whatever else is left
   take(mons, $("encBox")); take(mons, $("monAll")?.parentElement);
   mons.append(...mo.childNodes);
+  const notes = notesSect(); // the quick game switch: left of Test mode, right of AWARD XP & GIVE ITEMS, beside SESSION NOTES
+  fight.querySelector(".gsec").insertBefore(gameBtn(), t); xp.querySelector(".gsec").append(gameBtn()); notes.querySelector(".gsec").insertBefore(gameBtn(), notes.querySelector("#notesRe"));
   // the view switch: long buttons, stuck under the header so it's there while scrolled through the monsters
   const sw = document.createElement("div"); sw.className = "gviews";
   sw.innerHTML = GM_VIEWS.map(v => `<button class="gvbtn ${v.k === gmView ? "on" : ""}" data-v="${v.k}" title="${v.tip}">${v.label}</button>`).join("");
@@ -7435,8 +7420,8 @@ function gmLayout() {
   // Dec 10 (Jake): PARTY in order of use: XP & items, New Day & COP, campaign, the party, clean-up, Stasis, Settings,
   // then RECENT MESSAGES (the extension's own warnings: a debug list, moved off the fight view)
   const log = mons.querySelector("#msgLogBox") || $("msgLogBox"); // Dec 10 fix: by now it's inside MONSTERS, which isn't on the page yet ($ found nothing, so it stayed on FIGHT)
-  mo.append(sw, view("run", fight, mons), view("party", xp, day, ...[camp].filter(Boolean), tbl, shops, clean, stas, set, ...[log].filter(Boolean)), view("prep", notesSect(), ptSect(), exSect(), tokSect(), mapSect())); // Dec 15 (Jake): SHOPS on PARTY, between the party and clean-up
-  gShopBarDraw(); gmSwTop(); offChipsDraw(); dropDraw(); if (giveOpen) giveDraw();
+  mo.append(sw, view("run", fight, mons), view("party", xp, day, ...[camp].filter(Boolean), tbl, shops, clean, stas, set, ...[log].filter(Boolean)), view("prep", notes, ptSect(), exSect(), tokSect(), mapSect())); // Dec 15 (Jake): SHOPS on PARTY, between the party and clean-up
+  gameDraw(); gShopBarDraw(); gmSwTop(); offChipsDraw(); dropDraw(); if (giveOpen) giveDraw();
   mo.querySelectorAll(".g3:empty, .grow:empty").forEach(e => e.remove());
 }
 // Monster tags shared with the room (Jake, Nov 30): players' windows don't have the encounter sheet, so the GM's says
