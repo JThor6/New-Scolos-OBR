@@ -686,8 +686,13 @@
   #mo .gfight > .gsec { flex-wrap:wrap; row-gap:4px; } #mo .gfight > .gsec > button { margin-left:6px; } #mo .gfight > .gsec > button:first-of-type { margin-left:auto; }
   #mo .gsec .sref.hist.ginib { font:500 11px system-ui; letter-spacing:.3px; color:#8b84a8; background:transparent; border:1px solid #3a3d58; border-radius:6px; padding:2px 8px; height:auto; }
   #mo .gsec .sref.hist.ginib:hover { color:#c9c0f0; border-color:#5b4f9a; background:#24223a; }
-  #mo .gfight > .gsec > button, #mo .gfight > .gsec > .sref.hist.ginib { padding:2px 6px; } #mo .gfight > .gsec > button:not(:first-of-type) { margin-left:4px; } /* five fit on one line */
-  #mo .gsec .gamesw { color:#d9d2f5; border-color:#6b5aa0; } #mo .gsec .gamesw[hidden] { display:none; }
+  #mo .gfight > .gsec > button, #mo .gfight > .gsec > .sref.hist.ginib { padding:2px 5px; letter-spacing:.1px; } #mo .gfight > .gsec > button:not(:first-of-type) { margin-left:3px; } /* five fit on one line */
+  #mo .glay > .gsec > button.gamesw { color:#d9d2f5; border-color:#6b5aa0; margin:0 auto 0 8px; } #mo .glay > .gsec > button.gamesw[hidden] { display:none; }
+  #mo .glay > .gsec > button.gamesw[hidden] + button { margin-left:auto; } #mo .glay > .gsec > button.gamesw:not([hidden]) + button { margin-left:6px; }
+  /* SETTINGS (Dec 25): one row per switch */
+  #mo .setr { display:flex; align-items:center; gap:12px; padding:7px 2px; border-bottom:1px solid #262a42; } #mo .setr > div { flex:1; min-width:0; } #mo .setr b { display:block; font:700 13px system-ui; color:var(--ink); } #mo .setr small { display:block; font:400 11.5px/1.35 system-ui; color:#9aa0b8; margin-top:1px; }
+  #mo .setr .setb { flex:none; width:auto; min-width:64px; margin:0; padding:6px 12px; border-radius:7px; border:1px solid #3a3d55; background:transparent; color:#7d829c; font:800 11.5px system-ui; letter-spacing:.6px; } #mo .setr .setb.on, #mo .setr #gmGame { background:#2c2548; border-color:#6b5aa0; color:#e4dcff; }
+  #mo .setnote { margin:4px 2px 0; }
   #mo .gsec .sref.hist.gtest.on { color:#d9d2f5; border-color:#6b5aa0; background:#2a2440; }
   #mo .grow.gquick2 { display:grid; grid-template-columns:1fr 1fr; } #mo .grow .sref.hist.gtest.on { background:#3a2f66; border-color:#7d6bc0; color:#efe9ff; }
   .gtrashask .gbtn#gDropYes { border-color:#7d6bc0; background:#2c2548; color:#e4dcff; }
@@ -1978,7 +1983,7 @@ let respecOff = false;
 const respecAllowed = () => isGM || !respecOff || npcs.includes(sheetId());
 function respecSync(md) { const v = !!md?.[RESPEC_OFF]; if (v === respecOff) return; respecOff = v;
   if (!$("sheet").hidden && $("shbody") && mgrOn) drawSheet();
-  const b = $("gmRespec"); if (b) { b.textContent = "PLAYER RESPEC: " + (respecOff ? "OFF" : "ON"); b.classList.toggle("on", !respecOff); } }
+  const b = $("gmRespec"); if (b) { b.textContent = respecOff ? "OFF" : "ON"; b.classList.toggle("on", !respecOff); } }
 // SHOPS (Jake, Dec 6): every tab in the Google Sheets in Game Master › Shops & Loot whose header row starts "Item" is a
 // shop. The GM turns SHOPS ON at the top of the GM tab and picks which one; every player's 🛒 Shop shows that one.
 // Off: closed for players (the GM can still look). Level 0 characters can always shop for starting gear: the open shop,
@@ -6310,8 +6315,8 @@ function stasisBox() {
     <div id="nukeSet"><div class="sec" style="margin-top:18px">NUKE SCREEN</div>
     <div class="help">Wipes the board of characters: every character, monster and mount token comes off this map, with its condition labels. Nothing else is touched: the map, props, drawings and notes all stay.</div>
     <button id="nukeGo" class="sbtn" style="width:100%">☢ NUKE SCREEN</button><div id="nukeMsg" class="help" hidden></div>
-    <button id="flipGo" class="sbtn" style="width:100%;margin-bottom:4px" title="Dead tokens turn upside down (the image only; the Dead label stays put). Unmarking Dead turns them back.">${flipOn() ? "☠ Dead tokens flip upside down: ON" : "☠ Dead tokens flip upside down: OFF"}</button><div id="flipMsg" class="help" hidden></div>
-    <button id="flipKoGo" class="sbtn" style="width:100%;margin-bottom:4px" title="Monsters only: an Unconscious monster turns upside down. Clearing its KO box turns it back.">${flipKoOn() ? "💤 KO'd monsters flip upside down: ON" : "💤 KO'd monsters flip upside down: OFF"}</button>
+    <button id="flipGo" class="sbtn ${flipOn() ? "on" : ""}" style="width:100%;margin-bottom:4px" title="Dead tokens turn upside down (the image only; the Dead label stays put). Unmarking Dead turns them back.">${flipOn() ? "ON" : "OFF"}</button><div id="flipMsg" class="help" hidden></div>
+    <button id="flipKoGo" class="sbtn ${flipKoOn() ? "on" : ""}" style="width:100%;margin-bottom:4px" title="Monsters only: an Unconscious monster turns upside down. Clearing its KO box turns it back.">${flipKoOn() ? "ON" : "OFF"}</button>
     <button id="cwResetGo" class="sbtn" style="width:100%;margin-bottom:4px" title="Safety switch: ends every Corpse Walk. Revenants come back on the map, visible, next to their corpse; 👻 and Asleep labels come off; corpses are Dead again. Tap twice.">👻 Reset Corpse Walk</button><div id="cwResetMsg" class="help" hidden></div></div>${msgLogHtml()}`;
 }
 // SETTINGS: Dead tokens flip upside down (on by default). Turning it off turns every flipped token back; turning it on
@@ -6328,7 +6333,7 @@ function bindFlip() {
         for (const id of ids) await flipToken(id, on).catch(() => {});
       }
     } catch {}
-    b.disabled = false; b.textContent = on ? "☠ Dead tokens flip upside down: ON" : "☠ Dead tokens flip upside down: OFF"; };
+    b.disabled = false; b.textContent = on ? "ON" : "OFF"; b.classList.toggle("on", on); };
   // Reset Corpse Walk (Jake, Dec 1): the safety switch if a Corpse Walk gets stuck mid-game
   const cr = $("cwResetGo"); if (cr) cr.onclick = async () => { const msg = $("cwResetMsg"), say = (t) => { if (msg) { msg.hidden = false; msg.textContent = t; } };
     if (standalone) return say("Only works inside Owlbear Rodeo.");
@@ -6350,7 +6355,7 @@ function bindFlip() {
         for (const t of toks) if (isMonName(t.name)) await flipToken(t.id, on).catch(() => {});
       }
     } catch {}
-    k.disabled = false; k.textContent = on ? "💤 KO'd monsters flip upside down: ON" : "💤 KO'd monsters flip upside down: OFF"; };
+    k.disabled = false; k.textContent = on ? "ON" : "OFF"; k.classList.toggle("on", on); };
 }
 // ☢ NUKE SCREEN (Jake, Nov 26): the button itself turns red and asks; a second tap deletes every token on the Character and
 // Mount layers and what's attached to them. Nothing else.
@@ -6467,7 +6472,7 @@ function gmTools() {
     <button id="gmDay" class="sbtn" title="Combat and utility uses back, invocations / spell points refilled, everyone's COP back to 0">☀ NEW DAY</button><button id="gmCop" class="sbtn" title="Everyone's COP to full (CALL FOR INITIATIVE does this too)">⚡ FILL COP</button><button id="gmCop0" class="sbtn" title="Everyone's COP to 0">○ EMPTY COP</button></div>
     <button id="gmTgt" hidden class="sbtn" style="width:100%;margin-bottom:4px" title="Off: whoever rolls Adroitness next defends (fast). On: select the target token(s) on the map before you roll a monster's attack, and only they defend. Just for you.">TARGET LOCK: …</button>
     <button id="gmGame" data-noterms class="sbtn" style="width:100%;margin-bottom:4px" title="Which game this room is: New Scolos or Orb Psalm. Orb Psalm gives the add-on its gothic look (black and crimson, Castlevania colours) for everyone in this room. Same rules for now.">GAME: …</button>
-    <button id="gmGameSw" data-noterms class="sbtn" style="width:100%;margin-bottom:4px" title="On: a quick Game button at the top of FIGHT, PARTY and TOOLS switches the room between New Scolos and Orb Psalm. Off: only the GAME button here does. Just for you.">GAME SWITCH BUTTONS: …</button>
+    <button id="gmGameSw" data-noterms class="sbtn" style="width:100%;margin-bottom:4px" title="On: a quick Game button at the top of every GM tab switches the room between New Scolos and Orb Psalm. Off: only the GAME button here does. Just for you.">GAME SWITCH BUTTONS: …</button>
     <button id="gmSkipKo" class="sbtn" style="width:100%;margin-bottom:4px" title="On: initiative skips the turn of anyone KO'd (monsters and characters), like it skips the dead. Off: only the dead are skipped.">SKIP KO'D TURNS: …</button>
     <button id="gmCam" class="sbtn" style="width:100%;margin-bottom:4px" title="On: during a fight, your map moves to whoever's turn it is (monster or character). Just for you; each player has their own switch on their sheet.">CAMERA FOLLOW: …</button>
     <button id="gmRespec" class="sbtn" style="width:100%;margin-bottom:4px" title="On: players can RESPEC their characters (rebuild attributes and skills) in Manage Character. Off: only you can. NPCs can always be respecced. For everyone in this room.">PLAYER RESPEC: …</button>
@@ -6502,20 +6507,20 @@ const flipTgt = () => { store.set("ns.tgt2", tgtOn() ? "0" : "1"); drawTgt(); };
 const camOn = () => store.get("ns.camFollow") !== "0";
 const camBtn = () => standalone ? "" : `<button id="camme" class="tgtme ${camOn() ? "on" : ""}" title="On: during a fight, your map moves to whoever's turn it is. Off: your camera stays where you put it.">CAMERA FOLLOW: ${camOn() ? "ON" : "OFF"}</button>`;
 function drawCam() {
-  const g = $("gmCam"); if (g) { g.textContent = camOn() ? "CAMERA FOLLOW: ON (the map moves to whoever's turn it is)" : "CAMERA FOLLOW: OFF"; g.classList.toggle("on", camOn()); }
+  const g = $("gmCam"); if (g) { g.textContent = camOn() ? "ON" : "OFF"; g.classList.toggle("on", camOn()); }
   const p = $("camme"); if (p) { p.textContent = "CAMERA FOLLOW: " + (camOn() ? "ON" : "OFF"); p.classList.toggle("on", camOn()); }
 }
 const flipCam = () => { store.set("ns.camFollow", camOn() ? "0" : "1"); drawCam(); };
-// QUICK GAME SWITCH (Jake, Dec 25): "Game: …" in the top heading of FIGHT, PARTY and TOOLS, so the GM can flip the room between
+// QUICK GAME SWITCH (Jake, Dec 25): "Game: …" right beside the first heading of every GM tab, so the GM can flip the room between
 // New Scolos and Orb Psalm while testing. Same switch as GAME in Settings; GAME SWITCH BUTTONS there hides these (on to start).
 const gameSwOn = () => store.get("ns.gameSw") !== "0", gameName = (o) => o ? "Orb Psalm" : "New Scolos";
 async function flipGame() { const bs = document.querySelectorAll(".gamesw, #gmGame"); bs.forEach(b => { b.disabled = true; });
   try { await setGame(OBR, gameNow() === "orb" ? "scolos" : "orb"); } catch (x) { gmNote("The game didn't switch: " + (x?.message || x), "WARNING"); }
   bs.forEach(b => { b.disabled = false; }); gameDraw(); }
 function gameDraw() { const o = gameNow() === "orb";
-  document.querySelectorAll(".gamesw").forEach(b => { b.hidden = !gameSwOn(); b.textContent = "Game: " + gameName(o); b.title = `Switch the whole room to ${gameName(!o)}. Hide this button in PARTY, Settings.`; });
-  if ($("gmGame")) $("gmGame").textContent = "GAME: " + gameName(o).toUpperCase();
-  if ($("gmGameSw")) { $("gmGameSw").textContent = "GAME SWITCH BUTTONS: " + (gameSwOn() ? "ON" : "OFF"); $("gmGameSw").classList.toggle("on", gameSwOn()); } }
+  document.querySelectorAll(".gamesw").forEach(b => { b.hidden = !gameSwOn(); b.textContent = "Game: " + gameName(o); b.title = `Switch the whole room to ${gameName(!o)}. Hide this button in SETTINGS.`; });
+  if ($("gmGame")) $("gmGame").textContent = gameName(o).toUpperCase();
+  if ($("gmGameSw")) { $("gmGameSw").textContent = gameSwOn() ? "ON" : "OFF"; $("gmGameSw").classList.toggle("on", gameSwOn()); } }
 addEventListener("storage", (e) => { if (e.key === "ns.game" || e.key === "ns.gameSw") gameDraw(); });
 const gameBtn = () => { const b = document.createElement("button"); b.className = "gscrbtn gamesw"; b.dataset.noterms = ""; b.onclick = flipGame; return b; };
 function bindGmTools() {
@@ -6525,9 +6530,9 @@ function bindGmTools() {
   if ($("gmGame")) $("gmGame").onclick = flipGame;
   if ($("gmGameSw")) $("gmGameSw").onclick = () => { store.set("ns.gameSw", gameSwOn() ? "0" : "1"); gameDraw(); };
   gameDraw();
-  if ($("gmRespec")) { const d = () => { $("gmRespec").textContent = "PLAYER RESPEC: " + (respecOff ? "OFF" : "ON"); $("gmRespec").classList.toggle("on", !respecOff); };
+  if ($("gmRespec")) { const d = () => { $("gmRespec").textContent = respecOff ? "OFF" : "ON"; $("gmRespec").classList.toggle("on", !respecOff); };
     d(); $("gmRespec").onclick = async () => { respecOff = !respecOff; d(); try { await OBR.room.setMetadata({ [RESPEC_OFF]: respecOff }); } catch {} }; }
-  if ($("gmSkipKo")) { const d = () => { $("gmSkipKo").textContent = "SKIP KO'D TURNS: " + (skipKoOn() ? "ON" : "OFF"); $("gmSkipKo").classList.toggle("on", skipKoOn()); };
+  if ($("gmSkipKo")) { const d = () => { $("gmSkipKo").textContent = skipKoOn() ? "ON" : "OFF"; $("gmSkipKo").classList.toggle("on", skipKoOn()); };
     d(); $("gmSkipKo").onclick = () => { store.set("ns.skipKo", skipKoOn() ? "0" : "1"); d(); }; }
   const arm = (b, label, run) => { if (!b) return; b.onclick = () => {
     if (b.dataset.armed) { delete b.dataset.armed; b.textContent = label; run(); return; }
@@ -7349,8 +7354,8 @@ document.addEventListener("paste", (e) => {
   e.preventDefault(); mapLoad(new File([f], f.name && f.name !== "image.png" ? f.name : "Pasted map.png", { type: f.type }));
 });
 // GM tab layout (Jake, Dec 10 2026: "so much crap before you have the monsters"): three views picked with long buttons
-// across the top (logic/gmview.js). RUN: fight + monsters (Test mode on the MONSTERS heading). PARTY: XP, New Day, COP,
-// who's at the table. PREP: shops, maps, settings, clean-up. The same buttons, moved after drawing so every binding stays.
+// across the top (logic/gmview.js). FIGHT: initiative and monsters. PARTY: XP, items, New Day, COP, campaign, who's here, shops.
+// SESSION: notes, tokens, maps, export. SETTINGS (Dec 25): every switch, clean-up, Stasis. The same buttons, moved after drawing so every binding stays.
 let gmView = gmViewOf(store.get("ns.gmView")); const gmScroll = {};
 function gmViewSet(k) {
   if (k === gmView) return; const el = $("mo") ? scrollParent($("mo")) : null;
@@ -7392,17 +7397,22 @@ function gmLayout() {
     h.insertBefore(t, h.querySelector("#undoBtn")); if (r) h.insertBefore(r, h.querySelector("#undoBtn")); } // out of the initiative row before it goes
   if (initbox) { initbox.querySelector(".initsec")?.remove(); fight.appendChild(initbox); }
   take(fight, $("gmFx"));
-  // ---- PARTY ---- (Dec 10, Jake: campaign easy to switch, the party list up top, XP and items together, clean-up and
-  // Stasis open, Settings folded at the very bottom)
+  // ---- PARTY ---- only the party (Dec 25, Jake: "party does so many things"): settings, clean-up and Stasis have their own tab now
   const tbl = mk("gtbl", "THE PARTY"), day = mk("gday", "NEW DAY &amp; COP"), xp = mk("gxp", "AWARD XP &amp; GIVE ITEMS");
   const camp = $("campWrap"); if (camp) { camp.style.marginTop = "0"; camp.classList.add("gcamp"); }
   take(tbl, $("offChips")); take(tbl, row($("pcAll")));
   day.append(row($("gmDay"), $("gmCop"), $("gmCop0"))); take(day, $("gmMsg"));
   xp.append(row($("gmXp"), $("gmGive"))); take(xp, $("xpBox")); take(xp, $("giveBox")); take(xp, $("dropBox"));
-  const clean = mk("gclean", "CLEAN UP"), stas = mk("gstas", "STASIS CHAMBER"), set = mk("gset", "SETTINGS", true, drawOpen.gmSet); set.ontoggle = () => { drawOpen.gmSet = set.open; };
-  take(set, $("gmGame")); take(set, $("gmGameSw")); take(set, $("gmRespec")); take(set, $("gmTgt")); take(set, $("gmSkipKo")); take(set, $("gmCam"));
-  ["flipGo", "flipKoGo", "flipMsg", "cwResetGo", "cwResetMsg"].forEach(i => take(set, $(i))); take(set, $("adWrap"));
-  take(clean, $("gmRoom")); take(clean, $("nukeSet")); take(stas, $("stBox"));
+  // ---- SETTINGS ---- every switch: its name and what it does on the left, ON / OFF on the right
+  const setRow = (id, name, does) => { const b = $(id); if (!b) return null; const d = document.createElement("div"); d.className = "setr"; d.innerHTML = `<div ${/^gmGame/.test(id) ? "data-noterms" : ""}><b>${name}</b><small>${does}</small></div>`; b.removeAttribute("style"); b.classList.add("setb"); d.appendChild(b); return d; };
+  const sGame = mk("gset", "GAME"), sFight = mk("gset", "FIGHTS"), sMap = mk("gset", "MAP"), sPl = mk("gset", "PLAYERS"), clean = mk("gclean", "CLEAN UP"), stas = mk("gstas", "STASIS CHAMBER");
+  const adl = $("adLast"); if (adl) adl.classList.add("setnote");
+  sGame.append(setRow("gmGame", "Game", "Which game this room is, for everyone in it."), setRow("gmGameSw", "Game switch buttons", "A quick Game button at the top of every GM tab."));
+  sFight.append(...[setRow("adBtn", "Auto damage", "Hits mark wounds, KO and Dead by themselves. Keep this panel open during fights."), adl, setRow("gmSkipKo", "Skip KO'd turns", "Initiative passes over anyone who's KO'd."), $("gmTgt")].filter(Boolean));
+  sMap.append(setRow("gmCam", "Camera follow", "Your map moves to whoever's turn it is. Just for you."), setRow("flipGo", "Flip Dead tokens", "Dead tokens turn upside down."), setRow("flipKoGo", "Flip KO'd monsters", "Unconscious monsters turn upside down."), $("flipMsg"));
+  sPl.append(setRow("gmRespec", "Player respec", "Players can rebuild their own attributes and skills."));
+  $("adWrap")?.remove();
+  clean.append(row($("gmRoom"), $("cwResetGo"))); take(clean, $("cwResetMsg")); take(clean, $("nukeSet")); take(stas, $("stBox"));
   [clean, stas].forEach(sec => sec.querySelectorAll(".sec").forEach(h => h.remove())); // their old headings say the same thing again
   // ---- SHOPS & MAPS ----
   const shops = mk("gshops", "SHOPS");
@@ -7410,18 +7420,18 @@ function gmLayout() {
   // MONSTERS: encounter picker, the table buttons, then the cards and whatever else is left
   take(mons, $("encBox")); take(mons, $("monAll")?.parentElement);
   mons.append(...mo.childNodes);
-  const notes = notesSect(); // the quick game switch: left of Test mode, right of AWARD XP & GIVE ITEMS, beside SESSION NOTES
-  fight.querySelector(".gsec").insertBefore(gameBtn(), t); xp.querySelector(".gsec").append(gameBtn()); notes.querySelector(".gsec").insertBefore(gameBtn(), notes.querySelector("#notesRe"));
+  const notes = notesSect(); // the quick game switch: right beside the first words on every tab (Jake: "so I don't have to search for it")
+  [fight, xp, notes, sGame].forEach(sec => sec.querySelector(".gsec").firstChild.after(gameBtn()));
   // the view switch: long buttons, stuck under the header so it's there while scrolled through the monsters
   const sw = document.createElement("div"); sw.className = "gviews";
   sw.innerHTML = GM_VIEWS.map(v => `<button class="gvbtn ${v.k === gmView ? "on" : ""}" data-v="${v.k}" title="${v.tip}">${v.label}</button>`).join("");
   sw.querySelectorAll(".gvbtn").forEach(b => { b.onclick = () => gmViewSet(b.dataset.v);
     b.ondragover = (e) => { const k = gmViewForDrag(b.dataset.v, [...(e.dataTransfer?.types || [])].includes("Files")); if (k) { e.preventDefault(); gmViewSet(k); } }; });
   const view = (k, ...secs) => { const d = document.createElement("div"); d.className = "gview"; d.dataset.v = k; d.hidden = k !== gmView; d.append(...secs); return d; };
-  // Dec 10 (Jake): PARTY in order of use: XP & items, New Day & COP, campaign, the party, clean-up, Stasis, Settings,
-  // then RECENT MESSAGES (the extension's own warnings: a debug list, moved off the fight view)
+  // Dec 25 (Jake): FIGHT, PARTY, SESSION, SETTINGS. RECENT MESSAGES (the extension's own warnings: a debug list) is last in SETTINGS
   const log = mons.querySelector("#msgLogBox") || $("msgLogBox"); // Dec 10 fix: by now it's inside MONSTERS, which isn't on the page yet ($ found nothing, so it stayed on FIGHT)
-  mo.append(sw, view("run", fight, mons), view("party", xp, day, ...[camp].filter(Boolean), tbl, shops, clean, stas, set, ...[log].filter(Boolean)), view("prep", notes, ptSect(), exSect(), tokSect(), mapSect())); // Dec 15 (Jake): SHOPS on PARTY, between the party and clean-up
+  mo.append(sw, view("run", fight, mons), view("party", xp, day, ...[camp].filter(Boolean), tbl, shops), view("prep", notes, ptSect(), tokSect(), mapSect(), exSect()),
+    view("set", sGame, sFight, sMap, sPl, clean, stas, ...[log].filter(Boolean)));
   gameDraw(); gShopBarDraw(); gmSwTop(); offChipsDraw(); dropDraw(); if (giveOpen) giveDraw();
   mo.querySelectorAll(".g3:empty, .grow:empty").forEach(e => e.remove());
 }
@@ -9093,14 +9103,15 @@ const adSince = (md) => { const v = (md || {})[AUTOD]; return v === undefined ||
 const adOn = () => adSince(lastMd);
 function adBox() {
   const on = !!adOn();
-  return `<div id="adWrap"><div class="sec" style="margin-top:10px">AUTO DAMAGE</div><button id="adBtn" class="sbtn ${on ? "on" : ""}" style="width:100%">AUTO DAMAGE: ${on ? "ON" : "OFF"}</button>
-    ${on ? `<div class="help" id="adLast">${esc2(adLast())}</div>` : ""}
-    <div class="help">${on ? "Hits mark wounds on sheets and monster cards by themselves; KO and Dead go on the tokens. Anyone can untick a box to fix a mistake. Keep this panel open during fights." : "Off: players and the GM mark wounds by hand."}</div></div>`;
+  return `<div id="adWrap"><div class="sec" style="margin-top:10px">AUTO DAMAGE</div><button id="adBtn" class="sbtn ${on ? "on" : ""}" style="width:100%">${on ? "ON" : "OFF"}</button>
+    <div class="help" id="adLast" ${on ? "" : "hidden"}>${esc2(adLast())}</div>
+    </div>`;
 }
 function bindAd() {
   if ($("adBtn")) $("adBtn").onclick = async () => {
   const on = !adOn(); await OBR.room.setMetadata({ [AUTOD]: on ? Date.now() : 0 }).catch(() => {});
-  lastMd = await OBR.room.getMetadata(); drawMonsters(); }; }
+  lastMd = await OBR.room.getMetadata();
+  const b = $("adBtn"); if (b) { b.textContent = on ? "ON" : "OFF"; b.classList.toggle("on", on); } if ($("adLast")) $("adLast").hidden = !on; }; }
 // the newest thing auto damage did, for the line under the switch
 const adLast = () => { const a = (lastMd || {})[APPLIED]; return Array.isArray(a) && a[0] ? "Last: " + a[0].t : "Waiting for the first hit…"; };
 let condSeen = {}, pingSeen = 0;

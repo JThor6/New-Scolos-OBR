@@ -89,7 +89,7 @@ let rolls = [], cur = "", msgs = [], me = ""; // Message History (Dec 10): the r
 // SESSION NOTES (GM, Dec 10): what the GM's panel last drew; it follows along when the panel reloads them
 const drawNotes = () => { if (cur !== "__notes") return; let v = null; try { v = JSON.parse(localStorage.getItem("ns.notesView") || "null"); } catch {}
   if (!pick.querySelector('option[value="__notes"]')) pick.insertAdjacentHTML("afterbegin", `<option value="__notes">Session Notes</option>`); pick.value = "__notes";
-  document.getElementById("m").innerHTML = v?.html || `<div class="empty">Open SESSION NOTES on the GM tab (TOOLS) first.</div>`; clkShow(); };
+  document.getElementById("m").innerHTML = v?.html || `<div class="empty">Open SESSION NOTES on the GM tab (SESSION) first.</div>`; clkShow(); };
 // CLOCK SLIDE-OUT (Jake, Dec 15 2026): ◷ in the header (Session Notes with clocks only) slides the clocks out of this
 // pane's left edge (clocks.html), small, so they stay up while he reads the notes. ◷ again (or ✕ there) slides them back.
 const CLK = "com.newscolos.clocks", CLKF = "ns.clkPop", clkBtn = document.getElementById("clk");
@@ -135,7 +135,7 @@ const drawPn = () => { if (cur !== "__pnotes") return; let v = null; try { v = J
   const m = document.getElementById("m"), room = roomNow();
   if (!v || !("gm" in v)) { m.innerHTML = (v?.html || `<div class="empty">Open REFERENCE → Session Notes in the panel first.</div>`); pnTabKeep(m); return; }
   const keep = document.getElementById("pmX")?.value || "";
-  m.innerHTML = pnotesHtml(v.gm, myNotesGet(room), { isGM: gm, err: v.err, hidden: pnHidGet(room), gmDel: false }) + (gm ? `<div class="empty" style="font-size:11px">Add, edit, pin or delete the players' notes on the GM tab: TOOLS → Player Session Notes.</div>` : "");
+  m.innerHTML = pnotesHtml(v.gm, myNotesGet(room), { isGM: gm, err: v.err, hidden: pnHidGet(room), gmDel: false }) + (gm ? `<div class="empty" style="font-size:11px">Add, edit, pin or delete the players' notes on the GM tab: SESSION → Player Session Notes.</div>` : "");
   m.querySelector("#pnRe")?.remove(); m.querySelector("#pnGo")?.closest(".pnadd")?.remove(); pnTabKeep(m);
   if (m.querySelector("#pmX")) m.querySelector("#pmX").value = keep;
   const sure = (b, k) => { const n = Date.now(); if (arm[k] && n - arm[k] < 4000) { arm[k] = 0; return true; } arm[k] = n; b.textContent = "Sure?"; b.classList.add("sure"); return false; };
