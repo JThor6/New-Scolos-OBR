@@ -13,11 +13,14 @@
   .mv { display:inline-flex; flex-direction:column; margin-left:4px; } .mv button { background:transparent; border:none; color:#8a90ad; cursor:pointer; font-size:13px; line-height:1; padding:2px 6px; }
   .mv button:hover:not(:disabled) { color:#c9b8ff; } .mv button:disabled { opacity:.25; cursor:default; }
   #x { background:transparent; border:2px solid #444a66; color:#f1f3f9; border-radius:6px; width:26px; height:26px; cursor:pointer; font-weight:800; }
-  .row { display:flex; align-items:center; gap:8px; padding:8px 12px; border-bottom:1px solid #333a55; font-size:15px; }
-  .row .n { color:#9aa0b8; width:20px; font-weight:700; }
-  .row b { flex:1; } .row small { color:#9aa0b8; font-size:11px; }
-  .row .t { font-weight:800; }
-  .row.cur { background:#bb99ff; color:#000; } .row.cur .n, .row.cur small { color:#000; }
+  /* Dec 25: same look as the bar. Party teal, monsters red, gone this round dimmed, only the current turn bright */
+  .row { display:flex; align-items:center; gap:9px; padding:8px 10px 8px 9px; border-bottom:1px solid #333a55; border-left:4px solid #2f7d78; font-size:15px; }
+  .row.foe { border-left-color:#8a3a49; }
+  .row b { flex:1; min-width:0; overflow-wrap:anywhere; } .row small { flex:none; color:#c9b8ff; font-size:12px; font-weight:800; }
+  .row .t { flex:none; min-width:30px; box-sizing:border-box; padding:2px 4px; text-align:center; border-radius:5px; background:rgba(0,0,0,.38); font-weight:800; }
+  .row.done b, .row.done .t { opacity:.5; }
+  .row.now { background:#bb99ff; color:#000; border-left-color:#bb99ff; } .row.now small { color:#000; } .row.now .t { background:rgba(0,0,0,.2); }
+  .row.now .mv button { color:#000; }
   .empty { padding:14px; color:#9aa0b8; }
 </style></head>
 <body>
@@ -27,16 +30,17 @@
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
 import { themeWatch } from "./theme.js?v=20261225c"; themeWatch(OBR);
 import { INIT, initEntries, HIDDEN, spotWant, spotApply, SPOT_KEYS, spotHideUnder } from "./shared.js";
+import { barView } from "./logic/initview.js";
 import { visibleBar, initReorder } from "./logic/turns.js";
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const fmt = (n) => (n > 0 ? "+" : "") + n;
 function draw(md) {
   // players never see monsters the GM has hidden (Nov 29, #41)
   const st0 = md[INIT] || {}, vb = isGm ? null : visibleBar(md, md[HIDDEN]), st = vb ? { ...st0, cur: vb.cur } : st0;
   const list = st.open ? (vb ? vb.list : initEntries(md)) : [];
   document.getElementById("t").textContent = "INITIATIVE · ROUND " + (st.round || 1);
-  document.getElementById("list").innerHTML = list.length ? list.map((e, i) =>
-    `<div class="row ${e.id === st.cur ? "cur" : ""}"><span class="n">${i + 1}</span><b>${esc(e.name)}</b><small>${e.pc ? "player" : ""}</small><span class="t">${fmt(e.total)}</span>${isGm ? `<span class="mv"><button class="up" data-id="${esc(e.id)}" title="Move up one spot (Hive Link: the crew on the best initiative)" ${i ? "" : "disabled"}>▲</button><button class="dn" data-id="${esc(e.id)}" title="Move down one spot" ${i < list.length - 1 ? "" : "disabled"}>▼</button></span>` : ""}</div>`).join("")
+  const v = barView(list, { cur: st.cur, sub: st.sub || 0, me: isGm ? "" : myId, gm: isGm });
+  document.getElementById("list").innerHTML = list.length ? v.rows.map((e, i) =>
+    `<div class="row ${e.side} ${e.state}"><span class="t">${e.total}</span><b>${esc(e.name)}</b><small>${esc(e.tag || (v.wrap?.id === e.id ? v.wrap.tag : ""))}${e.part ? ` · ${e.part}` : ""}</small>${isGm ? `<span class="mv"><button class="up" data-id="${esc(e.id)}" title="Move up one spot (Hive Link: the crew on the best initiative)" ${i ? "" : "disabled"}>▲</button><button class="dn" data-id="${esc(e.id)}" title="Move down one spot" ${i < list.length - 1 ? "" : "disabled"}>▼</button></span>` : ""}</div>`).join("")
     : `<div class="empty">No combat right now.</div>`;
   // GM ▲ / ▼ (Jake, Dec 14): move someone one spot; the rolled number stays, only the order changes, on every screen
   document.querySelectorAll("#list .up,#list .dn").forEach(b => b.onclick = async () => {
@@ -62,7 +66,7 @@ const refFull = () => spotApply(OBR, 0); // closing: the panes left go back to t
 window.addEventListener("storage", (e) => { if (e.key && SPOT_KEYS.test(e.key)) spotApply(OBR); });
 spotHideUnder("init"); // something opened on top of it: hidden until that closes
 document.getElementById("x").onclick = () => { try { localStorage.setItem("ns.initList", ""); } catch {} refFull(); OBR.popover.close("com.newscolos.initlist").catch(() => {}); };
-let isGm = false;
-OBR.onReady(async () => { try { isGm = (await OBR.player.getRole()) === "GM"; } catch {} try { maxH = Math.max(300, Math.round((await OBR.viewport.getHeight()) * 0.5)); } catch {}
+let isGm = false, myId = "";
+OBR.onReady(async () => { try { myId = await OBR.player.getId(); } catch {} try { isGm = (await OBR.player.getRole()) === "GM"; } catch {} try { maxH = Math.max(300, Math.round((await OBR.viewport.getHeight()) * 0.5)); } catch {}
   draw(await OBR.room.getMetadata()); OBR.room.onMetadataChange(draw); });
 </script></body></html>

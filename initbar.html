@@ -5,46 +5,67 @@
 <style>
   html, body { margin:0; background:transparent; color:#f1f3f9; font-family:system-ui, sans-serif; overflow:hidden; }
   .bar { display:flex; align-items:center; gap:6px; height:100vh; box-sizing:border-box; padding:6px 8px;
-    background:rgba(24,27,42,.82); border:1px solid rgba(255,255,255,.14); border-radius:12px; }
+    background:rgba(20,22,34,.93); border:1px solid rgba(255,255,255,.14); border-radius:12px; }
   [hidden] { display:none !important; }
   body.min .list, body.min .gm, body.min .rnd, body.min #lst { display:none !important; }
-  #lst.on { background:#bb99ff; color:#000; }
+  .sep { flex:none; width:1px; height:26px; background:rgba(255,255,255,.14); }
+  body.min .sep { display:none; }
   /* minimized (Jake, Nov 30): just the swords, no box and no ⏮ around it */
   body.min .bar { justify-content:center; padding:0; background:transparent; border:none; }
   body.min #rback { display:none !important; }
-  body.min #min { min-width:44px; height:44px; font-size:20px; box-shadow:0 2px 8px rgba(0,0,0,.5); }
-  #endturn { font-size:12px; padding:0 10px; white-space:nowrap; }
+  body.min #min { min-width:44px; height:44px; font-size:20px; background:#1e2233; box-shadow:0 2px 8px rgba(0,0,0,.5); }
   body.min #endturn { display:none !important; }
-  #end { font-size:11px; width:auto; padding:0 6px; }
-  .rnd { font-family:'Bangers', Impact, sans-serif; font-size:16px; letter-spacing:1px; color:#bb99ff; padding:0 4px; white-space:nowrap; }
-  .list { display:flex; gap:5px; overflow-x:auto; flex:1; scrollbar-width:none; min-width:0; }
+  .rnd { flex:none; font-family:'Bangers', Impact, sans-serif; font-size:18px; letter-spacing:1px; color:#c9b8ff; padding:0 2px 0 4px; white-space:nowrap; }
+  /* Dec 25 (Jake: make the bar look better): only the current turn is bright. Party teal, monsters red, like the target
+     pickers; whoever already went this round is dimmed; NEXT is marked; names fade at the edge instead of being cut */
+  .list { display:flex; align-items:center; gap:5px; overflow-x:auto; flex:1; scrollbar-width:none; min-width:0; height:40px; }
   .list::-webkit-scrollbar { display:none; }
-  .chip { display:flex; align-items:center; gap:5px; padding:4px 8px; border-radius:8px; background:rgba(15,17,28,.65); border:2px solid #444a66; white-space:nowrap; font-size:13px; font-weight:700; }
-  .chip .n { color:#9aa0b8; font-size:11px; }
-  .chip .t { font-family:system-ui, sans-serif; font-weight:800; font-size:14px; color:#f1f3f9; margin-left:2px; }
-  .chip.mon { border-color:#000; }
-  .chip .x { color:#9aa0b8; font-size:11px; margin-left:2px; cursor:pointer; padding:0 2px; }
-  .chip .x:hover { color:#ff6b6b; }
-  .chip { cursor:pointer; flex-shrink:0; }
-  .chip.cur { background:#bb99ff; border-color:#000; color:#000; }
-  .chip.cur .n, .chip.cur .t { color:#000; }
-  button { background:#bb99ff; color:#000; border:2px solid #000; border-radius:8px; height:32px; min-width:38px; font-weight:900; font-size:16px; cursor:pointer; }
-  button.sm { background:transparent; color:#f1f3f9; border-color:#444a66; min-width:28px; height:28px; font-size:15px; }
-  .gm { display:flex; gap:5px; align-items:center; }
+  .list.l { -webkit-mask-image:linear-gradient(90deg, transparent, #000 24px); mask-image:linear-gradient(90deg, transparent, #000 24px); }
+  .list.r { -webkit-mask-image:linear-gradient(270deg, transparent, #000 24px); mask-image:linear-gradient(270deg, transparent, #000 24px); }
+  .list.l.r { -webkit-mask-image:linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent); mask-image:linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent); }
+  .chip { position:relative; flex:none; display:flex; align-items:center; gap:7px; box-sizing:border-box; height:32px; max-width:210px; padding:0 9px 0 4px;
+    border-radius:8px; border:1px solid #2f7d78; background:#122a2a; color:#e6f6f4; font-size:13px; font-weight:700; white-space:nowrap; }
+  .chip.foe { border-color:#6a2c38; background:#2b1520; color:#f6e4e7; }
+  .chip .nm { overflow:hidden; text-overflow:ellipsis; min-width:0; }
+  .chip .t { flex:none; min-width:24px; box-sizing:border-box; padding:0 4px; text-align:center; border-radius:5px; background:rgba(0,0,0,.38); font-weight:800; font-size:13px; line-height:22px; }
+  .chip .g { flex:none; font-weight:800; font-size:11px; letter-spacing:.4px; }
+  .chip .pt { flex:none; font-size:11px; font-weight:700; }
+  .chip.done { opacity:.5; }
+  .chip.next { max-width:300px; } .chip.next .g { color:#c9b8ff; }
+  .chip.now { height:38px; max-width:min(320px, 100%); background:#bb99ff; border-color:#bb99ff; color:#000; font-size:15px; }
+  .chip.now .t { background:rgba(0,0,0,.2); color:#000; font-size:14px; }
+  body.isgm .chip { cursor:pointer; }
+  .turnmark { flex:none; padding:0 3px; color:#9aa0b8; font-weight:800; font-size:11px; letter-spacing:.4px; white-space:nowrap; }
+  /* ✕ only while you point at a name; always there on a touch screen */
+  .chip .x { flex:none; display:none; font-size:12px; line-height:22px; padding:0 4px; margin-right:-5px; border-radius:5px; cursor:pointer; }
+  .chip:hover .x { display:block; position:absolute; right:8px; background:#000; color:#fff; } .chip .x:hover { color:#ff8b8b !important; }
+  @media (hover:none) { .chip .x, .chip:hover .x { display:block; position:static; background:none; color:inherit; } }
+  button { flex:none; box-sizing:border-box; background:transparent; color:#f1f3f9; border:1px solid #444a66; border-radius:8px; height:34px; min-width:34px; padding:0 6px; font:800 15px system-ui, sans-serif; cursor:pointer; }
+  button:hover { border-color:#8a90ad; }
+  button.sm { min-width:30px; }
+  #next { border-color:#bb99ff; color:#d9ccff; padding:0 10px; white-space:nowrap; font-size:13px; }
+  #end { font-size:11px; }
+  #endturn { background:#bb99ff; border-color:#bb99ff; color:#000; font-size:13px; padding:0 12px; white-space:nowrap; }
+  #lst.on { border-color:#bb99ff; color:#d9ccff; }
+  .gm { display:flex; gap:5px; align-items:center; flex:none; }
   .addf { display:flex; gap:4px; align-items:center; }
-  .addf input { width:90px; height:26px; box-sizing:border-box; border-radius:6px; border:2px solid #444a66; background:rgba(15,17,28,.8); color:#f1f3f9; padding:0 6px; font-size:13px; }
+  .addf input { width:90px; height:30px; box-sizing:border-box; border-radius:6px; border:1px solid #444a66; background:#0f111c; color:#f1f3f9; padding:0 6px; font-size:13px; }
   .addf input.num { width:44px; text-align:center; }
+  @media (max-width:820px) { #next .w { display:none; } .sep { display:none; } .bar { gap:4px; } .gm { gap:4px; } .chip { max-width:170px; } }
+  /* phones: the name needs the room (the FIGHT tab has these buttons too; END TURN pops up big at the bottom) */
+  @media (max-width:480px) { #rback, #add, #prev, #end, #endturn, .chip.now .g, .chip.now .x { display:none !important; } .list { -webkit-mask-image:none !important; mask-image:none !important; } .rnd { font-size:15px; } .chip.now { font-size:14px; gap:5px; } .chip.now .t { display:none; } .chip.now { padding-left:9px; } }
 </style></head>
 <body>
-<div class="bar"><button class="sm" id="rback" hidden title="Back a round: same turn, one round earlier">⏮</button><span class="rnd" id="rnd"></span><div class="list" id="list"></div><span class="gm" id="gm" hidden>
+<div class="bar"><button class="sm" id="rback" hidden title="Back a round: same turn, one round earlier">⏮</button><span class="rnd" id="rnd"></span><i class="sep"></i><div class="list" id="list"></div><i class="sep"></i><span class="gm" id="gm" hidden>
   <span class="addf" id="addf" hidden><input id="an" placeholder="Name"><input id="av" class="num" placeholder="+0"><button class="sm" id="aok" title="Add">✓</button></span>
   <button class="sm" id="add" title="Add to initiative">+</button>
-  <button id="prev" title="Previous turn">|◀</button><button id="next" title="Next turn">▶|</button><button class="sm" id="end" title="End combat">END</button></span><button id="endturn" hidden title="Pass to the next in order">END TURN</button><button class="sm" id="lst" title="Show the order as a list">☰</button><button class="sm" id="min" title="Minimize">–</button></div>
+  <button id="prev" title="Previous turn">◀</button><button id="next" title="Next turn"><span class="w">NEXT </span>▶</button><button class="sm" id="end" title="End combat">END</button></span><button id="endturn" hidden title="Pass to the next in order">END TURN</button><button class="sm" id="lst" title="Show the order as a list">☰</button><button class="sm" id="min" title="Minimize">–</button></div>
 <script type="module">
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
 import { themeWatch } from "./theme.js?v=20261225c"; themeWatch(OBR);
 import { INIT, initEntries, HIDDEN, guardRoom, spotApply, spotOpened, spotStartH } from "./shared.js";
 guardRoom(OBR);
+import { barView, barScroll } from "./logic/initview.js";
 import { visibleBar } from "./logic/turns.js";
 import { turnKey, stepTurn, pickTurn, roundBack } from "./logic/turns.js";
 let endArmed = 0; // two taps to end combat (window.confirm doesn't work inside Owlbear)
@@ -54,7 +75,6 @@ function confirmEnd() {
   endArmed = Date.now(); b.textContent = "SURE?"; setTimeout(() => { b.textContent = "END"; }, 3000); return false;
 }
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const fmt = (n) => (n > 0 ? "+" : "") + n;
 let md = {}, gm = false, me = "";
 // Heartbeat: the background page checks this to know the bar really is on screen, and reopens it if not
 // Nov 30: per browser tab (sessionStorage). It was shared by every tab, so a bar showing in another tab (a test player
@@ -69,19 +89,24 @@ function draw() {
   // players never see monsters the GM has hidden, and their bar doesn't move during hidden turns (Nov 29, #41)
   const st0 = md[INIT] || {}, vb = gm ? null : visibleBar(md, md[HIDDEN]), st = vb ? { ...st0, cur: vb.cur } : st0, list = vb ? vb.list : initEntries(md);
   document.getElementById("rnd").textContent = "ROUND " + (st.round || 1);
-  document.getElementById("list").innerHTML = list.map((e, i) =>
-    `<div class="chip ${e.pc ? "" : "mon"} ${e.id === st.cur ? "cur" : ""}" data-id="${esc(e.id)}" ${e.id === st.cur ? 'id="curchip"' : ""}><span class="n">${i + 1}</span>${esc(e.name)}<span class="t">${fmt(e.total)}</span>${gm ? `<span class="x" data-x="${esc(e.id)}" title="Remove">✕</span>` : ""}</div>`).join("");
+  const v = barView(list, { cur: st.cur, sub: st.sub || 0, me, gm });
+  // the next round's first turn is a tap on ▶, not a jump back (that would keep the round where it is)
+  const chip = (r, wrap) => `<div class="chip ${r.side} ${r.state}" ${wrap ? "data-step" : `data-id="${esc(r.id)}"`} ${r.state === "now" ? 'id="curchip"' : ""} title="${esc(r.name)}"><span class="t">${r.total}</span>${r.tag ? `<span class="g">${esc(r.tag)}</span>` : ""}<span class="nm">${esc(r.name)}</span>${r.part ? `<span class="pt">${r.part}</span>` : ""}${gm && !wrap ? `<span class="x" data-x="${esc(r.id)}" title="Remove">✕</span>` : ""}</div>`;
+  document.getElementById("list").innerHTML = v.rows.map(r => chip(r)).join("") + (v.wrap ? `<span class="turnmark">ROUND ${(st.round || 1) + 1}</span>${chip(v.wrap, true)}` : "");
+  document.body.classList.toggle("isgm", gm);
   document.getElementById("endturn").hidden = gm || !me || st.cur !== me; // only the player whose turn it is
   showCur(); requestAnimationFrame(showCur);
 }
-// Nov 29 fix: the current turn sits in the middle of the bar, and the first chips can't scroll under ROUND n any more
-// (scrollIntoView ran before the fonts loaded, so the bar was scrolled too far and the first name was cut off)
+// The current turn sits near the left, so the bar shows who's coming up (Dec 25; it used to sit in the middle)
 function showCur() {
   const l = document.getElementById("list"), c = document.getElementById("curchip"); if (!l) return;
-  if (!c) { l.scrollLeft = 0; return; }
-  const want = (c.offsetLeft - l.offsetLeft) - (l.clientWidth - c.offsetWidth) / 2;
-  l.scrollLeft = Math.max(0, Math.min(want, l.scrollWidth - l.clientWidth));
+  l.scrollLeft = c ? barScroll({ left: c.offsetLeft - l.offsetLeft, view: l.clientWidth, full: l.scrollWidth, peek: l.clientWidth - c.offsetWidth < 60 ? 0 : 26 }) : 0; edges();
 }
+// names fade out at an edge only when there's more that way
+function edges() { const l = document.getElementById("list");
+  l.classList.toggle("l", l.scrollLeft > 2); l.classList.toggle("r", l.scrollLeft < l.scrollWidth - l.clientWidth - 2); }
+document.getElementById("list").addEventListener("scroll", edges, { passive: true });
+document.getElementById("list").addEventListener("wheel", (e) => { if (!e.deltaX) e.currentTarget.scrollLeft += e.deltaY; }, { passive: true });
 try { document.fonts?.ready?.then(showCur); } catch {}
 window.addEventListener("resize", showCur);
 // Minimize is per person; the background page shrinks the panel to match
@@ -128,6 +153,7 @@ OBR.onReady(async () => {
     // click a name to jump the turn there; ✕ removes it from initiative
     document.getElementById("list").onclick = async (ev) => {
       const x = ev.target.closest("[data-x]"), chip = ev.target.closest(".chip");
+      if (chip && "step" in chip.dataset) return step(1);
       const m = await OBR.room.getMetadata(), st = m[INIT]; if (!st) return;
       if (x) return OBR.room.setMetadata({ [INIT]: { ...st, removed: [...(st.removed || []), x.dataset.x] } });
       if (chip) return OBR.room.setMetadata({ [INIT]: pickTurn(m, chip.dataset.id) }); // stays picked (the automatic first turn lets go)
