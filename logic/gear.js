@@ -204,7 +204,10 @@ export const isTaser = (it) => /\btaser\b/i.test(it?.n || "");
 // Dec 7 (Jake): new characters start with 1,000 credits, so the starting shop (Character Creator, a level-0 character's
 // first shopping) hides anything over that, and "ask the GM" services
 export const START_CREDITS = 1000;
-export const starterShop = (shop) => (shop || []).filter(x => x.price != null && x.price <= START_CREDITS);
+export const starterShop = (shop, cap = START_CREDITS) => (shop || []).filter(x => x.price != null && x.price <= cap);
+// The shop new characters start in. sid "": the bridge's own default (Flicker Surplus). Orb Psalm (Dec 24): Ferrow's, 100 gold.
+export const startShop = (orb) => orb ? { sid: "138H4LToRlT_9FWLcq_HP3ER0BZiQk2118jX04zhNQ84", tab: "Ferrow's Dockside Goods", file: "Knellbridge Shops", cap: 100 }
+  : { sid: "", tab: "", title: "Flicker Surplus & Salvage", file: "47th District Shops", cap: START_CREDITS };
 // The bridge GET for one shop. Never a parameter called "sid": Google refuses the whole request (400 Page Not Found)
 export const shopParams = (w) => ({ shop: 1, ...(w?.sid ? { shopid: w.sid, tab: w.tab || "" } : {}) });
 // The shop sets the size of anything it sells (players can't resize; Dec 7 a held straw came back Medium).
@@ -292,6 +295,7 @@ export function hideInHeel(items, i) {
 export const ZERO_SHOP = "Zero Level Shop";
 export const isSpareSec = (sec) => /weapon|armou?r/i.test(String(sec || ""));
 export const SPARE_NOTE = "(You already have armor, a melee weapon and a ranged weapon free, and any one works the same as any other. Only buy these if you want a spare.)";
+export const spareNote = (orb) => orb ? "(You already have your starting weapons and armor free. Only buy these if you want something extra.)" : SPARE_NOTE;
 // The shop's sections in sheet order, with Weapons & Armor moved to the end
 export function shopSections(shop) {
   const secs = [...new Set((shop || []).map(x => x.sec))];

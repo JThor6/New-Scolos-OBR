@@ -1479,7 +1479,7 @@ import { tapTwice } from "./logic/confirm.js";
 import { FITS, feelMod, feelLabel, feelBanner, parseFeel, cleanFeel, FEEL_MAX } from "./logic/feeling.js";
 import { bulkRun, bulkSettle, slowTwice } from "./logic/bulk.js";
 import { xpRows, xpAward, attendFrom, groupOk, sessionSheet, attendWho } from "./logic/xp.js";
-import { clearHands, SHOP_SOLD, stockLeft, stockSell, isThrownItem, grenadeInfo, isBag, isHeel, heelOn, inHeel, hideInHeel, LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, gearUndoOk, GEAR_UNDO_MS, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, CREDITS_MAX, keepPins, healItemTap, isHealItem, healItemSteps, healItemOk, healUsedUp, ZERO_SHOP, isSpareSec, SPARE_NOTE, shopSections } from "./logic/gear.js";
+import { clearHands, SHOP_SOLD, stockLeft, stockSell, isThrownItem, grenadeInfo, isBag, isHeel, heelOn, inHeel, hideInHeel, LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, gearUndoOk, GEAR_UNDO_MS, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, CREDITS_MAX, keepPins, healItemTap, isHealItem, healItemSteps, healItemOk, healUsedUp, ZERO_SHOP, isSpareSec, spareNote, startShop, shopSections } from "./logic/gear.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow, initReorder } from "./logic/turns.js";
 import { withinFt, bulletStopAllyOn } from "./logic/area.js";
 import { TOKEN_RINGS, TOKEN_FT, tokenName, tokenKey, isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, selTargetNames, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList , swapPlan} from "./logic/tokens.js";
@@ -2344,7 +2344,7 @@ function drawSheet() { if (ORB) handsSync();
     ${trained.h ? `<div class="stabrow"><span><div class="stab">SKILLS</div><button class="sref" data-k="tab:Skill List" title="Open the Skill List beside the map">${REF_SVG}Skill List</button></span>${nbChips("p")}</div>${trained.h}` : ""}
     ${untrained.h ? `<div class="stab">UNTRAINED SKILLS</div><button class="sref" data-k="tab:Skill List" title="Open the Skill List beside the map">${REF_SVG}Skill List</button>${untrained.h}` : ""}
     ${Array.isArray(gearNow()) ? `<div id="gearsec">${gearHtml()}</div>` : `${eq.length ? `<div class="stab">EQUIPPED</div><div class="lbox">${lines(eq)}</div>` : ""}
-    ${inv.length ? `<div class="stab">INVENTORY</div><div class="lbox">${lines(inv)}</div>` : ""}${!Array.isArray(gearNow()) ? newShopHtml() + lootHtml() + (shopOn ? `<div id="shopbox" class="shopbox"><div class="empty">Loading Flicker Surplus…</div></div>` : "") : ""}${gearNow() === undefined && isGM ? `<div class="gmsg">Loadout and the shop need the new Sheet Bridge version (redeploy it), then reload.</div>` : ""}`}
+    ${inv.length ? `<div class="stab">INVENTORY</div><div class="lbox">${lines(inv)}</div>` : ""}${!Array.isArray(gearNow()) ? newShopHtml() + lootHtml() + (shopOn ? `<div id="shopbox" class="shopbox"><div class="empty">Loading the shop…</div></div>` : "") : ""}${gearNow() === undefined && isGM ? `<div class="gmsg">Loadout and the shop need the new Sheet Bridge version (redeploy it), then reload.</div>` : ""}`}
     <div class="drs">
     ${drawer("notes", "NOTES", "", notes.length ? `<div class="lbox">${lines(notes)}</div>` : "")}
     </div>
@@ -2659,7 +2659,7 @@ function cgShopReq(q) {
 const gearState = new Map(); let gearBusy = "", gearOpen = -1, shopOn = false, shopV = null, gearMsg = "";
 const gearNow = () => { const id = sheetId(); const g = gearState.has(id) ? gearState.get(id) : cache.get("gear." + id);
   return g ? shopSizes(g, shopV || cache.get("shop.|")?.v || []) : g; }; // Dec 7: the shop sets the size of what it sells
-const newShopHtml = () => ORB ? "" : gearEdit() && newShopper() && !shopOn ? `<div class="newshop"><button id="newShopGo" class="newshopb">🛒 NEW CHARACTER: GO SHOPPING<small>${(num(V("F7")) ?? 0).toLocaleString()} credits at the ${ZERO_SHOP}. Your armor and weapons are already free.</small></button><button id="newShopX" class="shopx" title="Done shopping">✕</button></div>` : "";
+const newShopHtml = () => gearEdit() && newShopper() && !shopOn ? `<div class="newshop"><button id="newShopGo" class="newshopb">🛒 NEW CHARACTER: GO SHOPPING<small>${(num(V("F7")) ?? 0).toLocaleString()} credits at ${ORB ? "" : "the "}${ZERO_SHOP}. Your armor and weapons are already free.</small></button><button id="newShopX" class="shopx" title="Done shopping">✕</button></div>` : "";
 // The gear list to change: the Gear tab, or (a sheet that hasn't been upgraded yet) one made from its old lists,
 // armor worn, weapons in hand, the rest in the Stash House (Dec 6: a level 0 character shopping before any upgrade)
 function gearBase() { const g = gearNow(); if (Array.isArray(g)) return g;
@@ -2667,13 +2667,14 @@ function gearBase() { const g = gearNow(); if (Array.isArray(g)) return g;
   return upgradeFrom(eq, inv, shopV || []); }
 // Level 0 characters get a GO SHOPPING prompt until they say they're done (Jake, Dec 6); the shop is open for them
 const lvl0 = () => (num(V("F5")) ?? 0) === 0;
-const newShopper = () => lvl0() && !store.get("ns.shopDone:" + sheetId()) && starterShopFor({ type: V("C4"), npc: npcs.includes(sheetId()), hire: isHireSheet(hires, sheetId(), V("C4")), gear: gearNow() }); // Dec 15: brand-new player characters only (no hirelings, NPCs, or anyone already kitted out)
+const newShopper = () => lvl0() && !store.get("ns.shopDone:" + sheetId()) && starterShopFor({ type: V("C4"), npc: npcs.includes(sheetId()), hire: isHireSheet(hires, sheetId(), V("C4")), gear: gearNow(), orb: ORB }); // Dec 15: brand-new player characters only (no hirelings, NPCs, or anyone already kitted out)
 const gearEdit = () => !standalone || !!store.get("ns.code"); // whoever has this sheet open (their own, or the GM)
 // a shop section heading; Weapons & Armor (spares) carry their note in parentheses (Dec 9; Dec 22: only at the starting shop)
-const shopSecHd = (sec) => `<div class="shopsec">${esc2(sec.toUpperCase())}</div>${isSpareSec(sec) && ($("cgShop") || newShopper() || /^flicker/i.test(shopTitle())) ? `<div class="shopspare">${esc2(SPARE_NOTE)}</div>` : ""}`;
+const shopSecHd = (sec) => `<div class="shopsec">${esc2(sec.toUpperCase())}</div>${isSpareSec(sec) && ($("cgShop") || newShopper() || /^flicker/i.test(shopTitle())) ? `<div class="shopspare">${esc2(spareNote(ORB))}</div>` : ""}`;
 const SZ_TIP = { S: "Small: 1 Loadout point", M: "Medium: 2 points", L: "Large: 4 points", Worn: "Worn: takes the Armor slot", Free: "Free: too small to count" };
+const START = startShop(ORB); // where new characters shop
 // which shop this screen shows: the one the GM opened, else Flicker Surplus (level 0 / the GM / the Creator)
-const shopWhich = () => distOn() ? { sid: shopState.sid, tab: shopAt } : shopOpen0() && !shopState.all ? { sid: shopState.sid, tab: shopState.tab } : { sid: "", tab: "" };
+const shopWhich = () => distOn() ? { sid: shopState.sid, tab: shopAt } : shopOpen0() && !shopState.all ? { sid: shopState.sid, tab: shopState.tab } : { sid: START.sid, tab: START.tab };
 const shopVs = new Map();
 async function shopLoad(w = { sid: "", tab: "" }) {
   const k = `${w.sid}|${w.tab}`; if (shopVs.has(k)) return shopVs.get(k);
@@ -2686,8 +2687,8 @@ async function shopLoad(w = { sid: "", tab: "" }) {
   if (!r?.ok) throw new Error(`Couldn't open the shop: ${/failed to fetch/i.test(r?.error || "") ? await bridgeWhy() : String(r?.error || "no answer").replace(/\.$/, "")}.`);
   const v = readShop(r.values); shopVs.set(k, v); cache.set("shop." + k, { t: Date.now(), v }); if (!w.sid) shopV = v; return v;
 }
-const shopTitle = () => distOn() ? shopAt : shopOpen0() && !shopState.all ? shopState.tab : "Flicker Surplus & Salvage";
-const shopWhere = () => shopOpen0() && !(shopState.all && newShopper()) ? (shopsList || cache.get("shopsList") || []).find(x => x.sid === shopState.sid)?.file || "" : "47th District Shops";
+const shopTitle = () => distOn() ? shopAt : shopOpen0() && !shopState.all ? shopState.tab : START.title || START.tab;
+const shopWhere = () => shopOpen0() && !(shopState.all && newShopper()) ? (shopsList || cache.get("shopsList") || []).find(x => x.sid === shopState.sid)?.file || "" : START.file;
 // The place: its _District tab (names, where each shop is) plus every shop tab in its sheet. Kept 3 minutes, like a shop.
 async function distLoad(sid) {
   const k = `${sid}|${DISTRICT_TAB}`; if (shopVs.has(k)) return shopVs.get(k);
@@ -3436,7 +3437,7 @@ function gearHtml() {
       <details class="dr gstash" data-k="stash" data-drop="Stash House" ${drawOpen.stash ? "open" : ""}><summary>STASH HOUSE <small>${stash.length}</small></summary><div class="drb">${stash.map(([it, i]) => row(it, i)).join("") || `<div class="gemp">empty</div>`}</div>${edit && stash.length ? (() => { const h = ginfoInner(["Stash House"]); return `<div class="ginfo ${h ? "on" : ""}" data-areas="Stash House">${h}</div>`; })() : ""}</details>
       ${edit && gearTrash && g[gearTrash.i]?.n === gearTrash.n ? `<div class="gtrashask" id="gTrashAsk"><em>Put down ${!isAmmo(g[gearTrash.i]) && (g[gearTrash.i].qty || 1) > 1 ? "one " : ""}<b>${esc2(gearTrash.n)}</b>?</em><span>${standalone ? "" : `<button class="gbtn" id="gDropYes" title="Set it down where you are">DROP</button>`}<button class="gbtn gyes" id="gTrashYes" title="Gone for good (Undo brings it back right away)">DELETE</button></span></div>` // Dec 10 (Jake): DROP keeps it for the GM, DELETE throws it away
       : edit ? `<div class="gtrash" data-drop="Trash" title="Drag something here (or pick it up and tap here) to throw it away. One at a time; Undo brings it back">🗑 Trash <small>drop or tap</small></div>` : ""}</div>
-    ${shopOn ? `<div id="shopbox" class="shopbox"><div class="empty">Loading Flicker Surplus…</div></div>` : ""}`;
+    ${shopOn ? `<div id="shopbox" class="shopbox"><div class="empty">Loading the shop…</div></div>` : ""}`;
 }
 // Dec 7 (Jake): picking things up changes nothing but the highlight and the description box (no redraw, no jump)
 function gmSizesHtml(it, i) { return isGM && !isWeapon(it) ? `<div class="gmsz"><small>GM: size</small>${GSIZES.filter(z => z !== "Worn" || it.where === "Armor" || it.size === "Worn").map(z => `<button class="gsz2 ${it.size === z ? "on" : ""}" data-gs="${i}" data-z="${z}" title="${SZ_TIP[z]}">${z}</button>`).join("")}<button class="gsz2 ${isBag(it) ? "on" : ""}" data-gbag="${i}" title="A bag: takes its size once however many are inside; USE takes one out">BAG</button>${ammoBtn(it, i)}</div>` : ""; }
@@ -3701,13 +3702,13 @@ async function shopDraw() {
   if (!distOn()) distPopClose();
   else { distDraw().catch(() => {}); atShare(); if (standalone) distInline(box); if (!shopAt) { shopOnlyClose(); if (!standalone) box.remove(); return; } }
   const at0 = shopAt, spot = distOn() ? (await distLoad(shopState.sid).catch(() => null))?.shops.find(x => x.tab === at0) : null, placeT = distOn() ? shopVs.get(`${shopState.sid}|${DISTRICT_TAB}`)?.title : "";
-  let shop; try { shop = await shopLoad(shopWhich()); if (newShopper()) shop = starterShop(shop); } catch (e) { if (at0 !== shopAt) return;
+  let shop; try { shop = await shopLoad(shopWhich()); if (newShopper()) shop = starterShop(shop, START.cap); } catch (e) { if (at0 !== shopAt) return;
     if (at0 && !standalone) { box.remove(); return shopPopShow(`<div class="shophd"><b>${esc2(at0.toUpperCase())}</b><button class="shopx" title="Leave the shop">✕</button></div><div class="shopclosed">${esc2(e.message)}</div>`); }
     box.innerHTML = `<div class="err">${esc2(e.message)}</div>`; return; }
   if (!box.isConnected || at0 !== shopAt || !shopOn) return; // walked into another shop while this one loaded
   const cr = num(V("F7")) ?? 0, g = gearBase(), secs = shopSections(shop);
-  box.innerHTML = `<div class="shophd"><b class="flick">${esc2((newShopper() ? ZERO_SHOP : shopTitle()).toUpperCase())}${newShopper() ? `<small class="shopwhere">Flicker Surplus &amp; Salvage · 1,000 credits or less</small>` : shopWhere() ? `<small class="shopwhere">${esc2(placeT || shopWhere())}</small>` : ""}</b>${newShopper() ? `<button class="gbtn" id="shopDone" title="Close the shop and the reminder">✔ DONE SHOPPING</button>` : ""}<button class="shopx" title="Close">✕</button></div>
-    ${newShopper() ? `<div class="shoprem">✔ You already have your armor, melee weapon and ranged weapon free.</div>` : ""}
+  box.innerHTML = `<div class="shophd"><b class="flick">${esc2((newShopper() ? ZERO_SHOP : shopTitle()).toUpperCase())}${newShopper() ? `<small class="shopwhere">${ORB ? "On the Knellbridge docks · 100 gold or less" : "Flicker Surplus &amp; Salvage · 1,000 credits or less"}</small>` : shopWhere() ? `<small class="shopwhere">${esc2(placeT || shopWhere())}</small>` : ""}</b>${newShopper() ? `<button class="gbtn" id="shopDone" title="Close the shop and the reminder">✔ DONE SHOPPING</button>` : ""}<button class="shopx" title="Close">✕</button></div>
+    ${newShopper() ? `<div class="shoprem">✔ ${ORB ? "You already have your starting weapons and armor free." : "You already have your armor, melee weapon and ranged weapon free."}</div>` : ""}
     ${spot?.inside ? `<div class="shoproom">${esc2(spot.inside)}</div>` : ""}${spot?.keeper ? `<div class="shopkeep"><small>BEHIND THE COUNTER</small>${esc2(spot.keeper)}</div>` : ""}
     <div class="shopsub">Credits <b>${cr.toLocaleString()}</b> · Loadout <b>${loadPts(g)} / ${LOAD_MAX}</b> · what you buy goes in your Loadout if it fits, otherwise the Stash House</div>
     ${secs.map(sec => shopSecHd(sec) + shop.filter(x => x.sec === sec).map(x => `<div class="shopi"><span class="gsz s${x.size}" title="${SZ_TIP[x.size] || ""}">${x.size === "Worn" ? "W" : x.size === "Free" ? "·" : x.size}</span><span class="shn2"><b>${esc2(x.n)}</b><small>${esc2(x.note)}</small></span>
@@ -5035,11 +5036,11 @@ async function showGen() {
       if (cg.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cg.email)) return "That email doesn't look right.";
       return cg.name.trim() ? "" : "Give your character a name (step 1 above)."; };
     const xpBtns = [-10, -1, 1, 10].map(d => `<button class="sbtn" data-xp="${d}">${d > 0 ? "+" : ""}${d}</button>`).join("");
-    put(bar + firstTime("Last step", `<p><b>1.</b> Name your character. <b>2.</b> ${ORB ? "You start with 100 gold. Ferrow's Dockside Goods opens later." : "Shop: the Zero Level Shop slides out beside this panel, with 1,000 credits to spend."} <b>3.</b> Extras are optional (your Google email lets you view the sheet in Google Drive).</p>
+    put(bar + firstTime("Last step", `<p><b>1.</b> Name your character. <b>2.</b> ${ORB ? "You start with 100 gold. Once your character is made, open their sheet and tap GO SHOPPING." : "Shop: the Zero Level Shop slides out beside this panel, with 1,000 credits to spend."} <b>3.</b> Extras are optional (your Google email lets you view the sheet in Google Drive).</p>
           <p>Leave "Start with XP" off unless your GM tells you to start at a higher level. Check the preview, then tap <b>CREATE CHARACTER</b>. After that, pick your character on the CHARACTER SHEET tab.</p>`) + `<div class="sec">FINISH</div>
       <div class="gbig ${cg.name.trim() ? "ok" : "need"}" id="gStepName"><div class="gbn">1</div><div class="gbb"><b>NAME YOUR CHARACTER</b>
         <input id="gNameBig" class="gnamebig" value="${esc2(cg.name)}" maxlength="60" placeholder="Type your character's name"></div></div>
-      <div class="gbig"><div class="gbn">2</div><div class="gbb">${ORB ? `<b>YOUR PURSE</b> <small>100 gold. Ferrow's Dockside Goods, on the Knellbridge docks, isn't open yet: your GM will say when.</small></div></div>`
+      <div class="gbig"><div class="gbn">2</div><div class="gbb">${ORB ? `<b>YOUR PURSE</b> <small>100 gold. Once your character is made, open their sheet and tap GO SHOPPING: Ferrow's Dockside Goods is on the Knellbridge docks.</small></div></div>`
         : `<b>ZERO LEVEL SHOP</b> <small>optional: 1,000 credits to spend. What you buy goes in your Loadout while it fits, the rest in your Stash House.</small>
         <div id="cgShop" class="shopbox"><div class="empty">Opening the shop…</div></div></div></div>`}
       <div class="gbig"><div class="gbn">3</div><div class="gbb"><b>EXTRAS</b> <small>optional</small>
