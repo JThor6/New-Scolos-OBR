@@ -7,7 +7,7 @@
 <title>New Scolos Dice</title>
 <!-- Every module this page uses, fetched at once (test/preload.test.js keeps the list right) -->
 <link rel="preconnect" href="https://script.google.com"><link rel="modulepreload" href="https://esm.sh/@owlbear-rodeo/sdk@3.1.0">
-<link rel="modulepreload" href="theme.js?v=20261224c"><link rel="modulepreload" href="logic/orbcolor.js?v=20261224c"><link rel="modulepreload" href="logic/orbterms.js?v=20261224c"><link rel="modulepreload" href="screens.js?v=20261224c"><link rel="modulepreload" href="logic/views.js"><link rel="modulepreload" href="logic/pdfdata.js"><link rel="modulepreload" href="logic/ammo.js"><link rel="modulepreload" href="logic/gear.js"><link rel="modulepreload" href="logic/util.js"><link rel="modulepreload" href="logic/hands.js"><link rel="modulepreload" href="shared.js"><link rel="modulepreload" href="logic/spot.js"><link rel="modulepreload" href="logic/msgs.js"><link rel="modulepreload" href="logic/feeling.js"><link rel="modulepreload" href="logic/room.js"><link rel="modulepreload" href="logic/notes.js"><link rel="modulepreload" href="logic/jump.js"><link rel="modulepreload" href="logic/pnotes.js"><link rel="modulepreload" href="logic/name.js"><link rel="modulepreload" href="logic/orbpowers.js"><link rel="modulepreload" href="logic/gmview.js"><link rel="modulepreload" href="logic/encpick.js"><link rel="modulepreload" href="logic/district.js"><link rel="modulepreload" href="logic/hire.js"><link rel="modulepreload" href="logic/export.js"><link rel="modulepreload" href="logic/items.js"><link rel="modulepreload" href="rules.js?v=20261224c"><link rel="modulepreload" href="logic/combat.js"><link rel="modulepreload" href="logic/wounds.js"><link rel="modulepreload" href="logic/tokens.js"><link rel="modulepreload" href="logic/live.js"><link rel="modulepreload" href="logic/spells.js"><link rel="modulepreload" href="logic/effects.js"><link rel="modulepreload" href="logic/fix.js"><link rel="modulepreload" href="logic/chargen.js"><link rel="modulepreload" href="logic/respec.js"><link rel="modulepreload" href="logic/queue.js"><link rel="modulepreload" href="logic/sim.js"><link rel="modulepreload" href="logic/sheet.js"><link rel="modulepreload" href="logic/maps.js"><link rel="modulepreload" href="logic/npc.js"><link rel="modulepreload" href="logic/corpse.js"><link rel="modulepreload" href="logic/chargen.js?v=20261224c"><link rel="modulepreload" href="logic/confirm.js"><link rel="modulepreload" href="logic/bulk.js"><link rel="modulepreload" href="logic/xp.js"><link rel="modulepreload" href="logic/turns.js"><link rel="modulepreload" href="logic/area.js">
+<link rel="modulepreload" href="theme.js?v=20261224c"><link rel="modulepreload" href="logic/orbcolor.js?v=20261224c"><link rel="modulepreload" href="logic/orbterms.js?v=20261224c"><link rel="modulepreload" href="screens.js?v=20261224c"><link rel="modulepreload" href="logic/views.js"><link rel="modulepreload" href="logic/pdfdata.js"><link rel="modulepreload" href="logic/ammo.js"><link rel="modulepreload" href="logic/gear.js"><link rel="modulepreload" href="logic/util.js"><link rel="modulepreload" href="logic/hands.js"><link rel="modulepreload" href="logic/kit.js"><link rel="modulepreload" href="logic/basetype.js"><link rel="modulepreload" href="shared.js"><link rel="modulepreload" href="logic/spot.js"><link rel="modulepreload" href="logic/msgs.js"><link rel="modulepreload" href="logic/feeling.js"><link rel="modulepreload" href="logic/room.js"><link rel="modulepreload" href="logic/notes.js"><link rel="modulepreload" href="logic/jump.js"><link rel="modulepreload" href="logic/pnotes.js"><link rel="modulepreload" href="logic/name.js"><link rel="modulepreload" href="logic/orbpowers.js"><link rel="modulepreload" href="logic/gmview.js"><link rel="modulepreload" href="logic/encpick.js"><link rel="modulepreload" href="logic/district.js"><link rel="modulepreload" href="logic/hire.js"><link rel="modulepreload" href="logic/export.js"><link rel="modulepreload" href="logic/items.js"><link rel="modulepreload" href="rules.js?v=20261224c"><link rel="modulepreload" href="logic/combat.js"><link rel="modulepreload" href="logic/wounds.js"><link rel="modulepreload" href="logic/tokens.js"><link rel="modulepreload" href="logic/live.js"><link rel="modulepreload" href="logic/spells.js"><link rel="modulepreload" href="logic/effects.js"><link rel="modulepreload" href="logic/fix.js"><link rel="modulepreload" href="logic/chargen.js"><link rel="modulepreload" href="logic/respec.js"><link rel="modulepreload" href="logic/queue.js"><link rel="modulepreload" href="logic/sim.js"><link rel="modulepreload" href="logic/sheet.js"><link rel="modulepreload" href="logic/maps.js"><link rel="modulepreload" href="logic/npc.js"><link rel="modulepreload" href="logic/corpse.js"><link rel="modulepreload" href="logic/chargen.js?v=20261224c"><link rel="modulepreload" href="logic/confirm.js"><link rel="modulepreload" href="logic/bulk.js"><link rel="modulepreload" href="logic/xp.js"><link rel="modulepreload" href="logic/turns.js"><link rel="modulepreload" href="logic/area.js">
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Creepster&family=Luckiest+Guy&display=swap" rel="stylesheet">
 <style>
   :root { --bg:transparent; --paper:rgba(15,17,28,.55); --ink:#f1f3f9; --dim:#9aa0b8; --accent:#bb99ff; --plus:#5fd38d; --minus:#ff6b6b; }
@@ -588,6 +588,11 @@
   .gsr.on .gck { background:var(--accent); border-color:var(--accent); color:#000; }
   .gi { background:transparent; border:none; border-left:1px solid #333a55; color:var(--dim); cursor:pointer; width:28px; font-size:13px; } .gi:hover { color:var(--accent); }
   .gsd { flex-basis:100%; padding:0 8px 6px; font-size:11px; line-height:1.35; color:var(--dim); cursor:pointer; } .gsr.on .gsd { color:#c9c3e6; }
+  .kith { margin:12px 0 5px; font-size:13px; font-weight:800; } .kith small { color:var(--dim); font-weight:600; margin-left:4px; } .kith em { float:right; font-style:normal; color:#c9b8ff; font-weight:700; max-width:55%; overflow-wrap:anywhere; text-align:right; }
+  .kitg { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:5px; } .kitb { min-height:40px; padding:5px 6px; border-radius:7px; border:1px solid #3a3360; background:#15122a; color:#e4e0f5; font:700 12.5px/1.2 system-ui; cursor:pointer; overflow-wrap:break-word; }
+  .kitb small { display:block; font-size:10px; font-weight:600; opacity:.7; } .kitb:hover { border-color:#7d6bc0; } .kitb.on { border-color:#8f78dd; background:#33285e; box-shadow:0 0 0 1px #8f78dd; } .kitren { margin:12px 0; } #cg .kitg + .g3 { margin-top:12px; } .kitren small { opacity:.7; }
+  body.orb .kitb { border-color:#4a4a4a; border-radius:3px; background:#101010; color:#e8e8e8; } body.orb .kitb:hover { border-color:#8a8a8a; } body.orb .kitb.on { border-color:#a3303c; background:#240d10; box-shadow:0 0 0 1px #a3303c; } body.orb .kith em { color:#e0b9bd; }
+  .grenb { margin-top:6px; } .grenp { margin-top:6px; padding:8px; border:1px solid #3a3658; border-radius:8px; } .grenp label { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 2fr); gap:8px; align-items:center; margin:4px 0; font-size:12px; color:var(--dim); } .grenp input { width:100%; box-sizing:border-box; padding:6px 8px; border-radius:6px; border:1px solid #444a66; background:#1b1e2e; color:var(--ink); font:13px system-ui; }
   .gopt { display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin-top:5px; } .gopt small { flex-basis:100%; font-size:10px; font-weight:800; color:var(--dim); text-transform:uppercase; }
   .gopt .sbtn { font-size:11px; padding:3px 7px; } .gspec { padding:4px 6px; font-size:12px; }
   .ghelpt, .ghelpoff { padding:3px 9px; font-weight:700; font-size:11px; border:1px solid #3b2f5c; border-radius:6px; background:#1d1630; color:#a99bd0; cursor:pointer; }
@@ -993,7 +998,7 @@
   .gstash .gitem small { display:none; } .gstash .gitem b { flex:1 1 0; min-width:0; font-size:11px; line-height:1.2; max-height:2.45em; overflow:hidden; overflow-wrap:anywhere; }
   .gstash .gmsz { grid-column:1 / -1; }
   body.gpick.gnowear [data-drop="Armor"] { outline:none; opacity:.45; cursor:not-allowed; }
-  .ginfo { box-sizing:border-box; max-height:0; opacity:0; overflow:hidden; margin-top:0; padding:0 9px; border-radius:8px; border:1px solid transparent; transition:max-height .2s ease, opacity .15s ease, margin .2s ease, padding .2s ease; }
+  .ginfo:not(.gerr) { box-sizing:border-box; max-height:0; opacity:0; overflow:hidden; margin-top:0; padding:0 9px; border-radius:8px; border:1px solid transparent; transition:max-height .2s ease, opacity .15s ease, margin .2s ease, padding .2s ease; }
   .ginfo.on { max-height:220px; opacity:1; margin-top:6px; padding:7px 9px; border-color:#7a5cc8; background:#221b3a; box-shadow:0 0 10px rgba(122,92,200,.25); }
   .ginfo-idle { color:#7d7898; font:600 11px system-ui; } .ginfo-h { display:flex; align-items:center; gap:6px; } .ginfo-h b { font:800 13px system-ui; color:#ece8ff; }
   .ginfo-n { margin-top:3px; color:#c4bce0; font-size:12px; line-height:1.3; } .ginfo-t { margin-top:4px; color:#9a92c0; font:600 10.5px system-ui; }
@@ -1474,6 +1479,7 @@ const SHARE = sharer(); // the same read asked twice at once goes out once (Dec 
 const BL = limiter(3); // Sheet Bridge: 3 calls at a time from this window, saves first (Nov 30)
 import { cwFreshBox, cwFor, cwBySid, cwIsCorpse, cwHit, cwToggle, cwEnded, cwByCorpse, cwRedirect, cwNewlyDead, cwBurstHere, cwActive } from "./logic/corpse.js";
 import { levelOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTable, canLower, slotChoices, openSlot, skillTotal, isEmptySkillRow, xpTakeBack, xpOver } from "./logic/sheet.js";
+import { NONE, listFor, slotsFor, ownName as kitOwn, kitPick, kitName, kitSet, kitFix, kitWhy, canRename, renameItem } from "./logic/kit.js"; import { baseName } from "./logic/basetype.js";
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, bestPlacement, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill, fixDraftType } from "./logic/chargen.js?v=20261224c";
 import { tapTwice } from "./logic/confirm.js";
 import { FITS, feelMod, feelLabel, feelBanner, parseFeel, cleanFeel, FEEL_MAX } from "./logic/feeling.js";
@@ -3437,7 +3443,21 @@ function gearHtml() {
       <details class="dr gstash" data-k="stash" data-drop="Stash House" ${drawOpen.stash ? "open" : ""}><summary>STASH HOUSE <small>${stash.length}</small></summary><div class="drb">${stash.map(([it, i]) => row(it, i)).join("") || `<div class="gemp">empty</div>`}</div>${edit && stash.length ? (() => { const h = ginfoInner(["Stash House"]); return `<div class="ginfo ${h ? "on" : ""}" data-areas="Stash House">${h}</div>`; })() : ""}</details>
       ${edit && gearTrash && g[gearTrash.i]?.n === gearTrash.n ? `<div class="gtrashask" id="gTrashAsk"><em>Put down ${!isAmmo(g[gearTrash.i]) && (g[gearTrash.i].qty || 1) > 1 ? "one " : ""}<b>${esc2(gearTrash.n)}</b>?</em><span>${standalone ? "" : `<button class="gbtn" id="gDropYes" title="Set it down where you are">DROP</button>`}<button class="gbtn gyes" id="gTrashYes" title="Gone for good (Undo brings it back right away)">DELETE</button></span></div>` // Dec 10 (Jake): DROP keeps it for the GM, DELETE throws it away
       : edit ? `<div class="gtrash" data-drop="Trash" title="Drag something here (or pick it up and tap here) to throw it away. One at a time; Undo brings it back">🗑 Trash <small>drop or tap</small></div>` : ""}</div>
+    ${edit ? grenHtml(g) : ""}
     ${shopOn ? `<div id="shopbox" class="shopbox"><div class="empty">Loading the shop…</div></div>` : ""}`;
+}
+// Dec 24 (Jake: "make an option so people can rename it"): your own names for weapons, shields and armor. What it is stays in its notes.
+let grenOn = false; const grenTxt = {}; // typed but not saved yet, so a redraw doesn't eat it
+const grenHtml = (g) => { const l = g.map((it, i) => [it, i]).filter(([it]) => canRename(it)); if (!l.length) return "";
+  return `<button id="grenB" class="gbtn grenb">${grenOn ? "✓ Done renaming" : "✎ Rename weapons & armor"}</button>${grenOn ? `<div class="grenp">${l.map(([it, i]) => `<label><span>${esc2(baseName(it))}</span><input data-gren="${i}" data-was="${esc2(it.n)}" maxlength="60" value="${esc2(grenTxt[i + "|" + it.n] ?? it.n)}"></label>`).join("")}</div>` : ""}`; };
+function bindGren() {
+  if ($("grenB")) $("grenB").onclick = (e) => { e.stopPropagation(); grenOn = !grenOn; for (const k in grenTxt) delete grenTxt[k]; gearOpen = -1; gearRedraw(); };
+  document.querySelectorAll("#shbody [data-gren]").forEach(t => { const i = +t.dataset.gren, k = i + "|" + t.dataset.was;
+    t.oninput = () => { grenTxt[k] = t.value; };
+    t.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Enter") t.blur(); };
+    t.onchange = async () => { const g = gearNow() || []; delete grenTxt[k]; if (g[i]?.n !== t.dataset.was) return gearRedraw(); // the list changed under us
+      const r = renameItem(g, i, t.value); if (r.err) { gearMsg = r.err; return gearRedraw(); } if (r.items[i].n === g[i].n) return;
+      gearMsg = `${g[i].n} is now ${r.items[i].n}.`; await saveGearUndoable(r.items); }; });
 }
 // Dec 7 (Jake): picking things up changes nothing but the highlight and the description box (no redraw, no jump)
 function gmSizesHtml(it, i) { return isGM && !isWeapon(it) ? `<div class="gmsz"><small>GM: size</small>${GSIZES.filter(z => z !== "Worn" || it.where === "Armor" || it.size === "Worn").map(z => `<button class="gsz2 ${it.size === z ? "on" : ""}" data-gs="${i}" data-z="${z}" title="${SZ_TIP[z]}">${z}</button>`).join("")}<button class="gsz2 ${isBag(it) ? "on" : ""}" data-gbag="${i}" title="A bag: takes its size once however many are inside; USE takes one out">BAG</button>${ammoBtn(it, i)}</div>` : ""; }
@@ -3520,6 +3540,7 @@ const ldPins = () => { try { return JSON.parse(store.get("ns.ldpin:" + sheetId()
 const ldPinsSave = (p) => store.set("ns.ldpin:" + sheetId(), JSON.stringify(p)); // newest first: it wins
 let ldDrop = null; // { i, x, y }: the Loadout box something from outside is being dropped on
 function bindGear() {
+  bindGren();
   { const pk = gearOpen >= 0 && gearEdit() ? (gearNow() || [])[gearOpen] : null; document.body.classList.toggle("gpick", !!pk); // something picked up: the slots light up
     document.body.classList.toggle("gnowear", !!pk && !canWear(pk)); } // not armor or clothes: the Armor slot stays dark
   // Dec 7 (Jake): a gear note ("Bought …", "No room …") shows for a few seconds, then goes away by itself
@@ -4540,8 +4561,9 @@ const GSTEPS = ["Type", "Attributes", "Skills", "Gear & Portrait", "Finish"]; //
 const CG_KEY = ORB ? "ns.cgDraft.orb" : "ns.cgDraft";
 let cg = (() => { try { return fixDraftType(JSON.parse(localStorage.getItem(CG_KEY) || "null"), TYPES); } catch { return null; } })();
 const cgNew = () => ({ step: 0, type: "", god: "", major: "", minor: "", attrs: { Adroitness: -3, "Raw Strength": -3, Intellect: -3, Charm: -3 },
-  skills: [], equip: { armor: "", melee: "", ranged: "", set: "", wa: "", wb: "" }, gear: "", name: "", email: store.get("ns.email"), xpOn: false, xp: 0, preset: null, custom: false });
+  skills: [], equip: { armor: "", melee: "", ranged: "", set: "", wa: "", wb: "", p: {} }, gear: "", name: "", email: store.get("ns.email"), xpOn: false, xp: 0, preset: null, custom: false });
 if (!cg) cg = cgNew();
+cg.equip = kitFix(cg.equip, ORB); // drafts from before the basic gear lists (Dec 24)
 if (cg.custom === undefined) cg.custom = cg.preset == null && ATTRS.some(a => cg.attrs[a] !== -3); // drafts saved before sets came first
 if (cg.preset != null) { const k = setOf(cg.attrs); if (k != null) cg.preset = k; } // Dec 9: sets were reordered; a saved draft keeps its own numbers
 const cgSave = () => { try { localStorage.setItem(CG_KEY, JSON.stringify(cg)); } catch {} };
@@ -4624,6 +4646,17 @@ async function sheetPreview() {
     ${other.length ? `<div class="stab">INVENTORY</div><div class="lbox">${other.map(esc2).join("<br>")}</div>` : ""}
   </div>`;
 }
+// Dec 24 (Jake: "you need to be just picking what you want"): a row of basic types per slot, and an optional name for each
+let kitRen = false;
+const kitRow = (slot, label, rule) => { const e = cg.equip, l = listFor(e, slot, ORB), hand = slot === "wa" || slot === "wb", mine = kitOwn(e, slot);
+  return `<div class="kith">${esc2(label)} <small>${esc2(rule)}</small>${mine ? `<em>${esc2(mine)}</em>` : ""}</div><div class="kitg">${l.concat(hand ? [] : [NONE]).map(v => `<button class="kitb ${e.p?.[slot] === v ? "on" : ""}" data-kit="${slot}" data-v="${esc2(v)}">${v === NONE ? "None" : esc2(v)}${ORB && heldAs({ n: v })?.thr ? `<small>can be thrown</small>` : ""}</button>`).join("")}</div>`; };
+const kitNames = () => { const e = cg.equip, l = slotsFor(e, ORB).filter(s => e.p?.[s] && e.p[s] !== NONE); if (!l.length) return "";
+  return `<button id="kitRen" class="sbtn kitren">${kitRen ? "✓ Done renaming" : "✎ Rename my gear"} <small>optional</small></button>${kitRen ? l.map(s => `<label class="gl">${esc2(e.p[s])}<input data-kn="${s}" value="${esc2(kitOwn(e, s))}" maxlength="60" placeholder="Your own name for it (blank: ${esc2(e.p[s])})"></label>`).join("") : ""}`; };
+function kitBind() {
+  document.querySelectorAll("#cg [data-kit]").forEach(b => b.onclick = () => { cg.equip = kitPick(cg.equip, b.dataset.kit, b.dataset.v); cgSave(); showGen(); });
+  document.querySelectorAll("#cg [data-kn]").forEach(t => t.oninput = () => { cg.equip = kitName(cg.equip, t.dataset.kn, t.value); cgSave(); });
+  if ($("kitRen")) $("kitRen").onclick = () => { kitRen = !kitRen; showGen(); };
+}
 // What's still missing on each step ("" = done). Drives the Next button, its message and the clickable step bar.
 const needPickOf = () => cg.type === "Priest" ? !cg.god : cg.type === "Mage" ? !(cg.major && cg.minor && cg.major !== cg.minor) : false;
 const reqSkill = () => { const r = requiredSkill(cg.type); return r ? new RegExp("^" + r.replace(/ /g, "\\s+"), "i") : null; };
@@ -4639,7 +4672,7 @@ function stepWhy(i) {
     const seen = new Set(); for (const s of cg.skills) { const k = s.base + "|" + (s.spec || "").toLowerCase(); if (seen.has(k)) return `You have ${s.name} twice. Pick a different option for one.`; seen.add(k); }
     return cg.skills.every(s => s.name.trim()) ? "" : "Every skill needs a name.";
   }
-  if (i === 3) return ORB && !SETS.some(s => s.k === cg.equip.set) ? "Pick what you fight with." : "";
+  if (i === 3) return kitWhy(cg.equip, ORB);
   return "";
 }
 // skills like "Pilot (Choose One: Spacecraft, Watercraft, Land craft)" need a specialty picked
@@ -4718,7 +4751,7 @@ async function showGen() {
       cg.preset != null || cg.custom ? ATTRS.map(a => `${SHORT[a]} ${sgn(cg.attrs[a])}`).join(" ") : "",
       `Skills ${cg.skills.length}/8`].filter(Boolean).map((x, i) => i === 0 && cg.name.trim() ? `<b>${esc2(cg.name.trim())}</b> · ${x}` : x).join(" · ")}</div><small>Saves by itself: close this and come back any time.</small></div>`;
   // Dec 24: BACK / NEXT and what you've picked so far stay at the bottom of the panel, so there's no scrolling to find them
-  const nav = (why, info = "") => `<div class="gfoot"><div class="gerr ginfo" id="gerr">${why || info}</div><div class="g2 gnav"><button id="gBack" class="sbtn" ${cg.step ? "" : "disabled"}>◀ BACK</button>${cg.step < 4 ? `<button id="gNext" class="sbtn on" ${why ? "disabled" : ""}>NEXT ▶</button>` : `<button id="gMake" class="sbtn on" ${why ? "disabled" : ""}>CREATE CHARACTER</button>`}</div>
+  const nav = (why, info = "") => `<div class="gfoot"><div class="gerr ${why ? "" : "ginfo"}" id="gerr">${why || info}</div><div class="g2 gnav"><button id="gBack" class="sbtn" ${cg.step ? "" : "disabled"}>◀ BACK</button>${cg.step < 4 ? `<button id="gNext" class="sbtn on" ${why ? "disabled" : ""}>NEXT ▶</button>` : `<button id="gMake" class="sbtn on" ${why ? "disabled" : ""}>CREATE CHARACTER</button>`}</div>
     ${cg.step < 4 ? summary() : ""}</div><button id="gReset" class="greset">START OVER</button>
     ${helpHidden() ? `<button id="gHelpT" class="ghelpt" title="Show the FIRST TIME? boxes again">Show first-time help</button>` : ""}`;
   const go = (d) => { cg.step = Math.max(0, Math.min(4, cg.step + d)); cgSave(); showGen(); };
@@ -4992,43 +5025,38 @@ async function showGen() {
       const rs = cg.attrs["Raw Strength"], e = cg.equip, set = SETS.find(s => s.k === e.set), n = handNumbers(startGear(e), rs);
       const caster = /^(mage|priest)$/i.test(cg.type.trim()), gap = skillGap(e.set, cg.skills, cg.type);
       const numsOf = (s) => { const x = handNumbers(startGear({ set: s.k }), 0), need = setNeeds(s.k), b = []; if (need.includes("melee")) b.push(`melee damage +${x.melee}`); if (need.includes("ranged")) b.push(`ranged damage +${x.ranged}`); if (x.shield) b.push("armor +1"); return b.join(" · "); };
-      const name = (k, w) => `<label class="gl">${esc2(w.l)} <small>${!set.b ? "both hands" : k === "wa" ? "right hand" : "left hand"}</small><input id="ge_${k}" value="${esc2(e[k])}" maxlength="60" placeholder="Name it (blank: ${esc2(w.ex)})"></label>`;
+      const side = (k) => !set?.b ? "both hands" : k === "wa" ? "right hand" : "left hand";
       put(bar + firstTime("What to pick", `<p><b>You have two hands.</b> Pick one box below: it's what you start the game holding, and it's free.</p>
           <p><b>One in each hand:</b> a weapon and a shield, two weapons, or a hand crossbow with either.<br><b>Takes both hands:</b> a two-handed weapon, a bow or a crossbow. They hit harder, but there's no room for a shield.</p>
           <p>Go for the one that uses a fighting skill you took. Those are marked <b>★</b>.</p>
-          <p>Then name your weapons and armor whatever fits your character. The name is just flavor. You can buy other weapons and switch later in the game.</p>
+          <p>Then tap the weapon and armor you want. Everything in a row hits just as hard, so go for the look. A few can also be thrown. Want your own name for something? Tap <b>✎ Rename my gear</b>, now or later on your sheet.</p>
           <p>Add a picture if you have one and frame your face in the circle: that's your portrait and your pog for the map. No picture yet? Skip it and add one later in Manage Character.</p>`) + `<div class="sec">WHAT'S IN YOUR HANDS? PICK ONE</div>${caster ? `<div class="gnote">You fight mostly with magic, so this is only your backup. Any of these is fine.</div>` : ""}
         <div class="gsets">${SETS.map(s => `<button class="gset2 ${e.set === s.k ? "on" : ""}" data-gset2="${s.k}"><b>${!caster && !skillGap(s.k, cg.skills, cg.type) ? `<span title="Uses a fighting skill you took">★</span> ` : ""}${s.t}</b><small class="ghands">${s.b ? "One in each hand" : "Takes both hands"}</small><small>${numsOf(s)}</small>${s.ammo ? `<small>comes with ${START_AMMO} ${s.ammo}</small>` : s.x ? `<small>${s.x}</small>` : ""}</button>`).join("")}</div>
-        ${gap ? `<div class="gapwarn">${esc2(gap)}</div>` : ""}${set ? `<div class="sec">NAME THEM <small>optional</small></div>` + name("wa", set.a) + (set.b ? name("wb", set.b) : "") : ""}
-        <label class="gl">Armor <small>+2 armor</small><input id="ge_armor" value="${esc2(e.armor)}" maxlength="60" placeholder='Name it, or leave blank for none ("Boiled leather", "A duellist&#39;s coat")'></label>
-        ${String(e.armor || "").trim() ? "" : `<div class="gapwarn">You're not wearing any armor yet. It's free: type a name for it to get +2 armor.</div>`}
+        ${gap ? `<div class="gapwarn">${esc2(gap)}</div>` : ""}${set ? kitRow("wa", set.a.l, side("wa")) + (set.b ? kitRow("wb", set.b.l, side("wb")) : "") : ""}
+        ${kitRow("armor", "Armor", "+2 armor")}${kitNames()}
         <div class="g3"><div class="fld"><small>Melee Dmg Bonus</small><div>${sgn(n.melee)}</div></div><div class="fld"><small>Ranged Dmg Bonus</small><div>${sgn(n.ranged)}</div></div><div class="fld"><small>Armor Bonus</small><div>${sgn(n.armor)}</div></div></div>
         <div class="gnote">Your totals. Raw Strength (${sgn(rs)}) is already counted in melee damage and armor. It never adds to ranged damage.</div>
         <div class="sec">PORTRAIT</div>${picBlock(1)}
         ${nav(stepWhy(3))}`);
-      document.querySelectorAll("[data-gset2]").forEach(b => b.onclick = () => { e.set = b.dataset.gset2; cgSave(); showGen(); });
-      for (const k of ["wa", "wb", "armor"]) if ($("ge_" + k)) $("ge_" + k).onchange = () => { e[k] = $("ge_" + k).value.trim().slice(0, 60); cgSave(); showGen(); };
+      document.querySelectorAll("[data-gset2]").forEach(b => b.onclick = () => { cg.equip = kitSet(e, b.dataset.gset2); cgSave(); showGen(); });
+      kitBind();
       bindPic();
       return bind();
     }
     if (cg.step === 3) {
       const rs = cg.attrs["Raw Strength"], e = cg.equip;
       const melee = Math.max(0, (e.melee ? 2 : 0) + rs), ranged = e.ranged ? 4 : 0, armor = e.armor ? Math.max(1, 2 + rs) : Math.max(0, rs);
-      const item = (k, label, rule) => `<label class="gl">${label} <small>${rule}</small><input id="ge_${k}" value="${esc2(e[k])}" placeholder="Name it, or leave blank for none"></label>`;
-      const IDEAS = { armor: `"Flak vest", "Patched riot plates", "Armored trench coat", "Scavenged mech plating", "Blessed robes"`, melee: `"Las. sword", "Stun baton", "Rusty pipe", "Grandpa's machete", "Vibro-knife"`, ranged: `"Pistol", "Laser rifle", "Sawed-off scattergun", "Precinct-issue sidearm", "Homemade rail pistol"` };
-      put(bar + firstTime("What to put here", `<p>You name your own armor and weapons, so pick whatever fits your character. The name is just flavor: every armor gives the same bonus, every melee weapon gives the same bonus, and every ranged weapon gives the same bonus. Leave a box blank if you don't carry one.</p>
-          <p>Armor ideas: ${IDEAS.armor}.<br>
-          Melee ideas: ${IDEAS.melee}.<br>
-          Ranged ideas: ${IDEAS.ranged}.</p>
-          <p>Armor adds +2 to your Defense Rating, a melee weapon +2 to Offense, and a ranged weapon +4 to Offense. The bonus boxes update as you type.</p>
+      put(bar + firstTime("What to put here", `<p>Tap one armor, one melee weapon and one ranged weapon, or <b>None</b>. Every choice in a row works the same, so go for the look.</p>
+          <p>Want your own name for something? Tap <b>✎ Rename my gear</b>, now or later on your sheet.</p>
+          <p>Armor adds +2 to your Defense Rating, a melee weapon +2 to Offense, and a ranged weapon +4 to Offense. The bonus boxes update as you pick.</p>
           <p>Your armor and both weapons are <b>free</b>. You'll spend your <b>1,000 credits</b> at the Zero Level Shop on the last step.</p>
           <p>Add a picture if you have one and frame your face in the circle: that's your portrait and your pog for the map. No picture yet? Skip it and add one later in Manage Character.</p>`) + `<div class="sec">STARTING EQUIPMENT</div>
-        ${item("armor", "Armor", "+2 Defense Rating")}${item("melee", "Melee weapon", "+2 Offense Rating")}${item("ranged", "Ranged weapon", "+4 Offense Rating")}
+        ${kitRow("armor", "Armor", "+2 Defense Rating")}${kitRow("melee", "Melee weapon", "+2 Offense Rating")}${kitRow("ranged", "Ranged weapon", "+4 Offense Rating")}${kitNames()}
         <div class="g3">${`<div class="fld"><small>Melee Dmg Bonus</small><div>${sgn(melee)}</div></div><div class="fld"><small>Ranged Dmg Bonus</small><div>${sgn(ranged)}</div></div><div class="fld"><small>Armor Bonus</small><div>${sgn(armor)}</div></div>`}</div>
         <div class="gnote">Melee = Offense Rating + Raw Str (min 0). Ranged = Offense Rating only. Armor = Defense Rating + Raw Str (min +1 in armor, 0 without).</div>
         <div class="sec">PORTRAIT</div>${picBlock(1)}
         ${nav(stepWhy(3))}`);
-      for (const k of ["armor", "melee", "ranged"]) $("ge_" + k).onchange = () => { e[k] = $("ge_" + k).value.trim().slice(0, 60); cgSave(); showGen(); };
+      kitBind();
       bindPic();
       return bind();
     }

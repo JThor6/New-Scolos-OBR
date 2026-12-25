@@ -252,7 +252,7 @@ export function keepPins(before, after, pins = {}, drop = null) {
   return out;
 }
 // Dec 7 (Jake): only armor or clothes in the Armor slot (anything marked Worn, or named / described as armor or clothing)
-export const canWear = (it) => it?.size === "Worn" || /\b(armou?r|suit|vest|jacket|coat|robes?|cloak|clothes|clothing|outfit|uniform|formalwear|plate|mail|duster|poncho|gown)\b/i.test(`${it?.n || ""} ${it?.note || ""}`);
+export const canWear = (it) => it?.size === "Worn" || /\b(armou?r|suit|vest|jacket|coat|robes?|cloak|clothes|clothing|outfit|uniform|formalwear|plate|(?:chain)?mail|duster|poncho|gown)\b/i.test(`${it?.n || ""} ${it?.note || ""}`);
 // Dec 7 (Jake): tiny things don't take a Loadout box, but you carry at most 8 of them
 export const TINY_MAX = 8;
 export const tinyCount = (items) => (items || []).filter(it => it.where === "Loadout" && it.size === "Free").reduce((a, it) => a + (isBag(it) ? 1 : it.qty || 1), 0);

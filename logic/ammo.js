@@ -3,6 +3,7 @@
 // An ammo item is ONE thing of its size however much is inside; its Qty cell is what's left. It stays when it's empty.
 // The first time one is seen it gets its count (from its name, its Qty, or the default) and "Ammo." in its notes, so a
 // quiver down to its last arrow is never mistaken for a new one.
+import { baseName } from "./basetype.js";
 export const AMMO_MAX = 200;      // a quiver, case or pouch holds this many (Jake, Dec 13)
 export const AMMO_BUNDLE = 20;    // loose "Arrows" with no number
 export const AMMO_LOW = 5;
@@ -82,10 +83,10 @@ export function ammoPlan(items, label = "") {
   const hands = g.filter(x => HAND.test(x.where)), carried = g.map((x, i) => [x, i]).filter(([x]) => isAmmo(x) && x.where !== "Stash House");
   const said = weaponKinds(label), pick = (ks) => ks.length > 1 && said.length === 1 && ks.includes(said[0]) ? said : ks;
   let kinds = hands.filter(isAmmo).map(kindOf); // a bag of rocks in hand is the weapon
-  if (!kinds.length) kinds = pick([...new Set(hands.flatMap(x => weaponKinds(x.n)))]);
-  if (!kinds.length && hands.some(x => THROWN.test(x.n) && !/starting melee|^melee/i.test(x.note || ""))) return null;
+  if (!kinds.length) kinds = pick([...new Set(hands.flatMap(x => weaponKinds(baseName(x))))]);
+  if (!kinds.length && hands.some(x => THROWN.test(baseName(x)) && !/starting melee|^melee/i.test(x.note || ""))) return null;
   if (!kinds.length && said.length === 1) kinds = said;
-  if (!kinds.length) kinds = [...new Set(g.filter(x => x.where === "Loadout" && !isAmmo(x)).flatMap(x => weaponKinds(x.n)))];
+  if (!kinds.length) kinds = [...new Set(g.filter(x => x.where === "Loadout" && !isAmmo(x)).flatMap(x => weaponKinds(baseName(x))))];
   const fits = (x) => !kinds.length || kinds.includes(kindOf(x)) || kindOf(x) === "any";
   const order = (l) => l.sort(([a], [b]) => HAND.test(b.where) - HAND.test(a.where));
   const mine = order(carried.filter(([x]) => fits(x))), hit = mine.find(([x]) => countOf(x) > 0);

@@ -3,7 +3,7 @@
 //   one-handed melee +1 · two-handed melee +2 · shield +1 armor · hand crossbow (one hand) +2 · bow or crossbow (two hands) +4
 //   Armor Bonus = Raw Str + armor (2) + shield (1). Nothing worn: Raw Str as it is. Armor or a shield: at least 0. Both: at least +1.
 // A two-hander takes both hands. A one-handed weapon in each hand: Attack Twice's second attack has no -1 (Dec 18).
-import { isAmmo } from "./ammo.js"; import { KS_ATTACK, W_MEL } from "./combat.js";
+import { isAmmo } from "./ammo.js"; import { KS_ATTACK, W_MEL } from "./combat.js"; import { baseName } from "./basetype.js";
 // The page turns it on in an Orb Psalm room. Kept on globalThis, not in this file: go.html loads the page's copy as
 // "hands.js?t=…" while gear.js imports plain "hands.js", so there are two copies and a plain variable only reached one (Dec 24).
 const isOn = () => !!globalThis.__nsOrbHands;
@@ -19,7 +19,7 @@ const THROW = /\b(?:throw\w*|javelins?|daggers?|kni(?:fe|ves)|spears?|hatchets?|
 // What an item is in the hand: { k: "melee" | "ranged" | "shield", two, db, thr } or null. Its notes win (the Creator and the
 // GM's HELD buttons write them: "One-handed", "Two-handed", "Shield"), then its name; a weapon with a made-up name is one-handed.
 export function heldAs(it) {
-  if (!it || isAmmo(it)) return null; const n = String(it.n || ""), t = String(it.note || "");
+  if (!it || isAmmo(it)) return null; const n = baseName(it), t = String(it.note || "").replace(/(^|\s)Basic type: [^.]+\./i, " ").trim();
   const says = /\btwo-handed\b/i.test(t) ? true : /\bone-handed\b/i.test(t) ? false : null;
   if (/(^|\.\s*)shield\b/i.test(t) || (SHIELD.test(n) && !M1.test(n.replace(SHIELD, "")))) return { k: "shield", two: false, db: 0 };
   const rn = /\branged\b/i.test(t), mn = /\bmelee\b/i.test(t), rng = rn || (!mn && (R1.test(n) || R2.test(n)));
@@ -41,7 +41,7 @@ export function handNumbers(items, rawStr) {
   const best = (l, f) => l.reduce((a, [x, h]) => { const d = f(h); return d != null && (!a || d > a.db) ? { db: d, n: x.n, two: h.two } : a; }, null);
   const find = (f) => { const h = best(held, f); if (h) return h; const b = best(bag, f); return b ? { ...b, out: true } : null; };
   const m = find(h => h.k === "melee" ? h.db : null), r = find(h => h.k === "ranged" ? h.db : null) || find(h => h.thr ? h.db : null);
-  const armor = g.find(x => x.where === "Armor" && !CLOTHES.test(`${x.n}`)), shield = held.find(([, h]) => h.k === "shield")?.[0];
+  const armor = g.find(x => x.where === "Armor" && !CLOTHES.test(baseName(x))), shield = held.find(([, h]) => h.k === "shield")?.[0];
   const sum = rs + (armor ? 2 : 0) + (shield ? 1 : 0), a = armor && shield ? Math.max(1, sum) : armor || shield ? Math.max(0, sum) : sum;
   return { melee: Math.max(0, (m?.db || 0) + rs), ranged: r?.db || 0, armor: a, m, r, shield: shield?.n || "", worn: armor?.n || "", dual: held.filter(([, h]) => h.k !== "shield" && !h.two).length === 2 };
 }
@@ -83,10 +83,12 @@ export function skillGap(k, skills, type) {
 }
 export function startGear(e) {
   const s = SETS.find(x => x.k === e?.set), out = [], name = (v, d) => String(v || "").trim() || d.ex;
-  if (String(e?.armor || "").trim()) out.push({ n: String(e.armor).trim(), where: "Armor", size: "Worn", qty: 1, note: "Starting armor" });
+  // renamed in the Creator: the basic type picked goes in the notes (logic/kit.js)
+  const kind = (it, p) => p && p !== "none" && p.toLowerCase() !== it.n.toLowerCase() ? { ...it, note: `${it.note.replace(/\.$/, "")}. Basic type: ${p}.` } : it;
+  if (String(e?.armor || "").trim()) out.push(kind({ n: String(e.armor).trim(), where: "Armor", size: "Worn", qty: 1, note: "Starting armor" }, e.p?.armor));
   if (!s) return out;
-  out.push(setHold({ n: name(e.wa, s.a), where: "Right hand", qty: 1, note: "Starting gear." }, s.a.h));
-  if (s.b) out.push(setHold({ n: name(e.wb, s.b), where: "Left hand", qty: 1, note: "Starting gear." }, s.b.h));
+  out.push(kind(setHold({ n: name(e.wa, s.a), where: "Right hand", qty: 1, note: "Starting gear." }, s.a.h), e.p?.wa));
+  if (s.b) out.push(kind(setHold({ n: name(e.wb, s.b), where: "Left hand", qty: 1, note: "Starting gear." }, s.b.h), e.p?.wb));
   if (s.ammo) out.push({ n: s.ammo === "arrows" ? "Quiver of arrows" : "Quiver of bolts", where: "Loadout", size: "M", qty: START_AMMO, note: "Ammo." });
   return out;
 }
