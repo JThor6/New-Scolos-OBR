@@ -163,6 +163,14 @@ export function gearProblems(items) {
   const two = list.find(x => HANDS.includes(x.where) && twoHanded(x)); if (two && list.some(x => x !== two && HANDS.includes(x.where))) out.push(`${two.n} needs both hands.`);
   return [...new Set(out)];
 }
+// Character Creator, Orb Psalm (Dec 24): the bag on top of the gear already picked (hands, armor, quiver). Bought one at a time,
+// like the shop on the sheet, so two bundles of arrows are 40. { items, credits, spent } or { err }; `base` isn't changed.
+export function startBuys(base, cart, shop, money) {
+  let items = (base || []).map(x => ({ ...x })), credits = money;
+  for (const c of cart || []) { const s = shopFind(shop, c.n); if (!s) return { err: `${c.n} isn't sold here any more. Take it out of your bag.` };
+    for (let i = qtyOf(c.qty); i > 0; i--) { const r = buy(items, credits, s); if (r.err) return { err: `${s.n}: ${r.err}` }; items = r.items; credits = r.credits; } }
+  return { items, credits, spent: money - credits };
+}
 // Cart (Character Creator): what the purchases cost and where they'd land, before the character exists
 export function cartTotal(cart, shop) {
   return (cart || []).reduce((a, c) => { const s = shopFind(shop, c.n); return a + (s?.price || 0) * qtyOf(c.qty); }, 0);

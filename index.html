@@ -1485,7 +1485,7 @@ import { tapTwice } from "./logic/confirm.js";
 import { FITS, feelMod, feelLabel, feelBanner, parseFeel, cleanFeel, FEEL_MAX } from "./logic/feeling.js";
 import { bulkRun, bulkSettle, slowTwice } from "./logic/bulk.js";
 import { xpRows, xpAward, attendFrom, groupOk, sessionSheet, attendWho } from "./logic/xp.js";
-import { clearHands, SHOP_SOLD, stockLeft, stockSell, isThrownItem, grenadeInfo, isBag, isHeel, heelOn, inHeel, hideInHeel, LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, gearUndoOk, GEAR_UNDO_MS, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, CREDITS_MAX, keepPins, healItemTap, isHealItem, healItemSteps, healItemOk, healUsedUp, ZERO_SHOP, isSpareSec, spareNote, startShop, shopSections } from "./logic/gear.js";
+import { startBuys, clearHands, SHOP_SOLD, stockLeft, stockSell, isThrownItem, grenadeInfo, isBag, isHeel, heelOn, inHeel, hideInHeel, LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, gearUndoOk, GEAR_UNDO_MS, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, CREDITS_MAX, keepPins, healItemTap, isHealItem, healItemSteps, healItemOk, healUsedUp, ZERO_SHOP, isSpareSec, spareNote, startShop, shopSections } from "./logic/gear.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow, initReorder } from "./logic/turns.js";
 import { withinFt, bulletStopAllyOn } from "./logic/area.js";
 import { TOKEN_RINGS, TOKEN_FT, tokenName, tokenKey, isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, selTargetNames, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList , swapPlan} from "./logic/tokens.js";
@@ -2623,25 +2623,26 @@ function applySpell(r, sp) {
   if (ok && !sp.atk) setTimeout(() => spellCast(sp).catch(() => {}), 1800); // after the dice land: what it does, and its effect
 }
 // Character Creator: the Flicker Surplus cart (prices and sizes from the shop sheet; the bridge checks them again)
-const cgSpent = () => { const shop = shopV || cache.get("shop.|")?.v; return shop ? cartTotal(cg?.cart || [], shop) : Math.max(0, +cg?.spent || 0); };
+const cgShopList = () => { const k = `${START.sid}|${START.tab}`; return shopVs.get(k) || cache.get("shop." + k)?.v || null; };
+const cgSpent = () => { const shop = cgShopList(); return shop ? cartTotal(cg?.cart || [], shop) : Math.max(0, +cg?.spent || 0); };
 // Dec 7 (Jake): while shopping, credits and Loadout ride along at the bottom of the screen (sticky), big and easy to see
 const walletBar = (cr, pts) => `<div class="walletbar"><span class="wb-cr" title="Credits you can spend">💳 <b>${Number(cr || 0).toLocaleString()}</b> credits</span><span class="wb-ld ${pts > LOAD_MAX ? "over" : pts === LOAD_MAX ? "full" : ""}" title="Loadout points used (S 1 · M 2 · L 4). What doesn't fit goes to the Stash House">🎒 Loadout <b>${pts} / ${LOAD_MAX}</b>${pts >= LOAD_MAX ? (pts > LOAD_MAX ? " · over" : " · full") : ` · ${LOAD_MAX - pts} left`}</span></div>`;
 let cgShopShut = false; // Finish step: the player closed the slide-out (reopens with the button)
 async function cgShopDraw() {
   const box = $("cgShop"); if (!box) return; cg.cart = cg.cart || [];
-  let shop; try { shop = starterShop(await shopLoad()); } catch (e) { box.innerHTML = `<div class="err">${esc2(e.message)}</div>`; return; }
+  let shop; try { shop = starterShop(await shopLoad({ sid: START.sid, tab: START.tab }), START.cap); } catch (e) { box.innerHTML = `<div class="err">${esc2(e.message)}</div>`; return; }
   if (!$("cgShop")) return;
-  const sim = starterGear(cg.equip, cg.cart, shop), spent = cartTotal(cg.cart, shop), left = 1000 - spent, items = sim.items || [];
+  const sim = ORB ? startBuys(startGear(cg.equip), cg.cart, shop, START_MONEY) : starterGear(cg.equip, cg.cart, shop), spent = cartTotal(cg.cart, shop), left = START_MONEY - spent, items = sim.items || [];
   const secs = shopSections(shop), inCart = (n) => cg.cart.find(c => c.n === n)?.qty || 0, pop = !standalone && OBR.isAvailable;
-  const html = `<div class="shophd"><b class="flick">${ZERO_SHOP.toUpperCase()}<small class="shopwhere">Flicker Surplus &amp; Salvage · 1,000 credits or less</small></b>${pop ? `<button class="shopx" title="Close the shop">✕</button>` : ""}</div>
-    <div class="shoprem">✔ You already have your armor, melee weapon and ranged weapon free.</div>
-    <div class="shopsub">Credits left <b>${left.toLocaleString()}</b> of 1,000 · Loadout <b>${loadPts(items)} / ${LOAD_MAX}</b>${items.some(x => x.where === "Stash House" && cg.cart.some(c => c.n === x.n)) ? " · some of it won't fit in your Loadout and goes to the Stash House" : ""}</div>
+  const html = `<div class="shophd"><b class="flick">${ZERO_SHOP.toUpperCase()}<small class="shopwhere">${ORB ? "On the Knellbridge docks · 100 gold or less" : "Flicker Surplus &amp; Salvage · 1,000 credits or less"}</small></b>${pop ? `<button class="shopx" title="Close the shop">✕</button>` : ""}</div>
+    <div class="shoprem">✔ ${ORB ? "You already have your starting weapons and armor free." : "You already have your armor, melee weapon and ranged weapon free."}</div>
+    <div class="shopsub">Credits left <b>${left.toLocaleString()}</b> of ${START_MONEY.toLocaleString()} · Loadout <b>${loadPts(items)} / ${LOAD_MAX}</b>${items.some(x => x.where === "Stash House" && cg.cart.some(c => c.n === x.n)) ? " · some of it won't fit in your Loadout and goes to the Stash House" : ""}</div>
     ${cg.cart.length ? `<div class="shopsec">YOUR BAG</div>` + cg.cart.map(c => `<div class="shopi"><span class="shn2"><b>${esc2(c.n)}${c.qty > 1 ? ` ×${c.qty}` : ""}</b></span><button class="gbtn" data-cm="${esc2(c.n)}" title="Take one out">−</button></div>`).join("") : ""}
     ${secs.map(sec => shopSecHd(sec) + shop.filter(x => x.sec === sec).map(x => `<div class="shopi"><span class="gsz s${x.size}" title="${SZ_TIP[x.size] || ""}">${x.size === "Worn" ? "W" : x.size === "Free" ? "·" : x.size}</span><span class="shn2"><b>${esc2(x.n)}${inCart(x.n) ? ` <span class="gq">×${inCart(x.n)}</span>` : ""}</b><small>${esc2(x.note)}</small></span>
       ${x.price == null ? `<span class="shprice">ask GM</span>` : `<button class="shbuy" data-cp="${esc2(x.n)}" ${x.price > left ? "disabled" : ""}>${x.price.toLocaleString()}</button>`}</div>`).join("")).join("")}${walletBar(left, loadPts(items))}`;
   if (pop) { // Dec 9 (Jake): in Owlbear the Zero Level Shop slides out beside the panel, like the sheet's shop
     const bag = cg.cart.length ? cg.cart.map(c => esc2(c.n) + (c.qty > 1 ? ` ×${c.qty}` : "")).join(", ") : "nothing yet";
-    box.innerHTML = `<div class="shopsub">Credits left <b>${left.toLocaleString()}</b> of 1,000 · Loadout <b>${loadPts(items)} / ${LOAD_MAX}</b><br>Your bag: ${bag}</div>
+    box.innerHTML = `<div class="shopsub">Credits left <b>${left.toLocaleString()}</b> of ${START_MONEY.toLocaleString()} · Loadout <b>${loadPts(items)} / ${LOAD_MAX}</b><br>Your bag: ${bag}</div>
       <button id="cgShopB" class="gshopb ${cgShopShut ? "neon" : "closing"}">${cgShopShut ? "🛒 Open the shop" : "✕ Close shop"}</button>`;
     $("cgShopB").onclick = () => { cgShopShut = !cgShopShut; if (cgShopShut) shopPopClose("cg"); cgShopDraw(); };
     if (!cgShopShut) { shopOn = false; shopPopShow(html, "cg"); }
@@ -4610,14 +4611,14 @@ async function typeInfo(type) { // rundown rows, first Extraordinary Power, gods
 }
 
 // Orb Psalm: the pick as the Sheet Bridge knows it (one melee, one ranged); the Gear tab is then written with the real hands
-// A new Orb Psalm character, right after the sheet is made: 100 gold (the bridge gives 1,000), the real gear, and the numbers
+// A new Orb Psalm character, right after the sheet is made: what's left of 100 gold (the bridge gives 1,000), the real gear with what they bought, and the numbers
 // from their hands. Tried three times; the Main Sheet's Equipped list gets the right words too.
-async function orbStart(id, gear, key, eq) {
-  const nums = key.split("/"), list = gear.filter(x => !isAmmo(x)).map(x => { const h = heldAs(x); return x.where === "Armor" ? `${x.n} (+2 armor)` : h?.k === "shield" ? `${x.n} (+1 armor)` : `${x.n} (${h?.two ? "two-handed" : "one-handed"}, +${h?.db} damage)`; });
+async function orbStart(id, gear, key, gold) {
+  const nums = key.split("/"), list = gear.filter(x => /^(armor|right hand|left hand)$/i.test(x.where) && !isAmmo(x)).map(x => { const h = heldAs(x); return x.where === "Armor" ? `${x.n} (+2 armor)` : h?.k === "shield" ? `${x.n} (+1 armor)` : `${x.n} (${h?.two ? "two-handed" : "one-handed"}, +${h?.db} damage)`; });
   gearState.set(id, gear); cache.set("gear." + id, gear); handMd = { ...handMd, [id]: key }; if (!standalone) OBR.room.setMetadata({ [HANDSMD + id]: key }).catch(() => {});
   const go = async (body) => { for (let t = 0; t < 3; t++) { const r = await bridgePost({ id, ...body }).catch(() => null); if (r?.ok) return true; await new Promise(x => setTimeout(x, 2000 * (t + 1))); } return false; };
-  const ok = await go({ gear: gearRows(gear) }); if (!ok) obrNote("Your starting gear didn't save. Open your character and tell your GM if the hands are wrong.", "WARNING");
-  const s = await bridgeGet({ id }).catch(() => null), inv = (s?.values || []).findIndex(r => /^inventory$/i.test(String(r?.[1] || "").trim())) + 1, cells = { F7: START_MONEY };
+  const ok = await go({ gear: gearRows(gear) }); if (!ok) obrNote("Your starting gear didn't save, so nothing was charged. Open your character and tell your GM.", "WARNING");
+  const s = await bridgeGet({ id }).catch(() => null), inv = (s?.values || []).findIndex(r => /^inventory$/i.test(String(r?.[1] || "").trim())) + 1, cells = { F7: ok ? gold : START_MONEY };
   if (inv) for (let i = 0; i < Math.max(3, list.length); i++) cells["E" + (inv + 1 + i)] = list[i] || "";
   await go({ cells });
 }
@@ -5063,17 +5064,17 @@ async function showGen() {
     // ---- 5. FINISH ----
     if (!cg.email && store.get("ns.email")) { cg.email = store.get("ns.email"); cgSave(); }
     const finishWhy = () => { for (let j = 0; j < 4; j++) { const w = stepWhy(j); if (w) return `Step ${j + 1} (${GSTEPS[j]}) isn't done: ${w}`; }
-      if (cgSpent() > 1000) return "You only have 1,000 credits to spend at the shop.";
+      if (cgSpent() > START_MONEY) return ORB ? "You only have 100 gold to spend at the shop." : "You only have 1,000 credits to spend at the shop.";
       if (cg.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cg.email)) return "That email doesn't look right.";
       return cg.name.trim() ? "" : "Give your character a name (step 1 above)."; };
     const xpBtns = [-10, -1, 1, 10].map(d => `<button class="sbtn" data-xp="${d}">${d > 0 ? "+" : ""}${d}</button>`).join("");
-    put(bar + firstTime("Last step", `<p><b>1.</b> Name your character. <b>2.</b> ${ORB ? "You start with 100 gold. Once your character is made, open their sheet and tap GO SHOPPING." : "Shop: the Zero Level Shop slides out beside this panel, with 1,000 credits to spend."} <b>3.</b> Extras are optional (your Google email lets you view the sheet in Google Drive).</p>
+    put(bar + firstTime("Last step", `<p><b>1.</b> Name your character. <b>2.</b> ${ORB ? "Shop: Ferrow's Dockside Goods slides out beside this panel, with 100 gold to spend." : "Shop: the Zero Level Shop slides out beside this panel, with 1,000 credits to spend."} <b>3.</b> Extras are optional (your Google email lets you view the sheet in Google Drive).</p>
           <p>Leave "Start with XP" off unless your GM tells you to start at a higher level. Check the preview, then tap <b>CREATE CHARACTER</b>. After that, pick your character on the CHARACTER SHEET tab.</p>`) + `<div class="sec">FINISH</div>
       <div class="gbig ${cg.name.trim() ? "ok" : "need"}" id="gStepName"><div class="gbn">1</div><div class="gbb"><b>NAME YOUR CHARACTER</b>
         <input id="gNameBig" class="gnamebig" value="${esc2(cg.name)}" maxlength="60" placeholder="Type your character's name"></div></div>
-      <div class="gbig"><div class="gbn">2</div><div class="gbb">${ORB ? `<b>YOUR PURSE</b> <small>100 gold. Once your character is made, open their sheet and tap GO SHOPPING: Ferrow's Dockside Goods is on the Knellbridge docks.</small></div></div>`
-        : `<b>ZERO LEVEL SHOP</b> <small>optional: 1,000 credits to spend. What you buy goes in your Loadout while it fits, the rest in your Stash House.</small>
-        <div id="cgShop" class="shopbox"><div class="empty">Opening the shop…</div></div></div></div>`}
+      <div class="gbig"><div class="gbn">2</div><div class="gbb">${ORB ? `<b>FERROW'S DOCKSIDE GOODS</b> <small>optional: 100 gold to spend. What you buy goes in your Loadout while it fits, the rest in your Stash.</small>`
+        : `<b>ZERO LEVEL SHOP</b> <small>optional: 1,000 credits to spend. What you buy goes in your Loadout while it fits, the rest in your Stash House.</small>`}
+        <div id="cgShop" class="shopbox"><div class="empty">Opening the shop…</div></div></div></div>
       <div class="gbig"><div class="gbn">3</div><div class="gbb"><b>EXTRAS</b> <small>optional</small>
         <label class="gl">Your Google email <small>(lets you view the sheet in Google Drive)</small><input id="gEmail" value="${esc2(cg.email)}" placeholder="you@gmail.com" inputmode="email"></label>
         <label class="gchk"><input type="checkbox" id="gXpOn" ${cg.xpOn ? "checked" : ""}> Start with XP (only if your GM says so)</label>
@@ -5088,20 +5089,22 @@ async function showGen() {
     }
     const recheck = () => { const w = finishWhy(); $("gerr").textContent = w; $("gMake").disabled = !!w; $("gNameTop").classList.toggle("need", !cg.name.trim()); };
     genRecheck = recheck; recheck();
-    if (!ORB) cgShopDraw(); // the shop is all sci-fi gear; Orb Psalm gets Ferrow's instead (Dec 24)
+    cgShopDraw(); // New Scolos: the Zero Level Shop. Orb Psalm: Ferrow's (Jake, Dec 24: shop before the finish)
     $("gEmail").oninput = () => { cg.email = $("gEmail").value.trim(); cgSave(); recheck(); };
     $("gXpOn").onchange = () => { cg.xpOn = $("gXpOn").checked; if (!cg.xpOn) cg.xp = 0; cgSave(); showGen(); };
     document.querySelectorAll("[data-xp]").forEach(b => b.onclick = () => { cg.xp = Math.max(0, Math.min(1000, cg.xp + +b.dataset.xp)); cgSave(); showGen(); });
     $("gMake").onclick = async () => {
       if (!cg.name.trim() || finishWhy()) { recheck(); $("gNameTop").focus(); return; } // never create a sheet without a name
+      const buys = ORB ? startBuys(startGear(cg.equip), cg.cart, cgShopList(), START_MONEY) : null; // Orb Psalm: the bag, checked before anything is made
+      if (buys?.err) { $("gerr").classList.remove("ginfo"); $("gerr").textContent = buys.err; return; }
       $("gMake").disabled = true; $("gMake").textContent = "CREATING…"; sync(1); shopPopClose("cg");
       const notes = cg.type === "Priest" ? [`God: ${cg.god}`] : cg.type === "Mage" ? [`Major school: ${cg.major}`, `Minor school: ${cg.minor}`] : [];
       const body = { create: { name: cg.name.trim(), type: cg.type, power: cg.power || "", attrs: cg.attrs, email: cg.email, xp: cg.xpOn ? cg.xp : 0,
         skills: cg.skills.map(s => ({ name: s.name.trim(), attr: s.attr, level: s.level })),
         gmOk: (cg.gmOk || []).filter(n => cg.skills.some(k => baseShort(k.base) === n)), // other types' skills the GM said yes to
         equip: cg.equip, spent: 0, buy: (cg.cart || []).map(c => ({ n: c.n, qty: c.qty || 1 })), gear: [], notes } };
-      const orbGear = ORB ? startGear(cg.equip) : null, orbNums = ORB ? handsKey(handNumbers(orbGear, cg.attrs["Raw Strength"])) : "";
-      if (ORB) { body.create.buy = []; body.create.equip = cgOrbEquip(); } // nothing from the New Scolos shop
+      const orbGear = ORB ? buys.items : null, orbNums = ORB ? handsKey(handNumbers(orbGear, cg.attrs["Raw Strength"])) : "";
+      if (ORB) { body.create.buy = []; body.create.equip = cgOrbEquip(); } // the bridge only knows the New Scolos shop: orbStart saves what was bought at Ferrow's
       const r = await bfetch({ method: "POST", body: JSON.stringify({ code: store.get("ns.code"), campaign, ...body }) }).then(x => x.json()).catch(e => ({ ok: false, error: e.message }));
       sync(-1);
       if (!r.ok) { $("gerr").classList.remove("ginfo"); $("gerr").textContent = "Didn't create the sheet: " + (r.error || "unknown error"); $("gMake").disabled = false; $("gMake").textContent = "CREATE CHARACTER"; return; }
@@ -5113,7 +5116,7 @@ async function showGen() {
         <button id="gOpen" class="sbtn on" style="width:100%;margin-top:8px">OPEN MY NEW CHARACTER</button>`;
       $("gOpen").onclick = () => document.querySelector('.tab[data-t="sheet"]').click();
       // Jake, Nov 26: portrait + pog right at the end of the Creator. Same Sheet Bridge calls as Manage Character → Portrait.
-      if (ORB) orbStart(r.id, orbGear, orbNums, body.create.equip);
+      if (ORB) { if (buys.spent) store.set("ns.shopDone:" + r.id, "1"); orbStart(r.id, orbGear, orbNums, buys.credits); } // shopped already: no GO SHOPPING reminder
       sheetVals = null; // the new character's sheet loads fresh when opened
       const newId = r.id, newName = r.name, out = $("gPtOut");
       const say = (cls, t) => { out.innerHTML = `<div class="${cls === "bad" ? "err" : "help"}" style="margin-top:6px">${t}</div>`; };
