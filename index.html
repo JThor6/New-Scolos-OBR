@@ -4550,7 +4550,7 @@ async function pdfExport(blank = false) {
   const b = $("pdfGo"), out = $("pdfOut"); if (!b || b.disabled) return; b.disabled = true; b.textContent = "MAKING THE PDF…";
   try {
     const grab = async (u) => { const r = await fetch(new URL(u, location.href)); if (!r.ok) throw new Error("a font didn't load"); return r.arrayBuffer(); };
-    const [PL, fk, draw, head, d, pic] = await Promise.all([import("./vendor/pdf-lib.js"), import("./vendor/fontkit.js"), import("./logic/pdfsheet.js?v=20261225a"), grab(ORB ? "fonts/grenze-gotisch.ttf" : "fonts/bangers.ttf"),
+    const [PL, fk, draw, head, d, pic] = await Promise.all([import("./vendor/pdf-lib.js"), import("./vendor/fontkit.js"), import("./logic/pdfsheet.js?v=20261225b"), grab(ORB ? "fonts/grenze-gotisch.ttf" : "fonts/bangers.ttf"),
       blank ? pdfData({ orb: ORB, gear: [] }) : pdfGather(), blank ? null : pdfPic()]);
     const url = URL.createObjectURL(new Blob([await draw.drawSheet(PL, fk.default, { head }, d, pic)], { type: "application/pdf" })), name = pdfName(d);
     const a = document.createElement("a"); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();

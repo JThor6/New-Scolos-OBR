@@ -43,6 +43,9 @@ export function itemNote(it, max = 60) {
   if (h && /outside of combat|not? be applied in combat/i.test(t)) return `Heals ${h[1]} step${h[1] === "1" ? "" : "s"}, out of combat`;
   return clip(t.replace(/\b(Basic type: [^.]*|Melee|Ranged|Armor|Two-handed|One-handed|Ammo|Shield|Starting (?:gear|armor))(?:\.\s*|$)/gi, "").trim(), max).replace(/([^.])\.$/, "$1");
 }
+// A note that's too long ends where a phrase ends, never in "..." (Jake: dots look like something is missing)
+export function noteFit(t, ok) { let q = plain(t).replace(/\.{3}$/, ""); if (ok(q) && q === plain(t)) return q;
+  while (q) { const cut = Math.max(...[",", ";", ":", ". ", " ("].map(c => q.lastIndexOf(c))); if (cut < 1) return ""; q = q.slice(0, cut).trim(); if (ok(q)) return q; } return ""; }
 // "Frag Grenade" six times over -> "Frag Grenade x6"
 export function grouped(items) {
   const m = new Map(); for (const it of items) { const n = plain(it.n), k = n.toLowerCase(), c = isAmmo(it) || (it.qty || 1) > 1 ? countOf(it) : 1, was = m.get(k); if (was) { was.c += c; was.many = true; } else m.set(k, { n, c, many: isAmmo(it) || c > 1 }); }
@@ -56,7 +59,7 @@ export const skillName = (n) => { const t = plain(n); return t.length > 30 ? t.r
 // The Gear tab's items -> the slots on the page
 export function gearSlots(items) {
   const g = items || [], nm = (it) => plain(it.n) + (isAmmo(it) || (it.qty || 1) > 1 ? ` x${countOf(it)}` : ""), at = (w) => g.find(it => it.where === w);
-  const row = (it) => ({ n: nm(it), size: { S: "S", M: "M", L: "L", Worn: "L", Free: "" }[it.size] ?? "S", pts: itemPts({ ...it, where: "Loadout" }), note: itemNote(it) });
+  const row = (it) => ({ n: nm(it), size: { S: "S", M: "M", L: "L", Worn: "L", Free: "" }[it.size] ?? "S", pts: itemPts({ ...it, where: "Loadout" }), note: itemNote(it, 200) });
   const hand = (w, other) => at(w) ? nm(at(w)) : at(other) && twoHanded(at(other)) ? "(both hands)" : ""; // Orb Psalm two-handers
   const ld = g.filter(it => it.where === "Loadout");
   return { armor: at("Armor") ? nm(at("Armor")) : "", left: hand("Left hand", "Right hand"), right: hand("Right hand", "Left hand"),

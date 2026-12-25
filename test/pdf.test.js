@@ -64,3 +64,7 @@ test("a Mage's page carries the four summons", () => {
   const d = pdfData({ V: V({ C4: "Mage" }), typeRows: [["SUMMONED CREATURES", "x"], ["Small (2 SP, difficulty +2)", "Attack +0, Damage Bonus +1, Armor Bonus +1, Adroitness -1. Wounds: 1 Light, then gone. Good for fetching."], ["Huge (8 SP, difficulty +8)", "Attack +3, Damage Bonus +4, Armor Bonus +3, Adroitness +2. Wounds: Light, Light, Medium, Medium, Critical, then gone. Major school only."]] });
   assert.deepEqual(d.summons[0], { n: "Small", cost: "2 SP / +2", nums: "Attack +0, Damage +1, Armor +1, Adroitness -1", wounds: "1 Light, then gone" }); assert.equal(d.summons.length, 2); });
 test("the character's own notes print", () => { const d = pdfData({ V: V({}), notes: ["God: Volzurich", "Owes Ix a favor"] }); assert.deepEqual(d.notes, ["Owes Ix a favor"]); });
+import { noteFit } from "../logic/pdfdata.js";
+test("a long item note ends at the end of a phrase, never in dots", () => { const ok = (n) => (q) => q.length <= n;
+  assert.equal(noteFit("Meters, cutters, patch kits: needed for ship and machine repairs", ok(40)), "Meters, cutters, patch kits"); assert.equal(noteFit("Stick it on your neck and breathe anything: water, smoke", ok(45)), "Stick it on your neck and breathe anything");
+  assert.equal(noteFit("Filters chemicals (filter 0)", ok(60)), "Filters chemicals (filter 0)"); assert.equal(noteFit("One very long run of words with no stops at all", ok(10)), ""); });
