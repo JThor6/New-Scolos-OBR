@@ -66,13 +66,21 @@ export const START_AMMO = 40;
 const one = { h: "1H", l: "One-handed weapon", ex: "Shortsword" }, sh = { h: "SHIELD", l: "Shield", ex: "Round shield" }, hx = { h: "HAND XBOW", l: "Hand crossbow", ex: "Hand crossbow" };
 export const SETS = [
   { k: "ss", t: "Weapon and shield", a: one, b: sh },
-  { k: "11", t: "Two weapons", a: one, b: { ...one, ex: "Dagger" }, x: "Attack Twice has no -1 on the second attack" },
+  { k: "11", t: "Two weapons", a: one, b: { ...one, ex: "Dagger" }, x: "better at attacking twice in a turn, later on" },
   { k: "2h", t: "Two-handed weapon", a: { h: "2H", l: "Two-handed weapon", ex: "Greatsword" } },
   { k: "bow", t: "Bow", a: { h: "BOW", l: "Bow", ex: "Longbow" }, ammo: "arrows" },
   { k: "xb", t: "Crossbow", a: { h: "BOW", l: "Crossbow", ex: "Heavy crossbow" }, ammo: "bolts" },
   { k: "hs", t: "Hand crossbow and shield", a: hx, b: sh, ammo: "bolts" },
   { k: "1x", t: "Weapon and hand crossbow", a: one, b: hx, ammo: "bolts" },
 ];
+// Which fighting skills a set uses, and what to say when the character hasn't taken one. Mages and Priests fight with magic: no nagging.
+const RNG_SKILL = /ranged weapon|\b(bows?|crossbows?|archery)\b/i, MEL_SKILL = /melee weapon|\b(swords?|kni(?:fe|ves)|blades?|axes?|clubs?|spears?|hammers?)\b/i;
+export const setNeeds = (k) => { const s = SETS.find(x => x.k === k); return !s ? [] : [...new Set([s.a, s.b].filter(Boolean).filter(w => w.h !== "SHIELD").map(w => /XBOW|BOW/.test(w.h) ? "ranged" : "melee"))]; };
+export function skillGap(k, skills, type) {
+  if (/^\s*(mage|priest)\s*$/i.test(type || "")) return "";
+  const has = (re) => (skills || []).some(s => re.test(String(s?.name || ""))), miss = setNeeds(k).filter(n => !has(n === "ranged" ? RNG_SKILL : MEL_SKILL)).map(n => n === "ranged" ? "Ranged Weapons" : "Melee Weapon Fighting");
+  return miss.length ? `You didn't take ${miss.join(" or ")}, so you'd attack with this untrained (-4). Pick a set that matches your skills, or go back a step and take the skill.` : "";
+}
 export function startGear(e) {
   const s = SETS.find(x => x.k === e?.set), out = [], name = (v, d) => String(v || "").trim() || d.ex;
   if (String(e?.armor || "").trim()) out.push({ n: String(e.armor).trim(), where: "Armor", size: "Worn", qty: 1, note: "Starting armor" });
