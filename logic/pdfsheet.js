@@ -36,7 +36,7 @@ export async function drawSheet(PL, fk, fonts, d, pic = null) {
     f.addToPage(page, { x, y: Y(y + h), width: w, height: h, borderWidth: 0, textColor: T.ink, font: fo }); clear(f); f.acroField.setDefaultAppearance(`/${fo.name} ${size} Tf 0 g`);
     f.setAlignment(align === "c" ? PL.TextAlignment.Center : PL.TextAlignment.Left); f.setFontSize(fit(t, fo, size, w - 5)); if (t) f.setText(t); f.updateAppearances(fo); };
   const tick = (key, on, x, y, s = 9, o = {}) => { box(x, y, s, s, { fill: white, r: d.orb ? 0 : 1.5, lw: .9, ...o }); const c = form.createCheckBox(`${key}#${++n}`);
-    c.addToPage(page, { x: x + .5, y: Y(y + s - .5), width: s - 1, height: s - 1, borderWidth: 0, textColor: T.ink }); if (on) c.check(); };
+    c.addToPage(page, { x: x + 1.5, y: Y(y + s - 1.5), width: s - 3, height: s - 3, borderWidth: 0, textColor: T.ink }); if (on) c.check(); }; // well inside the lines, so nothing ever covers an edge
   const fbox = (lab, key, t, x, y, w, h, size, o = {}) => { box(x, y, w, h); label(lab, x + (o.align === "c" ? 0 : 5), y + 8, { align: o.align || "l", w }); val(key, t, x + 2, y + 9, w - 4, h - 10, size, o); };
   // words wrapped to a width
   const wrap = (t, f, size, w) => { const out = []; let cur = ""; for (const p of plain(t).split(/\s+/)) { const nx = cur ? cur + " " + p : p; if (cur && textWidth(f, nx, size) > w) { out.push(cur); cur = p; } else cur = nx; } if (cur) out.push(cur); return out; };
@@ -158,5 +158,8 @@ export async function drawSheet(PL, fk, fonts, d, pic = null) {
       const y0p = yy, room = H - 24 - yy - 96; yy = paras(d.prayers.map(([a, b]) => ({ n: a, t: b })), M + 7, yy + 3, IW - 14, room - 8, { size: 10, gap: 5 }) + 3; box(M, y0p, IW, yy - y0p); let ny = heading("Notes", M, yy + 7, IW); box(M, ny, IW, H - 24 - ny); for (let k = ny + 16; k < H - 26; k += 15) line(M + 6, k, W - M - 6, k);
     }
   }
+  // Dec 25 (Jake): "simple uniform look is best". Chrome and Acrobat tint every box you can type in or click, which ate the edges of
+  // the boxes. The sheet is for printing and pencils, so its fields are locked: same words, no tint.
+  for (const f of form.getFields()) f.enableReadOnly();
   return pdf.save();
 }

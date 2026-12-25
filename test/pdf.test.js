@@ -78,3 +78,6 @@ test("Combat Options: no printed total, always 4 boxes to mark off", async () =>
 test("players never see the words Fudge dice (Jake, Dec 25)", () => { const root = new URL("../", import.meta.url);
   for (const dir of ["", "logic/", "sheet-bridge/"]) for (const f of fs.readdirSync(new URL(dir || "./", root)).filter(f => /\.(html|js|gs)$/.test(f))) {
     const hit = fs.readFileSync(new URL(dir + f, root), "utf8").split("\n").find(l => /fudge\s*dice|\bfudge die\b|\b4dF\b/i.test(l)); assert.equal(hit, undefined, dir + f + ": " + String(hit).slice(0, 120)); } });
+test("nothing on the sheet gets the viewer's blue tint, and no tick box covers its own edge", async () => { // Dec 25 (Jake)
+  for (const orb of [false, true]) { const b = await drawSheet(PL, fk, font(orb), pdfData({ orb, V: V({ C4: "Mage" }), copMax: 2 })), fs2 = (await PL.PDFDocument.load(b)).getForm().getFields();
+    assert.ok(fs2.length > 50); assert.ok(fs2.every(f => f.isReadOnly())); const w = fs2.find(f => /^Wound1#/.test(f.getName())).acroField.getWidgets()[0].getRectangle(); assert.ok(w.width <= 15.01, "18 wide box, 1.5 clear on each side"); } });
