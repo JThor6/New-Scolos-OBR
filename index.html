@@ -1055,7 +1055,7 @@
   .gitem, .ldtile { transition:outline-color .15s, box-shadow .15s, background .15s, transform .12s; }
   .gitem.picked, .ldtile.on { outline:2px solid #bb99ff; outline-offset:1px; box-shadow:0 0 14px rgba(187,153,255,.5); }
   .gpickhint { margin:6px 0; padding:6px 9px; border-radius:8px; background:#241a3c; border:1px solid #6a5a9a; color:#d9ccff; font:600 12px system-ui; }
-  .gmsz { display:flex; gap:4px; align-items:center; margin:4px 0; } .gmsz small { color:var(--dim); font:700 10px system-ui; margin-right:4px; }
+  .gmsz { display:flex; gap:4px; align-items:center; margin:4px 0; } .gmsz small { color:var(--dim); font:700 10px system-ui; margin-right:4px; } .gmsz .gbagb { margin-left:10px; }
   body.gpick [data-drop] { outline:1.5px dashed #7a6ab0; outline-offset:2px; cursor:pointer; } body.gpick .ldcell { border-color:#8a7ac8; background:rgba(187,153,255,.07); cursor:pointer; }
   .ldgrid { display:grid; grid-template-columns:repeat(4, 1fr); grid-template-rows:repeat(2, 78px); gap:5px; margin:6px 0 4px; }
   .ldcell { border:1.5px dashed #3e3566; border-radius:8px; background:rgba(255,255,255,.015); }
@@ -1496,7 +1496,7 @@ import { tapTwice } from "./logic/confirm.js";
 import { FITS, feelMod, feelLabel, feelBanner, parseFeel, cleanFeel, FEEL_MAX } from "./logic/feeling.js";
 import { bulkRun, bulkSettle, slowTwice } from "./logic/bulk.js";
 import { xpRows, xpAward, attendFrom, groupOk, sessionSheet, attendWho } from "./logic/xp.js";
-import { startBuys, clearHands, SHOP_SOLD, stockLeft, stockSell, isThrownItem, grenadeInfo, isBag, isHeel, heelOn, inHeel, hideInHeel, LOAD_MAX, SIZES as GSIZES, SIZE_NAME, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, gearUndoOk, GEAR_UNDO_MS, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, CREDITS_MAX, keepPins, healItemTap, isHealItem, healItemSteps, healItemOk, healUsedUp, ZERO_SHOP, isSpareSec, spareNote, startShop, shopSections } from "./logic/gear.js";
+import { startBuys, clearHands, SHOP_SOLD, stockLeft, stockSell, isThrownItem, grenadeInfo, isBag, isHeel, heelOn, inHeel, hideInHeel, LOAD_MAX, sizePicks, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, gearUndoOk, GEAR_UNDO_MS, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, CREDITS_MAX, keepPins, healItemTap, isHealItem, healItemSteps, healItemOk, healUsedUp, ZERO_SHOP, isSpareSec, spareNote, startShop, shopSections } from "./logic/gear.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow, initReorder, isTurnOf } from "./logic/turns.js";
 import { withinFt, bulletStopAllyOn } from "./logic/area.js";
 import { groupTargets, TOKEN_RINGS, TOKEN_FT, tokenName, tokenKey, isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, selTargetNames, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList , swapPlan} from "./logic/tokens.js";
@@ -2679,7 +2679,7 @@ const newShopper = () => lvl0() && !store.get("ns.shopDone:" + sheetId()) && sta
 const gearEdit = () => !standalone || !!store.get("ns.code"); // whoever has this sheet open (their own, or the GM)
 // a shop section heading; Weapons & Armor (spares) carry their note in parentheses (Dec 9; Dec 22: only at the starting shop)
 const shopSecHd = (sec) => `<div class="shopsec">${esc2(sec.toUpperCase())}</div>${isSpareSec(sec) && ($("cgShop") || newShopper() || /^flicker/i.test(shopTitle())) ? `<div class="shopspare">${esc2(spareNote(ORB))}</div>` : ""}`;
-const SZ_TIP = { S: "Small: 1 Loadout point", M: "Medium: 2 points", L: "Large: 4 points", Worn: "Worn: takes the Armor slot", Free: "Free: too small to count" };
+const SZ_TIP = { S: "Small: 1 Loadout point", M: "Medium: 2 points", L: "Large: 4 points", Worn: "Worn: takes the Armor slot", Free: "Tiny: takes no Loadout points (up to 8)" };
 const START = startShop(ORB); // where new characters shop
 // which shop this screen shows: the one the GM opened, else Flicker Surplus (level 0 / the GM / the Creator)
 const shopWhich = () => distOn() ? { sid: shopState.sid, tab: shopAt } : shopOpen0() && !shopState.all ? { sid: shopState.sid, tab: shopState.tab } : { sid: START.sid, tab: START.tab };
@@ -3394,7 +3394,7 @@ async function ammoSpend(s) {
     if (!standalone) await OBR.room.setMetadata({ [SHEETPING]: { id: s.id, ts: Date.now() } }).catch(() => {}); }).catch(() => {});
   return ammoLine;
 }
-const holdBtns = (it, i) => ORB && isGM && !isAmmo(it) && it.where !== "Armor" && (heldAs(it) || gearOpen === i) ? `<div class="gmsz ammoset"><small>GM: held as</small>${Object.keys(HOLDS).map(k => `<button class="gsz2 ${holdKey(it) === k ? "on" : ""}" data-ghold="${i}" data-h="${k}" title="${esc2(HOLDS[k])}">${k}</button>`).join("")}</div>` : "";
+const holdBtns = (it, i) => ORB && isGM && !isAmmo(it) && it.where !== "Armor" && (heldAs(it) || gearOpen === i) ? `<div class="gmsz ammoset"><small>Held as</small>${Object.keys(HOLDS).map(k => `<button class="gsz2 ${holdKey(it) === k ? "on" : ""}" data-ghold="${i}" data-h="${k}" title="${esc2(HOLDS[k])}">${k}</button>`).join("")}</div>` : "";
 const qx = (it) => isAmmo(it) || (it.qty || 1) > 1 ? ` <span class="gq ${isAmmo(it) && !countOf(it) ? "gq0" : ""}">×${countOf(it)}</span>` : "";
 // picked up: change the count by hand (arrows picked back up, more bought)
 const ammoHtml = (it, i) => isAmmo(it) && gearEdit() ? `<div class="gmsz ammoset"><small>${esc2(String(AMMO_WORD[ammoKind(it.n)] || "ammo").toUpperCase())}: ${countOf(it)}</small>${[-1, 1, 10].map(n => `<button class="gsz2" data-gam="${i}" data-n="${n}" title="${n > 0 ? `Put ${n} back in` : "Take one out"}">${n > 0 ? "+" + n : "−1"}</button>`).join("")}</div>` : "";
@@ -3423,7 +3423,6 @@ function gearHtml() {
     return isTaser(it) ? `<button class="gquick" data-tz="${i}" title="Melee attack: a hit stuns (Raw Strength +1 at the start of their turn to shake it off)">⚡ TASE${usesOf(it) != null ? ` ${usesOf(it)}` : ""}</button>`
       : isHealItem(it) ? `<button class="gquick" data-gheal="${i}" title="Use it on someone (you too). ${healItemSteps(it)} step${healItemSteps(it) > 1 ? "s" : ""} healed. ${HEAL_ITEMS_MAX} healing items a day per character">✚ USE</button>`
       : consumable(it) || isBag(it) ? `<button class="gquick" data-gu="${i}" title="${isBag(it) ? "Take one out of the bag" : "Use one (crosses it off)"}">USE</button>` : ""; };
-  const gmSizes = (it, i) => isGM && gearOpen === i && !isWeapon(it) ? `<div class="gmsz"><small>GM: size</small>${GSIZES.filter(z => z !== "Worn" || it.where === "Armor" || it.size === "Worn").map(z => `<button class="gsz2 ${it.size === z ? "on" : ""}" data-gs="${i}" data-z="${z}" title="${SZ_TIP[z]}">${z}</button>`).join("")}<button class="gsz2 ${isBag(it) ? "on" : ""}" data-gbag="${i}" title="A bag: takes its size once however many are inside; USE takes one out">BAG</button>${ammoBtn(it, i)}</div>` : "";
   const row = (it, i) => { const w = it.where, picked = gearOpen === i && edit;
     return `<div class="gitem ${picked ? "picked" : ""}" data-gt="${i}" ${edit ? `data-drag="1"` : ""} title="${edit ? (HANDS.includes(w) ? "Tap: into your Loadout" : w === "Stash House" ? "Tap to pick it up, then tap where it goes. Right-click: into your Loadout" : "Tap to pick it up, then tap where it goes. Right-click: to the Stash House") : ""}"><span class="ghead"><span class="gsz s${it.size}" title="${SZ_TIP[it.size] || ""}">${it.size === "Worn" ? "W" : it.size === "Free" ? "·" : it.size}</span><b>${inHeel(it) && heelOn(g) ? `<span title="Hidden in your boot heel">🥾</span> ` : ""}${esc2(it.n)}</b>${qx(it)}${quick(it, i)}</span>${it.note ? `<small>${esc2(it.note)}</small>` : ""}</div>`;
   };
@@ -3465,7 +3464,7 @@ function bindGren() {
       gearMsg = `${g[i].n} is now ${r.items[i].n}.`; await saveGearUndoable(r.items); }; });
 }
 // Dec 7 (Jake): picking things up changes nothing but the highlight and the description box (no redraw, no jump)
-function gmSizesHtml(it, i) { return isGM && !isWeapon(it) ? `<div class="gmsz"><small>GM: size</small>${GSIZES.filter(z => z !== "Worn" || it.where === "Armor" || it.size === "Worn").map(z => `<button class="gsz2 ${it.size === z ? "on" : ""}" data-gs="${i}" data-z="${z}" title="${SZ_TIP[z]}">${z}</button>`).join("")}<button class="gsz2 ${isBag(it) ? "on" : ""}" data-gbag="${i}" title="A bag: takes its size once however many are inside; USE takes one out">BAG</button>${ammoBtn(it, i)}</div>` : ""; }
+function gmSizesHtml(it, i) { return isGM && !isWeapon(it) ? `<div class="gmsz"><small>Size</small>${sizePicks(it).map(p => `<button class="gsz2 ${p.on ? "on" : ""}" data-gs="${i}" data-z="${p.z}" title="${SZ_TIP[p.z]}">${p.label}</button>`).join("")}<button class="gsz2 gbagb ${isBag(it) ? "on" : ""}" data-gbag="${i}" title="A bag: takes its size once however many are inside; USE takes one out">Bag</button>${ammoBtn(it, i)}</div>` : ""; }
 function ginfoInner(areas) { const it = gearOpen >= 0 ? (gearNow() || [])[gearOpen] : null; if (!it || !areas.includes(it.where)) return "";
   return `<div class="ginfo-h"><span class="gsz s${it.size}">${it.size === "Worn" ? "W" : it.size === "Free" ? "·" : it.size}</span><b>${esc2(it.n)}</b>${qx(it)}</div>${ammoHtml(it, gearOpen)}${it.note ? `<div class="ginfo-n">${esc2(it.note)}</div>` : ""}${heelHtml(it, gearOpen)}<div class="ginfo-t">✋ Picked up: tap a hand, Armor, the Stash House, an empty box or the Trash. Tap it again to put it down. Right-click: ${it.where === "Loadout" ? "to the Stash House" : "into your Loadout"}.</div>${gmSizesHtml(it, gearOpen)}${holdBtns(it, gearOpen)}`; }
 // Dec 8 (Jake): the Smuggler's Hollow Boot Heel. Pick a Tiny thing, then HIDE IN BOOT HEEL. One at a time; still one of your 8 Tiny.
@@ -3964,7 +3963,7 @@ function bindLootDrop() {
 function lootHtml() {
   if (!lootList.length || !gearEdit() || standalone) return "";
   return `<div class="lootbox"><div class="shophd"><b>💰 LOOT ON THE GROUND</b>${isGM ? `<button class="gbtn" id="lootClr" title="Take everything off the ground">CLEAR</button>` : ""}</div>
-    ${lootList.map(it => `<div class="shopi">${it.cr != null ? `<span class="gsz">¤</span><span class="shn2"><b>${it.cr.toLocaleString()} credits</b><small>from ${esc2(it.from || "")}</small></span>` : `<span class="gsz s${it.size}" title="${SZ_TIP[it.size] || ""}">${it.size === "Worn" ? "W" : it.size}</span><span class="shn2"><b>${esc2(it.n)}${it.qty > 1 ? ` ×${it.qty}` : ""}</b><small>from ${esc2(it.from || "")}</small></span>`}<button class="ltake" data-lt="${esc2(it.id)}">TAKE</button></div>`).join("")}</div>`;
+    ${lootList.map(it => `<div class="shopi">${it.cr != null ? `<span class="gsz">¤</span><span class="shn2"><b>${it.cr.toLocaleString()} credits</b><small>from ${esc2(it.from || "")}</small></span>` : `<span class="gsz s${it.size}" title="${SZ_TIP[it.size] || ""}">${it.size === "Worn" ? "W" : it.size === "Free" ? "·" : it.size}</span><span class="shn2"><b>${esc2(it.n)}${it.qty > 1 ? ` ×${it.qty}` : ""}</b><small>from ${esc2(it.from || "")}</small></span>`}<button class="ltake" data-lt="${esc2(it.id)}">TAKE</button></div>`).join("")}</div>`;
 }
 function bindLootTake() {
   if ($("lootClr")) $("lootClr").onclick = async (e) => { e.stopPropagation(); await OBR.room.setMetadata({ [LOOT]: [] }).catch(() => {}); };

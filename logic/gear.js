@@ -12,7 +12,11 @@ import { inTheWay, twoHanded } from "./hands.js";
 export const LOAD_MAX = 8;
 export const SIZES = ["S", "M", "L", "Worn", "Free"];
 export const SIZE_PTS = { S: 1, M: 2, L: 4, Worn: 0, Free: 0 };
-export const SIZE_NAME = { S: "Small", M: "Medium", L: "Large", Worn: "Worn", Free: "Free" };
+export const SIZE_NAME = { S: "Small", M: "Medium", L: "Large", Worn: "Worn", Free: "Tiny" };
+// The GM's size buttons under a picked-up item, smallest first (Jake, Dec 26: "Free" read oddly, it's Tiny everywhere else).
+// The sheet still stores "Free". Worn only shows for armor.
+export const sizePicks = (it) => ["Free", "S", "M", "L", "Worn"].filter(z => z !== "Worn" || it.where === "Armor" || it.size === "Worn")
+  .map(z => ({ z, label: z === "Free" || z === "Worn" ? SIZE_NAME[z] : z, on: it.size === z }));
 // Dec 7 (Jake): no two-handed rule. Each hand holds one weapon; a rifle is held with both hands when it's used, so
 // a rifle and a knife can both be "in hand". Old "Both hands" rows read as the right hand (left if taken).
 export const HANDS = ["Right hand", "Left hand"];
