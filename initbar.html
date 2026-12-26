@@ -12,34 +12,33 @@
   body.min .sep { display:none; }
   /* minimized (Jake, Nov 30): just the swords, no box and no ⏮ around it */
   body.min .bar { justify-content:center; padding:0; background:transparent; border:none; }
-  body.min #rback { display:none !important; }
+  
   body.min #min { min-width:44px; height:44px; font-size:20px; background:#1e2233; box-shadow:0 2px 8px rgba(0,0,0,.5); }
   body.min #endturn { display:none !important; }
   .rnd { flex:none; font-family:'Bangers', Impact, sans-serif; font-size:18px; letter-spacing:1px; color:#c9b8ff; padding:0 2px 0 4px; white-space:nowrap; }
-  /* Dec 25 (Jake: make the bar look better): only the current turn is bright. Party teal, monsters red, like the target
-     pickers; whoever already went this round is dimmed; NEXT is marked; names fade at the edge instead of being cut */
-  .list { display:flex; align-items:center; gap:5px; overflow-x:auto; flex:1; scrollbar-width:none; min-width:0; height:40px; }
+  /* Dec 26 (Jake: one behind, a bunch ahead, pictures, smooth): no boxes, just a picture and a name. The ring says which side: party teal,
+     monsters red. Only the current turn is filled in, and it always sits in the same place. */
+  .list { position:relative; display:flex; align-items:center; gap:4px; overflow-x:auto; flex:1; scrollbar-width:none; min-width:0; height:42px; }
   .list::-webkit-scrollbar { display:none; }
-  .list.l { -webkit-mask-image:linear-gradient(90deg, transparent, #000 24px); mask-image:linear-gradient(90deg, transparent, #000 24px); }
-  .list.r { -webkit-mask-image:linear-gradient(270deg, transparent, #000 24px); mask-image:linear-gradient(270deg, transparent, #000 24px); }
-  .list.l.r { -webkit-mask-image:linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent); mask-image:linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent); }
-  .chip { position:relative; flex:none; display:flex; align-items:center; gap:7px; box-sizing:border-box; height:32px; max-width:210px; padding:0 9px 0 4px;
-    border-radius:8px; border:1px solid #2f7d78; background:#122a2a; color:#e6f6f4; font-size:13px; font-weight:700; white-space:nowrap; }
-  .chip.foe { border-color:#6a2c38; background:#2b1520; color:#f6e4e7; }
-  .chip .nm { overflow:hidden; text-overflow:ellipsis; min-width:0; }
-  .chip .t { flex:none; min-width:24px; box-sizing:border-box; padding:0 4px; text-align:center; border-radius:5px; background:rgba(0,0,0,.38); font-weight:800; font-size:13px; line-height:22px; }
-  .chip .g { flex:none; font-weight:800; font-size:11px; letter-spacing:.4px; }
+  .list.r { -webkit-mask-image:linear-gradient(270deg, transparent, #000 36px); mask-image:linear-gradient(270deg, transparent, #000 36px); }
+  .chip { position:relative; flex:none; display:flex; align-items:center; gap:7px; box-sizing:border-box; height:38px; padding:0 11px 0 4px; border-radius:19px;
+    color:#d5d9e6; font-size:13px; font-weight:700; white-space:nowrap; transition:background-color .3s, color .3s, opacity .3s; }
+  .pic { position:relative; flex:none; width:30px; height:30px; box-sizing:border-box; border-radius:50%; overflow:hidden; border:2px solid #2f7d78; background:#122a2a; display:flex; align-items:center; justify-content:center;
+    font-weight:800; font-size:11px; color:#e6f6f4; }
+  .foe .pic { border-color:#8a3a49; background:#2b1520; color:#f6e4e7; }
+  .pic img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .chip .long { white-space:normal; width:max-content; max-width:112px; font-size:11px; line-height:1.1; } /* long names: smaller, on two lines, never cut */
+  .chip .g { flex:none; font-weight:800; font-size:11px; letter-spacing:.4px; color:#c9b8ff; }
   .chip .pt { flex:none; font-size:11px; font-weight:700; }
-  .chip.done { opacity:.5; }
-  .chip.next { max-width:300px; } .chip.next .g { color:#c9b8ff; }
-  .chip.now { height:38px; max-width:min(320px, 100%); background:#bb99ff; border-color:#bb99ff; color:#000; font-size:15px; }
-  .chip.now .t { background:rgba(0,0,0,.2); color:#000; font-size:14px; }
-  body.isgm .chip { cursor:pointer; }
-  .turnmark { flex:none; padding:0 3px; color:#9aa0b8; font-weight:800; font-size:11px; letter-spacing:.4px; white-space:nowrap; }
+  .chip.done { opacity:.45; width:124px; padding-right:6px; } .chip.done .nm { flex:1; min-width:0; font-size:11px; line-height:1.1; white-space:normal; }
+  .chip.now { background:#bb99ff; color:#000; font-size:15px; padding-right:14px; } .chip.now .long { font-size:12.5px; max-width:210px; } .chip.now .g { color:#000; } .chip.now .pic { border-color:#000; }
+  body.isgm .chip { cursor:pointer; } body.isgm .chip:not(.now):hover { background:rgba(255,255,255,.08); }
+  .turnmark { flex:none; display:flex; align-items:center; gap:7px; padding:0 6px 0 3px; color:#9aa0b8; font-weight:800; font-size:10.5px; letter-spacing:.6px; white-space:nowrap; }
+  .turnmark::before { content:""; width:1px; height:24px; background:rgba(255,255,255,.2); }
   /* ✕ only while you point at a name; always there on a touch screen */
-  .chip .x { flex:none; display:none; font-size:12px; line-height:22px; padding:0 4px; margin-right:-5px; border-radius:5px; cursor:pointer; }
-  .chip:hover .x { display:block; position:absolute; right:8px; background:#000; color:#fff; } .chip .x:hover { color:#ff8b8b !important; }
-  @media (hover:none) { .chip .x, .chip:hover .x { display:block; position:static; background:none; color:inherit; } }
+  .chip .x { flex:none; display:none; font-size:12px; line-height:22px; padding:0 5px; border-radius:11px; cursor:pointer; }
+  .chip:hover .x { display:block; position:absolute; right:5px; background:#000; color:#fff; } .chip .x:hover { color:#ff8b8b !important; }
+  @media (hover:none) { .chip .x, .chip:hover .x { display:block; position:static; margin-right:-6px; background:none; color:inherit; } }
   button { flex:none; box-sizing:border-box; background:transparent; color:#f1f3f9; border:1px solid #444a66; border-radius:8px; height:34px; min-width:34px; padding:0 6px; font:800 15px system-ui, sans-serif; cursor:pointer; }
   button:hover { border-color:#8a90ad; }
   button.sm { min-width:30px; }
@@ -48,25 +47,30 @@
   #endturn { background:#bb99ff; border-color:#bb99ff; color:#000; font-size:13px; padding:0 12px; white-space:nowrap; }
   #lst.on { border-color:#bb99ff; color:#d9ccff; }
   .gm { display:flex; gap:5px; align-items:center; flex:none; }
+  /* ⋯ slides these out to the left, so ◀ and NEXT never move under the mouse */
+  .more { display:flex; gap:5px; align-items:center; overflow:hidden; max-width:0; opacity:0; visibility:hidden; transition:max-width .22s ease-out, opacity .18s, visibility 0s .22s; margin-right:-5px; }
+  .more.open { max-width:330px; opacity:1; visibility:visible; margin-right:0; transition:max-width .22s ease-out, opacity .18s; }
+  #dots.on { border-color:#bb99ff; color:#d9ccff; }
   .addf { display:flex; gap:4px; align-items:center; }
   .addf input { width:90px; height:30px; box-sizing:border-box; border-radius:6px; border:1px solid #444a66; background:#0f111c; color:#f1f3f9; padding:0 6px; font-size:13px; }
   .addf input.num { width:44px; text-align:center; }
-  @media (max-width:820px) { #next .w { display:none; } .sep { display:none; } .bar { gap:4px; } .gm { gap:4px; } .chip { max-width:170px; } }
+  @media (max-width:820px) { #next .w { display:none; } .sep { display:none; } .bar { gap:4px; } .gm { gap:4px; } }
   /* phones: the name needs the room (the FIGHT tab has these buttons too; END TURN pops up big at the bottom) */
-  @media (max-width:480px) { #rback, #add, #prev, #end, #endturn, .chip.now .g, .chip.now .x { display:none !important; } .list { -webkit-mask-image:none !important; mask-image:none !important; } .rnd { font-size:15px; } .chip.now { font-size:14px; gap:5px; } .chip.now .t { display:none; } .chip.now { padding-left:9px; } }
+  @media (max-width:480px) { .more, #dots, #prev, #endturn, .chip.now .g, .chip.now .x, .chip.done { display:none !important; } .rnd { font-size:15px; } .chip.now { font-size:14px; } }
 </style></head>
 <body>
-<div class="bar"><button class="sm" id="rback" hidden title="Back a round: same turn, one round earlier">⏮</button><span class="rnd" id="rnd"></span><i class="sep"></i><div class="list" id="list"></div><i class="sep"></i><span class="gm" id="gm" hidden>
+<div class="bar"><span class="rnd" id="rnd"></span><i class="sep"></i><div class="list" id="list"></div><i class="sep"></i><span class="gm" id="gm" hidden><span class="more" id="more">
   <span class="addf" id="addf" hidden><input id="an" placeholder="Name"><input id="av" class="num" placeholder="+0"><button class="sm" id="aok" title="Add">✓</button></span>
-  <button class="sm" id="add" title="Add to initiative">+</button>
-  <button id="prev" title="Previous turn">◀</button><button id="next" title="Next turn"><span class="w">NEXT </span>▶</button><button class="sm" id="end" title="End combat">END</button></span><button id="endturn" hidden title="Pass to the next in order">END TURN</button><button class="sm" id="lst" title="Show the order as a list">☰</button><button class="sm" id="min" title="Minimize">–</button></div>
+  <button class="sm" id="add" title="Add to initiative">+</button><button class="sm" id="rback" title="Back a round: same turn, one round earlier">⏮</button><button class="sm" id="end" title="End combat">END</button></span>
+  <button id="prev" title="Previous turn">◀</button><button id="next" title="Next turn"><span class="w">NEXT </span>▶</button><button class="sm" id="dots" title="More: add someone, back a round, end combat">⋯</button></span><button id="endturn" hidden title="Pass to the next in order">END TURN</button><button class="sm" id="lst" title="Show the order as a list">☰</button><button class="sm" id="min" title="Minimize">–</button></div>
 <script type="module">
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
 import { themeWatch } from "./theme.js?v=20261226a"; themeWatch(OBR);
 import { INIT, initEntries, HIDDEN, guardRoom, spotApply, spotOpened, spotStartH } from "./shared.js";
 guardRoom(OBR);
-import { barView, barScroll } from "./logic/initview.js";
+import { barQueue, artOf, initials } from "./logic/initview.js";
 import { visibleBar } from "./logic/turns.js";
+import { isToken } from "./logic/tokens.js";
 import { turnKey, stepTurn, pickTurn, roundBack } from "./logic/turns.js";
 let endArmed = 0; // two taps to end combat (window.confirm doesn't work inside Owlbear)
 function confirmEnd() {
@@ -89,26 +93,52 @@ function draw() {
   // players never see monsters the GM has hidden, and their bar doesn't move during hidden turns (Nov 29, #41)
   const st0 = md[INIT] || {}, vb = gm ? null : visibleBar(md, md[HIDDEN]), st = vb ? { ...st0, cur: vb.cur } : st0, list = vb ? vb.list : initEntries(md);
   document.getElementById("rnd").textContent = "ROUND " + (st.round || 1);
-  const v = barView(list, { cur: st.cur, sub: st.sub || 0, me, gm });
-  // the next round's first turn is a tap on ▶, not a jump back (that would keep the round where it is)
-  const chip = (r, wrap) => `<div class="chip ${r.side} ${r.state}" ${wrap ? "data-step" : `data-id="${esc(r.id)}"`} ${r.state === "now" ? 'id="curchip"' : ""} title="${esc(r.name)}"><span class="t">${r.total}</span>${r.tag ? `<span class="g">${esc(r.tag)}</span>` : ""}<span class="nm">${esc(r.name)}</span>${r.part ? `<span class="pt">${r.part}</span>` : ""}${gm && !wrap ? `<span class="x" data-x="${esc(r.id)}" title="Remove">✕</span>` : ""}</div>`;
-  document.getElementById("list").innerHTML = v.rows.map(r => chip(r)).join("") + (v.wrap ? `<span class="turnmark">ROUND ${(st.round || 1) + 1}</span>${chip(v.wrap, true)}` : "");
+  const L = new Map(list.map(e => [e.id, e])), long = (n) => String(n).length > 20;
+  const q = barQueue(list, { cur: st.cur, sub: st.sub || 0, me, gm, round: st.round || 1 });
+  slide(q.map(r => r.mark ? { key: r.key, cls: "turnmark", html: `ROUND ${r.mark}` } : { key: r.key, id: r.id, round: r.round, state: r.state, cls: `chip ${r.side} ${r.state}`, title: `${r.name}  ${r.total}`,
+    html: picHtml(artOf(toks, L.get(r.id), { gm, sub: r.state === "now" ? st.sub || 0 : 0 }), r.name) + (r.tag ? `<span class="g">${esc(r.tag)}</span>` : "") + `<span class="nm ${long(r.name) ? "long" : ""}">${esc(r.name)}</span>` +
+      (r.part ? `<span class="pt">${r.part}</span>` : "") + (gm ? `<span class="x" data-x="${esc(r.id)}" title="Remove">✕</span>` : "") }), `${st.sid}|${st.round || 1}|${st.cur}`);
   document.body.classList.toggle("isgm", gm);
   document.getElementById("endturn").hidden = gm || !me || st.cur !== me; // only the player whose turn it is
-  showCur(); requestAnimationFrame(showCur);
 }
-// The current turn sits near the left, so the bar shows who's coming up (Dec 25; it used to sit in the middle)
-function showCur() {
-  const l = document.getElementById("list"), c = document.getElementById("curchip"); if (!l) return;
-  l.scrollLeft = c ? barScroll({ left: c.offsetLeft - l.offsetLeft, view: l.clientWidth, full: l.scrollWidth, peek: l.clientWidth - c.offsetWidth < 60 ? 0 : 26 }) : 0; edges();
+// initials sit under the picture, so a picture that's slow or missing never leaves a hole
+const badArt = new Set();
+const picHtml = (u, n) => `<span class="pic">${esc(initials(n))}${u && !badArt.has(u) ? `<img src="${esc(u)}" alt="" draggable="false">` : ""}</span>`;
+document.getElementById("list").addEventListener("error", (e) => { if (e.target.tagName === "IMG") { badArt.add(e.target.getAttribute("src")); e.target.remove(); } }, true);
+// Everyone keeps their own box (by key) and glides from where it was to where it goes. No bounce; nothing moves if nothing changed.
+const box = new Map(), GLIDE = { duration: 340, easing: "cubic-bezier(.25,.8,.3,1)" }, calm = matchMedia("(prefers-reduced-motion: reduce)");
+let lastTurn = "";
+function slide(items, turn) {
+  const l = document.getElementById("list"), was = new Map(), moved = !!lastTurn && turn !== lastTurn && !calm.matches && !document.hidden && !small();
+  if (moved) for (const [k, el] of box) was.set(k, el.getBoundingClientRect().left);
+  if (turn !== lastTurn) l.scrollLeft = 0; lastTurn = turn;
+  const keep = new Set(items.map(i => i.key)), base = l.getBoundingClientRect().left;
+  for (const [k, el] of box) if (!keep.has(k)) { box.delete(k); el.getAnimations().forEach(a => a.cancel());
+    if (!moved || was.get(k) > base + l.clientWidth) { el.remove(); continue; }
+    el.style.cssText = `position:absolute;left:${was.get(k) - base}px;pointer-events:none`; el.animate([{ opacity: getComputedStyle(el).opacity }, { opacity: 0, transform: "translateX(-40px)" }], { ...GLIDE, duration: 200, fill: "forwards" }).finished.then(() => el.remove(), () => el.remove()); }
+  let at = null;
+  for (const i of items) { let el = box.get(i.key);
+    if (!el) { el = document.createElement("div"); box.set(i.key, el); }
+    if (el.className !== i.cls) el.className = i.cls;
+    if (el.nsHtml !== i.html) { el.innerHTML = i.html; el.nsHtml = i.html; }
+    if (i.id) { el.dataset.id = i.id; el.dataset.r = i.round; el.dataset.st = i.state; el.title = i.title; }
+    const want = at ? at.nextSibling : l.firstChild; if (want !== el) l.insertBefore(el, want); at = el; }
+  if (moved) { let by = 0; const go = [];
+    for (const i of items) { const el = box.get(i.key); el.getAnimations().filter(a => !(a instanceof CSSTransition)).forEach(a => a.cancel()); }
+    for (const i of items) { const el = box.get(i.key), x = el.getBoundingClientRect().left; if (was.has(i.key)) { by = was.get(i.key) - x; go.push([el, by]); } else go.push([el, by, 1]); }
+    for (const [el, d, fresh] of go) if (fresh) el.animate([{ transform: `translateX(${d}px)`, opacity: 0 }, { transform: "none" }], GLIDE); else if (Math.abs(d) > .5) el.animate([{ transform: `translateX(${d}px)` }, { transform: "none" }], GLIDE); }
+  edges();
 }
-// names fade out at an edge only when there's more that way
-function edges() { const l = document.getElementById("list");
-  l.classList.toggle("l", l.scrollLeft > 2); l.classList.toggle("r", l.scrollLeft < l.scrollWidth - l.clientWidth - 2); }
+// names fade out at the right edge only when there's more that way
+function edges() { const l = document.getElementById("list"); l.classList.toggle("r", l.scrollLeft < l.scrollWidth - l.clientWidth - 2); }
 document.getElementById("list").addEventListener("scroll", edges, { passive: true });
 document.getElementById("list").addEventListener("wheel", (e) => { if (!e.deltaX) e.currentTarget.scrollLeft += e.deltaY; }, { passive: true });
-try { document.fonts?.ready?.then(showCur); } catch {}
-window.addEventListener("resize", showCur);
+window.addEventListener("resize", edges); document.getElementById("more").addEventListener("transitionend", edges);
+// Pictures: the tokens on the map. Dragging a token fires this all the time, so it waits a moment and only redraws when a name or picture changed.
+let toks = [], tokSig = "", tokT = 0;
+async function readToks() { try { const l = await OBR.scene.isReady() ? (await OBR.scene.items.getItems(isToken)) : [];
+  const sig = l.map(i => [i.id, i.name, i.text?.plainText, i.image?.url, i.visible].join("~")).join("|"); if (sig === tokSig) return; tokSig = sig; toks = l; draw(); } catch {} }
+const toksSoon = () => { clearTimeout(tokT); tokT = setTimeout(readToks, 300); };
 // Minimize is per person; the background page shrinks the panel to match
 document.getElementById("min").onclick = () => { try { localStorage.setItem("ns.barMin", small() ? "" : "1"); } catch {} draw(); };
 // ☰ opens the order as a top-to-bottom list in the reference panel spot (upper right), solid, covering it
@@ -147,26 +177,28 @@ OBR.onReady(async () => {
   me = await OBR.player.getId();
   md = await OBR.room.getMetadata(); draw();
   OBR.room.onMetadataChange((m) => { md = m; draw(); });
+  readToks(); OBR.scene.onReadyChange(toksSoon); OBR.scene.items.onChange(toksSoon);
   if ((await OBR.player.getRole()) === "GM") {
     gm = true; draw();
     document.getElementById("gm").hidden = false;
     // click a name to jump the turn there; ✕ removes it from initiative
     document.getElementById("list").onclick = async (ev) => {
       const x = ev.target.closest("[data-x]"), chip = ev.target.closest(".chip");
-      if (chip && "step" in chip.dataset) return step(1);
+      if (!x && chip?.dataset.st === "next") return step(1); // the next one up: the same as NEXT ▶
       const m = await OBR.room.getMetadata(), st = m[INIT]; if (!st) return;
       if (x) return OBR.room.setMetadata({ [INIT]: { ...st, removed: [...(st.removed || []), x.dataset.x] } });
-      if (chip) return OBR.room.setMetadata({ [INIT]: pickTurn(m, chip.dataset.id) }); // stays picked (the automatic first turn lets go)
+      if (chip) return OBR.room.setMetadata({ [INIT]: { ...pickTurn(m, chip.dataset.id), round: +chip.dataset.r || st.round || 1 } }); // stays picked (the automatic first turn lets go)
     };
     document.getElementById("next").onclick = () => step(1);
     document.getElementById("prev").onclick = () => step(-1);
     // ⏮ back a round (GM only, upper left; Nov 29 #28)
-    const rb = document.getElementById("rback"); rb.hidden = false;
+    const rb = document.getElementById("rback");
     rb.onclick = async () => { const m = await OBR.room.getMetadata(), nx = roundBack(m); if (nx) await OBR.room.setMetadata({ [INIT]: nx }); };
     document.getElementById("end").onclick = async () => {
       if (!confirmEnd()) return;
       const m = await OBR.room.getMetadata(), st = m[INIT]; if (st) await OBR.room.setMetadata({ [INIT]: { ...st, open: false, endAt: Date.now(), endBy: "END on the initiative bar" } });
     };
+    document.getElementById("dots").onclick = () => { const on = document.getElementById("more").classList.toggle("open"); document.getElementById("dots").classList.toggle("on", on); if (!on) document.getElementById("addf").hidden = true; };
     const addf = document.getElementById("addf");
     document.getElementById("add").onclick = () => { addf.hidden = !addf.hidden; if (!addf.hidden) document.getElementById("an").focus(); };
     const addIt = async () => {

@@ -32,7 +32,7 @@ Party pop-out; the other `.html` files are Owlbear pop-ups and the background pa
 - `shared.js`, `rules.js`: shared by several pages (roll storage, Success Delta, initiative order, rules text).
 - Loading: `index.html` lists every module in `<link rel="modulepreload">` (a test fails if an import is added without it).
   Gear saves go one at a time per sheet (`saveLine` in `queue.js`): each writes the whole list. `bridgeGet` shares identical reads that overlap (`sharer` in `queue.js`); any save cancels the sharing.
-- Initiative bar and ☰ list: `logic/initview.js` (`barView`) decides now / next / done, sides and tags for both. Only the current turn is bright.
+- Initiative bar and ☰ list: `logic/initview.js` decides now / next / done, sides and tags: `barQueue` for the bar (one behind, the rest ahead into the next round; keyed, so `slide` in initbar.html can glide), `barView` for the list. Pictures = the tokens on the map (`artOf`). Only the current turn is bright.
 - Remembered in the browser: `drawOpen` (open / shut sections, `ns.folds`), `ns.lastTab`. Room storage is ~16 kB for
   everything: `room.js` trims it, rolls older than 10 minutes leave the room (`rollsPatch`).
 - Two copies of a module: go.html loads the page's imports as `file.js?t=…`, while modules import each other plain. A setting kept in a
