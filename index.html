@@ -7,7 +7,7 @@
 <title>New Scolos Dice</title>
 <!-- Every module this page uses, fetched at once (test/preload.test.js keeps the list right) -->
 <link rel="preconnect" href="https://script.google.com"><link rel="modulepreload" href="https://esm.sh/@owlbear-rodeo/sdk@3.1.0">
-<link rel="modulepreload" href="theme.js?v=20261225c"><link rel="modulepreload" href="logic/orbcolor.js?v=20261225a"><link rel="modulepreload" href="logic/orbterms.js?v=20261225a"><link rel="modulepreload" href="screens.js?v=20261225b"><link rel="modulepreload" href="logic/views.js"><link rel="modulepreload" href="logic/pdfdata.js"><link rel="modulepreload" href="logic/ammo.js"><link rel="modulepreload" href="logic/gear.js"><link rel="modulepreload" href="logic/util.js"><link rel="modulepreload" href="logic/hands.js"><link rel="modulepreload" href="logic/kit.js"><link rel="modulepreload" href="logic/basetype.js"><link rel="modulepreload" href="logic/deal.js?v=20261225c"><link rel="modulepreload" href="shared.js"><link rel="modulepreload" href="logic/spot.js"><link rel="modulepreload" href="logic/msgs.js"><link rel="modulepreload" href="logic/feeling.js"><link rel="modulepreload" href="logic/room.js"><link rel="modulepreload" href="logic/notes.js"><link rel="modulepreload" href="logic/jump.js"><link rel="modulepreload" href="logic/pnotes.js"><link rel="modulepreload" href="logic/name.js"><link rel="modulepreload" href="logic/orbpowers.js"><link rel="modulepreload" href="logic/gmview.js"><link rel="modulepreload" href="logic/encpick.js"><link rel="modulepreload" href="logic/district.js"><link rel="modulepreload" href="logic/hire.js"><link rel="modulepreload" href="logic/export.js"><link rel="modulepreload" href="logic/items.js"><link rel="modulepreload" href="rules.js?v=20261225a"><link rel="modulepreload" href="logic/combat.js"><link rel="modulepreload" href="logic/wounds.js"><link rel="modulepreload" href="logic/tokens.js"><link rel="modulepreload" href="logic/live.js"><link rel="modulepreload" href="logic/spells.js"><link rel="modulepreload" href="logic/effects.js"><link rel="modulepreload" href="logic/fix.js"><link rel="modulepreload" href="logic/chargen.js"><link rel="modulepreload" href="logic/respec.js"><link rel="modulepreload" href="logic/queue.js"><link rel="modulepreload" href="logic/sim.js"><link rel="modulepreload" href="logic/sheet.js"><link rel="modulepreload" href="logic/maps.js"><link rel="modulepreload" href="logic/npc.js"><link rel="modulepreload" href="logic/corpse.js"><link rel="modulepreload" href="logic/chargen.js?v=20261225a"><link rel="modulepreload" href="logic/confirm.js"><link rel="modulepreload" href="logic/bulk.js"><link rel="modulepreload" href="logic/xp.js"><link rel="modulepreload" href="logic/turns.js"><link rel="modulepreload" href="logic/area.js">
+<link rel="modulepreload" href="theme.js?v=20261225c"><link rel="modulepreload" href="logic/orbcolor.js?v=20261225a"><link rel="modulepreload" href="logic/orbterms.js?v=20261225a"><link rel="modulepreload" href="screens.js?v=20261225b"><link rel="modulepreload" href="logic/views.js"><link rel="modulepreload" href="logic/pdfdata.js"><link rel="modulepreload" href="logic/ammo.js"><link rel="modulepreload" href="logic/gear.js"><link rel="modulepreload" href="logic/util.js"><link rel="modulepreload" href="logic/hands.js"><link rel="modulepreload" href="logic/kit.js"><link rel="modulepreload" href="logic/basetype.js"><link rel="modulepreload" href="logic/deal.js?v=20261225c"><link rel="modulepreload" href="shared.js"><link rel="modulepreload" href="logic/spot.js"><link rel="modulepreload" href="logic/msgs.js"><link rel="modulepreload" href="logic/feeling.js"><link rel="modulepreload" href="logic/room.js"><link rel="modulepreload" href="logic/notes.js"><link rel="modulepreload" href="logic/jump.js"><link rel="modulepreload" href="logic/pnotes.js"><link rel="modulepreload" href="logic/name.js"><link rel="modulepreload" href="logic/orbpowers.js"><link rel="modulepreload" href="logic/gmview.js"><link rel="modulepreload" href="logic/encpick.js"><link rel="modulepreload" href="logic/district.js"><link rel="modulepreload" href="logic/hire.js"><link rel="modulepreload" href="logic/export.js"><link rel="modulepreload" href="logic/items.js"><link rel="modulepreload" href="rules.js?v=20261225a"><link rel="modulepreload" href="logic/combat.js"><link rel="modulepreload" href="logic/wounds.js"><link rel="modulepreload" href="logic/tokens.js"><link rel="modulepreload" href="logic/live.js"><link rel="modulepreload" href="logic/spells.js"><link rel="modulepreload" href="logic/effects.js"><link rel="modulepreload" href="logic/fix.js"><link rel="modulepreload" href="logic/chargen.js"><link rel="modulepreload" href="logic/respec.js"><link rel="modulepreload" href="logic/queue.js"><link rel="modulepreload" href="logic/sim.js"><link rel="modulepreload" href="logic/sheet.js"><link rel="modulepreload" href="logic/maps.js"><link rel="modulepreload" href="logic/npc.js"><link rel="modulepreload" href="logic/corpse.js"><link rel="modulepreload" href="logic/chargen.js?v=20261226a"><link rel="modulepreload" href="logic/confirm.js"><link rel="modulepreload" href="logic/bulk.js"><link rel="modulepreload" href="logic/xp.js"><link rel="modulepreload" href="logic/turns.js"><link rel="modulepreload" href="logic/area.js">
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Creepster&family=Luckiest+Guy&display=swap" rel="stylesheet">
 <style>
   :root { --bg:transparent; --paper:rgba(15,17,28,.55); --ink:#f1f3f9; --dim:#9aa0b8; --accent:#bb99ff; --plus:#5fd38d; --minus:#ff6b6b; }
@@ -1491,7 +1491,7 @@ const BL = limiter(3); // Sheet Bridge: 3 calls at a time from this window, save
 import { cwFreshBox, cwFor, cwBySid, cwIsCorpse, cwHit, cwToggle, cwEnded, cwByCorpse, cwRedirect, cwNewlyDead, cwBurstHere, cwActive } from "./logic/corpse.js";
 import { joinStep, levelOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTable, canLower, slotChoices, openSlot, skillTotal, isEmptySkillRow, xpTakeBack, xpOver } from "./logic/sheet.js";
 import { NONE, listFor, slotsFor, ownName as kitOwn, kitPick, kitName, kitSet, kitFix, kitWhy, canRename, renameItem } from "./logic/kit.js"; import { baseName } from "./logic/basetype.js";
-import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, bestPlacement, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill, fixDraftType } from "./logic/chargen.js?v=20261225a";
+import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, bestPlacement, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill, fixDraftType, attrNeeds, typeTags } from "./logic/chargen.js?v=20261226a";
 import { tapTwice } from "./logic/confirm.js";
 import { FITS, feelMod, feelLabel, feelBanner, parseFeel, cleanFeel, FEEL_MAX } from "./logic/feeling.js";
 import { bulkRun, bulkSettle, slowTwice } from "./logic/bulk.js";
@@ -4710,34 +4710,6 @@ const ATTR_DOES = ORB ? { Adroitness: "dodging (attacks roll against it), initia
   "Raw Strength": "melee damage, armor bonus, intimidation",
   Intellect: "knowledge, tech, hacking, investigating, spellcasting",
   Charm: "talking people around, public speaking, prayer" };
-function attrNeeds(info, list) {
-  const raw = String((info?.rows.find(([a]) => /^suggested skills/i.test(a)) || [])[1] || "").split(/[,;]/).map(x => x.trim()).filter(Boolean);
-  const out = Object.fromEntries(ATTRS.map(a => [a, { w: 0, skills: [], powers: [], via: [] }]));
-  // powers that roll a skill ("Roll Insight", "Attack with Prayer"): shown under that skill's attribute
-  const skillOf = (t) => { const k = String(t).toLowerCase().split(/\s*[(]\s*/)[0].trim(); return list.find(x => { const b = x.name.toLowerCase(), h = b.split(/\s*[(]\s*/)[0].trim(); return h === k || b.startsWith(k + " "); }); };
-  for (const p of info?.powers || []) for (const [, b] of p.rules)
-    for (const m of String(b).matchAll(/(?:^|[.;:!,]\s+|\byou\s+)(?:[Rr]oll|[Aa]ttack with)\s+([A-Z][A-Za-z\/ ]*?)(?=\s+(?:to|at|against|vs\.?)\b|[.,;]|$)/g)) {
-      const sk = skillOf(m[1]); if (!sk || ATTRS.includes(m[1].trim())) continue;
-      const a = sk.attrs[0], nm = m[1].trim(); if (!out[a].via.some(v => v.power === p.name)) out[a].via.push({ power: p.name, skill: nm });
-    }
-  const AT = "(Adroitness|Raw Strength|Intellect|Charm)";
-  for (const p of info?.powers || []) for (const [a, b] of p.rules) {
-    const hits = new Map(); // attr -> weight; "Roll Intellect" / "Attack with Intellect" = 2, "Intellect or Raw Strength" choices = 1 each
-    for (const m of String(b).matchAll(new RegExp(`(?:^|[.;:!]\\s+|\\byou\\s+)(?:roll|attack with)\\s+${AT}\\b`, "gi"))) hits.set(ATTRS.find(x => x.toLowerCase() === m[1].toLowerCase()), 2);
-    for (const m of String(b).matchAll(new RegExp(`(?<!target's |their |enemy's )\\b${AT}\\s+roll\\b`, "gi"))) hits.set(ATTRS.find(x => x.toLowerCase() === m[1].toLowerCase()), 2);
-    const alt = /roll/i.test(a) && String(b).match(new RegExp(`^${AT}(?:\\s*\\([^)]*\\))?\\s+or\\s+${AT}`, "i"));
-    if (alt) for (const x of [alt[1], alt[2]]) { const k = ATTRS.find(y => y.toLowerCase() === x.toLowerCase()); if (!hits.has(k)) hits.set(k, 1); }
-    for (const [k, w] of hits) { const have = out[k].powers.find(x => x.name === p.name);
-      if (!have) { out[k].powers.push({ name: p.name, alt: w === 1 }); out[k].w += w; } else if (w === 2 && have.alt) { have.alt = false; out[k].w += 1; } }
-  }
-  for (const r of raw) {
-    const key = r.replace(/\(.*?\)/g, "").trim().toLowerCase(), core = /\((core|required)\)/i.test(r);
-    const sk = list.find(x => { const b = x.name.toLowerCase(); return b === key || b.split(/\s*[\/(]\s*/)[0].trim() === key || b.startsWith(key + " "); });
-    if (!sk) continue;
-    const a = sk.attrs[0]; out[a].w += core ? 2 : 1; out[a].skills.push(r.replace(/\s*\((core|required)\)/i, ""));
-  }
-  return out;
-}
 // "First time?" help at the top of each step after Type. Open until the player closes it once; then it stays closed (tap to reopen).
 const helpHidden = () => !!store.get("ns.genHelpHide"); // toggle under START OVER turns the boxes off completely
 const firstTime = (title, body) => helpHidden() ? "" : `<details class="gfirst" ${store.get("ns.genHelpOff") ? "" : "open"}><summary>FIRST TIME? ${title}</summary><div class="gfb">${body}</div></details>
@@ -4832,10 +4804,9 @@ async function showGen() {
       const sl = await skillList().catch(() => []), names = TYPES.map(t => t.trim());
       const infos = await Promise.all(names.map(t => typeInfo(t).catch(() => null)));
       const card = (t, ti) => { const who = String((ti?.rows.find(([a]) => /^who they are/i.test(a)) || [])[1] || "");
-        const nd = ti ? attrNeeds(ti, sl) : null, rank = nd ? ATTRS.slice().sort((a, b) => nd[b].w - nd[a].w || (a === "Adroitness" ? -1 : b === "Adroitness" ? 1 : 0)) : [];
-        const main = rank[0] || "", second = rank[1] && nd[rank[1]].w >= 1 ? rank[1] : ""; // a second attribute only when the type's skills or powers use it
-        return `<button class="gtc2 ${t === cg.type ? "on" : ""}" data-ty="${esc2(t)}">${typeIcon(t)}<b>${esc2(t)}</b>${main && nd[main].w ? `<span class="gtats"><span class="gtat">${esc2(main)}</span>${second ? `<span class="gtat two">${esc2(second)}</span>` : ""}</span>` : ""}<span class="gtw">${esc2(who)}</span></button>`; };
-      put(bar + `<div class="sec">PICK A CHARACTER TYPE</div>
+        const [main, second] = typeTags(ti ? attrNeeds(ti, sl) : null, ORB);
+        return `<button class="gtc2 ${t === cg.type ? "on" : ""}" data-ty="${esc2(t)}">${typeIcon(t)}<b>${esc2(t)}</b>${main ? `<span class="gtats"><span class="gtat">${esc2(main)}</span>${second ? `<span class="gtat two">${esc2(second)}</span>` : ""}</span>` : ""}<span class="gtw">${esc2(who)}</span></button>`; };
+      put(bar + `<div class="sec">PICK A CHARACTER TYPE</div>${ORB ? `<div class="gnote">Everyone fights and dodges with Adroitness. The tags show what else each type leans on.</div>` : ""}
         <div class="gtcards">${names.map((t, i) => card(t, infos[i])).join("")}</div>
         ${info ? `<div class="ghero" id="gHero">${typeIcon(cg.type)}<b>${esc2(cg.type)}</b></div>` : ""}
         ${info ? `<div class="grun">${info.rows.map(([a, b]) => `<div><small>${esc2(a)}</small>${esc2(b)}</div>`).join("")}</div>
