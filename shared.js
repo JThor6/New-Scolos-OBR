@@ -84,7 +84,7 @@ export const POWER_CARDS = {
   "hijack": { c: "dp", t: "HIJACK", s: "The tech in the room just changed sides" },
   // daily powers with no roll and nothing that stays on: a card so the table knows it was used
   "kill shot": { c: "ksa", t: "KILL SHOT ARMED", s: "Next attack: +, +, +, +" },
-  "hive link": { c: "hv", t: "HIVE LINK", s: "The crew is linked mind to mind" },
+  "hive link": { c: "hv", t: "HIVE LINK", s: "The crew shares minds and mental skills" },
   "hit and fade": { c: "dm", t: "HIT AND FADE", s: "A blade from nowhere, then nothing" },
   "death mark": { c: "dm", t: "DEATH MARK", s: "Someone has been marked" },
   "echo of the dead": { c: "rv", t: "ECHO OF THE DEAD", s: "A ghost answers the call" },
