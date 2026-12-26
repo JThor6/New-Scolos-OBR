@@ -20,6 +20,10 @@ export const DEAL_CSS = `
   body.orb.dealt .die { position:relative; isolation:isolate; border-color:transparent !important; background:none !important; }
   body.orb.dealt .die::before { content:""; position:absolute; z-index:-1; inset:-2px calc(12% - 2px); box-sizing:border-box; border:2px solid currentColor; border-radius:3px; background:#101010; }
   body.orb.dealt .hl .die::before, body.orb.dealt .line .die::before { inset:-1.5px calc(12% - 1.5px); border-width:1.5px; }
+  body.orb.dealt .die.p, body.orb.dealt .die.m { -webkit-text-fill-color:transparent; } /* the letter stays for copying; the shape below is what shows */
+  body.orb.dealt .die.p::after, body.orb.dealt .die.m::after { content:""; position:absolute; inset:0; margin:auto; width:.62em; height:.62em; background:currentColor; }
+  body.orb.dealt .die.p::after { clip-path:polygon(38% 0, 62% 0, 62% 38%, 100% 38%, 100% 62%, 62% 62%, 62% 100%, 38% 100%, 38% 62%, 0 62%, 0 38%, 38% 38%); }
+  body.orb.dealt .die.m::after { clip-path:inset(38% 0); }
   body.orb.dealt .die.back::before { background:#3a0d14; border-color:#8a2230; }
   body.orb.dealt .die.back::after { content:""; width:28%; height:28%; background:#c9606c; transform:rotate(45deg); }
   body.orb.dealt .die.deal { animation:nsDeal ${DEAL.slide}ms cubic-bezier(.2,.8,.3,1) both; }

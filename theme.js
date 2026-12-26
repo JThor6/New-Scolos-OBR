@@ -4,7 +4,7 @@
 // The choice is a room setting (everyone in the room sees it) and is copied to this browser so every pop-up
 // (rolls, messages, initiative bar...) matches straight away.
 import { orbSwap } from "./logic/orbcolor.js?v=20261225a";
-import { DEAL_CSS, DICE_KEY, dealtDice } from "./logic/deal.js?v=20261225c";
+import { DEAL_CSS, DICE_KEY, dealtDice } from "./logic/deal.js?v=20261226a";
 import { DEFAULT_TERMS, mergeTerms, termRegex, swapTerms } from "./logic/orbterms.js?v=20261225a";
 export const GAME_KEY = "com.newscolos/game"; // room metadata: "orb" or "" (New Scolos)
 const LOCAL = "ns.game";

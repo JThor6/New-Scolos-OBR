@@ -14,3 +14,8 @@ test("a turned card shows exactly the die that was rolled", () => {
 test("the cards never set a size of their own on a die, so no window can grow", () => {
   for (const r of DEAL_CSS.match(/\.die(?:\.\w+)* \{[^}]*\}/g)) assert.doesNotMatch(r, /(^|[ ;{])(width|height|margin|padding|font-size):/, r);
   assert.match(src("index.html"), /id="diceb"/); });
+test("Dec 26: the + and − on a card are drawn shapes, dead center, not letters that sit wherever the font puts them", () => {
+  for (const c of ["p", "m"]) { assert.match(DEAL_CSS, new RegExp(`\\.die\\.${c}::after[^}]*\\{[^}]*(inset:0; margin:auto|clip-path)`)); }
+  assert.match(DEAL_CSS, /\.die\.p, body\.orb\.dealt \.die\.m \{ -webkit-text-fill-color:transparent; \}/); });
+test("Dec 26: the combat highlights switch sits in the grey row, just left of screen, in both games", () => {
+  const s = src("index.html"); assert.equal(s.split("${hlBtn()}").length, 2); assert.match(s, /\$\{hlBtn\(\)\}<button id="scrb"/); });
