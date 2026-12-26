@@ -10013,7 +10013,7 @@ async function announceInv(label) {
   try { localStorage.setItem("ns.toastReq", JSON.stringify(r)); } catch {}
   saveRoll(r);
 }
-// Major Healing (Jake's rule, Master Priest tab, changed Nov 29): 2 invocations; two steps left, then Prayer at difficulty +2:
+// Major Healing (Jake's rule, Master Priest tab, changed Dec 26): 2 invocations; one step left, then Prayer at difficulty +2:
 // success one more step, success by 3 or more two more steps. Nobody hurt: nothing spent, no roll.
 async function priestMajorHeal(name) {
   const have = parseInt(V("F13")) || 0; if (have < 2) return "Major Healing needs 2 invocations.";
