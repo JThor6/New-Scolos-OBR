@@ -2,7 +2,7 @@ import { spotPlan, spotTop } from "./logic/spot.js";
 import { msgsFor, msgLabel, msgImgHtml, MSG_PIC_CSS, msgText, msgAdd, msgTargetOk } from "./logic/msgs.js";
 import { feelResult } from "./logic/feeling.js";
 import { roomFit } from "./logic/room.js";
-import { clockTick, notesWithClock, notesHtml } from "./logic/notes.js";
+import { notesStep, clockTick, notesWithClock, notesHtml } from "./logic/notes.js";
 import { myNotesAdd } from "./logic/pnotes.js";
 import { sameName } from "./logic/name.js";
 import { ORB_CARDS } from "./logic/orbpowers.js";
@@ -497,6 +497,22 @@ export function msgHistHtml(list, me, isGM, saved) {
     : `<div class="empty">No messages yet. The GM's messages to everyone show up here, and your private ones.</div>`;
 }
 
+// SESSION NOTES, one section at a time (Jake, Dec 28 2026). The heading you're on is remembered in this browser, so a GM tab redraw,
+// F5 or the pop-out all land on it. at: the section's place ("0"...), "all", or nothing (= the remembered one, else the first).
+export function notesShow(root, at) {
+  const pg = root?.querySelector?.(".npage"); if (!pg) return; const pick = pg.querySelector(".npick"), secs = [...pg.querySelectorAll(".nsec")];
+  const name = (o) => o.textContent.trim(); let was = ""; try { was = localStorage.getItem("ns.notesSec") || ""; } catch {}
+  const v = at != null ? String(at) : [...pick.options].find(o => name(o) === was)?.value || "0", all = v === "all"; pick.value = v;
+  secs.forEach(s => { s.hidden = !all && s.dataset.n !== v; }); pg.querySelector(".ntop").hidden = !all;
+  pg.querySelector('[data-ngo="-1"]').disabled = v === "0"; pg.querySelector('[data-ngo="1"]').disabled = v === String(secs.length - 1);
+  if (at != null) { try { localStorage.setItem("ns.notesSec", name(pick.selectedOptions[0])); } catch {}
+    const box = pg.closest(".notesbox"); if (box) box.scrollTop = 0; else if (typeof scrollTo === "function") scrollTo(0, 0); }
+}
+if (typeof document !== "undefined" && document.addEventListener) {
+  document.addEventListener("change", (e) => { const p = e.target?.closest?.(".npick"); if (p) notesShow(p.closest(".npage").parentElement, p.value); });
+  document.addEventListener("click", (e) => { const b = e.target?.closest?.(".ngo"); if (!b) return; const pg = b.closest(".npage");
+    notesShow(pg.parentElement, notesStep(pg.querySelector(".npick").value, +b.dataset.ngo, pg.querySelectorAll(".nsec").length)); });
+}
 // COPY FOR DISCORD on the Session Notes glossary (Jake, Dec 28 2026): the panel and the notes pop-out both use this page code
 export async function copyText(t) {
   try { await navigator.clipboard.writeText(t); return true; } catch {} // Owlbear's frame can block it: the old way still works

@@ -769,8 +769,8 @@
   .encrow.enc2 { grid-template-columns:1fr 1fr; } .encrow.enc2 .encpick:last-child { grid-column:1 / -1; }
   .g4.monbtns { grid-template-columns:repeat(4,1fr); } .monbtns .sbtn { font-size:11px; padding:5px 3px; line-height:1.2; } .monbtns { gap:5px; }
   #mo .gnotes .encpick { margin-bottom:6px; } #mo .gnotes .encpick + .notesbox { margin-top:8px; }
-  #mo .notesbox .wiptabs { position:sticky; top:0; z-index:2; background:#1b1830; margin:0 0 6px; padding:4px 0 6px; }
-  #mo .notesbox { max-height:58vh; overflow-y:auto; padding-right:2px; } #mo .gnotes .gsec .gscrbtn + .gscrbtn { margin-left:6px; }
+  #mo .nfrom { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr); gap:8px; margin-top:7px; } #mo .nfrom .encpick { margin:0; min-width:0; } #mo .nfrom select { min-width:0; } /* which sheet: rarely changed, so it sits under the notes */
+  #mo .notesbox { max-height:max(300px, calc(100vh - 190px)); overflow-y:auto; padding-right:2px; } #mo .gnotes .gsec .gscrbtn + .gscrbtn { margin-left:6px; }
   /* DUNGEON CLOCK (Dec 28) */
   .gdun .dunwide { width:100%; padding:9px 8px; } .gdun .gscrbtn + .gscrbtn { margin-left:6px; } .gdun .gscrbtn:disabled { opacity:.4; cursor:default; }
   .dunbig { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr); gap:6px; margin:0 0 6px; } .dunbig > div { padding:7px 10px; border:1px solid #3a3d55; border-radius:8px; background:rgba(30,27,48,.6); min-width:0; } .dunbig small { display:block; font:800 9.5px system-ui; letter-spacing:.8px; color:#8b84a8; } .dunbig b { font:800 14px/1.3 system-ui; overflow-wrap:anywhere; } .dunbig .dark b { color:#8b84a8; }
@@ -1449,7 +1449,7 @@ themeWatch(OBR);
 import { screenWatch, screenPick, screenNow, screenSeen, screenSet } from "./screens.js?v=20261225b";
 import { screenStep, panelSize } from "./logic/views.js";
 import { pdfData, pdfName } from "./logic/pdfdata.js";
-import { msgSendRoom, NS, KEEP, looseName, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, CWSTATE, CWNO, askReroll, POWER_CARDS, cardOf, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, memOf, HIDDEN, guardRoom, SPOT_KEYS, spotOpened, spotWant, spotApply, spotStartH, spotHideUnder, msgHistHtml, MSG_HIST_CSS, clockBind, clockFollow, myNotesGet, myNotesSet, msgSaveBind, pnTabKeep, msgDing, msgDingListen, msgTyping, pnHidGet, pnHidSet } from "./shared.js";
+import { notesShow, msgSendRoom, NS, KEEP, looseName, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, CWSTATE, CWNO, askReroll, POWER_CARDS, cardOf, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, memOf, HIDDEN, guardRoom, SPOT_KEYS, spotOpened, spotWant, spotApply, spotStartH, spotHideUnder, msgHistHtml, MSG_HIST_CSS, clockBind, clockFollow, myNotesGet, myNotesSet, msgSaveBind, pnTabKeep, msgDing, msgDingListen, msgTyping, pnHidGet, pnHidSet } from "./shared.js";
 import { pnotesFromRows, pnoteSplit, myNotesAdd, myNotesDel, pnotesHtml, PNOTES_CSS, pnoteEdit, pnotesToolsHtml, PNOTES_TOOLS_CSS, pnHideAdd, pnoteStore } from "./logic/pnotes.js";
 guardRoom(OBR, (t) => OBR.player.getRole().then(r => { if (r === "GM") OBR.notification.show(t, "ERROR"); }).catch(() => {}));
 // Dec 6 (Jake: orange messages vanish too fast to read): every orange (WARNING) / red (ERROR) notice is also kept, newest
@@ -2880,8 +2880,8 @@ const NOTES = { sid: "", tab: "", blocks: null, busy: false, err: "", html: "", 
 function notesSect() {
   const d = document.createElement("div"); d.className = "glay gnotes";
   d.innerHTML = `<div class="gsec">SESSION NOTES<button class="gscrbtn" id="notesRe" title="Read the notes (and the list of sheets) from Google again">↻ Reload</button><button class="gscrbtn" id="notesPop" title="Pop the notes out beside the map (tap again to close)">${POP_ICON} Pop out</button></div>
-    <div class="encpick"><small>CAMPAIGN</small><select id="notesCamp" title="Which campaign's session sheets to list (just for the notes; the room stays on its own campaign)">${notesCampOptions()}</select></div>
-    <div class="encpick"><small>SHEET</small><select id="notesSel" title="Which session sheet's notes to show">${notesOptions()}</select></div><div id="notesBox" class="notesbox"></div>`;
+    <div id="notesBox" class="notesbox"></div><div class="nfrom"><div class="encpick"><small>CAMPAIGN</small><select id="notesCamp" title="Which campaign's session sheets to list (just for the notes; the room stays on its own campaign)">${notesCampOptions()}</select></div>
+    <div class="encpick"><small>SHEET</small><select id="notesSel" title="Which session sheet's notes to show">${notesOptions()}</select></div></div>`;
   setTimeout(() => { if (!$("notesRe")) return;
     $("notesRe").onclick = () => { notesSessions(true); notesLoad(true); };
     $("notesPop").onclick = () => { notesPublish(); popOut("__notes"); };
@@ -2936,7 +2936,7 @@ function notesDraw() {
   const box = $("notesBox"); if (!box) return;
   box.innerHTML = !NOTES.sid ? `<div class="nempty">No session sheet with a notes tab here yet.</div>`
     : (NOTES.html || (NOTES.busy ? `<div class="nempty">Reading the notes…</div>` : "")) + (NOTES.err ? `<div class="nempty">${esc2(NOTES.err)}</div>` : "");
-  box.scrollTop = NOTES.y; box.onscroll = () => { NOTES.y = box.scrollTop; }; // the GM tab redraws on every wound: stay where you were reading
+  notesShow(box); box.scrollTop = NOTES.y; box.onscroll = () => { NOTES.y = box.scrollTop; }; // the GM tab redraws on every wound: stay where you were reading
   // Dec 14: clocks (tap a box to tick it; saved to the sheet). The box is new on every GM tab redraw, so bind each time.
   clockBind(box, () => ({ sid: NOTES.sid, tab: NOTES.tab }), (key, boxes) => { if (!NOTES.blocks) return; NOTES.blocks = notesWithClock(NOTES.blocks, key, boxes); NOTES.html = notesHtml(NOTES.blocks); });
 }
@@ -2963,7 +2963,7 @@ async function notesLoad(fresh) {
     if (r?.ok) { got = r.values; gotTab = tab; break; } last = r?.error || "no answer"; if (!/no tab/i.test(last)) break; }
   NOTES.busy = false; if (sid !== NOTES.sid) return;
   if (got) { const b = notesFrom(got); NOTES.blocks = b; NOTES.tab = gotTab; NOTES.html = notesHtml(b); NOTES.title = b[0]?.h || "Session Notes"; notesKeep(sid, { title: NOTES.title, at: Date.now(), blocks: b, tab: gotTab }); }
-  else NOTES.err = /no tab/i.test(last) ? `This sheet has no notes tab. Pick another sheet above.` : `Couldn't read the notes: ${last}`;
+  else NOTES.err = /no tab/i.test(last) ? `This sheet has no notes tab. Pick another sheet below.` : `Couldn't read the notes: ${last}`;
   notesDraw(); notesPublish();
 }
 // ---------------- MESSAGES (Jake, Dec 10 2026) ----------------

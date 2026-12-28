@@ -48,12 +48,12 @@ test("notes picker groups: this room's campaign first, then the others by name",
 });
 
 import { notesChip } from "../logic/notes.js";
-test("notes jump chips: one per heading, brackets dropped; the title always shows", () => {
+test("notes: a list of sections, brackets dropped, one section at a time", () => {
   assert.equal(notesChip("1 · OPENING (read-aloud)"), "1 · OPENING");
   const h = notesHtml(notesFrom(rows));
-  assert.ok(h.includes('class="wiptabs"') && h.includes(">ALL<"));
-  assert.ok(h.includes('data-s="n1">1 · OPENING<'));
-  assert.ok(/data-s="n0 n1"><div class="ntitle">/.test(h)); // the title block is in every section
+  assert.doesNotMatch(h, /wipchip/); // Dec 28 (Jake): 36 buttons filled the whole box; a list and NEXT replaced them
+  assert.match(h, /<select class="npick"[^>]*><option value="0">PLAYER GLOSSARY<\/option><option value="1">1 · OPENING</);
+  assert.match(h, /class="nsec" data-n="0">/); assert.match(h, /class="nsec" data-n="1" hidden>/); // one section showing
 });
 
 test("notes: a heading with nothing under it gets no chip and no block (Jake, Dec 11)", () => {
@@ -83,7 +83,7 @@ test("clocks: drawn as boxes, not TRUE / FALSE text; the spare row and the CLOCK
   assert.match(h, /data-clk="r3c4"/);
   assert.equal((h.match(/data-k="\d"/g) || []).length, 4 * 2); // 4 boxes + 4 dial wedges
   assert.match(h, /1 \/ 4/);
-  assert.match(h, /class="wipchip" data-s="[^"]+">CLOCKS</);
+  assert.match(h, /<option value="0">CLOCKS</);
   assert.doesNotMatch(h, />Thruun's Read<\/button>/); // no chip of its own
   assert.match(h, /WHEN FULL/); // the "Full: …" part shown on its own line
 });
@@ -120,4 +120,13 @@ test("Dec 28: the glossary gets a COPY FOR DISCORD button that holds the text as
   const { notesFrom: f, notesHtml: h } = await import("../logic/notes.js");
   const html = h(f([["Title", "x"], ["PLAYER GLOSSARY (paste in Discord)", "**Xer:** a \"world\"\n\n──────\n\n**Blur:** a man"], ["Other", "text"]]));
   assert.equal(html.match(/class="ncopy"/g).length, 1); assert.match(html, /data-ncopy="\*\*Xer:\*\* a &quot;world&quot;\n\n──────\n\n\*\*Blur:/); assert.match(html, /<b>Xer:<\/b>/);
+});
+import { notesStep } from "../logic/notes.js";
+test("Dec 28: ◀ and NEXT stop at both ends; from Show everything, NEXT starts at the top", () => {
+  assert.deepEqual([notesStep("0", 1, 3), notesStep("2", 1, 3), notesStep("0", -1, 3), notesStep("all", 1, 3)], [1, 2, 0, 0]);
+});
+test("Dec 28: labels in capitals stand out in a section's text; ordinary sentences don't", () => {
+  const t = (s) => (notesText(s, true).match(/<b class="nlab">[^<]*/g) || []).map(x => x.slice(16));
+  assert.deepEqual(t("WANTS: her ship back.\nPHASE 1: THE DEAL BREAKS (starts the fight)\nPHASE 1: THE DEAL BREAKS\nRaxx: hello\nA. THE SCROLL ANSWERS. The second"), ["WANTS:", "PHASE 1:", "PHASE 1: THE DEAL BREAKS"]);
+  assert.doesNotMatch(notesText("WANTS: x"), /nlab/);
 });

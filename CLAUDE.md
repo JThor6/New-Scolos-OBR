@@ -36,6 +36,8 @@ Party pop-out; the other `.html` files are Owlbear pop-ups and the background pa
   Gear saves go one at a time per sheet (`saveLine` in `queue.js`): each writes the whole list. `bridgeGet` shares identical reads that overlap (`sharer` in `queue.js`); any save cancels the sharing.
 - Initiative bar and ☰ list: `logic/initview.js` decides now / next / done, sides and tags: `barQueue` for the bar (one behind, the rest ahead into the next round; keyed, so `slide` in initbar.html can glide), `barView` for the list. Pictures = the tokens on the map (`artOf`), else the last picture seen for that name (`ns.barArt`), else the party's pog (`ns.pogLive`, written by the GM's panel). Only the current turn is bright.
   NEXT shows on the bar before the room answers (`holdTurn` in `turns.js`). The background page opens the bar once per fight (`barKey`); the bar updates itself.
+- Session Notes: ONE section at a time with a list and ◀ / NEXT (`notesHtml`, `notesShow` in shared.js, `ns.notesSec`). Never go back to a
+  button per section: 36 of them left Jake no room to read (Dec 28). The campaign / sheet pickers sit under the notes.
 - Remembered in the browser: `drawOpen` (open / shut sections, `ns.folds`), `ns.lastTab`. Room storage is ~16 kB for
   everything: `room.js` trims it, rolls older than 10 minutes leave the room (`rollsPatch`).
 - Two copies of a module: go.html loads the page's imports as `file.js?t=…`, while modules import each other plain. A setting kept in a

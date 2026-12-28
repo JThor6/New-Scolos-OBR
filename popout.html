@@ -68,6 +68,7 @@
   #band > button.on { background:#3a3166; color:#fff; border-color:#6b5aa0; } #band > button:not(.on):hover { color:#e2d8ff; }
   body.solid #band > button:not(.on) { background:#1a1d2c; }
   #clk { font-size:15px; line-height:1; } #clk.on { border-color:#a88cff; color:#e2d8ff; background:rgba(168,140,255,.18); }
+  .nnav { top:40px !important; } /* under this pane's own header */
 </style></head>
 <body>
 <header><h1 id="t">REFERENCE</h1><select id="pick"></select><button id="clk" class="hb" title="Clocks: slide them out beside the notes" hidden>◷</button><button id="op" class="hb" title="See-through / solid">◐</button><button id="x" title="Close">✕</button></header>
@@ -80,7 +81,7 @@ import { NOTES_CSS, notesClocks } from "./logic/notes.js";
 import { allRolls, rollLine, ROLL_CSS, rollLog, LOG_MAX, clearBtn, bindClear, CLEAR_CSS, bindReroll, replacedIds, askReroll, spotWant, spotApply, spotHideUnder, msgHistHtml, MSG_HIST_CSS, clockBind, clockFollow, myNotesGet, msgSaveBind, pnTabKeep } from "./shared.js";
 import { PNOTES_CSS, pnotesHtml, myNotesAdd, myNotesDel, pnHideAdd } from "./logic/pnotes.js";
 import { msgReadAdd } from "./logic/msgs.js";
-import { msgSendRoom, msgDing, msgDingListen, msgTyping, myNotesSet, pnHidGet, pnHidSet } from "./shared.js";
+import { notesShow, msgSendRoom, msgDing, msgDingListen, msgTyping, myNotesSet, pnHidGet, pnHidSet } from "./shared.js";
 document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}${MSG_HIST_CSS}${NOTES_CSS}${PNOTES_CSS}</style>`);
 let gm = false; // the GM gets a CLEAR HISTORY button
 // Roll History is one of the choices here too (live: new rolls show up as they happen)
@@ -89,7 +90,7 @@ let rolls = [], cur = "", msgs = [], me = ""; // Message History (Dec 10): the r
 // SESSION NOTES (GM, Dec 10): what the GM's panel last drew; it follows along when the panel reloads them
 const drawNotes = () => { if (cur !== "__notes") return; let v = null; try { v = JSON.parse(localStorage.getItem("ns.notesView") || "null"); } catch {}
   if (!pick.querySelector('option[value="__notes"]')) pick.insertAdjacentHTML("afterbegin", `<option value="__notes">Session Notes</option>`); pick.value = "__notes";
-  document.getElementById("m").innerHTML = v?.html || `<div class="empty">Open SESSION NOTES on the GM tab (SESSION) first.</div>`; clkShow(); };
+  document.getElementById("m").innerHTML = v?.html || `<div class="empty">Open SESSION NOTES on the GM tab (SESSION) first.</div>`; notesShow(document.getElementById("m")); clkShow(); };
 // CLOCK SLIDE-OUT (Jake, Dec 15 2026): ◷ in the header (Session Notes with clocks only) slides the clocks out of this
 // pane's left edge (clocks.html), small, so they stay up while he reads the notes. ◷ again (or ✕ there) slides them back.
 const CLK = "com.newscolos.clocks", CLKF = "ns.clkPop", clkBtn = document.getElementById("clk");

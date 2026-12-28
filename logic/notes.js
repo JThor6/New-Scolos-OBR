@@ -1,4 +1,3 @@
-import { jumpHtml } from "./jump.js";
 // SESSION NOTES (Jake, Dec 10 2026): read the session sheet's notes tab in the GM tab (SHOPS & MAPS) and pop it out
 // beside the map while playing. His notes tab is a heading in one column and the text in the next (B and C on
 // "Adventure Notes"); a row with only a heading is a sub-heading, the first row is the session's title.
@@ -63,9 +62,10 @@ export function clockHtml(b) {
 }
 
 // Safe HTML for one block of text: escaped, **bold** kept, line breaks kept, ☐ boxes left as they are
-export function notesText(s) {
+export function notesText(s, labels = false) {
   const esc = String(s ?? "").replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
-  return esc.replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>");
+  // Dec 28: a label in capitals at the start of a line ("WANTS:", "PHASE 1: THE DEAL BREAKS") stands out, so a long section can be scanned mid-fight
+  const out = esc.replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>"); return !labels ? out : out.replace(/^(?=[^a-z\n]*[A-Z]{2})([A-Z0-9][^a-z\n:]{1,70}(?::[^a-z\n]*(?=\n|$)|:|(?=\n|$)))/gm, '<b class="nlab">$1</b>');
 }
 
 // The whole notes page as HTML (the same in the GM tab and the pop-out). Dec 10 (Jake: "headers like the reference to
@@ -85,12 +85,19 @@ export function notesHtml(blocks) {
   for (const b of blocks) {
     if (b.title) continue;
     if (b.clk || (clocks.length && CLOCKS_HEAD.test(b.h))) { if (!put && clocks.length) { put = true; items.push({ h: "CLOCKS", html: `<div class="nblk nclks"><div class="nh">CLOCKS</div>${clocks.map(clockHtml).join("")}</div>` }); } continue; }
-    if (b.t) items.push({ h: b.h, html: `<div class="nblk"><div class="nh">${notesText(b.h)}${forDiscord(b.h) ? `<button class="ncopy" data-ncopy="${esc(b.t)}" title="Copies it with Discord's bold and lines, ready to paste">COPY FOR DISCORD</button>` : ""}</div><div class="ntx">${notesText(b.t)}</div></div>` });
+    if (b.t) items.push({ h: b.h, html: `<div class="nblk"><div class="nh">${notesText(b.h)}${forDiscord(b.h) ? `<button class="ncopy" data-ncopy="${esc(b.t)}" title="Copies it with Discord's bold and lines, ready to paste">COPY FOR DISCORD</button>` : ""}</div><div class="ntx">${notesText(b.t, true)}</div></div>` });
   }
-  const chips = items.map((b, i) => ["n" + i, notesChip(b.h)]);
   const top = blocks.filter(b => b.title).map(b => `<div class="ntitle">${notesText(b.h)}</div>${b.t ? `<div class="ntx nlead">${notesText(b.t)}</div>` : ""}`).join("");
-  return jumpHtml(chips, [...(top ? [{ keys: "*", html: top }] : []), ...items.map((b, i) => ({ keys: ["n" + i], html: b.html }))], esc);
+  const secs = items.map((b, i) => `<div class="nsec" data-n="${i}"${i ? " hidden" : ""}>${b.html}</div>`).join("");
+  if (items.length < 2) return top + secs;
+  // Dec 28 (Jake, with 36 sections: "totally unusable, look how small the notes are"): no more wall of buttons. One slim bar
+  // (back, a list of every section, next) and ONE section at a time, so the box is all notes. The last choice shows everything.
+  let main = false; const opts = items.map((b, i) => { const big = /^\d/.test(b.h) || (/^[^a-z]*$/.test(notesChip(b.h).split(/[:·]/)[0]) && !/:/.test(b.h)); if (big) main = true;
+    return `<option value="${i}">${main && !big ? "\u00a0\u00a0\u00a0\u00a0" : ""}${esc(notesChip(b.h))}</option>`; }).join("");
+  return `<div class="npage"><div class="nnav"><button class="ngo" data-ngo="-1" title="The section before">◀</button><select class="npick" title="Jump to a section">${opts}<option value="all">Show everything</option></select><button class="ngo" data-ngo="1" title="The next section">NEXT ▶</button></div><div class="ntop" hidden>${top}</div>${secs}</div>`;
 }
+// Which section a step lands on: from "all" it starts at the first; it stops at both ends
+export const notesStep = (at, n, count) => at === "all" ? 0 : Math.max(0, Math.min(count - 1, (Number(at) || 0) + n));
 export const NOTES_CSS = `.ntitle { font:800 14px system-ui; letter-spacing:1px; color:#e4dcff; margin:2px 0 4px; }
   .nlead { color:#c9c3e0; margin-bottom:8px; }
   .nblk { margin:0 0 9px; padding:7px 9px; border-radius:8px; background:rgba(26,23,41,.85); border:1px solid #34304d; }
@@ -98,6 +105,9 @@ export const NOTES_CSS = `.ntitle { font:800 14px system-ui; letter-spacing:1px;
   .ntx { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12.5px; line-height:1.38; color:#e8eaf5; }
   .ntx b { color:#fff; } .nempty { font-size:12px; color:#9aa0b8; }
   .ncopy { float:right; font:800 10px system-ui; letter-spacing:.5px; color:#c9c0f0; background:#24223a; border:1px solid #5b4f9a; border-radius:6px; padding:3px 8px; cursor:pointer; } .ncopy:hover { background:#2a2440; }
+  .nnav { position:sticky; top:0; z-index:2; display:flex; gap:5px; padding:3px 0 6px; background:#1b1830; } .nnav .npick { flex:1; min-width:0; max-width:none; padding:7px 8px; border-radius:7px; border:1px solid #5b4f9a; background:#24223a; color:#f1edff; font:700 13px system-ui; }
+  .nnav .ngo { flex:none; padding:7px 12px; border-radius:7px; border:1px solid #5b4f9a; background:#24223a; color:#e4dcff; font:800 12px system-ui; cursor:pointer; } .nnav .ngo:hover { background:#2c2548; } .nnav .ngo:disabled { opacity:.35; cursor:default; }
+  .npage [hidden] { display:none !important; } .npage .nblk { margin:0; } .npage .ntx { font-size:14px; line-height:1.45; } .npage .nsec + .nsec { margin-top:9px; } .ntx .nlab { color:#d3c4ff; }
   .nclks .nh { margin-bottom:6px; }
   .nclk { display:flex; gap:12px; align-items:flex-start; padding:10px; border-radius:10px; background:rgba(12,10,22,.6); border:1px solid #3b3560; margin-top:7px; transition:border-color .2s, background .2s, box-shadow .2s; }
   .nclk:first-of-type { margin-top:0; }
