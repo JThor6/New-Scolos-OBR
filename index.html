@@ -2224,7 +2224,7 @@ function liveSync(md) {
 // Initiative bar backup (Jake, Nov 30: the fight was on, but no bar showed on the map). The background page opens the bar;
 // if a fight with names is on and the bar hasn't checked in for 8 s, this panel opens it too (one try per 15 s per browser).
 if (!standalone) setInterval(async () => { try {
-  if (UPLINK) return; const md = await OBR.room.getMetadata(); if (!md[INIT]?.open || !initEntries(md).length) return;
+  if (UPLINK || document.hidden) return; const md = await OBR.room.getMetadata(); if (!md[INIT]?.open || !initEntries(md).length) return;
   const ss = (k) => { try { return Number(sessionStorage.getItem(k) || 0); } catch { return 0; } }; // this browser tab only (Nov 30)
   const alive = ss("ns.barAlive"), tried = ss("ns.barTry");
   if (Date.now() - alive < 8000 || Date.now() - tried < 15000) return; try { sessionStorage.setItem("ns.barTry", String(Date.now())); } catch {}
@@ -8977,8 +8977,21 @@ async function pcDefReq() {
   const a = defAttr(sdWait());
   await rollAs(c, num(pCell(c.values, ATTR_CELL[a] || "C7")) ?? 0, a + " · Defense");
 }
+// The party's pogs by name for the initiative bar (Jake, Dec 28), so someone whose token isn't on the map still has a picture. Only while a
+// fight is on; the bridge is asked once for the ones this browser doesn't know.
+const pogAskedBar = new Set(); let pogLiveBusy = false;
+async function pogLive(ch) {
+  if (pogLiveBusy || !initMd?.[INIT]?.open) return; pogLiveBusy = true;
+  try {
+    const ask = ch.filter(c => c.id && !cache.get("pogid." + c.id) && !pogAskedBar.has(c.id)).map(c => c.id);
+    if (ask.length) { ask.forEach(id => pogAskedBar.add(id)); const got = await bridgeGet({ pogids: ask.join(",") }).catch(() => null); // no slow one-by-one fallback: it's only a picture
+      for (const [id, p] of Object.entries(got?.ok && got.pogs || {})) if (p) cache.set("pogid." + id, p); }
+    const out = {}; for (const c of ch) { const p = cache.get("pogid." + c.id), n = nm(pCell(c.values, "C3")); if (p && n) out[n] = pogSrc(p); }
+    const j = JSON.stringify(out); if (store.get("ns.pogLive") !== j) store.set("ns.pogLive", j);
+  } finally { pogLiveBusy = false; }
+}
 setInterval(() => { // the party's names for that bar (who could defend)
-  if (standalone || !isGM) return; const ch = lastParty || cache.get(ck("chars")); if (!ch?.length) return;
+  if (standalone || !isGM) return; const ch = lastParty || cache.get(ck("chars")); if (!ch?.length) return; pogLive(ch).catch(() => {});
   const j = JSON.stringify(ch.map(x => pCell(x.values, "C3")).filter(Boolean)); if (store.get("ns.partyLive") !== j) store.set("ns.partyLive", j);
   const nj = JSON.stringify(ch.filter(x => npcs.includes(x.id)).map(x => pCell(x.values, "C3")).filter(Boolean)); if (store.get("ns.npcLive") !== nj) store.set("ns.npcLive", nj);
   const ni = JSON.stringify(ch.filter(x => npcs.includes(x.id)).map(x => ({ n: pCell(x.values, "C3"), i: String(pCell(x.values, "C9") ?? "").trim() })).filter(x => x.n));

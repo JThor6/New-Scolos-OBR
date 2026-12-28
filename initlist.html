@@ -6,7 +6,7 @@
   html { margin:0; background:transparent; }
   body { margin:0; zoom:0.85; color:#f1f3f9; font-family:system-ui, sans-serif; box-sizing:border-box;
     background:#222639; border:1px solid rgba(255,255,255,.12); border-radius:12px; overflow:hidden auto; }
-  /* sized to the list (Jake, Nov 26): a short fight gets a short panel; a long one scrolls inside half the screen */
+  /* sized to the list, the whole list (Jake, Dec 28); it only scrolls when even small rows don't fit the screen */
   body.full { height:calc(100vh / 0.85); }
   header { display:flex; align-items:center; gap:6px; background:#000; padding:7px 10px; position:sticky; top:0; border-radius:12px 12px 0 0; }
   header h1 { flex:1; margin:0; font-family:'Bangers', Impact, sans-serif; font-weight:400; font-size:20px; letter-spacing:1px; color:#bb99ff; }
@@ -21,6 +21,8 @@
   .row.done b, .row.done .t { opacity:.5; }
   .row.now { background:#bb99ff; color:#000; border-left-color:#bb99ff; } .row.now small { color:#000; } .row.now .t { background:rgba(0,0,0,.2); }
   .row.now .mv button { color:#000; }
+  /* more names than the screen has room for: smaller rows first, scrolling only after that */
+  body.tight .row { padding-top:2px; padding-bottom:2px; font-size:13px; } body.tight .mv button { font-size:10px; padding:0 6px; } body.tight header { padding-top:3px; padding-bottom:3px; }
   .empty { padding:14px; color:#9aa0b8; }
 </style></head>
 <body>
@@ -30,7 +32,7 @@
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
 import { themeWatch } from "./theme.js?v=20261226a"; themeWatch(OBR);
 import { INIT, initEntries, HIDDEN, spotWant, spotApply, SPOT_KEYS, spotHideUnder } from "./shared.js";
-import { barView } from "./logic/initview.js";
+import { barView, listMaxH } from "./logic/initview.js";
 import { visibleBar, initReorder } from "./logic/turns.js";
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 function draw(md) {
@@ -39,25 +41,29 @@ function draw(md) {
   const list = st.open ? (vb ? vb.list : initEntries(md)) : [];
   document.getElementById("t").textContent = "INITIATIVE · ROUND " + (st.round || 1);
   const v = barView(list, { cur: st.cur, sub: st.sub || 0, me: isGm ? "" : myId, gm: isGm });
-  document.getElementById("list").innerHTML = list.length ? v.rows.map((e, i) =>
+  const html = list.length ? v.rows.map((e, i) =>
     `<div class="row ${e.side} ${e.state}"><span class="t">${e.total}</span><b>${esc(e.name)}</b><small>${esc(e.tag || (v.wrap?.id === e.id ? v.wrap.tag : ""))}${e.part ? ` · ${e.part}` : ""}</small>${isGm ? `<span class="mv"><button class="up" data-id="${esc(e.id)}" title="Move up one spot (Hive Link: the crew on the best initiative)" ${i ? "" : "disabled"}>▲</button><button class="dn" data-id="${esc(e.id)}" title="Move down one spot" ${i < list.length - 1 ? "" : "disabled"}>▼</button></span>` : ""}</div>`).join("")
     : `<div class="empty">No combat right now.</div>`;
+  if (html === lastHtml) return; lastHtml = html; // every roll and wound changes the room: only redraw when the list did (a redraw ate taps on ▲ ▼)
+  document.getElementById("list").innerHTML = html;
   // GM ▲ / ▼ (Jake, Dec 14): move someone one spot; the rolled number stays, only the order changes, on every screen
   document.querySelectorAll("#list .up,#list .dn").forEach(b => b.onclick = async () => {
     document.querySelectorAll("#list .up,#list .dn").forEach(x => x.disabled = true);
-    try { const m = await OBR.room.getMetadata(), ch = initReorder(initEntries(m), b.dataset.id, b.classList.contains("up") ? -1 : 1); if (!ch) return;
+    try { const m = await OBR.room.getMetadata(), ch = initReorder(initEntries(m), b.dataset.id, b.classList.contains("up") ? -1 : 1); if (!ch) { lastHtml = ""; return draw(m); }
       const up = {};
       for (const [k, v] of Object.entries(m)) if (k.startsWith(INIT + "/p/") && v?.id && ch[v.id] !== undefined) up[k] = { ...v, k: ch[v.id] };
       const ms = m[INIT + "/m"]; if (Array.isArray(ms) && ms.some(e => e && ch[e.id] !== undefined)) up[INIT + "/m"] = ms.map(e => e && ch[e.id] !== undefined ? { ...e, k: ch[e.id] } : e);
       await OBR.room.setMetadata(up);
-    } catch { draw(await OBR.room.getMetadata()); } });
+    } catch { lastHtml = ""; draw(await OBR.room.getMetadata()); } });
   fit();
+  if (document.body.classList.contains("full")) document.querySelector("#list .now")?.scrollIntoView({ block: "center" });
 }
-// The popover's height follows the list: as tall as the rows need, never more than half the screen
-let lastH = 0, maxH = 600;
+// The popover's height follows the list: as tall as the rows need, up to the bottom of the screen
+let lastH = 0, maxH = 600, lastHtml = "";
 function fit() {
-  document.body.classList.remove("full");
-  const want = Math.ceil(document.body.getBoundingClientRect().height) + 2, h = Math.min(want, maxH);
+  document.body.classList.remove("full", "tight"); const tall = () => Math.ceil(document.body.getBoundingClientRect().height) + 2;
+  let want = tall(); if (want > maxH) { document.body.classList.add("tight"); want = tall(); }
+  const h = Math.min(want, maxH);
   if (want > maxH) document.body.classList.add("full"); // a long fight: the panel stops growing and the list scrolls
   if (Math.abs(h - lastH) < 2) return; lastH = h;
   spotWant(OBR, "init", h); // Dec 10: the corner's top pane sets the height for everything there (shared.js)
@@ -67,6 +73,7 @@ window.addEventListener("storage", (e) => { if (e.key && SPOT_KEYS.test(e.key)) 
 spotHideUnder("init"); // something opened on top of it: hidden until that closes
 document.getElementById("x").onclick = () => { try { localStorage.setItem("ns.initList", ""); } catch {} refFull(); OBR.popover.close("com.newscolos.initlist").catch(() => {}); };
 let isGm = false, myId = "";
-OBR.onReady(async () => { try { myId = await OBR.player.getId(); } catch {} try { isGm = (await OBR.player.getRole()) === "GM"; } catch {} try { maxH = Math.max(300, Math.round((await OBR.viewport.getHeight()) * 0.5)); } catch {}
-  draw(await OBR.room.getMetadata()); OBR.room.onMetadataChange(draw); });
+OBR.onReady(async () => { try { myId = await OBR.player.getId(); } catch {} try { isGm = (await OBR.player.getRole()) === "GM"; } catch {} const room = async () => { try { const m = listMaxH(await OBR.viewport.getHeight()); if (m === maxH) return false; maxH = m; return true; } catch { return false; } };
+  await room(); OBR.room.onMetadataChange(draw); draw(await OBR.room.getMetadata());
+  document.fonts?.ready.then(fit); setInterval(async () => { if (!document.hidden && await room()) fit(); }, 3000); }); // the window was resized
 </script></body></html>

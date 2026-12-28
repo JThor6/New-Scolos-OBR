@@ -68,10 +68,9 @@ import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
 import { themeWatch } from "./theme.js?v=20261226a"; themeWatch(OBR);
 import { INIT, initEntries, HIDDEN, guardRoom, spotApply, spotOpened, spotStartH } from "./shared.js";
 guardRoom(OBR);
-import { barQueue, artOf, initials } from "./logic/initview.js";
-import { visibleBar } from "./logic/turns.js";
+import { barQueue, artOf, initials, rememberArt, artRetryMs, thumb, listMaxH } from "./logic/initview.js";
 import { isToken } from "./logic/tokens.js";
-import { turnKey, stepTurn, pickTurn, roundBack } from "./logic/turns.js";
+import { visibleBar, holdTurn, turnKey, stepTurn, pickTurn, roundBack } from "./logic/turns.js";
 let endArmed = 0; // two taps to end combat (window.confirm doesn't work inside Owlbear)
 function confirmEnd() {
   const b = document.getElementById("end");
@@ -84,7 +83,7 @@ let md = {}, gm = false, me = "";
 // Nov 30: per browser tab (sessionStorage). It was shared by every tab, so a bar showing in another tab (a test player
 // window, another room) told this tab's watchdog "it's up" and the bar never came back here until a reload.
 const beat = () => { try { sessionStorage.setItem("ns.barAlive", String(Date.now())); } catch {} };
-beat(); setInterval(beat, 1500);
+beat(); setInterval(beat, 1500); document.addEventListener("visibilitychange", beat);
 const small = () => { try { return localStorage.getItem("ns.barMin") === "1"; } catch { return false; } };
 function draw() {
   document.body.classList.toggle("min", small());
@@ -93,22 +92,31 @@ function draw() {
   // players never see monsters the GM has hidden, and their bar doesn't move during hidden turns (Nov 29, #41)
   const st0 = md[INIT] || {}, vb = gm ? null : visibleBar(md, md[HIDDEN]), st = vb ? { ...st0, cur: vb.cur } : st0, list = vb ? vb.list : initEntries(md);
   document.getElementById("rnd").textContent = "ROUND " + (st.round || 1);
-  const L = new Map(list.map(e => [e.id, e])), long = (n) => String(n).length > 20;
+  const L = new Map(list.map(e => [e.id, e])), saved = { ...pogs, ...kept }, long = (n) => String(n).length > 20;
+  const mem = rememberArt(kept, toks, list, { gm }); if (mem) { kept = mem; try { localStorage.setItem("ns.barArt", JSON.stringify(kept)); } catch {} }
   const q = barQueue(list, { cur: st.cur, sub: st.sub || 0, me, gm, round: st.round || 1 });
   slide(q.map(r => r.mark ? { key: r.key, cls: "turnmark", html: `ROUND ${r.mark}` } : { key: r.key, id: r.id, round: r.round, state: r.state, cls: `chip ${r.side} ${r.state}`, title: `${r.name}  ${r.total}`,
-    html: picHtml(artOf(toks, L.get(r.id), { gm, sub: r.state === "now" ? st.sub || 0 : 0 }), r.name) + (r.tag ? `<span class="g">${esc(r.tag)}</span>` : "") + `<span class="nm ${long(r.name) ? "long" : ""}">${esc(r.name)}</span>` +
+    html: picHtml(artOf(toks, L.get(r.id), { gm, sub: r.state === "now" ? st.sub || 0 : 0, saved }), r.name) + (r.tag ? `<span class="g">${esc(r.tag)}</span>` : "") + `<span class="nm ${long(r.name) ? "long" : ""}">${esc(r.name)}</span>` +
       (r.part ? `<span class="pt">${r.part}</span>` : "") + (gm ? `<span class="x" data-x="${esc(r.id)}" title="Remove">✕</span>` : "") }), `${st.sid}|${st.round || 1}|${st.cur}`);
   document.body.classList.toggle("isgm", gm);
   document.getElementById("endturn").hidden = gm || !me || st.cur !== me; // only the player whose turn it is
 }
 // initials sit under the picture, so a picture that's slow or missing never leaves a hole
-const badArt = new Set();
-const picHtml = (u, n) => `<span class="pic">${esc(initials(n))}${u && !badArt.has(u) ? `<img src="${esc(u)}" alt="" draggable="false">` : ""}</span>`;
-document.getElementById("list").addEventListener("error", (e) => { if (e.target.tagName === "IMG") { badArt.add(e.target.getAttribute("src")); e.target.remove(); } }, true);
+// One that didn't load is tried again after a moment (it used to stay initials until F5); the small version first, then the full one.
+const badArt = new Map(); // address -> { n: failures, until }
+const readArt = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null") || {}; } catch { return {}; } };
+let kept = readArt("ns.barArt"), pogs = readArt("ns.pogLive"); // pictures seen before; the party's pogs (the GM's panel lists them)
+window.addEventListener("storage", (e) => { if (e.key === "ns.pogLive") { pogs = readArt("ns.pogLive"); draw(); } });
+const picHtml = (u, n) => { const b = badArt.get(u); return `<span class="pic">${esc(initials(n))}${u && !(b?.until > Date.now()) ? `<img src="${esc(b ? u : thumb(u))}" data-u="${esc(u)}" data-n="${b?.n || 0}" alt="" draggable="false">` : ""}</span>`; };
+document.getElementById("list").addEventListener("error", (e) => { if (e.target.tagName !== "IMG") return; const { u, n } = e.target.dataset; e.target.remove();
+  if ((badArt.get(u)?.n || 0) > +n) return; // the same picture on another spot already counted
+  const k = +n + 1, ms = artRetryMs(k); badArt.set(u, { n: k, until: Date.now() + ms }); draw(); setTimeout(draw, ms + 50); }, true);
 // Everyone keeps their own box (by key) and glides from where it was to where it goes. No bounce; nothing moves if nothing changed.
 const box = new Map(), GLIDE = { duration: 340, easing: "cubic-bezier(.25,.8,.3,1)" }, calm = matchMedia("(prefers-reduced-motion: reduce)");
-let lastTurn = "";
+let lastTurn = "", lastSig = "";
 function slide(items, turn) {
+  // the room changes all the time (every roll, wound and mark): when nothing on the bar changed, do nothing
+  const sig = turn + "\n" + items.map(i => [i.key, i.cls, i.title, i.html].join("\t")).join("\n"); if (sig === lastSig) return; lastSig = sig;
   const l = document.getElementById("list"), was = new Map(), moved = !!lastTurn && turn !== lastTurn && !calm.matches && !document.hidden && !small();
   if (moved) for (const [k, el] of box) was.set(k, el.getBoundingClientRect().left);
   if (turn !== lastTurn) l.scrollLeft = 0; lastTurn = turn;
@@ -135,10 +143,10 @@ document.getElementById("list").addEventListener("scroll", edges, { passive: tru
 document.getElementById("list").addEventListener("wheel", (e) => { if (!e.deltaX) e.currentTarget.scrollLeft += e.deltaY; }, { passive: true });
 window.addEventListener("resize", edges); document.getElementById("more").addEventListener("transitionend", edges);
 // Pictures: the tokens on the map. Dragging a token fires this all the time, so it waits a moment and only redraws when a name or picture changed.
-let toks = [], tokSig = "", tokT = 0;
-async function readToks() { try { const l = await OBR.scene.isReady() ? (await OBR.scene.items.getItems(isToken)) : [];
-  const sig = l.map(i => [i.id, i.name, i.text?.plainText, i.image?.url, i.visible].join("~")).join("|"); if (sig === tokSig) return; tokSig = sig; toks = l; draw(); } catch {} }
-const toksSoon = () => { clearTimeout(tokT); tokT = setTimeout(readToks, 300); };
+let toks = [], tokSig = "", tokT = 0, tokTry = 0;
+async function readToks(items) { try { const l = Array.isArray(items) ? items.filter(isToken) : await OBR.scene.isReady() ? (await OBR.scene.items.getItems(isToken)) : []; tokTry = 0;
+  const sig = l.map(i => [i.id, i.name, i.text?.plainText, i.image?.url, i.visible].join("~")).join("|"); if (sig === tokSig) return; tokSig = sig; toks = l; draw(); } catch { if (tokTry++ < 10) { clearTimeout(tokT); tokT = setTimeout(readToks, 1500); } } } // the map wasn't ready to answer (just loaded): ask again
+const toksSoon = (items) => { clearTimeout(tokT); tokT = setTimeout(() => readToks(items), 300); };
 // Minimize is per person; the background page shrinks the panel to match
 document.getElementById("min").onclick = () => { try { localStorage.setItem("ns.barMin", small() ? "" : "1"); } catch {} draw(); };
 // ☰ opens the order as a top-to-bottom list in the reference panel spot (upper right), solid, covering it
@@ -155,31 +163,36 @@ document.getElementById("lst").onclick = async () => {
   OBR.popover.close("com.newscolos.party").catch(() => {}); // one sizing panel at a time (REFERENCE stays, at the list's height)
   const u = new URL("go.html", location.href); u.searchParams.set("p", "initlist");
   const ref = new URLSearchParams(location.search).get("obrref"); if (ref) u.searchParams.set("obrref", ref);
-  const vw = await OBR.viewport.getWidth(), vh = await OBR.viewport.getHeight();
-  OBR.popover.open({ id: LIST, url: u.href, width: 340, height: spotStartH("init", 140), hidePaper: true, // grows to fit the list (initlist.html sets its own height)
+  const [vw, vh] = await Promise.all([OBR.viewport.getWidth(), OBR.viewport.getHeight()]), n = Math.max(2, (gm ? initEntries(md) : visibleBar(md, md[HIDDEN]).list).length);
+  OBR.popover.open({ id: LIST, url: u.href, width: 340, height: spotStartH("init", Math.min(listMaxH(vh), 40 + 43 * n)), hidePaper: true, // about right from the start; initlist.html then sets it exactly
     anchorReference: "POSITION", anchorPosition: { left: vw - 70, top: 70 },
     anchorOrigin: { horizontal: "RIGHT", vertical: "TOP" }, transformOrigin: { horizontal: "RIGHT", vertical: "TOP" },
     disableClickAway: true }).catch(() => {});
 };
 // Next/previous turn (GM arrows, and the player's END TURN)
 // Only moves the turn this bar was showing when tapped (a double tap or a late tap can't skip someone)
-let stepBusy = false;
-const step = async (d) => {
-  if (stepBusy) return; stepBusy = true;
-  try { const seen = turnKey(md[INIT]), m = await OBR.room.getMetadata(), nx = stepTurn(m, d, seen); // a monster group one member at a time
-    if (nx) await OBR.room.setMetadata({ [INIT]: nx }); }
-  finally { setTimeout(() => { stepBusy = false; }, 600); }
+// This bar shows the new turn right away and the room follows; if the room never takes it, the bar goes back to what the room says.
+let stepAt = 0, stepBusy = false, hold = null;
+const onMeta = (m) => { if (hold && turnKey(m[INIT]) !== hold.seen) hold = null; md = holdTurn(m, hold, Date.now()); draw(); };
+async function letGo(h) { if (h && hold !== h) return; hold = null; try { onMeta(await OBR.room.getMetadata()); } catch {} }
+async function moveTurn(calc) { // calc(room) -> the new initiative state, or null to leave it alone
+  const seen = turnKey(md[INIT]), quick = calc(md); let h = null;
+  if (quick) { h = hold = { seen, st: quick, until: Date.now() + 2500 }; md = holdTurn(md, h, Date.now()); draw(); setTimeout(() => letGo(h), 2600); }
+  try { const nx = calc(await OBR.room.getMetadata()); if (nx) await OBR.room.setMetadata({ [INIT]: nx }); else if (h) letGo(h); } catch { if (h) letGo(h); }
+}
+const step = async (d, ok = () => true) => {
+  if (stepBusy || Date.now() - stepAt < 600) return; stepBusy = true; stepAt = Date.now(); // a double tap is one step
+  const seen = turnKey(md[INIT]);
+  try { await moveTurn((m) => ok(m) ? stepTurn(m, d, seen) : null); } finally { stepBusy = false; } // a monster group one member at a time
 };
-document.getElementById("endturn").onclick = async () => {
-  if ((await OBR.room.getMetadata())[INIT]?.cur === me) step(1); // only if it's still your turn
-};
+document.getElementById("endturn").onclick = () => step(1, (m) => m[INIT]?.cur === me); // only if it's still your turn
 OBR.onReady(async () => {
-  me = await OBR.player.getId();
-  md = await OBR.room.getMetadata(); draw();
-  OBR.room.onMetadataChange((m) => { md = m; draw(); });
-  readToks(); OBR.scene.onReadyChange(toksSoon); OBR.scene.items.onChange(toksSoon);
-  if ((await OBR.player.getRole()) === "GM") {
-    gm = true; draw();
+  // all at once, and nothing drawn until it knows who's looking (a GM's bar used to draw as a player's first)
+  let live = false; OBR.room.onMetadataChange((m) => { if (live) onMeta(m); else md = m; });
+  OBR.scene.onReadyChange(() => toksSoon()); OBR.scene.items.onChange(toksSoon);
+  const [id, role] = await Promise.all([OBR.player.getId(), OBR.player.getRole()]); me = id; gm = role === "GM";
+  live = true; onMeta(await OBR.room.getMetadata()); readToks();
+  if (gm) {
     document.getElementById("gm").hidden = false;
     // click a name to jump the turn there; ✕ removes it from initiative
     document.getElementById("list").onclick = async (ev) => {
@@ -187,13 +200,13 @@ OBR.onReady(async () => {
       if (!x && chip?.dataset.st === "next") return step(1); // the next one up: the same as NEXT ▶
       const m = await OBR.room.getMetadata(), st = m[INIT]; if (!st) return;
       if (x) return OBR.room.setMetadata({ [INIT]: { ...st, removed: [...(st.removed || []), x.dataset.x] } });
-      if (chip) return OBR.room.setMetadata({ [INIT]: { ...pickTurn(m, chip.dataset.id), round: +chip.dataset.r || st.round || 1 } }); // stays picked (the automatic first turn lets go)
+      if (chip) { const { id, r } = chip.dataset; return moveTurn((m2) => m2[INIT]?.open ? { ...pickTurn(m2, id), round: +r || m2[INIT].round || 1 } : null); } // stays picked (the automatic first turn lets go)
     };
     document.getElementById("next").onclick = () => step(1);
     document.getElementById("prev").onclick = () => step(-1);
     // ⏮ back a round (GM only, upper left; Nov 29 #28)
     const rb = document.getElementById("rback");
-    rb.onclick = async () => { const m = await OBR.room.getMetadata(), nx = roundBack(m); if (nx) await OBR.room.setMetadata({ [INIT]: nx }); };
+    rb.onclick = () => { const seen = turnKey(md[INIT]); return moveTurn((m) => turnKey(m[INIT]) === seen ? roundBack(m) : null); };
     document.getElementById("end").onclick = async () => {
       if (!confirmEnd()) return;
       const m = await OBR.room.getMetadata(), st = m[INIT]; if (st) await OBR.room.setMetadata({ [INIT]: { ...st, open: false, endAt: Date.now(), endBy: "END on the initiative bar" } });

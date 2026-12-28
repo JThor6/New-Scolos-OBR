@@ -2,6 +2,7 @@
 // state: "now" (their turn), "next", "done" (already went this round) or "" (still to go).
 import { memOf } from "../shared.js";
 import { turnToken } from "./tokens.js";
+import { nm } from "./util.js";
 
 const signed = (n) => (n > 0 ? "+" : "") + n;
 // list: in order (initEntries, or visibleBar's for a player). cur: whose turn. sub: which member of a monster group.
@@ -38,9 +39,25 @@ export function barQueue(list, { cur = "", sub = 0, me = "", gm = false, round =
   return out;
 }
 // The picture for a spot: the token on the map. A group: the member whose turn it is (GM), or the first one a player can see.
-export function artOf(items, e, { gm = false, sub = 0 } = {}) {
+// saved: { name: address }, pictures from before (rememberArt) or the party's pogs, for when the token isn't on the map or the map isn't
+// ready yet (F5, a week later). The token always wins.
+export function artOf(items, e, { gm = false, sub = 0, saved = null } = {}) {
   const mem = memOf(e), names = e?.pc || !mem.length ? [String(e?.name || "").replace(/\s*×\d+$/, "")] : gm ? [mem[Math.min(sub, mem.length - 1)], ...mem] : mem;
   for (const n of names) { const u = turnToken(items, n, gm)?.image?.url; if (/^https:\/\//.test(u || "")) return u; }
-  return "";
+  return saved?.[artKey(e)] || "";
 }
+const artKey = (e) => nm(String(e?.name || "").replace(/\s*×\d+$/, ""));
+// Adds the pictures now on the map to the remembered ones (Jake, Dec 28). Returns the new list (newest 80), or null when nothing changed.
+export function rememberArt(saved, items, list, { gm = false } = {}) {
+  let out = null;
+  for (const e of list || []) { const k = artKey(e), u = artOf(items, e, { gm }); if (!k || !u || (out || saved || {})[k] === u) continue;
+    out = { ...(out || saved || {}) }; delete out[k]; out[k] = u; }
+  return out && Object.fromEntries(Object.entries(out).slice(-80));
+}
+// A picture that didn't load is tried again: how long to wait after the nth failure
+export const artRetryMs = (n) => n <= 1 ? 2000 : n === 2 ? 10e3 : 30e3;
+// A 30 px circle doesn't need the 512 px pog: Google makes a small one
+export const thumb = (u) => /^https:\/\/lh3\.googleusercontent\.com\/d\/[\w-]+$/.test(u || "") ? u + "=w96" : u;
+// The tallest the ☰ list may get: the screen, less its top edge (70) and a little room under it
+export const listMaxH = (vh) => Math.max(200, Math.round(vh) - 90);
 export const initials = (name) => { const w = String(name || "").replace(/\s*×\d+$/, "").split(/\s+/).filter(x => /^[\p{L}\p{N}]/u.test(x)); return ((w[0]?.[0] || "?") + (w.length > 1 ? w[w.length - 1][0] : "")).toUpperCase(); };

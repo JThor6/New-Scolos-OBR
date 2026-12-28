@@ -3,6 +3,7 @@
 import OBR, { buildShape } from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
 import { toHide, turnToken, swapPlan } from "./logic/tokens.js";
 import { cwTurnName } from "./logic/corpse.js";
+import { barKey } from "./logic/turns.js";
 import { msgPopsFor, msgPinned, msgFadeMs, msgHold, MSG_FADE_MS } from "./logic/msgs.js";
 import { dealtDice, dealtDone, DICE_KEY } from "./logic/deal.js?v=20261226a";
 import { CWSTATE, allRolls, CLEARED, isCleared, INIT, initEntries, markList, rollLog, rollKey, KEEP, sameName, sdResult, turnNames, guardRoom, bannerKind, spotApply, SPOT_KEYS } from "./shared.js";
@@ -414,7 +415,7 @@ OBR.onReady(async () => {
   });
   // Initiative: tell players to roll, and show the bar across the top while combat is on
   const BAR = "com.newscolos.initbar", LEFT = 545; // starts just past the New Scolos panel at L size, so it never overlaps (S or L)
-  let barOpenedAt = 0, barCount = "", lastSid = (await OBR.room.getMetadata())[INIT]?.sid || "";
+  let barOpenedAt = 0, barVw = 0, barCount = "", lastSid = (await OBR.room.getMetadata())[INIT]?.sid || "";
   let lastCur = "", turnUp = false;
   // Big END TURN at the bottom middle of the map while it's this player's turn (players only)
   async function turnPop(on) {
@@ -483,13 +484,13 @@ OBR.onReady(async () => {
     }
     const n = st?.open ? initEntries(md).length : 0;
     let small = false; try { small = localStorage.getItem("ns.barMin") === "1"; } catch {}
-    const key = n + (small ? "m" : "");
+    const key = barKey(n, small); // Dec 28: only when it opens, closes or is minimized. It used to reload for every initiative roll and every death
     if (key === barCount) return;
     barCount = key;
     if (!n) { OBR.popover.close(BAR).catch(() => {});
       try { if (localStorage.getItem("ns.initList") === "1") { localStorage.setItem("ns.initList", ""); OBR.popover.close("com.newscolos.initlist").catch(() => {}); spotApply(OBR, 0); } } catch {} // REFERENCE back to its own height
       try { localStorage.setItem("ns.initList", ""); } catch {} return; }
-    let vw = 1200; try { vw = await OBR.viewport.getWidth(); } catch {}
+    let vw = 1200; try { vw = await OBR.viewport.getWidth(); } catch {} barVw = vw;
     const url = new URL("go.html", location.href); url.searchParams.set("p", "initbar");
     const ref = new URLSearchParams(location.search).get("obrref"); if (ref) url.searchParams.set("obrref", ref);
     barOpenedAt = Date.now();
@@ -510,10 +511,15 @@ OBR.onReady(async () => {
   OBR.scene.onReadyChange((r) => { ringKey = null; if (r) drawRings(); });
   // Watchdog: while combat is on, make sure the bar is really on this screen (late joiners, a reload, a failed open).
   // The bar writes a heartbeat every 1.5 s; no heartbeat for 6 s means it isn't showing, so open it again.
+  // Dec 28: not while this tab is in the background (browsers slow its clock to once a minute, so a healthy bar looked dead and reloaded)
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) barOpenedAt = Date.now(); });
   setInterval(async () => {
+    if (document.hidden) return;
     try {
       const md = await OBR.room.getMetadata();
       if (!md[INIT]?.open || !initEntries(md).length) return;
+      const vw = await OBR.viewport.getWidth(); // the window was resized (or a tablet turned): the bar follows
+      if (barVw && Math.abs(vw - barVw) > 2) { barVw = vw; if (barCount === "full") OBR.popover.setWidth(BAR, Math.max(300, vw - LEFT - 110)).catch(() => {}); else if (barCount === "small") { barCount = ""; initUpdate(md); } }
       const alive = Number(sessionStorage.getItem("ns.barAlive") || 0); // this browser tab's bar only (Nov 30)
       if (Date.now() - alive > 6000 && Date.now() - barOpenedAt > 10000) { barCount = ""; initUpdate(md); } // 10 s grace while it loads
     } catch {}

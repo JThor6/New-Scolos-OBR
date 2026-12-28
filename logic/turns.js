@@ -71,3 +71,12 @@ export function initReorder(list, id, d) {
 
 // Is it this character's turn right now? (Jake, Dec 25: the combat skills glow only on your own turn)
 export const isTurnOf = (md, name) => { const c = turnNames(md).cur; return !!c && !!name && sameName(c, name); };
+
+// Is the bar the right one (full or minimized)? Not how many names are on it: that used to reopen the whole bar for every initiative roll.
+export const barKey = (n, small) => !n ? "0" : small ? "small" : "full";
+// NEXT shows on the GM's own bar the moment it's tapped, before the room has answered (Jake, Dec 28). Until the room's copy moves on from the
+// turn that was tapped (seen), the bar keeps showing the new one. hold: { seen, st, until }.
+export function holdTurn(md, hold, now) {
+  const st = md?.[INIT]; if (!hold || now > hold.until || !st || turnKey(st) !== hold.seen) return md;
+  const { cur, sub, round, auto } = hold.st; return { ...md, [INIT]: { ...st, cur, sub, round, auto } };
+}
