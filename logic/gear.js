@@ -116,13 +116,15 @@ export function readShop(rows) {
 export const shopFind = (shop, name) => { const k = nm(String(name || "").replace(/\s*\(.*$/, ""));
   return (shop || []).find(s => nm(s.n) === nm(name)) || (shop || []).find(s => nm(s.n.replace(/\s*\(.*$/, "")) === k) || null; };
 
+// "Ration Bag (7 rations)" (Dec 28): how many are inside a new one. 0 = not a ration bag.
+export const rationBag = (n) => { const m = String(n || "").match(/\bbag\b.*\((\d+) rations?\)/i); return m ? Number(m[1]) : 0; };
 // Buy one: credits come off; it goes into the Loadout if it fits (armor: worn if the slot is free), otherwise the Stash
 // House. qty: how many (grenades). Returns { items, credits, where } or { err }.
 export function buy(items, credits, s, qty = 1) {
   if (!s || s.price == null) return { err: "That one's priced by the GM. Ask them." };
   const cost = s.price * qty; if (cost > (Number(credits) || 0)) return { err: `Not enough credits: ${cost.toLocaleString()} needed, ${(Number(credits) || 0).toLocaleString()} left.` };
   const list = (items || []).map(x => ({ ...x }));
-  const it = asAmmo({ n: s.n, where: "Loadout", size: s.size, qty, note: s.note }); // a quiver comes full
+  const it = asAmmo({ n: s.n, where: "Loadout", size: s.size, qty: rationBag(s.n) || qty, note: s.note }); // a quiver comes full, and so does a Ration Bag
   let where; const tinyOk = s.size !== "Free" || tinyCount(list) + qty <= TINY_MAX; // Dec 7: 8 tiny things at most
   if (s.size === "Worn" && !list.some(x => x.where === "Armor")) where = "Armor";
   else where = s.size !== "Worn" && tinyOk && fitsLoadout(list, it) ? "Loadout" : "Stash House";

@@ -13,6 +13,8 @@ Party pop-out; the other `.html` files are Owlbear pop-ups and the background pa
     takes one for the weapon in hand (`ammoSpend` in index.html saves it)
   - `hands.js`: Orb Psalm only: one / two-handed weapons, shields, bows. The gear in hand sets Melee / Ranged Damage and Armor
     (`handNumbers`); shared as room key `com.newscolos.hands/<sheet id>`; the bridge (2026-12-25a) copies them to H23:H25 and lists worn / held gear under Equipped on every gear save (`frontGear`)
+  - `dungeon.js`: Orb Psalm only: the DUNGEON CLOCK at the top of SESSION (`dunSect`, `dunDo` in index.html; room key
+    `com.newscolos/dungeon`): hours, light, hunger, thirst. Takes torches, oil and rations off the sheets. Penalties are told, not added to rolls
   - `kit.js`: the basic weapons and armor players pick from in the Creator (both games), and renaming. A renamed item keeps
     "Basic type: Rapier." in its notes; rules that go by an item's name use `baseName(it)` (`basetype.js`), not `it.n`
   - `deal.js`: Orb Psalm only: dice as dealt cards (`ns.dice`, the "dice:" switch beside "screen:" under the sheet). A card must

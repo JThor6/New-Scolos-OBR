@@ -377,3 +377,9 @@ test("encSplit: plain sheet id = its Extension Tracker tab; id#tab = that tab", 
   assert.deepEqual(encSplit("abc#Encounter: The Pit Wakes"), { id: "abc", tab: "Encounter: The Pit Wakes" });
   assert.deepEqual(encSplit(""), { id: "", tab: "Extension Tracker" });
 });
+test("Dec 28: Frozen Room follows its text: Adroitness only in Orb Psalm, every roll in New Scolos; walls and floors wait for someone to cross", async () => {
+  const { spellFx: fx, spellMath: sm, saveOf: so } = await import("../logic/spells.js");
+  assert.match(fx("Frozen Room", "Everyone but you, your own party too, rolls Adroitness at -1 while they're in it.").x, /Adroitness/); assert.doesNotMatch(fx("Frozen Room", "Everyone but you rolls at -1.").x, /Adroitness/); assert.ok(fx("Drain"));
+  for (const t of ["Anyone crossing it: Spellcasting vs Adroitness, Damage Bonus +3.", "Anyone who steps on it: Spellcasting vs Adroitness, Damage Bonus +3."]) { assert.equal(sm(t).atk, false); assert.equal(sm(t).db, 3); }
+  assert.equal(so("A blinding flash in a room (up to 30 ft across). Everyone who fails Adroitness at +2 is blind until their next turn, your own party too unless they look away.").word, "Blinded");
+});

@@ -43,7 +43,9 @@ export const SPELL_FX = {
   "storm sense": { who: "party", end: "manual", x: "Can't be caught off guard by an ambush today", tag: "no ambush" },
 };
 SPELL_FX["veil the party"] = { ...SPELL_FX["veil the crew"], x: "+1 to Sneak for the scene (the whole party)" }; // Orb Psalm's name (Dec 24)
-export const spellFx = (n) => SPELL_FX[String(n || "").trim().toLowerCase()] || null;
+// Dec 28 (Jake): in Orb Psalm, Frozen Room only slows dodging. The spell's own text decides, so New Scolos keeps its version.
+const ADROIT_ROOM = { ...SPELL_FX["frozen room"], x: "Everyone but the caster, the party too, rolls Adroitness at -1 in this room (scene)", tag: "-1 Adroitness in room" };
+export const spellFx = (n, text = "") => { const k = String(n || "").trim().toLowerCase(); return k === "frozen room" && /adroitness/i.test(text) ? ADROIT_ROOM : SPELL_FX[k] || null; };
 // Spells that pin someone in place (Jake, Dec 6: Void Grasp hit two enemies and nothing showed). "They can't move until
 // they make Raw Strength at +4" (Void Grasp, Bury), "stuck until they break out (Raw Strength at +6)" (Ice / Stone
 // Prison). Returns { attr, diff, word } or null. A door that "takes Raw Strength at +4 to open" is not a hold.
