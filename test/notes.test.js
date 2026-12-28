@@ -116,3 +116,8 @@ test("custom marks: added once, newest 30 kept, defaults not stored", () => {
   assert.deepEqual(marksAdd([], "Dead ☠️"), []);
   assert.deepEqual(marksAdd(null, "b"), ["b"]);
 });
+test("Dec 28: the glossary gets a COPY FOR DISCORD button that holds the text as written; other sections don't", async () => {
+  const { notesFrom: f, notesHtml: h } = await import("../logic/notes.js");
+  const html = h(f([["Title", "x"], ["PLAYER GLOSSARY (paste in Discord)", "**Xer:** a \"world\"\n\n──────\n\n**Blur:** a man"], ["Other", "text"]]));
+  assert.equal(html.match(/class="ncopy"/g).length, 1); assert.match(html, /data-ncopy="\*\*Xer:\*\* a &quot;world&quot;\n\n──────\n\n\*\*Blur:/); assert.match(html, /<b>Xer:<\/b>/);
+});

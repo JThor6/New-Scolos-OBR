@@ -497,6 +497,15 @@ export function msgHistHtml(list, me, isGM, saved) {
     : `<div class="empty">No messages yet. The GM's messages to everyone show up here, and your private ones.</div>`;
 }
 
+// COPY FOR DISCORD on the Session Notes glossary (Jake, Dec 28 2026): the panel and the notes pop-out both use this page code
+export async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch {} // Owlbear's frame can block it: the old way still works
+  const a = document.createElement("textarea"); a.value = t; a.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(a); a.select();
+  let ok = false; try { ok = document.execCommand("copy"); } catch {} a.remove(); return ok;
+}
+if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("click", async (e) => {
+  const b = e.target?.closest?.(".ncopy"); if (!b) return; const ok = await copyText(b.dataset.ncopy || "");
+  b.textContent = ok ? "✓ COPIED" : "✕ BLOCKED"; setTimeout(() => { b.textContent = "COPY FOR DISCORD"; }, 2000); });
 // ---------------- CLOCKS on the Session Notes (Jake, Dec 14 2026) ----------------
 // A clock row on the notes tab (heading, reminder, checkboxes) shows as a card with a dial and boxes (logic/notes.js
 // clockHtml). Tapping a box ticks it straight away; the boxes are written to the sheet a moment later (taps in a row are

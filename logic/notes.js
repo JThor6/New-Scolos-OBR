@@ -73,6 +73,8 @@ export function notesText(s) {
 // shows everything); the title and its lead line always show. Dec 11 (Jake): a heading with nothing under it is
 // left out (no chip, no block), so erasing a section's text in the sheet takes its button away too.
 export const notesChip = (h) => String(h || "").replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s+/g, " ").trim() || String(h || "");
+// Dec 28 (Jake): the player glossary is written in Discord's own formatting, and this copies it as written
+export const forDiscord = (h) => /glossary|discord/i.test(String(h || ""));
 export function notesHtml(blocks) {
   if (!blocks || !blocks.length) return `<div class="nempty">This session sheet's notes tab is empty.</div>`;
   const esc = (x) => String(x ?? "").replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
@@ -83,7 +85,7 @@ export function notesHtml(blocks) {
   for (const b of blocks) {
     if (b.title) continue;
     if (b.clk || (clocks.length && CLOCKS_HEAD.test(b.h))) { if (!put && clocks.length) { put = true; items.push({ h: "CLOCKS", html: `<div class="nblk nclks"><div class="nh">CLOCKS</div>${clocks.map(clockHtml).join("")}</div>` }); } continue; }
-    if (b.t) items.push({ h: b.h, html: `<div class="nblk"><div class="nh">${notesText(b.h)}</div><div class="ntx">${notesText(b.t)}</div></div>` });
+    if (b.t) items.push({ h: b.h, html: `<div class="nblk"><div class="nh">${notesText(b.h)}${forDiscord(b.h) ? `<button class="ncopy" data-ncopy="${esc(b.t)}" title="Copies it with Discord's bold and lines, ready to paste">COPY FOR DISCORD</button>` : ""}</div><div class="ntx">${notesText(b.t)}</div></div>` });
   }
   const chips = items.map((b, i) => ["n" + i, notesChip(b.h)]);
   const top = blocks.filter(b => b.title).map(b => `<div class="ntitle">${notesText(b.h)}</div>${b.t ? `<div class="ntx nlead">${notesText(b.t)}</div>` : ""}`).join("");
@@ -95,6 +97,7 @@ export const NOTES_CSS = `.ntitle { font:800 14px system-ui; letter-spacing:1px;
   .nh { font:800 11px system-ui; letter-spacing:.8px; color:#b8aef0; margin-bottom:3px; text-transform:uppercase; }
   .ntx { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12.5px; line-height:1.38; color:#e8eaf5; }
   .ntx b { color:#fff; } .nempty { font-size:12px; color:#9aa0b8; }
+  .ncopy { float:right; font:800 10px system-ui; letter-spacing:.5px; color:#c9c0f0; background:#24223a; border:1px solid #5b4f9a; border-radius:6px; padding:3px 8px; cursor:pointer; } .ncopy:hover { background:#2a2440; }
   .nclks .nh { margin-bottom:6px; }
   .nclk { display:flex; gap:12px; align-items:flex-start; padding:10px; border-radius:10px; background:rgba(12,10,22,.6); border:1px solid #3b3560; margin-top:7px; transition:border-color .2s, background .2s, box-shadow .2s; }
   .nclk:first-of-type { margin-top:0; }
