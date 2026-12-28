@@ -1449,7 +1449,7 @@ themeWatch(OBR);
 import { screenWatch, screenPick, screenNow, screenSeen, screenSet } from "./screens.js?v=20261225b";
 import { screenStep, panelSize } from "./logic/views.js";
 import { pdfData, pdfName } from "./logic/pdfdata.js";
-import { notesShow, msgSendRoom, NS, KEEP, looseName, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, CWSTATE, CWNO, askReroll, POWER_CARDS, cardOf, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, memOf, HIDDEN, guardRoom, SPOT_KEYS, spotOpened, spotWant, spotApply, spotStartH, spotHideUnder, msgHistHtml, MSG_HIST_CSS, clockBind, clockFollow, myNotesGet, myNotesSet, msgSaveBind, pnTabKeep, msgDing, msgDingListen, msgTyping, pnHidGet, pnHidSet } from "./shared.js";
+import { CLK_FLAG, clocksOpen, clocksToggle, notesShow, msgSendRoom, NS, KEEP, looseName, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, CWSTATE, CWNO, askReroll, POWER_CARDS, cardOf, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, memOf, HIDDEN, guardRoom, SPOT_KEYS, spotOpened, spotWant, spotApply, spotStartH, spotHideUnder, msgHistHtml, MSG_HIST_CSS, clockBind, clockFollow, myNotesGet, myNotesSet, msgSaveBind, pnTabKeep, msgDing, msgDingListen, msgTyping, pnHidGet, pnHidSet } from "./shared.js";
 import { pnotesFromRows, pnoteSplit, myNotesAdd, myNotesDel, pnotesHtml, PNOTES_CSS, pnoteEdit, pnotesToolsHtml, PNOTES_TOOLS_CSS, pnHideAdd, pnoteStore } from "./logic/pnotes.js";
 guardRoom(OBR, (t) => OBR.player.getRole().then(r => { if (r === "GM") OBR.notification.show(t, "ERROR"); }).catch(() => {}));
 // Dec 6 (Jake: orange messages vanish too fast to read): every orange (WARNING) / red (ERROR) notice is also kept, newest
@@ -2879,11 +2879,12 @@ async function xpDraw(fresh) {
 const NOTES = { sid: "", tab: "", blocks: null, busy: false, err: "", html: "", title: "", at: 0, y: 0 }; // y: where the notes were scrolled to (kept through redraws)
 function notesSect() {
   const d = document.createElement("div"); d.className = "glay gnotes";
-  d.innerHTML = `<div class="gsec">SESSION NOTES<button class="gscrbtn" id="notesRe" title="Read the notes (and the list of sheets) from Google again">↻ Reload</button><button class="gscrbtn" id="notesPop" title="Pop the notes out beside the map (tap again to close)">${POP_ICON} Pop out</button></div>
+  d.innerHTML = `<div class="gsec">SESSION NOTES<button class="gscrbtn" id="notesRe" title="Read the notes (and the list of sheets) from Google again">↻ Reload</button><button class="gscrbtn ${clocksOpen() ? "on" : ""}" id="notesClk" title="Every clock at once, in a slim window beside the map (tap again to close)">◷ Clocks</button><button class="gscrbtn" id="notesPop" title="Pop the notes out beside the map (tap again to close)">${POP_ICON} Pop out</button></div>
     <div id="notesBox" class="notesbox"></div><div class="nfrom"><div class="encpick"><small>CAMPAIGN</small><select id="notesCamp" title="Which campaign's session sheets to list (just for the notes; the room stays on its own campaign)">${notesCampOptions()}</select></div>
     <div class="encpick"><small>SHEET</small><select id="notesSel" title="Which session sheet's notes to show">${notesOptions()}</select></div></div>`;
   setTimeout(() => { if (!$("notesRe")) return;
     $("notesRe").onclick = () => { notesSessions(true); notesLoad(true); };
+    $("notesClk").onclick = () => { notesPublish(); clocksToggle(OBR).then(on => $("notesClk")?.classList.toggle("on", on)); };
     $("notesPop").onclick = () => { notesPublish(); popOut("__notes"); };
     $("notesSel").onchange = () => { store.set(ck("ns.notesSheet"), $("notesSel").value); notesLoad(false); };
     $("notesCamp").onchange = () => { const c = $("notesCamp").value; store.set(ck("ns.notesCamp"), c === campaign ? "" : c);
@@ -3070,9 +3071,10 @@ const PT = { edit: null, draft: { t: "", x: "" }, busy: "", say: "", sayErr: fal
 function ptSect() {
   let d = PT.el;
   const a = d && d.contains(document.activeElement) ? document.activeElement : null, sel = a && "selectionStart" in a ? [a.selectionStart, a.selectionEnd] : null;
-  if (!d) { d = PT.el = document.createElement("div"); d.className = "glay gpnotes";
-    d.innerHTML = `<div class="gsec">PLAYER SESSION NOTES<button class="gscrbtn" id="ptRe" title="Read the players' notes from Google again">↻ Reload</button></div><div id="ptBox"></div>`;
-    d.querySelector("#ptRe").onclick = () => { PT.say = ""; pnLoad(true); }; }
+  if (!d) { d = PT.el = document.createElement("details"); d.className = "glay gpnotes"; d.open = store.get("ns.ptOpen") === "1"; // Dec 28 (Jake: "taking up a lot of real estate"): shut until he taps it, remembered
+    d.innerHTML = `<summary class="gsec">PLAYER SESSION NOTES<button class="gscrbtn" id="ptRe" title="Read the players' notes from Google again">↻ Reload</button></summary><div id="ptBox"></div>`;
+    d.ontoggle = () => store.set("ns.ptOpen", d.open ? "1" : "0");
+    d.querySelector("#ptRe").onclick = (e) => { e.preventDefault(); d.open = true; PT.say = ""; pnLoad(true); }; }
   setTimeout(() => { if (!d.isConnected) return; if (!PT.drawn) { PT.drawn = 1; ptDraw(); pnLoad(false); }
     if (a && d.contains(a) && document.activeElement !== a) { a.focus(); if (sel) try { a.setSelectionRange(sel[0], sel[1]); } catch {} } }, 0);
   return d;
@@ -7160,7 +7162,13 @@ async function dunTell() {
 function dunSect() {
   const d = DUN.el = DUN.el || document.createElement("div"); d.className = "glay gdun"; d.querySelectorAll(".gamesw").forEach(b => b.remove()); /* the layout adds a new one */ dunDraw(); if (DUN.s && !DUN.read) dunRead(); return d;
 }
+// The clocks window shows the dungeon too (time, light, who's in trouble, one HOUR button): this panel does the work
+function dunPublish() { try { const s = DUN.s; if (!s) return localStorage.removeItem("ns.dunView");
+  localStorage.setItem("ns.dunView", JSON.stringify({ t: timeText(s.h), l: lightText(s, supplies(DUN.gears)), dark: !s.lt, bad: dunPeople().map(p => [p.name, need(s, p.id)]).filter(([, n]) => n.v).map(([n, x]) => `${n}: ${x.w}${x.out ? "" : " " + x.v}`), say: DUN.say, ts: Date.now() })); } catch {} }
+window.addEventListener("storage", (e) => { if (e.key === "ns.dunReq" && e.newValue && ORB && isGM && DUN.s && !PARTYPOP && !UPLINK && !FULLSHEET) dunDo("hour"); });
+window.addEventListener("storage", (e) => { if (e.key === CLK_FLAG) $("notesClk")?.classList.toggle("on", clocksOpen()); });
 function dunDraw() {
+  if (ORB && isGM) dunPublish();
   const d = DUN.el; if (!d) return; const s = DUN.s, gb = d.querySelector(".gamesw"), have = supplies(DUN.gears), say = DUN.say ? `<div class="dunsay ${DUN.err ? "bad" : ""}">${esc2(DUN.say)}</div>` : "";
   const b = (k, t, tip, cls = "", x = "") => `<button class="${cls || "xpc"}" data-dun="${k}" title="${tip}" ${x}>${t}</button>`;
   d.innerHTML = `<div class="gsec">DUNGEON CLOCK${s ? `<button class="gscrbtn" data-dun="undo" title="Take back the last tap, and put back anything it used" ${DUN.undo ? "" : "disabled"}>↶ Undo</button><button class="gscrbtn" id="dunRe" title="Read what everyone is carrying again">↻ Reload</button><button class="gscrbtn" id="dunStop" title="They're out of the dungeon (tap twice)">Stop</button>` : ""}</div>` + (!s

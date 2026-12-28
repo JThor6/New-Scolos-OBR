@@ -555,6 +555,21 @@ async function clockSave(ctx, card, boxes) {
   } catch (e) { throw new Error(e?.name === "AbortError" ? "The Sheet Bridge didn't answer." : e?.message || String(e)); }
   finally { clearTimeout(t); }
 }
+// CLOCKS WINDOW (Jake, Dec 28 2026: "a good section where I can see them all at once"): clocks.html, one slim column in its own spot,
+// just left of the upper-right corner (notes, Party and initiative list open there), so nothing covers it and it stays up when they
+// close. Opened from SESSION or the notes pop-out; the same button closes it. It says it's alive every 2 s, so an F5 can't leave a stale "open".
+export const CLK_FLAG = "ns.clkPop", CLK_ALIVE = "ns.clkAlive", CLK_W = 236;
+export const clocksOpen = (now = Date.now()) => { try { return localStorage.getItem(CLK_FLAG) === "1" && now - (+localStorage.getItem(CLK_ALIVE) || 0) < 6000; } catch { return false; } };
+export async function clocksToggle(OBR) {
+  if (clocksOpen()) { try { localStorage.removeItem(CLK_FLAG); } catch {} return false; } // clocks.html slides out and closes itself
+  if (!OBR.isAvailable) { window.open("clocks.html"); return true; }
+  try { localStorage.setItem(CLK_ALIVE, String(Date.now() + 4000)); localStorage.setItem(CLK_FLAG, "1"); } catch {}
+  const vw = await OBR.viewport.getWidth(), u = new URL("go.html", location.href); u.searchParams.set("p", "clocks");
+  const ref = new URLSearchParams(location.search).get("obrref"); if (ref) u.searchParams.set("obrref", ref);
+  await OBR.popover.open({ id: "com.newscolos.clocks", url: u.href, width: CLK_W, height: 150, anchorReference: "POSITION", anchorPosition: { left: Math.max(CLK_W + 8, vw - 70 - 340 - 6), top: 70 },
+    anchorOrigin: { horizontal: "RIGHT", vertical: "TOP" }, transformOrigin: { horizontal: "RIGHT", vertical: "TOP" }, disableClickAway: true, hidePaper: true }).catch(() => { try { localStorage.removeItem(CLK_FLAG); } catch {} });
+  return true;
+}
 // Wire the clocks inside root. ctx(): { sid, tab } of the notes shown. onTick(key, boxes): the page keeps its own copy.
 export function clockBind(root, ctx, onTick) {
   if (!root || root._clk) return; root._clk = true;

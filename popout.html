@@ -81,7 +81,7 @@ import { NOTES_CSS, notesClocks } from "./logic/notes.js";
 import { allRolls, rollLine, ROLL_CSS, rollLog, LOG_MAX, clearBtn, bindClear, CLEAR_CSS, bindReroll, replacedIds, askReroll, spotWant, spotApply, spotHideUnder, msgHistHtml, MSG_HIST_CSS, clockBind, clockFollow, myNotesGet, msgSaveBind, pnTabKeep } from "./shared.js";
 import { PNOTES_CSS, pnotesHtml, myNotesAdd, myNotesDel, pnHideAdd } from "./logic/pnotes.js";
 import { msgReadAdd } from "./logic/msgs.js";
-import { notesShow, msgSendRoom, msgDing, msgDingListen, msgTyping, myNotesSet, pnHidGet, pnHidSet } from "./shared.js";
+import { CLK_FLAG, clocksOpen, clocksToggle, notesShow, msgSendRoom, msgDing, msgDingListen, msgTyping, myNotesSet, pnHidGet, pnHidSet } from "./shared.js";
 document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}${MSG_HIST_CSS}${NOTES_CSS}${PNOTES_CSS}</style>`);
 let gm = false; // the GM gets a CLEAR HISTORY button
 // Roll History is one of the choices here too (live: new rolls show up as they happen)
@@ -93,26 +93,12 @@ const drawNotes = () => { if (cur !== "__notes") return; let v = null; try { v =
   document.getElementById("m").innerHTML = v?.html || `<div class="empty">Open SESSION NOTES on the GM tab (SESSION) first.</div>`; notesShow(document.getElementById("m")); clkShow(); };
 // CLOCK SLIDE-OUT (Jake, Dec 15 2026): ◷ in the header (Session Notes with clocks only) slides the clocks out of this
 // pane's left edge (clocks.html), small, so they stay up while he reads the notes. ◷ again (or ✕ there) slides them back.
-const CLK = "com.newscolos.clocks", CLKF = "ns.clkPop", clkBtn = document.getElementById("clk");
-const clkOpen = () => { try { return localStorage.getItem(CLKF) === "1"; } catch { return false; } };
-const clkAway = () => { try { localStorage.removeItem(CLKF); } catch {} clkBtn.classList.remove("on"); }; // clocks.html slides out and closes itself
-function clkShow() {
-  let v = null; try { v = JSON.parse(localStorage.getItem("ns.notesView") || "null"); } catch {}
-  const has = cur === "__notes" && notesClocks(v?.blocks).length > 0;
-  clkBtn.hidden = !has; clkBtn.classList.toggle("on", has && clkOpen()); if (!has && clkOpen()) clkAway();
-}
-clkBtn.onclick = async () => {
-  if (clkOpen()) return clkAway();
-  if (!OBR.isAvailable) return window.open("clocks.html");
-  try { localStorage.setItem(CLKF, "1"); } catch {} clkBtn.classList.add("on");
-  const vw = await OBR.viewport.getWidth(); let w = 340; try { w = +localStorage.getItem("ns.spotW.rules") || 340; } catch {}
-  const u = new URL("go.html", location.href); u.searchParams.set("p", "clocks");
-  OBR.popover.open({ id: CLK, url: u.href, width: 300, height: 170,
-    anchorReference: "POSITION", anchorPosition: { left: vw - 70 - w - 4, top: 70 },
-    anchorOrigin: { horizontal: "RIGHT", vertical: "TOP" }, transformOrigin: { horizontal: "RIGHT", vertical: "TOP" },
-    disableClickAway: true, hidePaper: true }).catch(() => clkAway());
-};
-window.addEventListener("storage", (e) => { if (e.key === CLKF) clkBtn.classList.toggle("on", clkOpen()); });
+// Dec 28: the window has its own spot and stays when these notes close (clocksToggle in shared.js; SESSION has the same button).
+const clkBtn = document.getElementById("clk");
+function clkShow() { let v = null; try { v = JSON.parse(localStorage.getItem("ns.notesView") || "null"); } catch {}
+  clkBtn.hidden = !(cur === "__notes" && notesClocks(v?.blocks).length > 0); clkBtn.classList.toggle("on", clocksOpen()); }
+clkBtn.onclick = () => clocksToggle(OBR).then(on => clkBtn.classList.toggle("on", on));
+window.addEventListener("storage", (e) => { if (e.key === CLK_FLAG) clkBtn.classList.toggle("on", clocksOpen()); });
 // Dec 14: a clock ticked in the GM panel only paints that card (a full redraw would jump back to ALL)
 window.addEventListener("storage", (e) => { if (e.key !== "ns.notesView") return; let v = null; try { v = JSON.parse(e.newValue || "null"); } catch {}
   if (cur === "__notes" && v?.clk && clockFollow(document.getElementById("m"), v)) return; drawNotes(); });
@@ -236,7 +222,7 @@ if (OBR.isAvailable) OBR.onReady(() => { fit(); try { OBR.viewport.onChange?.(fi
 new ResizeObserver(fit).observe(document.getElementById("m"));
 const mark = (k) => { try { k ? localStorage.setItem("ns.popOpen", k) : localStorage.removeItem("ns.popOpen"); } catch {} hideCheck(); };
 const hideCheck = OBR.isAvailable ? spotHideUnder("rules") : () => {}; // under the Party pop-out or initiative list: hidden
-window.addEventListener("pagehide", () => { mark(""); clkAway(); });
+window.addEventListener("pagehide", () => { mark(""); });
 // another pane in the corner opened, closed or resized: the shared heights may have changed
 window.addEventListener("storage", (e) => { if (OBR.isAvailable && e.key && /^ns\.(partyPop|initList|spotAt\.|spotWant\.)/.test(e.key)) spotApply(OBR); });
 async function show(k) {
@@ -274,6 +260,5 @@ const solid = (on) => { document.body.classList.toggle("solid", on); try { local
 try { solid(localStorage.getItem("ns.popSolid") === "1"); } catch {}
 document.getElementById("op").onclick = () => solid(!document.body.classList.contains("solid"));
 document.getElementById("x").onclick = () => { mark(""); if (!OBR.isAvailable) return window.close(); spotApply(OBR, 0); OBR.popover.close("com.newscolos.rules"); };
-if (clkOpen()) clkAway(); // a fresh notes pane: any clocks left from an old one slide away
 show(q.get("k") || SECTIONS[0][1]);
 </script></body></html>

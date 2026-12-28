@@ -41,13 +41,19 @@
   #m .nclk-when { display:none; font-size:12.5px; line-height:1.4; color:#ffe3b8; margin-top:5px; overflow-wrap:anywhere; }
   #m .nclk-when b { font-size:10px; letter-spacing:.8px; color:#ffc46b; margin-right:4px; }
   #m .nclk-msg { font-size:11px; color:#ffb4a8; } #m .nclk-msg:empty { display:none; }
-  /* big text / narrow window: smaller dial, the dial and name share the top line, boxes and text get the full width */
-  @media (max-width:250px) { #m .nclk { flex-wrap:wrap; gap:8px; } #m .nclk-dial { width:38px; height:38px; } #m .nclk-main { flex-basis:100%; } #m .nclk-top { flex-wrap:wrap; } }
   /* full: a warm amber glow, not red */
   #m .nclk.full { border-color:#d9a24a; background:linear-gradient(180deg, #2b2416, #17140e); box-shadow:0 0 0 1px rgba(255,190,90,.25), 0 0 16px rgba(255,180,70,.22); }
   #m .nclk.full .nclk-ct { background:#d9a24a; border-color:#d9a24a; color:#17140e; }
   #m .nclk.full .nclk-dial .w.on { fill:#ffc46b; } #m .nclk.full .nclk-b.on { background:#ffc46b; border-color:#ffc46b; }
   #m .nclk.full .nclk-when { display:block; }
+  /* Dec 28 (Jake: "see them all at once", "not a lot of screen real estate"): slim cards. Tap a name for what ticks it. */
+  header { padding:7px 10px 4px 11px; } header b { font-size:13px; } #m { padding:0 7px 8px; }
+  #m .nclk { gap:8px; padding:6px 8px; margin:0 0 5px; border-radius:9px; align-items:center; } #m .nclk-dial { width:34px; height:34px; }
+  #m .nclk-top { align-items:center; gap:6px; } #m .nclk-name { font:800 12.5px/1.2 system-ui; cursor:pointer; } #m .nclk-ct { font-size:11px; padding:1px 7px; }
+  #m .nclk-row { gap:4px; margin:4px 0 0; } #m .nclk-b { width:20px; height:20px; border-radius:5px; } #m .nclk-b.on::after { left:5px; top:1px; width:4px; height:9px; }
+  #m .nclk-desc { display:none; margin-top:5px; } #m .nclk.show .nclk-desc, #m .nclk.show .nclk-when { display:block; } #m .nclk.show { align-items:flex-start; }
+  .dunc { margin:0 0 6px; padding:7px 9px; border-radius:9px; border:1px solid #6e7789; background:#15171d; } .dunc b { font:800 13px system-ui; } .dunc p { margin:2px 0 0; font-size:12px; line-height:1.35; color:#c3cad8; } .dunc.dark p.l { color:#ffc46b; } .dunc p.w { color:#ffc46b; }
+  .dunc button { float:right; margin-left:6px; padding:5px 9px; border-radius:7px; border:1px solid #6e7789; background:#262b36; color:#eef2f8; font:800 11px system-ui; cursor:pointer; } .dunc button:hover { border-color:#c8d4e6; }
 </style></head>
 <body>
 <div id="wrap"><div id="scan"></div><header><b>CLOCKS</b><button id="x" title="Slide the clocks away">✕</button></header><main id="m"><div id="c"></div></main></div>
@@ -55,23 +61,37 @@
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
 import { themeWatch } from "./theme.js?v=20261226a"; themeWatch(OBR);
 import { NOTES_CSS, notesClocks, clockHtml } from "./logic/notes.js";
-import { clockBind, clockFollow } from "./shared.js";
+import { clockBind, clockFollow, CLK_ALIVE } from "./shared.js";
 document.head.insertAdjacentHTML("afterbegin", `<style>${NOTES_CSS}</style>`);
 const ID = "com.newscolos.clocks", FLAG = "ns.clkPop";
 const m = document.getElementById("c"), s = document.getElementById("wrap");
 const view = () => { try { return JSON.parse(localStorage.getItem("ns.notesView") || "null"); } catch { return null; } };
+// THE DUNGEON (Orb Psalm): what the GM's panel last said; HOUR asks the panel to do it
+const dunNow = () => { try { return localStorage.getItem("ns.game") === "orb" ? JSON.parse(localStorage.getItem("ns.dunView") || "null") : null; } catch { return null; } };
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+let dunSay = "";
+const dunHtml = () => { const d = dunNow(); return !d ? "" : `<div class="dunc ${d.dark ? "dark" : ""}"><button id="dunH" title="An hour passes: the light burns down">▶ HOUR</button><b>${esc(d.t)}</b><p class="l">${esc(d.l)}</p>${(d.bad || []).map(x => `<p class="w">${esc(x)}</p>`).join("")}${dunSay ? `<p>${esc(dunSay)}</p>` : ""}</div>`; };
 function draw() {
   const c = notesClocks(view()?.blocks);
-  m.innerHTML = c.length ? c.map(clockHtml).join("") : `<div class="empty">No clocks in these notes.</div>`;
+  const open = [...m.querySelectorAll(".nclk.show")].map(x => x.dataset.clk);
+  m.innerHTML = dunHtml() + (c.length ? c.map(clockHtml).join("") : dunNow() ? "" : `<div class="empty">No clocks in these notes.</div>`);
+  m.querySelectorAll(".nclk").forEach(x => { if (open.includes(x.dataset.clk)) x.classList.add("show"); });
   fit();
 }
+m.addEventListener("click", (e) => {
+  if (e.target.closest(".nclk-name")) { e.target.closest(".nclk").classList.toggle("show"); return fit(); }
+  if (e.target.id === "dunH") { const was = dunNow()?.ts; try { localStorage.setItem("ns.dunReq", String(Date.now())); } catch {}
+    setTimeout(() => { dunSay = dunNow()?.ts === was ? "Open the extension panel first." : ""; draw(); }, 1500); }
+});
+const alive = () => { try { localStorage.setItem(CLK_ALIVE, String(Date.now())); } catch {} }; alive(); setInterval(alive, 2000);
 // tap a box: ticks it and saves to the sheet (the notes pop-out and the GM tab follow through ns.notesView)
 clockBind(m, () => { const v = view(); return v?.sid ? { sid: v.sid, tab: v.tab } : null; });
 // the notes changed (another page ticked a clock, or the GM loaded other notes)
 window.addEventListener("storage", (e) => {
   if (e.key === "ns.notesView") { const v = view(); if (!(v?.clk && clockFollow(m, v))) draw(); }
+  if (e.key === "ns.dunView") { dunSay = ""; draw(); }
   if (e.key === "ns.popSolid") solid();
-  if (e.key === FLAG && e.newValue !== "1") away(); // the notes pop-out closed or its ◷ was tapped again
+  if (e.key === FLAG && e.newValue !== "1") away(); // ◷ was tapped again
 });
 const solid = () => { try { document.body.classList.toggle("solid", localStorage.getItem("ns.popSolid") === "1"); } catch {} };
 solid();
