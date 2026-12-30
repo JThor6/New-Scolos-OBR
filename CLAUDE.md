@@ -32,6 +32,7 @@ Party pop-out; the other `.html` files are Owlbear pop-ups and the background pa
   - `pdfdata.js` / `pdfsheet.js`: the printed character sheet, gathered and drawn in the browser (`vendor/` = pdf-lib and
     fontkit, `fonts/` = headings). Only Mages and Priests get page 2. The Sheet Bridge's old exportPdf is no longer used.
 - GM tab: FIGHT, PARTY, SESSION, SETTINGS (`logic/gmview.js`, `gmLayout`). New GM switches go in SETTINGS with `setRow` (name, what it does, ON / OFF).
+- **GM controls stay quiet** (Jake, more than once): new buttons and switches look like Test mode / Reset for Battle: small, grey-purple text, thin dark border, deep purple when on. No red, no bright fills, even for "Turn hostiles red".
 - Quick game switch (`gameBtn`, `gameDraw`, `flipGame`): "Game: …" right beside the first heading of every GM tab, same as GAME in Settings; `ns.gameSw` hides it.
 - Combat skills glow on the sheet on your own turn (edge only, no fill: a fill looked like a spent power) (`fightSkills` in `combat.js`, `skillGlow` in index.html, `ns.skillGlow`; its switch is in the grey row under the sheet, left of "screen:"). There is no separate
   combat layout on purpose: Jake removed one on Dec 25 because it steered players away from their other skills. Don't bring it back.
