@@ -1,16 +1,15 @@
-// TARGETS: Fight only (Jake, Dec 30): the GM's switch at the very top of FIGHT. On: a character can only aim at the party (themselves
-// included) and the monsters in initiative, so bystanders on the map stay off the target lists. Off: anyone. Monsters' attacks and
-// death bursts are never limited. Before initiative is rolled there's no fight yet, so nothing is limited.
-import { sameName } from "./name.js";
-export const FIGHTONLY = "com.newscolos/fightonly"; // room: 1 = on
-export const MEM_MAX = 20; // a group's member list on the bar is cut at this many
-// Names of the monsters in the fight. entries: initEntries(md). A group gives its living members; a lone one its own name
-export function fightFoes(entries) {
-  return (entries || []).filter(e => e && !e.pc).flatMap(e => { const base = String(e.name || "").replace(/\s*×\d+$/, ""), mem = Array.isArray(e.mem) ? e.mem : [];
-    return mem.length && mem.length < MEM_MAX ? mem : [...mem, base]; }).filter(Boolean);
-}
-export function fightOnly(names, { on, open, entries, party } = {}) {
-  const foes = on && open ? fightFoes(entries) : []; if (!foes.length) return names || [];
-  const ok = [...foes, ...(party || []), ...entries.filter(e => e?.pc).map(e => e.name)].filter(Boolean);
-  return (names || []).filter(n => ok.some(o => sameName(o, n)));
+// TARGETS: Fight only (Jake, Dec 30): the GM's switch at the very top of FIGHT. On: a character can aim at everyone friendly (the party, NPCs
+// with a sheet, tokens with the Party ring) and every enemy (the selected encounter's
+// monsters, and red rings), so bystanders on the map stay off the target lists. Off: anyone.
+// Monsters' attacks and death bursts are never limited. No enemies at all: nothing is limited.
+import { sameName } from "./name.js"; import { isCard } from "./hostile.js";
+export const FIGHTONLY = "com.newscolos/fightonly"; // room: { p: [friendly names from the GM's list of character sheets] } = on
+export const foPals = (md) => Array.isArray(md?.[FIGHTONLY]?.p) ? md[FIGHTONLY].p : [];
+// The friendly names to share. Only ever adds, so two GM windows with different lists can't keep overwriting each other. null = no change
+export function foAdd(have, names) { const add = [...new Set((names || []).map(n => String(n || "").trim()).filter(Boolean))].filter(n => !have.includes(n)); return add.length ? [...have, ...add].slice(0, 60) : null; }
+// foes: the selected encounter's monsters (the GM's panel shares them, MONTAGS), never another encounter's, even if they're still in initiative.
+// reds: names with a red ring put on by hand
+export function fightOnly(names, { on, party, foes, reds } = {}) {
+  if (!on || !((foes || []).length + (reds || []).length)) return names || [];
+  return (names || []).filter(n => (foes || []).some(b => isCard(n, b)) || (reds || []).some(b => sameName(b, n)) || (party || []).some(p => sameName(p, n)));
 }

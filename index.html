@@ -8,7 +8,7 @@
 <!-- Every module this page uses, fetched at once (test/preload.test.js keeps the list right) -->
 <link rel="preconnect" href="https://script.google.com"><link rel="modulepreload" href="https://esm.sh/@owlbear-rodeo/sdk@3.1.0">
 <link rel="modulepreload" href="theme.js?v=20261226a"><link rel="modulepreload" href="logic/orbcolor.js?v=20261225a"><link rel="modulepreload" href="logic/orbterms.js?v=20261225a"><link rel="modulepreload" href="screens.js?v=20261225b"><link rel="modulepreload" href="logic/views.js"><link rel="modulepreload" href="logic/pdfdata.js"><link rel="modulepreload" href="logic/ammo.js"><link rel="modulepreload" href="logic/gear.js"><link rel="modulepreload" href="logic/dungeon.js"><link rel="modulepreload" href="logic/util.js"><link rel="modulepreload" href="logic/hands.js"><link rel="modulepreload" href="logic/kit.js"><link rel="modulepreload" href="logic/basetype.js"><link rel="modulepreload" href="logic/deal.js?v=20261226a"><link rel="modulepreload" href="shared.js"><link rel="modulepreload" href="logic/spot.js"><link rel="modulepreload" href="logic/pogring.js">
-<link rel="modulepreload" href="logic/fightonly.js"><link rel="modulepreload" href="logic/msgs.js"><link rel="modulepreload" href="logic/feeling.js"><link rel="modulepreload" href="logic/room.js"><link rel="modulepreload" href="logic/notes.js"><link rel="modulepreload" href="logic/jump.js"><link rel="modulepreload" href="logic/pnotes.js"><link rel="modulepreload" href="logic/name.js"><link rel="modulepreload" href="logic/orbpowers.js"><link rel="modulepreload" href="logic/gmview.js"><link rel="modulepreload" href="logic/encpick.js"><link rel="modulepreload" href="logic/district.js"><link rel="modulepreload" href="logic/hire.js"><link rel="modulepreload" href="logic/export.js"><link rel="modulepreload" href="logic/items.js"><link rel="modulepreload" href="rules.js?v=20261225a"><link rel="modulepreload" href="logic/combat.js"><link rel="modulepreload" href="logic/wounds.js"><link rel="modulepreload" href="logic/tokens.js"><link rel="modulepreload" href="logic/live.js"><link rel="modulepreload" href="logic/spells.js"><link rel="modulepreload" href="logic/effects.js"><link rel="modulepreload" href="logic/fix.js"><link rel="modulepreload" href="logic/chargen.js"><link rel="modulepreload" href="logic/respec.js"><link rel="modulepreload" href="logic/queue.js"><link rel="modulepreload" href="logic/sim.js"><link rel="modulepreload" href="logic/sheet.js"><link rel="modulepreload" href="logic/maps.js"><link rel="modulepreload" href="logic/npc.js"><link rel="modulepreload" href="logic/corpse.js"><link rel="modulepreload" href="logic/chargen.js?v=20261226a"><link rel="modulepreload" href="logic/confirm.js"><link rel="modulepreload" href="logic/bulk.js"><link rel="modulepreload" href="logic/xp.js"><link rel="modulepreload" href="logic/turns.js"><link rel="modulepreload" href="logic/area.js">
+<link rel="modulepreload" href="logic/fightonly.js"><link rel="modulepreload" href="logic/hostile.js"><link rel="modulepreload" href="logic/msgs.js"><link rel="modulepreload" href="logic/feeling.js"><link rel="modulepreload" href="logic/room.js"><link rel="modulepreload" href="logic/notes.js"><link rel="modulepreload" href="logic/jump.js"><link rel="modulepreload" href="logic/pnotes.js"><link rel="modulepreload" href="logic/name.js"><link rel="modulepreload" href="logic/orbpowers.js"><link rel="modulepreload" href="logic/gmview.js"><link rel="modulepreload" href="logic/encpick.js"><link rel="modulepreload" href="logic/district.js"><link rel="modulepreload" href="logic/hire.js"><link rel="modulepreload" href="logic/export.js"><link rel="modulepreload" href="logic/items.js"><link rel="modulepreload" href="rules.js?v=20261225a"><link rel="modulepreload" href="logic/combat.js"><link rel="modulepreload" href="logic/wounds.js"><link rel="modulepreload" href="logic/tokens.js"><link rel="modulepreload" href="logic/live.js"><link rel="modulepreload" href="logic/spells.js"><link rel="modulepreload" href="logic/effects.js"><link rel="modulepreload" href="logic/fix.js"><link rel="modulepreload" href="logic/chargen.js"><link rel="modulepreload" href="logic/respec.js"><link rel="modulepreload" href="logic/queue.js"><link rel="modulepreload" href="logic/sim.js"><link rel="modulepreload" href="logic/sheet.js"><link rel="modulepreload" href="logic/maps.js"><link rel="modulepreload" href="logic/npc.js"><link rel="modulepreload" href="logic/corpse.js"><link rel="modulepreload" href="logic/chargen.js?v=20261226a"><link rel="modulepreload" href="logic/confirm.js"><link rel="modulepreload" href="logic/bulk.js"><link rel="modulepreload" href="logic/xp.js"><link rel="modulepreload" href="logic/turns.js"><link rel="modulepreload" href="logic/area.js">
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Creepster&family=Luckiest+Guy&display=swap" rel="stylesheet">
 <style>
   :root { --bg:transparent; --paper:rgba(15,17,28,.55); --ink:#f1f3f9; --dim:#9aa0b8; --accent:#bb99ff; --plus:#5fd38d; --minus:#ff6b6b; }
@@ -778,10 +778,10 @@
   .dunrow { display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin:6px 0; } .dunrow > small { width:42px; font:800 9.5px system-ui; letter-spacing:.8px; color:#8b84a8; } .dunrow .xpc { padding:5px 9px; } .dunrow .duntell { flex:1; }
   .dunppl { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:4px; margin:6px 0; } .dunp { text-align:left; padding:5px 8px; border:1px solid #3a3d55; border-radius:7px; background:transparent; color:#b9bdd6; cursor:pointer; min-width:0; overflow-wrap:anywhere; } .dunp b { display:block; font:800 12px system-ui; color:#e6e3f5; } .dunp span { font:600 11px system-ui; } .dunp.bad { border-color:#7a5cff; background:#2a2440; } .dunp.out { border-color:#b9a5ff; background:#3d2a6e; color:#fff; }
   .dunsay { white-space:pre-line; font:600 12px/1.4 system-ui; color:#c9b8ff; margin-top:4px; } .dunsay.bad { color:#ffcf9a; }
-  #mo .fobar { display:flex; align-items:center; margin:0 0 10px; } #mo .fobar span { font:700 11px system-ui; letter-spacing:.8px; color:#8b84a8; margin-right:auto; } /* Dec 30: who players can aim at */
-  #mo .fobar button { font:600 12px system-ui; color:#8b84a8; background:transparent; border:1px solid #3a3d58; padding:5px 12px; min-height:28px; cursor:pointer; } #mo .fobar button:hover { color:#d9d2f5; }
-  #mo .fobar button:nth-of-type(1) { border-radius:7px 0 0 7px; } #mo .fobar button:nth-of-type(2) { border-radius:0 7px 7px 0; border-left:0; }
-  #mo .fobar button.on { color:#fff; background:#4a3d80; border-color:#6b5aa0; } #mo .fobar button.on[data-fo="1"] { background:#7a2338; border-color:#b0405c; }
+  #mo .fobar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 10px; } #mo .fobar span { font:700 11px system-ui; letter-spacing:.8px; color:#8b84a8; margin-left:auto; } /* Dec 30: hostiles red, who players can aim at */
+  #mo .fobar > div { display:flex; } #mo .fobar button { font:600 12px system-ui; color:#a9a2c6; background:transparent; border:1px solid #3a3d58; border-radius:7px; padding:5px 12px; min-height:28px; cursor:pointer; } #mo .fobar button:hover { color:#d9d2f5; border-color:#6b5aa0; }
+  #mo .fobar [data-fo="0"] { border-radius:7px 0 0 7px; } #mo .fobar [data-fo="1"] { border-radius:0 7px 7px 0; margin-left:-1px; }
+  #mo .fobar button.on { color:#fff; background:#4a3d80; border-color:#6b5aa0; } #mo .fobar #hosRed { color:#ff8b98; border-color:#7a2f40; } #mo .fobar #hosRed.on { color:#fff; background:#7a2338; border-color:#b0405c; }
   #mo .glay { margin:0 0 12px; } #mo .gsec { font:800 12px system-ui; letter-spacing:1.2px; color:#a99be0; margin:4px 0 6px; padding-bottom:4px; border-bottom:1px solid #2f3350; cursor:default;  display:flex; align-items:center; }
   #mo .gscrbtn { margin-left:auto; font:500 11px system-ui; letter-spacing:.3px; color:#8b84a8; background:transparent; border:1px solid #3a3d58; border-radius:6px; padding:2px 8px; cursor:pointer; } #mo .gscrbtn.on { color:#d9d2f5; border-color:#6b5aa0; background:#2a2440; } #mo .gscrbtn:hover { color:#c9c0f0; border-color:#5b4f9a; background:#24223a; }
   .mapdrop { display:flex; flex-direction:column; align-items:center; gap:4px; padding:22px 10px; border:2px dashed #4a4470; border-radius:10px; color:var(--ink); text-align:center; cursor:pointer; transition:border-color .2s, background .2s; }
@@ -1454,7 +1454,7 @@ themeWatch(OBR);
 import { screenWatch, screenPick, screenNow, screenSeen, screenSet } from "./screens.js?v=20261225b";
 import { screenStep, panelSize } from "./logic/views.js";
 import { pdfData, pdfName } from "./logic/pdfdata.js";
-import { CLK_FLAG, clocksOpen, clocksToggle, notesShow, msgSendRoom, NS, KEEP, looseName, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, CWSTATE, CWNO, askReroll, POWER_CARDS, cardOf, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, memOf, HIDDEN, guardRoom, SPOT_KEYS, spotOpened, spotWant, spotApply, spotStartH, spotHideUnder, msgHistHtml, MSG_HIST_CSS, clockBind, clockFollow, myNotesGet, myNotesSet, msgSaveBind, pnTabKeep, msgDing, msgDingListen, msgTyping, pnHidGet, pnHidSet } from "./shared.js";
+import { setRing, ringBack, CLK_FLAG, clocksOpen, clocksToggle, notesShow, msgSendRoom, NS, KEEP, looseName, rollKey, allRolls, clearBtn, bindClear, CLEAR_CSS, fmt, INIT, initEntries, rollLine, ROLL_CSS, rollLog, LOG_MAX, bindReroll, replacedIds, RRREQ, CWREQ, CWSTATE, CWNO, askReroll, POWER_CARDS, cardOf, sameName, sdResult, MARK_ITEM, DEFAULT_MARKS, initMove, turnNames, memOf, HIDDEN, guardRoom, SPOT_KEYS, spotOpened, spotWant, spotApply, spotStartH, spotHideUnder, msgHistHtml, MSG_HIST_CSS, clockBind, clockFollow, myNotesGet, myNotesSet, msgSaveBind, pnTabKeep, msgDing, msgDingListen, msgTyping, pnHidGet, pnHidSet } from "./shared.js";
 import { pnotesFromRows, pnoteSplit, myNotesAdd, myNotesDel, pnotesHtml, PNOTES_CSS, pnoteEdit, pnotesToolsHtml, PNOTES_TOOLS_CSS, pnHideAdd, pnoteStore } from "./logic/pnotes.js";
 guardRoom(OBR, (t) => OBR.player.getRole().then(r => { if (r === "GM") OBR.notification.show(t, "ERROR"); }).catch(() => {}));
 // Dec 6 (Jake: orange messages vanish too fast to read): every orange (WARNING) / red (ERROR) notice is also kept, newest
@@ -1511,7 +1511,8 @@ import { xpRows, xpAward, attendFrom, groupOk, sessionSheet, attendWho } from ".
 import { startBuys, clearHands, SHOP_SOLD, stockLeft, stockSell, isThrownItem, grenadeInfo, isBag, isHeel, heelOn, inHeel, hideInHeel, LOAD_MAX, sizePicks, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, gearUndoOk, GEAR_UNDO_MS, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, CREDITS_MAX, keepPins, healItemTap, isHealItem, healItemSteps, healItemOk, healUsedUp, ZERO_SHOP, isSpareSec, spareNote, startShop, shopSections } from "./logic/gear.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow, initReorder, isTurnOf } from "./logic/turns.js";
 import { withinFt, bulletStopAllyOn } from "./logic/area.js";
-import { FIGHTONLY, fightOnly } from "./logic/fightonly.js";
+import { FIGHTONLY, fightOnly, foPals, foAdd } from "./logic/fightonly.js";
+import { hostileToks, ringFriends, ringFoes, friendsOf, redState } from "./logic/hostile.js";
 import { groupTargets, TOKEN_RINGS, TOKEN_FT, tokenName, tokenKey, isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, selTargetNames, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList , swapPlan} from "./logic/tokens.js";
 
 const $ = (id) => document.getElementById(id);
@@ -7582,7 +7583,7 @@ function fightOdds() {
 }
 function drawMonsters() {
   const v = monVals || [], c = (row, i) => String(v[row]?.[i] ?? "").trim();
-  try { montagsPublish(v); } catch {}
+  try { montagsPublish(v); } catch {} hosDraw().catch(() => {});
   // INITIATIVE, then the tools in order of use (Jake, Nov 25). Auto-roll monsters moved to the bottom, under AUTO DAMAGE.
   let html = `<div class="initbox"><div class="sec initsec">INITIATIVE<span class="inittools"><span id="gmHealW" style="display:inline-flex;align-items:center;gap:6px"><button id="gmHeal" class="sref hist" title="Clear every wound and Dead on every monster in this encounter (asks first)">✚ Clear monster wounds</button></span><button id="gmClr" class="sref hist" title="Take every condition (Dead, Unconscious, your own) off every token on this map">✕ Clear conditions</button><button id="gmPty" class="sref hist" title="Pop the Party view out beside the map (tap again to close it)">${REF_SVG}Party</button><button class="sref hist" data-k="__rolls" title="Open Roll History beside the map">${REF_SVG}Roll History</button><button id="gmReset" class="sref hist" title="Fresh for a new fight (tap twice): every wound off (monsters and party, Dead too), every condition and Combat Option effect off, the fight ended, New Day for everyone, then COP to full">⟳ Reset for Battle</button></span></div>
     <div class="g2"><button id="iCall" class="sbtn" title="Start a fight: new initiative, everyone's COP to full, and the monsters roll">⚔ CALL FOR INITIATIVE &amp; ROLL MONSTERS</button><button id="iOrd" class="sbtn" title="Initiative order only, no monsters and no COP (out of combat: a chase, a race, who acts first)">CALL FOR INITIATIVE</button></div>
@@ -9800,19 +9801,46 @@ async function mapPicks(self) {
   try { if (standalone) return []; const sel = (await OBR.player.getSelection()) || []; if (!sel.length) return [];
     const l = selTargetNames(await OBR.scene.items.getItems(sel), self); return sameName(self, myChar()) ? await inFight(l) : l; } catch { return []; }
 }
-// Dec 30 (Jake): TARGETS: Fight only, the GM's switch at the top of FIGHT (logic/fightonly.js): a character aims at the party and the monsters in initiative
+// Dec 30 (Jake): TARGETS: Fight only, the GM's switch at the top of FIGHT (logic/fightonly.js): a character aims at the friendly side (party,
+// NPCs, tokens with the Party ring) and the encounter's monsters. The GM's panel shares the friendly names; MONTAGS already shares the monsters.
+let ringPal = [], ringRed = []; // tokens wearing the Party ring / a red one put on by hand, as of the last target list (rules: logic/hostile.js)
+const ringPals = async () => { try { const it = await OBR.scene.items.getItems(); ringPal = ringFriends(it); ringRed = ringFoes(it); } catch {} };
+const encFoes = (md) => { const t = md?.[MONTAGS] || montags || {}; return [...(t.up || []), ...(t.down || [])]; }; // the encounter selected on the GM's screen, only that one
+const npcNames = () => (cache.get(ck("chars")) || []).filter(c => npcs.includes(c?.id)).map(c => pCell(c.values || [], "C3") || c.name).filter(Boolean);
+const allyNames = () => friendsOf({ sheets: [...partyNamesNow(), ...charNames(), ...foPals(actMd || lastMd)], npcs: npcNames(), pals: ringPal, reds: ringRed, cards: encFoes(actMd || lastMd) });
+const charNames = () => (cache.get(ck("chars")) || []).map(c => pCell(c.values || [], "C3") || c.name).filter(Boolean); // everyone with a sheet: NPCs and off the table too
 async function inFight(names) {
-  const md = await OBR.room.getMetadata(); return fightOnly(names, { on: !!md[FIGHTONLY], open: !!md[INIT]?.open, entries: initEntries(md), party: (partyNow() || []).map(c => pCell(c.values || [], "C3")) });
+  const md = await OBR.room.getMetadata(); await ringPals();
+  return fightOnly(names, { on: !!md[FIGHTONLY], foes: encFoes(md), reds: ringRed, party: [...foPals(md), ...charNames(), ...partyNamesNow(), ...ringPal] });
 }
 let foOn = false, foKey = "";
 function foDraw() { document.querySelectorAll("#foBar [data-fo]").forEach(b => { const on = (b.dataset.fo === "1") === foOn; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); }
 function foSync(md) { // the switch or the fight changed: the switch and the target row follow
-  foOn = !!md?.[FIGHTONLY]; foDraw(); const k = foOn ? JSON.stringify([!!md[INIT]?.open, initEntries(md).map(e => [e.name, e.mem])]) : ""; if (k === foKey) return; foKey = k; pTgtDraw().catch(() => {}); }
+  foOn = !!md?.[FIGHTONLY]; foDraw(); foShare(md); const t = md?.[MONTAGS] || {}, k = foOn ? JSON.stringify([t.up, t.down, foPals(md)]) : "";
+  if (k === foKey) return; foKey = k; pTgtDraw().catch(() => {}); }
+function foShare(md) { if (!isGM || standalone || PARTYPOP || UPLINK || FULLSHEET || !md?.[FIGHTONLY]) return; const p = foAdd(foPals(md), charNames()); if (p) OBR.room.setMetadata({ [FIGHTONLY]: { p } }).catch(() => {}); }
 async function foSet(on) { if (on === foOn) return; const was = foOn; foOn = on; foDraw(); if (standalone) return;
-  try { await OBR.room.setMetadata({ [FIGHTONLY]: on ? 1 : undefined }); } catch (x) { foOn = was; foDraw(); gmNote("The target switch didn't go through: " + (x?.message || x), "WARNING"); } }
-function foBar() { const d = document.createElement("div"); d.id = "foBar"; d.className = "fobar"; d.setAttribute("role", "group"); d.setAttribute("aria-label", "Who players can target");
-  d.innerHTML = `<span>PLAYERS CAN TARGET</span><button data-fo="0" title="Players can aim at any token they can see.">Anyone</button><button data-fo="1" title="Players can aim only at the party and the monsters in initiative. Starts working once initiative is rolled.">Fight only</button>`;
-  d.querySelectorAll("[data-fo]").forEach(b => b.onclick = () => foSet(b.dataset.fo === "1")); return d; }
+  try { await OBR.room.setMetadata({ [FIGHTONLY]: on ? { p: foAdd([], charNames()) || [] } : undefined }); } catch (x) { foOn = was; foDraw(); gmNote("The target switch didn't go through: " + (x?.message || x), "WARNING"); } }
+function foBar() { const d = document.createElement("div"); d.id = "foBar"; d.className = "fobar";
+  d.innerHTML = `<button id="hosRed">Turn hostiles red</button><span>TARGETS</span><div role="group" aria-label="Who players can target"><button data-fo="0" title="Players can aim at any token they can see.">Anyone</button><button data-fo="1" title="Players can aim at everyone friendly (party, NPCs, any token with the Party ring) and every enemy (the encounter picked below, and anyone you gave a red ring). Bystanders stay off their lists.">Fight only</button></div>`;
+  d.querySelectorAll("[data-fo]").forEach(b => b.onclick = () => foSet(b.dataset.fo === "1")); d.querySelector("#hosRed").onclick = hosTap;
+  if (!standalone && !hosSub) { hosSub = true; OBR.scene.items.onChange((items) => { clearTimeout(hosT); hosT = setTimeout(() => hosDraw(items), 400); }); }
+  setTimeout(() => hosDraw().catch(() => {}), 0); return d; }
+// TURN HOSTILES RED (Jake, Dec 30): every token of the encounter that's picked gets the red ring; tap again and each gets its own ring back
+let hosSub = false, hosT = 0, hosBusy = false;
+const hosCards = () => { const v = monVals || [], h = v.findIndex(r => String(r?.[0] || "").trim().toLowerCase() === "name"); return h < 0 ? [] : v.slice(h + 1).map(r => String(r?.[0] ?? "").trim()).filter(Boolean); }; // dead ones too, so they stay red
+async function hosNow(items) { if (standalone || !(await OBR.scene.isReady())) return null; const all = items || await OBR.scene.items.getItems();
+  const toks = hostileToks(all, hosCards()); return { toks, ...redState(all, toks) }; }
+async function hosDraw(items) { const b = $("hosRed"); if (!b) return; let on = false; try { on = !!(await hosNow(items))?.on; } catch {}
+  b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.textContent = on ? "Hostiles are red" : "Turn hostiles red";
+  b.title = on ? "Tap to give them their own rings back." : "Puts the red ring on every token of the encounter picked below. Nobody else is touched."; }
+async function hosTap() { if (hosBusy) return; hosBusy = true;
+  try { const h = await hosNow(); if (!h) return gmNote("Open a scene on the map first.", "WARNING");
+    if (h.on) await ringBack(OBR, h.mine);
+    else if (h.todo.length) { if (h.stale.length) await ringBack(OBR, h.stale); // left from the last encounter
+      await setRing(OBR, buildImage, h.todo, "red", false, true); gmNote(`${h.todo.length} hostile${h.todo.length > 1 ? "s" : ""} turned red.`, "SUCCESS"); }
+    else gmNote(h.toks.length ? "They're all red already." : hosCards().length ? "None of this encounter's monsters are on the map." : "Pick an encounter first: its monsters are the hostiles.", "INFO");
+  } catch (x) { gmNote("The rings didn't change: " + (x?.message || x), "WARNING"); } finally { hosBusy = false; } await hosDraw(); }
 async function pTgtNames() {
   try { if (!(await OBR.scene.isReady())) return [];
     const toks = await OBR.scene.items.getItems(i => isToken(i) && (isGM || i.visible !== false)); // the GM can aim at hidden monsters too (Dec 1)
@@ -9851,7 +9879,7 @@ const partyNamesNow = () => [...(partyNow() || []).map(c => pCell(c.values || []
 function tgtState(n) { try { if (deadAny(n)) return "dead"; if (downAny(n)) return "down"; } catch {} return ""; }
 // o.mon: a monster is attacking, so the party are its enemies (listed first, in the enemy colour)
 const tgtEntries = (names, o = {}) => o.raw ? (names || []).map(n => ({ n, raw: 1 }))
-  : targetList(names, partyNamesNow(), tgtState, o.mon ? !o.allies : !!o.allies).map(x => ({ ...x, foe: o.mon ? x.pal : !x.pal }));
+  : targetList(names, allyNames(), tgtState, o.mon ? !o.allies : !!o.allies).map(x => ({ ...x, foe: o.mon ? x.pal : !x.pal }));
 const KILL_TAG = `<span class="kill">DOWN · ANY HIT WILL KILL</span>`;
 function tgtSections(list, btn) { // ENEMIES / ALLIES headings when a picker has both
   const both = list.some(x => x.foe) && list.some(x => !x.foe && !x.raw); let last = null;
@@ -9912,7 +9940,7 @@ async function areaNames(attacker) {
   try { if (!(await OBR.scene.isReady())) return [];
     const toks = await OBR.scene.items.getItems(i => isToken(i) && (isGM || i.visible !== false));
     let names = [...new Set(toks.map(t => String(t.name || "").trim()).filter(n => n && !sameName(n, attacker)))]; const pcs = partyNow().map(c => pCell(c.values || [], "C3"));
-    if (sameName(attacker, myChar())) names = await inFight(names); // a monster's own area attack still hits anyone
+    if (sameName(attacker, myChar())) names = await inFight(names); else await ringPals(); // a monster's own area attack still hits anyone
     const isPc = (n) => pcs.some(p => sameName(p, n) || nm(p).startsWith(nm(n)) || nm(n).startsWith(nm(p)));
     const monFirst = !partyNow().some(c => sameName(pCell(c.values || [], "C3"), attacker));
     return names.sort((a, b) => (monFirst ? isPc(b) - isPc(a) : isPc(a) - isPc(b)) || a.localeCompare(b)); } catch { return []; }
@@ -10033,8 +10061,8 @@ async function pTgtDraw() {
   // Dec 10 (Jake): TARGETS ON / OFF slides the row open and shut (it was popping in and out and shoving everything
   // below it). Hidden, not emptied, so the slide-shut has something to fold away (SLIDE has #ptgt).
   if (!pTgtOn()) { tgtGlow([]); box.hidden = true; return; } // switched off with TARGETS: OFF by CAMERA FOLLOW
-  const partyL = [...(partyNow() || []).map(c => pCell(c.values || [], "C3")), ...initEntries(actMd || lastMd || {}).filter(e => e.pc).map(e => e.name)];
-  const ents = targetList(enemyNames(await pTgtNames(), partyL), partyL, tgtState); // Dec 3: enemies only; Dec 6: no dead, downed flagged
+  const onMap = await pTgtNames(), pals = allyNames(), table = partyNamesNow(), partyL = pals.filter(n => table.some(p => sameName(p, n)) || onMap.some(m => sameName(m, n))); // Dec 30: NPCs and Party-ring tokens on the map are friends too
+  const ents = targetList(enemyNames(onMap, partyL), partyL, tgtState); // Dec 3: enemies only; Dec 6: no dead, downed flagged
   const foes = ents.map(x => x.n), downN = new Set(ents.filter(x => x.down).map(x => x.n));
   // Dec 7 (Jake): the party comes after the enemies, so heals and help spells can be aimed at a friend (you included)
   const me = myChar(), allies = [...new Set([me, ...partyL].filter(Boolean))].filter((n, i, a) => a.findIndex(x => sameName(x, n)) === i && !foes.some(f => sameName(f, n)) && tgtState(n) !== "dead");

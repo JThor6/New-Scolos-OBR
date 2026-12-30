@@ -660,7 +660,7 @@ export const pnHidSet = (room, l) => { try { localStorage.setItem("ns.pnHide@" +
 // Pog ring colors (Jake, Dec 30): puts the color `key` (logic/pogring.js) around these tokens for everyone; "" takes it off.
 // A player who isn't allowed to change attachments asks the GM's background page (RING_REQ) instead.
 export const RING_REQ = "com.newscolos.ringreq";
-export async function setRing(OBR, buildImage, ids, key, seenOnly) {
+export async function setRing(OBR, buildImage, ids, key, seenOnly, hr) { // hr: put on by "Turn hostiles red", which remembers the ring it covers (`was`) for ringBack
   const toks = (await OBR.scene.items.getItems(ids)).filter(t => t.type === "IMAGE" && !t.metadata?.[RING_ITEM] && (!seenOnly || t.visible));
   const on = new Set(toks.map(t => t.id)), all = await OBR.scene.items.getItems(i => !!i.metadata?.[RING_ITEM] && on.has(i.attachedTo));
   const dpi = await OBR.scene.grid.getDpi(), url = new URL(`rings/${key}.png`, location.href).href, swap = [], del = [], add = [];
@@ -669,9 +669,14 @@ export async function setRing(OBR, buildImage, ids, key, seenOnly) {
     if (p.swap) swap.push(p.swap); del.push(...p.del); if (!p.add) continue;
     const s = ringSpot(t, dpi);
     add.push(buildImage({ url, mime: "image/png", width: 512, height: 512 }, { dpi: 512 * dpi / s.size, offset: { x: 256, y: 256 } }).position({ x: s.x, y: s.y }).rotation(t.rotation || 0)
-      .attachedTo(t.id).layer("ATTACHMENT").locked(true).disableHit(true).visible(t.visible).name("Ring").metadata({ [RING_ITEM]: { tag: "ring", key } }).build());
+      .attachedTo(t.id).layer("ATTACHMENT").locked(true).disableHit(true).visible(t.visible).name("Ring").metadata({ [RING_ITEM]: { tag: "ring", key, ...(hr ? { hr: 1, was: "" } : {}) } }).build());
   }
-  if (swap.length) await OBR.scene.items.updateItems(swap, (ds) => ds.forEach(d => { d.image.url = url; d.metadata[RING_ITEM] = { tag: "ring", key }; }));
+  if (swap.length) await OBR.scene.items.updateItems(swap, (ds) => ds.forEach(d => { d.image.url = url; d.metadata[RING_ITEM] = { tag: "ring", key, ...(hr ? { hr: 1, was: d.metadata[RING_ITEM].key || "" } : {}) }; }));
   if (add.length) await OBR.scene.items.addItems(add);
+  if (del.length) await OBR.scene.items.deleteItems(del);
+}
+export async function ringBack(OBR, ringIds) { // undoes "Turn hostiles red": the ring from before, or none
+  const rings = await OBR.scene.items.getItems(ringIds), back = rings.filter(r => r.metadata[RING_ITEM]?.was).map(r => r.id), del = rings.filter(r => !r.metadata[RING_ITEM]?.was).map(r => r.id);
+  if (back.length) await OBR.scene.items.updateItems(back, (ds) => ds.forEach(d => { const key = d.metadata[RING_ITEM].was; d.image.url = new URL(`rings/${key}.png`, location.href).href; d.metadata[RING_ITEM] = { tag: "ring", key }; }));
   if (del.length) await OBR.scene.items.deleteItems(del);
 }

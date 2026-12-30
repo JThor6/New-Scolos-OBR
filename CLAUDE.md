@@ -26,7 +26,8 @@ Party pop-out; the other `.html` files are Owlbear pop-ups and the background pa
   - `confirm.js`: tap-twice buttons; `turns.js`: moving the initiative turn; `tokens.js`: monster tokens and HIDE
   - `pogring.js`: pog ring colors, picked at the top of the right-click Mark panel (`marks.html`). It must be the SAME ring as every pog, only recolored:
     `setRing` (shared.js) puts `rings/<key>.png` (the ring alone, made from drawPog by `test/make-rings.mjs`) over the printed one, for everyone. A player without attachment rights asks the GM's background page (`RING_REQ`)
-  - `fightonly.js`: "Players can target: Anyone / Fight only" at the very top of FIGHT (`foBar`, `inFight` in index.html; room key `com.newscolos/fightonly`). Only characters' picks are limited, never monsters'
+  - `fightonly.js` / `hostile.js`: the strip at the very top of FIGHT (`foBar`): "Turn hostiles red" (`hosTap`: red ring on every token of the picked encounter, tap again to undo) and
+    "Targets: Anyone / Fight only" (`inFight`; room key `com.newscolos/fightonly`). Friendly = anyone with a character sheet + tokens wearing the Party ring. Only characters' picks are limited, never monsters'
   - `views.js`: computer / tablet / phone modes (`screens.js` applies them to a page)
   - `pdfdata.js` / `pdfsheet.js`: the printed character sheet, gathered and drawn in the browser (`vendor/` = pdf-lib and
     fontkit, `fonts/` = headings). Only Mages and Priests get page 2. The Sheet Bridge's old exportPdf is no longer used.
