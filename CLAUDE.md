@@ -43,6 +43,7 @@ Party pop-out; the other `.html` files are Owlbear pop-ups and the background pa
   NEXT shows on the bar before the room answers (`holdTurn` in `turns.js`). The background page opens the bar once per fight (`barKey`); the bar updates itself.
 - Session Notes: ONE section at a time with a list and ◀ / NEXT (`notesHtml`, `notesShow` in shared.js, `ns.notesSec`). Never go back to a
   button per section: 36 of them left Jake no room to read (Dec 28). The campaign / sheet pickers sit under the notes.
+- Clocks inside a section (Dec 30): a section whose text has a line `CLOCK: <name>`, or names a clock, shows it at its top, sticky (`clocksIn` in notes.js). Jake never leaves a section to tick a clock.
 - Clocks window (`clocks.html`, `clocksToggle` / `clocksOpen` in shared.js): slim, every clock at once, own spot left of the upper-right corner. In Orb
   Psalm it also shows the dungeon (`ns.dunView`) with an HOUR button (`ns.dunReq`, done by the GM's panel).
 - Remembered in the browser: `drawOpen` (open / shut sections, `ns.folds`), `ns.lastTab`. Room storage is ~16 kB for

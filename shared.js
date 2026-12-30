@@ -531,6 +531,8 @@ if (typeof document !== "undefined" && document.addEventListener) document.addEv
 const CLOCK_BRIDGE = "https://script.google.com/macros/s/AKfycbx5cjtXVGyFeoQx0EzJ-47gk4uXT6mXdgs90zaBmUB-zctUFm6OxD8fyWZWWuUQT0ua/exec";
 export function clockPaint(card, boxes) {
   if (!card) return;
+  // Dec 30: the same clock can sit in a section and in CLOCKS: every copy on the page is painted
+  if (!card._twin) for (const c of card.closest?.(".npage")?.querySelectorAll(".nclk") || []) if (c !== card && c.dataset.clk === card.dataset.clk) { c._twin = true; clockPaint(c, boxes); c._twin = false; }
   const n = boxes.length, on = boxes.filter(Boolean).length, full = n > 0 && on === n;
   card.classList.toggle("full", full);
   card.querySelectorAll(".nclk-b").forEach((b, i) => { b.classList.toggle("on", !!boxes[i]); b.title = boxes[i] && i + 1 === on ? "Untick" : "Tick to " + (i + 1); });
@@ -575,6 +577,7 @@ export async function clocksToggle(OBR) {
 export function clockBind(root, ctx, onTick) {
   if (!root || root._clk) return; root._clk = true;
   root.addEventListener("click", (e) => {
+    const nm = e.target.closest(".nclkin .nclk-name"); if (nm) { nm.closest(".nclk").classList.toggle("show"); return; } // in a section: tap the name for what ticks it
     const hit = e.target.closest("[data-k]"), card = hit?.closest(".nclk"); if (!card || !root.contains(card)) return;
     e.preventDefault(); e.stopPropagation();
     const c = ctx() || {}; if (!c.sid) return;

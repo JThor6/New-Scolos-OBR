@@ -130,3 +130,12 @@ test("Dec 28: labels in capitals stand out in a section's text; ordinary sentenc
   assert.deepEqual(t("WANTS: her ship back.\nPHASE 1: THE DEAL BREAKS (starts the fight)\nPHASE 1: THE DEAL BREAKS\nRaxx: hello\nA. THE SCROLL ANSWERS. The second"), ["WANTS:", "PHASE 1:", "PHASE 1: THE DEAL BREAKS"]);
   assert.doesNotMatch(notesText("WANTS: x"), /nlab/);
 });
+// Dec 30 (Jake: "if I have to flip back and forth between clocks and then a section in the notes, it's going to be really stupid")
+test("clocks show inside the section that names them, and still in CLOCKS", () => {
+  const b = notesFrom([["", "Title", "x"], ["", "THE BOOTH", "Shoot.\nCLOCK: The doors are closing\nRun."], ["", "Ending", "Read it."], ["", "Phase 2", "When THE DOORS ARE CLOSING fills, run."],
+    ["", "The doors are closing", "Ticks: each round. Full: sealed.", "TRUE", "FALSE"], ["", "Spare clock", "Rename", "FALSE", "FALSE"]]);
+  const h = notesHtml(b), sec = h.split('<div class="nsec"').slice(1);
+  assert.equal((h.match(/data-clk="r5c4"/g) || []).length, 3); // the booth, phase 2 and CLOCKS
+  assert.match(sec[0], /nclkin[\s\S]*data-clk="r5c4"[\s\S]*Shoot\.\nRun\./); assert.doesNotMatch(sec[0], /CLOCK: The doors/); // the marker line itself isn't shown
+  assert.doesNotMatch(sec[1], /data-clk/); assert.match(sec[2], /data-clk/);
+});

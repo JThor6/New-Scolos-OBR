@@ -75,6 +75,12 @@ export function notesText(s, labels = false) {
 export const notesChip = (h) => String(h || "").replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s+/g, " ").trim() || String(h || "");
 // Dec 28 (Jake): the player glossary is written in Discord's own formatting, and this copies it as written
 export const forDiscord = (h) => /glossary|discord/i.test(String(h || ""));
+// Dec 30 (Jake): the clocks a section uses sit at its top and stay there while he scrolls, so he never leaves the section to tick one.
+// A section uses a clock when its text has a line "CLOCK: <name>" (that line isn't shown) or the clock's name written as is or in CAPITALS.
+const CLOCK_LINE = /^[ \t]*CLOCK:.*(?:\n|$)/gm;
+const clocksIn = (b, clocks) => { const t = `${b.h}\n${b.t}`, own = [...b.t.matchAll(CLOCK_LINE)].map(m => m[0].toLowerCase());
+  const l = clocks.filter(c => own.some(x => x.includes(c.h.toLowerCase())) || t.includes(c.h) || t.includes(c.h.toUpperCase()));
+  return l.length ? `<div class="nclkin">${l.map(clockHtml).join("")}</div>` : ""; };
 export function notesHtml(blocks) {
   if (!blocks || !blocks.length) return `<div class="nempty">This session sheet's notes tab is empty.</div>`;
   const esc = (x) => String(x ?? "").replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
@@ -85,7 +91,7 @@ export function notesHtml(blocks) {
   for (const b of blocks) {
     if (b.title) continue;
     if (b.clk || (clocks.length && CLOCKS_HEAD.test(b.h))) { if (!put && clocks.length) { put = true; items.push({ h: "CLOCKS", html: `<div class="nblk nclks"><div class="nh">CLOCKS</div>${clocks.map(clockHtml).join("")}</div>` }); } continue; }
-    if (b.t) items.push({ h: b.h, html: `<div class="nblk"><div class="nh">${notesText(b.h)}${forDiscord(b.h) ? `<button class="ncopy" data-ncopy="${esc(b.t)}" title="Copies it with Discord's bold and lines, ready to paste">COPY FOR DISCORD</button>` : ""}</div><div class="ntx">${notesText(b.t, true)}</div></div>` });
+    if (b.t) items.push({ h: b.h, html: `${clocksIn(b, clocks)}<div class="nblk"><div class="nh">${notesText(b.h)}${forDiscord(b.h) ? `<button class="ncopy" data-ncopy="${esc(b.t)}" title="Copies it with Discord's bold and lines, ready to paste">COPY FOR DISCORD</button>` : ""}</div><div class="ntx">${notesText(b.t.replace(CLOCK_LINE, ""), true)}</div></div>` });
   }
   const top = blocks.filter(b => b.title).map(b => `<div class="ntitle">${notesText(b.h)}</div>${b.t ? `<div class="ntx nlead">${notesText(b.t)}</div>` : ""}`).join("");
   const secs = items.map((b, i) => `<div class="nsec" data-n="${i}"${i ? " hidden" : ""}>${b.html}</div>`).join("");
@@ -109,6 +115,11 @@ export const NOTES_CSS = `.ntitle { font:800 14px system-ui; letter-spacing:1px;
   .nnav .ngo { flex:none; padding:7px 12px; border-radius:7px; border:1px solid #5b4f9a; background:#24223a; color:#e4dcff; font:800 12px system-ui; cursor:pointer; } .nnav .ngo:hover { background:#2c2548; } .nnav .ngo:disabled { opacity:.35; cursor:default; }
   .npage [hidden] { display:none !important; } .npage .nblk { margin:0; } .npage .ntx { font-size:14px; line-height:1.45; } .npage .nsec + .nsec { margin-top:9px; } .ntx .nlab { color:#d3c4ff; }
   .nclks .nh { margin-bottom:6px; }
+  .nclkin { position:sticky; top:42px; z-index:1; margin:0 0 7px; background:#1b1830; } .nclkin .nclk { padding:6px 9px; margin-top:4px; background:#141124; border-radius:8px; } .nclkin .nclk:first-child { margin-top:0; }
+  .nclkin .nclk-dial, .nclkin .nclk-desc, .nclkin .nclk-when { display:none; } .nclkin .nclk.show .nclk-desc, .nclkin .nclk.show .nclk-when { display:block; } .nclkin .nclk.show .nclk-when { margin-bottom:2px; }
+  .nclkin .nclk-main { display:grid; grid-template-columns:1fr auto; column-gap:8px; align-items:center; } .nclkin .nclk-top { grid-column:1; } .nclkin .nclk-row { grid-column:2; margin:0; gap:5px; } .nclkin .nclk-desc, .nclkin .nclk-when, .nclkin .nclk-msg { grid-column:1 / 3; margin-top:5px; }
+  .nclkin .nclk-name { font-size:12.5px; cursor:pointer; } .nclkin .nclk-name::before { content:"▸ "; color:#8f86c4; } .nclkin .nclk.show .nclk-name::before { content:"▾ "; } .nclkin .nclk-ct { padding:1px 7px; font-size:11px; }
+  .nclkin .nclk-b { width:26px; height:26px; } .nclkin .nclk-b.on::after { left:7px; top:2px; }
   .nclk { display:flex; gap:12px; align-items:flex-start; padding:10px; border-radius:10px; background:rgba(12,10,22,.6); border:1px solid #3b3560; margin-top:7px; transition:border-color .2s, background .2s, box-shadow .2s; }
   .nclk:first-of-type { margin-top:0; }
   .nclk-dial { width:58px; height:58px; flex:none; cursor:pointer; }
