@@ -29,7 +29,7 @@
 import OBR, { buildImage, buildLabel } from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
 import { themeWatch } from "./theme.js?v=20261226a"; themeWatch(OBR);
 import { MARKS, MARK_ITEM, DEFAULT_MARKS, markList, marksAdd, guardRoom, setRing, RING_REQ } from "./shared.js";
-import { RINGS, RING_ITEM } from "./logic/ring.js";
+import { RINGS, RING_ITEM } from "./logic/pogring.js";
 guardRoom(OBR);
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));

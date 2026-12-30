@@ -1,6 +1,6 @@
 // Makes rings/<key>.png from drawPog in index.html (only the ring, see-through middle). Run after changing the ring's look:
 //   node test/make-rings.mjs <path to a chromium> <folder with playwright in node_modules>
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs"; import { createRequire } from "node:module"; import { RINGS } from "../logic/ring.js";
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs"; import { createRequire } from "node:module"; import { RINGS } from "../logic/pogring.js";
 const [exe, mods] = process.argv.slice(2), { chromium } = createRequire(mods + "/x.js")("playwright");
 const src = readFileSync(new URL("../index.html", import.meta.url), "utf8"), i = src.indexOf("function drawPog("), fn = src.slice(i, src.indexOf("\n}\n", i) + 2);
 const b = await chromium.launch({ executablePath: exe }), p = await b.newPage(); mkdirSync(new URL("../rings/", import.meta.url), { recursive: true });

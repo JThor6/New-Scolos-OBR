@@ -1,5 +1,5 @@
 import { test } from "node:test"; import assert from "node:assert/strict"; import { readFileSync } from "node:fs";
-import { RINGS, isRing, ringSpot, ringPlan } from "../logic/ring.js";
+import { RINGS, isRing, ringSpot, ringPlan } from "../logic/pogring.js";
 const pog = (o = {}) => ({ image: { width: 512, height: 512 }, grid: { dpi: 512, offset: { x: 256, y: 256 } }, position: { x: 300, y: 450 }, scale: { x: 1, y: 1 }, rotation: 0, ...o });
 test("every color has its ring picture, 512 square, see-through", () => {
   for (const [k] of RINGS) { const b = readFileSync(new URL(`../rings/${k}.png`, import.meta.url)); assert.equal(b.readUInt32BE(16), 512); assert.equal(b.readUInt32BE(20), 512); assert.equal(b[25], 6); }

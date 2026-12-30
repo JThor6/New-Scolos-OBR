@@ -24,7 +24,7 @@ Party pop-out; the other `.html` files are Owlbear pop-ups and the background pa
   - `chargen.js`: Character Creator rules
   - `sim.js`: fight simulator (party vs an encounter, many runs, difficulty rating)
   - `confirm.js`: tap-twice buttons; `turns.js`: moving the initiative turn; `tokens.js`: monster tokens and HIDE
-  - `ring.js`: pog ring colors, picked at the top of the right-click Mark panel (`marks.html`). It must be the SAME ring as every pog, only recolored:
+  - `pogring.js`: pog ring colors, picked at the top of the right-click Mark panel (`marks.html`). It must be the SAME ring as every pog, only recolored:
     `setRing` (shared.js) puts `rings/<key>.png` (the ring alone, made from drawPog by `test/make-rings.mjs`) over the printed one, for everyone. A player without attachment rights asks the GM's background page (`RING_REQ`)
   - `fightonly.js`: "Players can target: Anyone / Fight only" at the very top of FIGHT (`foBar`, `inFight` in index.html; room key `com.newscolos/fightonly`). Only characters' picks are limited, never monsters'
   - `views.js`: computer / tablet / phone modes (`screens.js` applies them to a page)
@@ -47,6 +47,9 @@ Party pop-out; the other `.html` files are Owlbear pop-ups and the background pa
   everything: `room.js` trims it, rolls older than 10 minutes leave the room (`rollsPatch`).
 - Two copies of a module: go.html loads the page's imports as `file.js?t=…`, while modules import each other plain. A setting kept in a
   plain top-level `let` only reaches one copy, so shared modes live on `globalThis` (`handsMode`, `ammoMode`). Test with a `?t=1` import.
+- **Old copies in the browser (Dec 30, the whole panel stuck on "Loading…"):** go.html only refreshes the page's own imports. A file imported by another
+  module (shared.js → logic/pogring.js) can be up to 10 minutes old. If shared.js or a logic file needs a NEW export from an existing file, one missing
+  name stops every page. Put it in a new file (or rename the file), and never remove or rename an export that a cached file may still ask for.
 - Pages import from these. Put new rules math in `logic/` as a plain function and call it from the page.
 
 ## Tests

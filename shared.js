@@ -1,4 +1,4 @@
-import { RING_ITEM, ringPlan, ringSpot } from "./logic/ring.js";
+import { RING_ITEM, ringPlan, ringSpot } from "./logic/pogring.js";
 import { spotPlan, spotTop } from "./logic/spot.js";
 import { msgsFor, msgLabel, msgImgHtml, MSG_PIC_CSS, msgText, msgAdd, msgTargetOk } from "./logic/msgs.js";
 import { feelResult } from "./logic/feeling.js";
@@ -657,7 +657,7 @@ export async function msgSendRoom(OBR, { isGM, me, who, targets, text, stay, pla
 export const pnHidGet = (room) => { try { const v = JSON.parse(localStorage.getItem("ns.pnHide@" + room) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
 export const pnHidSet = (room, l) => { try { localStorage.setItem("ns.pnHide@" + room, JSON.stringify(l)); } catch {} };
 
-// Pog ring colors (Jake, Dec 30): puts the color `key` (logic/ring.js) around these tokens for everyone; "" takes it off.
+// Pog ring colors (Jake, Dec 30): puts the color `key` (logic/pogring.js) around these tokens for everyone; "" takes it off.
 // A player who isn't allowed to change attachments asks the GM's background page (RING_REQ) instead.
 export const RING_REQ = "com.newscolos.ringreq";
 export async function setRing(OBR, buildImage, ids, key, seenOnly) {
