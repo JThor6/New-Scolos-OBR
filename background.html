@@ -6,7 +6,7 @@ import { cwTurnName } from "./logic/corpse.js";
 import { barKey } from "./logic/turns.js";
 import { msgPopsFor, msgPinned, msgFadeMs, msgHold, MSG_FADE_MS } from "./logic/msgs.js";
 import { dealtDice, dealtDone, DICE_KEY } from "./logic/deal.js?v=20261226a";
-import { CWSTATE, allRolls, CLEARED, isCleared, INIT, initEntries, markList, rollLog, rollKey, KEEP, sameName, sdResult, turnNames, guardRoom, bannerKind, spotApply, SPOT_KEYS } from "./shared.js";
+import { CWSTATE, allRolls, CLEARED, isCleared, INIT, initEntries, markList, rollLog, rollKey, KEEP, setRing, RING_REQ, sameName, sdResult, turnNames, guardRoom, bannerKind, spotApply, SPOT_KEYS } from "./shared.js";
 guardRoom(OBR);
 import { patchNotices } from "./theme.js?v=20261226a"; patchNotices(OBR); // Orb Psalm words in Owlbear's notices
 // Runs all session, even when the dice panel is closed.
@@ -374,8 +374,8 @@ OBR.onReady(async () => {
     const u = new URL("go.html", location.href); u.searchParams.set("p", "marks");
     const ref = new URLSearchParams(location.search).get("obrref"); if (ref) u.searchParams.set("obrref", ref);
     OBR.contextMenu.create({ id: "com.newscolos.markmenu",
-      icons: [{ icon: new URL("mark.svg", location.href).pathname, label: "Mark", filter: { every: [{ key: "type", value: "IMAGE" }] } }],
-      embed: { url: u.href, height: 8 + Math.ceil(n / 2) * 42 + 42 + 36 } }).catch(() => {});
+      icons: [{ icon: new URL("mark.svg", location.href).pathname, label: "Mark & ring color", filter: { every: [{ key: "type", value: "IMAGE" }] } }],
+      embed: { url: u.href, height: 72 + 8 + Math.ceil(n / 2) * 42 + 42 + 36 } }).catch(() => {});
   };
   let markCount = markList(await OBR.room.getMetadata()).length;
   markMenu(markCount);
@@ -399,6 +399,11 @@ OBR.onReady(async () => {
       const have = md[k]; if (have?.sid === e.sid && have.total === e.total && have.gm) return; // already confirmed
       // written with a GM stamp so the value changes: every screen (the GM's bar and tab too) gets a fresh update and redraws
       await OBR.room.setMetadata({ [k]: { ...e, gm: Date.now() } }); } catch {}
+  });
+  // A player picked a ring color but the room doesn't let players change attachments: the GM's screen does it (only tokens they can see)
+  OBR.broadcast.onMessage(RING_REQ, async ({ data }) => {
+    if (!amGM || !Array.isArray(data?.ids)) return;
+    try { if (await OBR.scene.isReady()) await setRing(OBR, buildShape, data.ids.slice(0, 60).map(String), String(data.key || ""), true); } catch {}
   });
   // A player renamed their character: rename their tokens on this map (if their own Owlbear couldn't)
   OBR.broadcast.onMessage("com.newscolos.pogname", async ({ data }) => {

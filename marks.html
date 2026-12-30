@@ -14,16 +14,22 @@
   .add { display:flex; gap:6px; margin-top:6px; }
   .add input { flex:1; min-width:0; background:#1b1e2e; border:1px solid #444a66; color:#f1f3f9; border-radius:8px; padding:6px 8px; font:13px system-ui; }
   .add button { background:#bb99ff; color:#000; border:0; border-radius:8px; font:800 15px system-ui; width:36px; cursor:pointer; }
+  .rings { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-bottom:8px; }
+  .rg { height:29px; padding:0; display:flex; align-items:center; justify-content:center; background:#2b2f45; border:2px solid transparent; border-radius:8px; cursor:pointer; color:#f1f3f9; font:700 11px system-ui; }
+  .rg:hover { background:#363b57; } .rg.on { border-color:#bb99ff; background:#3d3460; }
+  .rg i { width:13px; height:13px; border-radius:50%; border:4px solid; }
   .clr { margin-top:6px; width:100%; background:transparent; border:1px solid #444a66; color:#9aa0b8; border-radius:8px; height:28px; font:600 12px system-ui; cursor:pointer; }
 </style></head>
 <body>
+<div class="rings" id="rings"></div>
 <div class="grid" id="grid"></div>
 <div class="add"><input id="txt" maxlength="24" placeholder="Other… (e.g. Stunned 💫)"><button id="go" title="Mark with this">+</button></div>
 <button class="clr" id="clr">Clear all marks</button>
 <script type="module">
-import OBR, { buildLabel } from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
+import OBR, { buildLabel, buildShape } from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
 import { themeWatch } from "./theme.js?v=20261226a"; themeWatch(OBR);
-import { MARKS, MARK_ITEM, DEFAULT_MARKS, markList, marksAdd, guardRoom } from "./shared.js";
+import { MARKS, MARK_ITEM, DEFAULT_MARKS, markList, marksAdd, guardRoom, setRing, RING_REQ } from "./shared.js";
+import { RINGS, RING_ITEM, ringColor } from "./logic/ring.js";
 guardRoom(OBR);
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -65,6 +71,28 @@ async function toggle(text) {
   draw();
 }
 
+// Ring colors: one tap, for every token picked. The last one is the pog's own ring back.
+let ringBusy = false, ringNext = null;
+function drawRings(on) {
+  $("rings").innerHTML = RINGS.map(([k, c]) => `<button class="rg ${on === k ? "on" : ""}" data-r="${k}" title="${k[0].toUpperCase() + k.slice(1)} ring"><i style="border-color:${c}"></i></button>`).join("")
+    + `<button class="rg" data-r="" title="Back to the pog's own ring">OFF</button>`;
+  document.querySelectorAll(".rg").forEach(b => b.onclick = () => { drawRings(b.dataset.r); ring(b.dataset.r); });
+}
+async function ring(key) {
+  if (ringBusy) { ringNext = key; return; } ringBusy = true; // quick taps: the last one wins
+  try {
+    const ids = (await OBR.player.getSelection()) || sel; if (!ids.length) return;
+    const can = isGM || (await Promise.all(["ATTACHMENT_CREATE", "ATTACHMENT_UPDATE", "ATTACHMENT_DELETE"].map(p => OBR.player.hasPermission(p)))).every(Boolean);
+    if (can) await setRing(OBR, buildShape, ids, key); else await OBR.broadcast.sendMessage(RING_REQ, { ids, key });
+  } catch { OBR.notification.show("The ring color didn't go through. Try again.", "WARNING").catch(() => {}); drawRings(""); }
+  finally { ringBusy = false; if (ringNext !== null) { const k = ringNext; ringNext = null; ring(k); } }
+}
+async function ringNow() {
+  const rims = sel.length ? await OBR.scene.items.getItems(i => i.metadata?.[RING_ITEM]?.tag === "rim" && sel.includes(i.attachedTo)) : [];
+  const c = new Set(rims.map(r => r.style.strokeColor)); if (rims.length < sel.length) c.add("");
+  drawRings(c.size === 1 ? (RINGS.find(([k]) => ringColor(k) === [...c][0]) || [])[0] : null);
+}
+
 async function draw() {
   sel = (await OBR.player.getSelection()) || [];
   const active = new Set(sel.length === 1 ? (await marksOn(sel[0])).map(m => m.metadata[MARK_ITEM].text) : []);
@@ -97,7 +125,7 @@ $("clr").onclick = async () => {
 OBR.onReady(async () => {
   isGM = (await OBR.player.getRole()) === "GM";
   list = markList(await OBR.room.getMetadata());
-  draw();
+  await draw(); ringNow().catch(() => drawRings());
   OBR.room.onMetadataChange((md) => { list = markList(md); draw(); });
 });
 </script></body></html>

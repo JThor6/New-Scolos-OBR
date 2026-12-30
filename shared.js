@@ -1,3 +1,4 @@
+import { RING_ITEM, ringParts, ringPlan } from "./logic/ring.js";
 import { spotPlan, spotTop } from "./logic/spot.js";
 import { msgsFor, msgLabel, msgImgHtml, MSG_PIC_CSS, msgText, msgAdd, msgTargetOk } from "./logic/msgs.js";
 import { feelResult } from "./logic/feeling.js";
@@ -655,3 +656,23 @@ export async function msgSendRoom(OBR, { isGM, me, who, targets, text, stay, pla
 // The GM's notes a player removed from their own screen (this browser, per room); panel and pop-out share them
 export const pnHidGet = (room) => { try { const v = JSON.parse(localStorage.getItem("ns.pnHide@" + room) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
 export const pnHidSet = (room, l) => { try { localStorage.setItem("ns.pnHide@" + room, JSON.stringify(l)); } catch {} };
+
+// Pog ring colors (Jake, Dec 30): puts the color `key` (logic/ring.js) around these tokens for everyone; "" takes it off.
+// A player who isn't allowed to change attachments asks the GM's background page (RING_REQ) instead.
+export const RING_REQ = "com.newscolos.ringreq";
+export async function setRing(OBR, buildShape, ids, key, seenOnly) {
+  const toks = (await OBR.scene.items.getItems(ids)).filter(t => t.type === "IMAGE" && (!seenOnly || t.visible));
+  const on = new Set(toks.map(t => t.id)), all = await OBR.scene.items.getItems(i => !!i.metadata?.[RING_ITEM] && on.has(i.attachedTo));
+  const color = {}, del = [], add = [];
+  for (const t of toks) {
+    const b = await OBR.scene.items.getItemBounds([t.id]);
+    const p = ringPlan(all.filter(i => i.attachedTo === t.id).map(i => ({ id: i.id, tag: i.metadata[RING_ITEM].tag })), ringParts(t, Math.max(b.width, b.height), key));
+    p.recolor.forEach(r => { color[r.id] = r.color; }); del.push(...p.del);
+    p.add.forEach((r, n) => add.push(buildShape().shapeType("CIRCLE").width(r.dia).height(r.dia).position(b.center).fillOpacity(0)
+      .strokeColor(r.color).strokeWidth(r.w).strokeOpacity(1).attachedTo(t.id).layer("ATTACHMENT").zIndex(Date.now() + n).locked(true).disableHit(true)
+      .visible(t.visible).name("Ring").metadata({ [RING_ITEM]: { tag: r.tag } }).build()));
+  }
+  if (Object.keys(color).length) await OBR.scene.items.updateItems(Object.keys(color), (ds) => ds.forEach(d => { d.style.strokeColor = color[d.id]; }));
+  if (del.length) await OBR.scene.items.deleteItems(del);
+  if (add.length) await OBR.scene.items.addItems(add);
+}
