@@ -62,7 +62,7 @@ const WEAPONISH = /\b(gun|pistol|rifle|blaster|hook|blade|knife|sword|axe|prod|b
 function splitTop(t) { const out = []; let d = 0, cur = "";
   for (let i = 0; i < t.length; i++) { const ch = t[i];
     if (ch === "(" || ch === "[") d++; else if ((ch === ")" || ch === "]") && d) d--;
-    const end = d === 0 && (ch === ";" || ch === "\n" || (ch === "." && (i === t.length - 1 || /\s/.test(t[i + 1])) && !/\d$/.test(cur)));
+    const end = d === 0 && (ch === ";" || ch === "·" || ch === "\n" || (ch === "." && (i === t.length - 1 || /\s/.test(t[i + 1])) && !/\d$/.test(cur)));
     if (end) { out.push(cur); cur = ""; } else cur += ch; }
   out.push(cur); return out.map(x => x.trim()).filter(Boolean); }
 export function parseNotesLoot(text) {
@@ -77,11 +77,12 @@ export function parseNotesLoot(text) {
     let note = ""; const b = p.match(/\s*\(([^()]*(?:\([^()]*\)[^()]*)*)\)\s*$/);
     if (b) { note = b[1].trim(); p = p.slice(0, b.index).trim(); }
     let size = "";
-    const sz = note.match(/^(S|M|L|Small|Medium|Large|Worn)$/i); if (sz) { size = sz[1]; note = ""; }
+    const sz = note.match(/^(S|M|L|Tiny|Small|Medium|Large|Worn)$/i); if (sz) { size = sz[1]; note = ""; }
+    else { const s1 = note.match(/^(S|M|L|Tiny|Small|Medium|Large|Worn)\s*,\s*/i); if (s1) { size = s1[1]; note = note.slice(s1[0].length).trim(); } } // "(Tiny, holds the codes)"
     p = p.split(":")[0].trim().replace(/^(?:a|an|the|some)\s+/i, "");
     if (!p || p.length > 60) continue;
     const n = p[0].toUpperCase() + p.slice(1);
-    const sizeOut = size ? ({ s: "S", small: "S", m: "M", medium: "M", l: "L", large: "L", worn: "Worn" })[size.toLowerCase()]
+    const sizeOut = size ? ({ s: "S", small: "S", m: "M", medium: "M", l: "L", large: "L", tiny: "Free", worn: "Worn" })[size.toLowerCase()]
       : (/\b(melee|ranged)\b/i.test(note) || WEAPONISH.test(n)) ? "M" : "S";
     out.push({ n, size: sizeOut, qty: 1, ...(note ? { note } : {}) });
   }

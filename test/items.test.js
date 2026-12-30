@@ -78,3 +78,9 @@ test("the Dropped Items bag stays small enough for the room (Dec 10 bug pass)", 
   assert.ok(JSON.stringify(bag).length <= BAG_CHARS, "size " + JSON.stringify(bag).length);
   assert.equal(bag[0].id, "id49"); // newest kept
 });
+// Dec 30 (tonight's encounter sheets): loot split with " · ", and a size written first in the brackets
+test("notes loot: · splits items, and a size at the start of the brackets counts", async () => {
+  const { parseNotesLoot: p } = await import("../logic/items.js");
+  assert.deepEqual(p("Carbine (M) · Hazard Pay (Tiny, sealed)"), [{ n: "Carbine", size: "M", qty: 1 }, { n: "Hazard Pay", size: "Free", qty: 1, note: "sealed" }]);
+  assert.deepEqual(p("Grell's Vest (M, battered); 5,000 credits"), [{ n: "Grell's Vest", size: "M", qty: 1, note: "battered" }, { n: "Credits", cr: 5000 }]);
+});
