@@ -1,21 +1,26 @@
-import { test } from "node:test"; import assert from "node:assert/strict";
-import { RINGS, ringColor, darker, ringParts, ringPlan } from "../logic/ring.js";
-const pog = { image: { width: 512, height: 512 } }, art = { image: { width: 800, height: 800 } };
-test("a pog's new ring covers its printed band and leaves the face alone", () => {
-  const [band, rim] = ringParts(pog, 512, "red"), edge = (p) => [p.dia / 2 - p.w / 2, p.dia / 2 + p.w / 2];
-  const [a, b] = edge(band); assert.ok(a <= 192 && a >= 186); assert.ok(b >= 240 && b <= 246);
-  assert.ok(edge(rim)[0] > a && edge(rim)[1] <= 246); assert.equal(rim.color, "#ff2b3d");
+import { test } from "node:test"; import assert from "node:assert/strict"; import { readFileSync } from "node:fs";
+import { RINGS, isRing, ringSpot, ringPlan } from "../logic/ring.js";
+const pog = (o = {}) => ({ image: { width: 512, height: 512 }, grid: { dpi: 512, offset: { x: 256, y: 256 } }, position: { x: 300, y: 450 }, scale: { x: 1, y: 1 }, rotation: 0, ...o });
+test("every color has its ring picture, 512 square, see-through", () => {
+  for (const [k] of RINGS) { const b = readFileSync(new URL(`../rings/${k}.png`, import.meta.url)); assert.equal(b.readUInt32BE(16), 512); assert.equal(b.readUInt32BE(20), 512); assert.equal(b[25], 6); }
 });
-test("other art gets a thinner ring at the edge", () => { const [band] = ringParts(art, 512, "cyan"); assert.ok(band.dia / 2 - band.w / 2 > 225); });
-test("no color, or one that isn't on the list, means no ring", () => { assert.deepEqual(ringParts(pog, 150, ""), []); assert.deepEqual(ringParts(pog, 150, "nope"), []); });
-test("changing color recolors the circles in place", () => {
-  const p = ringPlan([{ id: "1", tag: "band" }, { id: "2", tag: "rim" }], ringParts(pog, 150, "gold"));
-  assert.deepEqual(p, { recolor: [{ id: "1", color: darker("#ffd23a") }, { id: "2", color: "#ffd23a" }], del: [], add: [] });
+test("the ring lands exactly on a pog, at any size and turned", () => {
+  assert.deepEqual(ringSpot(pog(), 150), { size: 150, x: 300, y: 450 });
+  assert.deepEqual(ringSpot(pog({ scale: { x: 2, y: 2 }, rotation: 45 }), 150), { size: 300, x: 300, y: 450 });
 });
-test("first ring, taking it off, and cleaning up doubles", () => {
-  const parts = ringParts(pog, 150, "gold");
-  assert.equal(ringPlan([], parts).add.length, 2);
-  assert.deepEqual(ringPlan([{ id: "1", tag: "band" }, { id: "2", tag: "rim" }], []), { recolor: [], del: ["1", "2"], add: [] });
-  const d = ringPlan([{ id: "1", tag: "band" }, { id: "2", tag: "rim" }, { id: "3", tag: "rim" }], parts); assert.equal(d.del.length, 3); assert.equal(d.add.length, 2);
+test("a token held by its corner still gets a centered ring", () => {
+  const s = ringSpot(pog({ grid: { dpi: 512, offset: { x: 0, y: 0 } } }), 150); assert.deepEqual([s.x, s.y], [375, 525]);
 });
-test("colors are all different and readable", () => { assert.equal(new Set(RINGS.map(r => r[1])).size, RINGS.length); assert.ok(RINGS.every(([k]) => /^#[0-9a-f]{6}$/.test(ringColor(k)))); assert.equal(darker("#ffffff", 0.5), "#808080"); });
+test("other art wears the ring as a frame around it", () => { assert.ok(ringSpot(pog({ image: { width: 800, height: 800 }, grid: { dpi: 800, offset: { x: 400, y: 400 } } }), 150).size > 150); });
+test("first ring, recolor in place, taking it off, and clearing the old plain circles", () => {
+  assert.deepEqual(ringPlan([], "party"), { swap: null, del: [], add: true });
+  assert.deepEqual(ringPlan([{ id: "1", tag: "ring" }], "red"), { swap: "1", del: [], add: false });
+  assert.deepEqual(ringPlan([{ id: "1", tag: "ring" }], ""), { swap: null, del: ["1"], add: false });
+  assert.deepEqual(ringPlan([{ id: "1", tag: "band" }, { id: "2", tag: "rim" }], "party"), { swap: null, del: ["1", "2"], add: true });
+});
+test("a color that isn't on the list means no ring", () => { assert.equal(isRing("nope"), false); assert.equal(ringPlan([], "nope").add, false); });
+test("the party and enemy rings keep drawPog's colors", () => {
+  const src = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  for (const [k, s] of [["party", "neon"], ["red", "enemy"], ["gold", "amber"], ["green", "acid"]]) {
+    const m = src.match(new RegExp(`${s}: +\\{[^}]*a: "(#\\w+)", b: "(#\\w+)", c: "(#\\w+)"`)); assert.deepEqual(RINGS.find(r => r[0] === k).slice(2), m.slice(1, 4)); }
+});

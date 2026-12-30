@@ -1,4 +1,4 @@
-import { RING_ITEM, ringParts, ringPlan } from "./logic/ring.js";
+import { RING_ITEM, ringPlan, ringSpot } from "./logic/ring.js";
 import { spotPlan, spotTop } from "./logic/spot.js";
 import { msgsFor, msgLabel, msgImgHtml, MSG_PIC_CSS, msgText, msgAdd, msgTargetOk } from "./logic/msgs.js";
 import { feelResult } from "./logic/feeling.js";
@@ -660,19 +660,18 @@ export const pnHidSet = (room, l) => { try { localStorage.setItem("ns.pnHide@" +
 // Pog ring colors (Jake, Dec 30): puts the color `key` (logic/ring.js) around these tokens for everyone; "" takes it off.
 // A player who isn't allowed to change attachments asks the GM's background page (RING_REQ) instead.
 export const RING_REQ = "com.newscolos.ringreq";
-export async function setRing(OBR, buildShape, ids, key, seenOnly) {
-  const toks = (await OBR.scene.items.getItems(ids)).filter(t => t.type === "IMAGE" && (!seenOnly || t.visible));
+export async function setRing(OBR, buildImage, ids, key, seenOnly) {
+  const toks = (await OBR.scene.items.getItems(ids)).filter(t => t.type === "IMAGE" && !t.metadata?.[RING_ITEM] && (!seenOnly || t.visible));
   const on = new Set(toks.map(t => t.id)), all = await OBR.scene.items.getItems(i => !!i.metadata?.[RING_ITEM] && on.has(i.attachedTo));
-  const color = {}, del = [], add = [];
+  const dpi = await OBR.scene.grid.getDpi(), url = new URL(`rings/${key}.png`, location.href).href, swap = [], del = [], add = [];
   for (const t of toks) {
-    const b = await OBR.scene.items.getItemBounds([t.id]);
-    const p = ringPlan(all.filter(i => i.attachedTo === t.id).map(i => ({ id: i.id, tag: i.metadata[RING_ITEM].tag })), ringParts(t, Math.max(b.width, b.height), key));
-    p.recolor.forEach(r => { color[r.id] = r.color; }); del.push(...p.del);
-    p.add.forEach((r, n) => add.push(buildShape().shapeType("CIRCLE").width(r.dia).height(r.dia).position(b.center).fillOpacity(0)
-      .strokeColor(r.color).strokeWidth(r.w).strokeOpacity(1).attachedTo(t.id).layer("ATTACHMENT").zIndex(Date.now() + n).locked(true).disableHit(true)
-      .visible(t.visible).name("Ring").metadata({ [RING_ITEM]: { tag: r.tag } }).build()));
+    const p = ringPlan(all.filter(i => i.attachedTo === t.id).map(i => ({ id: i.id, tag: i.metadata[RING_ITEM].tag })), key);
+    if (p.swap) swap.push(p.swap); del.push(...p.del); if (!p.add) continue;
+    const s = ringSpot(t, dpi);
+    add.push(buildImage({ url, mime: "image/png", width: 512, height: 512 }, { dpi: 512 * dpi / s.size, offset: { x: 256, y: 256 } }).position({ x: s.x, y: s.y }).rotation(t.rotation || 0)
+      .attachedTo(t.id).layer("ATTACHMENT").locked(true).disableHit(true).visible(t.visible).name("Ring").metadata({ [RING_ITEM]: { tag: "ring", key } }).build());
   }
-  if (Object.keys(color).length) await OBR.scene.items.updateItems(Object.keys(color), (ds) => ds.forEach(d => { d.style.strokeColor = color[d.id]; }));
-  if (del.length) await OBR.scene.items.deleteItems(del);
+  if (swap.length) await OBR.scene.items.updateItems(swap, (ds) => ds.forEach(d => { d.image.url = url; d.metadata[RING_ITEM] = { tag: "ring", key }; }));
   if (add.length) await OBR.scene.items.addItems(add);
+  if (del.length) await OBR.scene.items.deleteItems(del);
 }
