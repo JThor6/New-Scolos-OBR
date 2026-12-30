@@ -7,7 +7,8 @@
 <title>New Scolos Dice</title>
 <!-- Every module this page uses, fetched at once (test/preload.test.js keeps the list right) -->
 <link rel="preconnect" href="https://script.google.com"><link rel="modulepreload" href="https://esm.sh/@owlbear-rodeo/sdk@3.1.0">
-<link rel="modulepreload" href="theme.js?v=20261226a"><link rel="modulepreload" href="logic/orbcolor.js?v=20261225a"><link rel="modulepreload" href="logic/orbterms.js?v=20261225a"><link rel="modulepreload" href="screens.js?v=20261225b"><link rel="modulepreload" href="logic/views.js"><link rel="modulepreload" href="logic/pdfdata.js"><link rel="modulepreload" href="logic/ammo.js"><link rel="modulepreload" href="logic/gear.js"><link rel="modulepreload" href="logic/dungeon.js"><link rel="modulepreload" href="logic/util.js"><link rel="modulepreload" href="logic/hands.js"><link rel="modulepreload" href="logic/kit.js"><link rel="modulepreload" href="logic/basetype.js"><link rel="modulepreload" href="logic/deal.js?v=20261226a"><link rel="modulepreload" href="shared.js"><link rel="modulepreload" href="logic/spot.js"><link rel="modulepreload" href="logic/ring.js"><link rel="modulepreload" href="logic/msgs.js"><link rel="modulepreload" href="logic/feeling.js"><link rel="modulepreload" href="logic/room.js"><link rel="modulepreload" href="logic/notes.js"><link rel="modulepreload" href="logic/jump.js"><link rel="modulepreload" href="logic/pnotes.js"><link rel="modulepreload" href="logic/name.js"><link rel="modulepreload" href="logic/orbpowers.js"><link rel="modulepreload" href="logic/gmview.js"><link rel="modulepreload" href="logic/encpick.js"><link rel="modulepreload" href="logic/district.js"><link rel="modulepreload" href="logic/hire.js"><link rel="modulepreload" href="logic/export.js"><link rel="modulepreload" href="logic/items.js"><link rel="modulepreload" href="rules.js?v=20261225a"><link rel="modulepreload" href="logic/combat.js"><link rel="modulepreload" href="logic/wounds.js"><link rel="modulepreload" href="logic/tokens.js"><link rel="modulepreload" href="logic/live.js"><link rel="modulepreload" href="logic/spells.js"><link rel="modulepreload" href="logic/effects.js"><link rel="modulepreload" href="logic/fix.js"><link rel="modulepreload" href="logic/chargen.js"><link rel="modulepreload" href="logic/respec.js"><link rel="modulepreload" href="logic/queue.js"><link rel="modulepreload" href="logic/sim.js"><link rel="modulepreload" href="logic/sheet.js"><link rel="modulepreload" href="logic/maps.js"><link rel="modulepreload" href="logic/npc.js"><link rel="modulepreload" href="logic/corpse.js"><link rel="modulepreload" href="logic/chargen.js?v=20261226a"><link rel="modulepreload" href="logic/confirm.js"><link rel="modulepreload" href="logic/bulk.js"><link rel="modulepreload" href="logic/xp.js"><link rel="modulepreload" href="logic/turns.js"><link rel="modulepreload" href="logic/area.js">
+<link rel="modulepreload" href="theme.js?v=20261226a"><link rel="modulepreload" href="logic/orbcolor.js?v=20261225a"><link rel="modulepreload" href="logic/orbterms.js?v=20261225a"><link rel="modulepreload" href="screens.js?v=20261225b"><link rel="modulepreload" href="logic/views.js"><link rel="modulepreload" href="logic/pdfdata.js"><link rel="modulepreload" href="logic/ammo.js"><link rel="modulepreload" href="logic/gear.js"><link rel="modulepreload" href="logic/dungeon.js"><link rel="modulepreload" href="logic/util.js"><link rel="modulepreload" href="logic/hands.js"><link rel="modulepreload" href="logic/kit.js"><link rel="modulepreload" href="logic/basetype.js"><link rel="modulepreload" href="logic/deal.js?v=20261226a"><link rel="modulepreload" href="shared.js"><link rel="modulepreload" href="logic/spot.js"><link rel="modulepreload" href="logic/ring.js">
+<link rel="modulepreload" href="logic/fightonly.js"><link rel="modulepreload" href="logic/msgs.js"><link rel="modulepreload" href="logic/feeling.js"><link rel="modulepreload" href="logic/room.js"><link rel="modulepreload" href="logic/notes.js"><link rel="modulepreload" href="logic/jump.js"><link rel="modulepreload" href="logic/pnotes.js"><link rel="modulepreload" href="logic/name.js"><link rel="modulepreload" href="logic/orbpowers.js"><link rel="modulepreload" href="logic/gmview.js"><link rel="modulepreload" href="logic/encpick.js"><link rel="modulepreload" href="logic/district.js"><link rel="modulepreload" href="logic/hire.js"><link rel="modulepreload" href="logic/export.js"><link rel="modulepreload" href="logic/items.js"><link rel="modulepreload" href="rules.js?v=20261225a"><link rel="modulepreload" href="logic/combat.js"><link rel="modulepreload" href="logic/wounds.js"><link rel="modulepreload" href="logic/tokens.js"><link rel="modulepreload" href="logic/live.js"><link rel="modulepreload" href="logic/spells.js"><link rel="modulepreload" href="logic/effects.js"><link rel="modulepreload" href="logic/fix.js"><link rel="modulepreload" href="logic/chargen.js"><link rel="modulepreload" href="logic/respec.js"><link rel="modulepreload" href="logic/queue.js"><link rel="modulepreload" href="logic/sim.js"><link rel="modulepreload" href="logic/sheet.js"><link rel="modulepreload" href="logic/maps.js"><link rel="modulepreload" href="logic/npc.js"><link rel="modulepreload" href="logic/corpse.js"><link rel="modulepreload" href="logic/chargen.js?v=20261226a"><link rel="modulepreload" href="logic/confirm.js"><link rel="modulepreload" href="logic/bulk.js"><link rel="modulepreload" href="logic/xp.js"><link rel="modulepreload" href="logic/turns.js"><link rel="modulepreload" href="logic/area.js">
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Creepster&family=Luckiest+Guy&display=swap" rel="stylesheet">
 <style>
   :root { --bg:transparent; --paper:rgba(15,17,28,.55); --ink:#f1f3f9; --dim:#9aa0b8; --accent:#bb99ff; --plus:#5fd38d; --minus:#ff6b6b; }
@@ -777,6 +778,10 @@
   .dunrow { display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin:6px 0; } .dunrow > small { width:42px; font:800 9.5px system-ui; letter-spacing:.8px; color:#8b84a8; } .dunrow .xpc { padding:5px 9px; } .dunrow .duntell { flex:1; }
   .dunppl { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:4px; margin:6px 0; } .dunp { text-align:left; padding:5px 8px; border:1px solid #3a3d55; border-radius:7px; background:transparent; color:#b9bdd6; cursor:pointer; min-width:0; overflow-wrap:anywhere; } .dunp b { display:block; font:800 12px system-ui; color:#e6e3f5; } .dunp span { font:600 11px system-ui; } .dunp.bad { border-color:#7a5cff; background:#2a2440; } .dunp.out { border-color:#b9a5ff; background:#3d2a6e; color:#fff; }
   .dunsay { white-space:pre-line; font:600 12px/1.4 system-ui; color:#c9b8ff; margin-top:4px; } .dunsay.bad { color:#ffcf9a; }
+  #mo .fobar { display:flex; align-items:center; margin:0 0 10px; } #mo .fobar span { font:700 11px system-ui; letter-spacing:.8px; color:#8b84a8; margin-right:auto; } /* Dec 30: who players can aim at */
+  #mo .fobar button { font:600 12px system-ui; color:#8b84a8; background:transparent; border:1px solid #3a3d58; padding:5px 12px; min-height:28px; cursor:pointer; } #mo .fobar button:hover { color:#d9d2f5; }
+  #mo .fobar button:nth-of-type(1) { border-radius:7px 0 0 7px; } #mo .fobar button:nth-of-type(2) { border-radius:0 7px 7px 0; border-left:0; }
+  #mo .fobar button.on { color:#fff; background:#4a3d80; border-color:#6b5aa0; } #mo .fobar button.on[data-fo="1"] { background:#7a2338; border-color:#b0405c; }
   #mo .glay { margin:0 0 12px; } #mo .gsec { font:800 12px system-ui; letter-spacing:1.2px; color:#a99be0; margin:4px 0 6px; padding-bottom:4px; border-bottom:1px solid #2f3350; cursor:default;  display:flex; align-items:center; }
   #mo .gscrbtn { margin-left:auto; font:500 11px system-ui; letter-spacing:.3px; color:#8b84a8; background:transparent; border:1px solid #3a3d58; border-radius:6px; padding:2px 8px; cursor:pointer; } #mo .gscrbtn.on { color:#d9d2f5; border-color:#6b5aa0; background:#2a2440; } #mo .gscrbtn:hover { color:#c9c0f0; border-color:#5b4f9a; background:#24223a; }
   .mapdrop { display:flex; flex-direction:column; align-items:center; gap:4px; padding:22px 10px; border:2px dashed #4a4470; border-radius:10px; color:var(--ink); text-align:center; cursor:pointer; transition:border-color .2s, background .2s; }
@@ -1506,6 +1511,7 @@ import { xpRows, xpAward, attendFrom, groupOk, sessionSheet, attendWho } from ".
 import { startBuys, clearHands, SHOP_SOLD, stockLeft, stockSell, isThrownItem, grenadeInfo, isBag, isHeel, heelOn, inHeel, hideInHeel, LOAD_MAX, sizePicks, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, gearUndoOk, GEAR_UNDO_MS, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, CREDITS_MAX, keepPins, healItemTap, isHealItem, healItemSteps, healItemOk, healUsedUp, ZERO_SHOP, isSpareSec, spareNote, startShop, shopSections } from "./logic/gear.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow, initReorder, isTurnOf } from "./logic/turns.js";
 import { withinFt, bulletStopAllyOn } from "./logic/area.js";
+import { FIGHTONLY, fightOnly } from "./logic/fightonly.js";
 import { groupTargets, TOKEN_RINGS, TOKEN_FT, tokenName, tokenKey, isToken, tokIs, tokensOf, partyOffMap, toggleHidden, isHidden, allHidden, setAllHidden, orderTargets, flipDraft, deadBodies, monSizeFt, monPogFt, selTargetNames, pogScale, monStartHidden, monMachine, monBlind, fadeLabelPlan, partyDropList, startHiddenNames, enemyNames, nextTo, unflippedDead, pcToken, targetList , swapPlan} from "./logic/tokens.js";
 
 const $ = (id) => document.getElementById(id);
@@ -7516,10 +7522,11 @@ function gmLayout() {
   const view = (k, ...secs) => { const d = document.createElement("div"); d.className = "gview"; d.dataset.v = k; d.hidden = k !== gmView; d.append(...secs); return d; };
   // Dec 25 (Jake): FIGHT, PARTY, SESSION, SETTINGS. RECENT MESSAGES (the extension's own warnings: a debug list) is last in SETTINGS
   const log = mons.querySelector("#msgLogBox") || $("msgLogBox"); // Dec 10 fix: by now it's inside MONSTERS, which isn't on the page yet ($ found nothing, so it stayed on FIGHT)
-  mo.append(sw, view("run", fight, mons), view("party", xp, day, ...[camp].filter(Boolean), tbl, shops), view("prep", ...[dun].filter(Boolean), notes, ptSect(), tokSect(), mapSect(), exSect()),
+  mo.append(sw, view("run", foBar(), fight, mons), view("party", xp, day, ...[camp].filter(Boolean), tbl, shops), view("prep", ...[dun].filter(Boolean), notes, ptSect(), tokSect(), mapSect(), exSect()),
     view("set", sGame, sFight, sMap, sPl, clean, stas, ...[log].filter(Boolean)));
   gameDraw(); gShopBarDraw(); gmSwTop(); offChipsDraw(); dropDraw(); if (giveOpen) giveDraw();
   mo.querySelectorAll(".g3:empty, .grow:empty").forEach(e => e.remove());
+  foDraw();
 }
 // Monster tags shared with the room (Jake, Nov 30): players' windows don't have the encounter sheet, so the GM's says
 // which monsters are Blind (no unseen bonuses for the Wraith) and which are Machines (no Corpse Walk, Echo, Mind Touch)
@@ -9791,13 +9798,26 @@ const ptBtn = () => `<button id="ptme" class="tgtme ${pTgtOn() ? "on" : ""}" tit
 // Tokens this player has selected on the map, as the attack's target (Dec 15: pick first, then attack)
 async function mapPicks(self) {
   try { if (standalone) return []; const sel = (await OBR.player.getSelection()) || []; if (!sel.length) return [];
-    return selTargetNames(await OBR.scene.items.getItems(sel), self); } catch { return []; }
+    const l = selTargetNames(await OBR.scene.items.getItems(sel), self); return sameName(self, myChar()) ? await inFight(l) : l; } catch { return []; }
 }
+// Dec 30 (Jake): TARGETS: Fight only, the GM's switch at the top of FIGHT (logic/fightonly.js): a character aims at the party and the monsters in initiative
+async function inFight(names) {
+  const md = await OBR.room.getMetadata(); return fightOnly(names, { on: !!md[FIGHTONLY], open: !!md[INIT]?.open, entries: initEntries(md), party: (partyNow() || []).map(c => pCell(c.values || [], "C3")) });
+}
+let foOn = false, foKey = "";
+function foDraw() { document.querySelectorAll("#foBar [data-fo]").forEach(b => { const on = (b.dataset.fo === "1") === foOn; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); }
+function foSync(md) { // the switch or the fight changed: the switch and the target row follow
+  foOn = !!md?.[FIGHTONLY]; foDraw(); const k = foOn ? JSON.stringify([!!md[INIT]?.open, initEntries(md).map(e => [e.name, e.mem])]) : ""; if (k === foKey) return; foKey = k; pTgtDraw().catch(() => {}); }
+async function foSet(on) { if (on === foOn) return; const was = foOn; foOn = on; foDraw(); if (standalone) return;
+  try { await OBR.room.setMetadata({ [FIGHTONLY]: on ? 1 : undefined }); } catch (x) { foOn = was; foDraw(); gmNote("The target switch didn't go through: " + (x?.message || x), "WARNING"); } }
+function foBar() { const d = document.createElement("div"); d.id = "foBar"; d.className = "fobar"; d.setAttribute("role", "group"); d.setAttribute("aria-label", "Who players can target");
+  d.innerHTML = `<span>PLAYERS CAN TARGET</span><button data-fo="0" title="Players can aim at any token they can see.">Anyone</button><button data-fo="1" title="Players can aim only at the party and the monsters in initiative. Starts working once initiative is rolled.">Fight only</button>`;
+  d.querySelectorAll("[data-fo]").forEach(b => b.onclick = () => foSet(b.dataset.fo === "1")); return d; }
 async function pTgtNames() {
   try { if (!(await OBR.scene.isReady())) return [];
     const toks = await OBR.scene.items.getItems(i => isToken(i) && (isGM || i.visible !== false)); // the GM can aim at hidden monsters too (Dec 1)
     const pcs = [...(partyNow() || []).map(c => pCell(c.values || [], "C3")), ...initEntries(actMd || lastMd || {}).filter(e => e.pc).map(e => e.name)];
-    return orderTargets(toks, myChar(), pcs); } catch { return []; }
+    return await inFight(orderTargets(toks, myChar(), pcs)); } catch { return []; }
 }
 // Attack first, then target (Jake's handoff, Nov 29): a player's attack with nothing picked asks who, then rolls.
 // Tapping a name rolls at once at that target; "No target" rolls anyway (the GM or the map selection sorts it out).
@@ -9891,7 +9911,8 @@ function askTargets(label, names, o = {}) { // o.go: the button word (default RO
 async function areaNames(attacker) {
   try { if (!(await OBR.scene.isReady())) return [];
     const toks = await OBR.scene.items.getItems(i => isToken(i) && (isGM || i.visible !== false));
-    const pcs = partyNow().map(c => pCell(c.values || [], "C3")), names = [...new Set(toks.map(t => String(t.name || "").trim()).filter(n => n && !sameName(n, attacker)))];
+    let names = [...new Set(toks.map(t => String(t.name || "").trim()).filter(n => n && !sameName(n, attacker)))]; const pcs = partyNow().map(c => pCell(c.values || [], "C3"));
+    if (sameName(attacker, myChar())) names = await inFight(names); // a monster's own area attack still hits anyone
     const isPc = (n) => pcs.some(p => sameName(p, n) || nm(p).startsWith(nm(n)) || nm(n).startsWith(nm(p)));
     const monFirst = !partyNow().some(c => sameName(pCell(c.values || [], "C3"), attacker));
     return names.sort((a, b) => (monFirst ? isPc(b) - isPc(a) : isPc(a) - isPc(b)) || a.localeCompare(b)); } catch { return []; }
@@ -10329,7 +10350,8 @@ if (standalone) {
       fixMarkScale(); OBR.scene.onReadyChange((r) => { if (r) fixMarkScale(); }); }
     if (!UPLINK && !PARTYPOP && !FULLSHEET) applySize();
     render(rollLog(OBR.room.id, allRolls(await OBR.room.getMetadata())));
-    OBR.room.onMetadataChange((md) => { try { adMeta(md); } catch {} render(rollLog(OBR.room.id, allRolls(md))); updateInitBanner(md); actSync(md); try { cwSync(md); } catch {} try { fxSync(md); } catch {} try { weakTick(md); lessonTick(md); } catch {} try { missNote(md); batsTick(md); } catch {} try { tipsMeta(md); } catch {} try { partyStrips(); } catch {} });
+    OBR.room.getMetadata().then(foSync).catch(() => {});
+    OBR.room.onMetadataChange((md) => { try { adMeta(md); } catch {} try { foSync(md); } catch {} render(rollLog(OBR.room.id, allRolls(md))); updateInitBanner(md); actSync(md); try { cwSync(md); } catch {} try { fxSync(md); } catch {} try { weakTick(md); lessonTick(md); } catch {} try { missNote(md); batsTick(md); } catch {} try { tipsMeta(md); } catch {} try { partyStrips(); } catch {} });
     updateInitBanner(); actSync(await OBR.room.getMetadata()); try { cwSync(await OBR.room.getMetadata()); } catch {} try { fxSync(await OBR.room.getMetadata()); tipsRoom = (await OBR.room.getMetadata())[TIPS_MD] || []; } catch {} adMeta(await OBR.room.getMetadata(), true);
     if (!FULLSHEET) window.addEventListener("storage", (e) => { if (e.key === "ns.sd:" + OBR.room.id) { autoDamage(); taserTick(); } }); // the panel does it, not the full-screen copy
     if (isGM && !UPLINK && !FULLSHEET) { const beat = () => store.set("ns.adAlive:" + OBR.room.id, String(Date.now())); beat(); setInterval(beat, 2000); }
