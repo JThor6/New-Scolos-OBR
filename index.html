@@ -1509,7 +1509,7 @@ import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, bestPlacement, ch
 import { tapTwice } from "./logic/confirm.js";
 import { FITS, feelMod, feelLabel, feelBanner, parseFeel, cleanFeel, FEEL_MAX } from "./logic/feeling.js";
 import { bulkRun, bulkSettle, slowTwice } from "./logic/bulk.js";
-import { thawTo, badSay } from "./logic/thaw.js";
+import { thawTo, badSay, thawAnswer } from "./logic/thaw.js";
 import { drawIron } from "./logic/ironring.js";
 import { ringFile } from "./logic/ringlook.js";
 import { xpRows, xpAward, attendFrom, groupOk, sessionSheet, attendWho } from "./logic/xp.js";
@@ -6468,7 +6468,7 @@ async function chRun(act) { // "freeze", "thaw" or "delete"
     const p = [...document.querySelectorAll("#chamber .pod")].find(x => x.dataset.id === c.id); if (p) { p.classList.remove("busy", "ok", "bad"); p.classList.add(st); } chFoot(done, items.length); };
   try {
     let res = await bulkRun(items, async (c) => {
-      if (thaw) { const r = await bridgePost({ thaw: 1, id: c.id, to: to.get(c.id) }); return r?.ok && !r.thawed ? { ok: false, error: "the Sheet Bridge needs its latest update first" } : r; } // an older bridge says ok and does nothing
+      if (thaw) { return thawAnswer(await bridgePost({ thaw: 1, id: c.id, to: to.get(c.id) })); }
       if (!del && liveMd[c.id] && !liveMd[c.id].saved) await bgSave(c.id).catch(() => {}); // wounds still on their way go first
       return bridgePost(del ? { deleteChar: 1, id: c.id } : { stasis: 1, id: c.id }); }, { max: 2, step });
     const list = await bridgeGet({ list: del || thaw ? "stasis" : 1 }).catch(() => null);

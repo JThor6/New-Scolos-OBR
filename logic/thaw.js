@@ -14,3 +14,6 @@ export function badSay(bad) {
   for (const [e, n] of by) out.push(`${n.join(", ")} didn't go: ${e}.`);
   return out.join(" ");
 }
+// The bridge's answer to BRING BACK. One from before 2026-12-31a doesn't know the job: it says "Nothing to change." (or ok, having done nothing)
+export const thawAnswer = (r) => r?.ok ? r.thawed ? r : OLD : /nothing to change/i.test(r?.error || "") ? OLD : r;
+const OLD = { ok: false, error: "the Sheet Bridge needs its latest update first. Your GM redeploys it, then try again" };

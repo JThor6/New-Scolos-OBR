@@ -1,6 +1,6 @@
 // Jake, Dec 31: "I don't see a way to move characters back out of the crypt. All the buttons look like they delete them."
 import { test } from "node:test"; import assert from "node:assert/strict"; import { readFileSync } from "node:fs";
-import { thawTo, badSay } from "../logic/thaw.js";
+import * as TH from "../logic/thaw.js"; const { thawTo, badSay } = TH, thawAnswer = (r) => TH.thawAnswer(r);
 test("bringing back: where they came from, a campaign you pick, and asking when nobody knows", () => {
   const a = { id: "a", name: "Low T", from: "New Scolos Origins" }, b = { id: "b", name: "J?", from: null }, c = { id: "c", name: "Sara", from: "" };
   const r = thawTo([a, b, c], ""); assert.deepEqual(r.go.map(x => [x.item.id, x.to]), [["a", "New Scolos Origins"], ["c", ""]]); assert.deepEqual(r.need, [b]);
@@ -37,4 +37,9 @@ test("bridge: someone put away before today (no campaign noted) goes where you s
   assert.throws(() => d.moveFromStasis("j", "Nowhere"), /No campaign/); assert.throws(() => d.moveFromStasis("j", null), /campaign/); assert.equal(f.at, d.st);
   d.moveFromStasis("j", "New Scolos Origins"); assert.equal(f.at, d.orig); assert.deepEqual(f.eds, ["mike@x.com"]);
   assert.throws(() => d.moveFromStasis("j", "New Scolos Origins"), /isn't in/);
+});
+test("an older Sheet Bridge: it says to update the bridge, not \"Nothing to change\" (Jake, Dec 31)", () => {
+  const no = { ok: false, error: "the Sheet Bridge needs its latest update first. Your GM redeploys it, then try again" };
+  assert.deepEqual(thawAnswer({ ok: false, error: "Nothing to change." }), no); assert.deepEqual(thawAnswer({ ok: true }), no);
+  assert.equal(thawAnswer({ ok: true, thawed: 1 }).ok, true); assert.equal(thawAnswer({ ok: false, error: "No campaign folder named X" }).error, "No campaign folder named X");
 });
