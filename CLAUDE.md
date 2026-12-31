@@ -29,6 +29,7 @@ Party pop-out; the other `.html` files are Owlbear pop-ups and the background pa
   - `ironring.js` / `ringlook.js`: Orb Psalm's ring is JEWELED IRON (Jake picked it Dec 31), New Scolos's is neon; same colors. `drawPog` prints the room's look into new pogs.
     A pog printed in the other look gets a ring picture on top (`rings/orb-<key>.png` or `rings/<key>.png`), marked `auto`: the look only, never counted as a picked ring.
     The GM's background page does it (`lookSync`: reads each pog's printed ring once, runs again when the game flips). New ring look: change the drawing, then run `test/make-rings.mjs`
+  - `ringname.js`: a ring picture is drawn over its token's name label, so every ring wears the same name, same fit (`ringWear`, `nameSync`)
   - `thaw.js`: BRING BACK in the Stasis Chamber / Crypt (Sheet Bridge 2026-12-31a, `moveFromStasis`; the campaign it came from is noted in the file's description)
   - `fightonly.js` / `hostile.js`: the strip at the very top of FIGHT (`foBar`): "Turn hostiles red" (`hosTap`: red ring on every token of the picked encounter, tap again to undo) and
     "Targets: Anyone / Fight only" (`inFight`; room key `com.newscolos/fightonly`). Friendly = anyone with a character sheet + tokens wearing the Party ring. Only characters' picks are limited, never monsters'

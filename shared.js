@@ -1,5 +1,6 @@
 import { RING_ITEM, ringPlan, ringSpot } from "./logic/pogring.js";
 import { ringFile } from "./logic/ringlook.js";
+import { ringWear } from "./logic/ringname.js";
 import { spotPlan, spotTop } from "./logic/spot.js";
 import { msgsFor, msgLabel, msgImgHtml, MSG_PIC_CSS, msgText, msgAdd, msgTargetOk } from "./logic/msgs.js";
 import { feelResult } from "./logic/feeling.js";
@@ -674,8 +675,8 @@ export async function setRing(OBR, buildImage, ids, key, seenOnly, hr) { // hr: 
     const p = ringPlan(mine.map(i => ({ id: i.id, tag: i.metadata[RING_ITEM].tag })), key);
     if (p.swap) swap.push(p.swap); del.push(...p.del); if (!p.add) continue;
     const s = ringSpot(t, dpi);
-    add.push(buildImage({ url, mime: "image/png", width: 512, height: 512 }, { dpi: 512 * dpi / s.size, offset: { x: 256, y: 256 } }).position({ x: s.x, y: s.y }).rotation(t.rotation || 0)
-      .attachedTo(t.id).layer("ATTACHMENT").locked(true).disableHit(true).visible(t.visible).name("Ring").metadata({ [RING_ITEM]: { tag: "ring", key, ...(hr ? { hr: 1, was: "" } : {}) } }).build());
+    add.push(ringWear(buildImage({ url, mime: "image/png", width: 512, height: 512 }, { dpi: 512 * dpi / s.size, offset: { x: 256, y: 256 } }).position({ x: s.x, y: s.y }).rotation(t.rotation || 0)
+      .attachedTo(t.id).layer("ATTACHMENT").locked(true).disableHit(true).visible(t.visible).name("Ring").metadata({ [RING_ITEM]: { tag: "ring", key, ...(hr ? { hr: 1, was: "" } : {}) } }).build(), t));
   }
   if (swap.length) await OBR.scene.items.updateItems(swap, (ds) => ds.forEach(d => { d.image.url = url; d.metadata[RING_ITEM] = { tag: "ring", key, ...(hr ? d.metadata[RING_ITEM].auto ? { hr: 1, was: d.metadata[RING_ITEM].key, wasAuto: 1 } : { hr: 1, was: d.metadata[RING_ITEM].key || "" } : {}) }; }));
   if (add.length) await OBR.scene.items.addItems(add);

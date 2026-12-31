@@ -6,6 +6,7 @@ import { cwTurnName } from "./logic/corpse.js";
 import { barKey } from "./logic/turns.js";
 import { RING_ITEM, isPog, ringSpot } from "./logic/pogring.js";
 import { PRINTED, RING_GAMES, ringFile, matchRing, ringSync } from "./logic/ringlook.js";
+import { nameSync, ringWear } from "./logic/ringname.js";
 import { msgPopsFor, msgPinned, msgFadeMs, msgHold, MSG_FADE_MS } from "./logic/msgs.js";
 import { dealtDice, dealtDone, DICE_KEY } from "./logic/deal.js?v=20261226a";
 import { CWSTATE, allRolls, CLEARED, isCleared, INIT, initEntries, markList, rollLog, rollKey, KEEP, setRing, RING_REQ, sameName, sdResult, turnNames, guardRoom, bannerKind, spotApply, SPOT_KEYS } from "./shared.js";
@@ -536,16 +537,18 @@ OBR.onReady(async () => {
       if (sw.size) await OBR.scene.items.updateItems([...sw.keys()], (ds) => ds.forEach(d => { d.image.url = ringUrlFor(sw.get(d.id), game); d.metadata[RING_ITEM] = { ...d.metadata[RING_ITEM], key: sw.get(d.id) }; }));
       if (p.add.length) { const dpi = await OBR.scene.grid.getDpi(), by = new Map(items.map(i => [i.id, i]));
         await OBR.scene.items.addItems(p.add.map(({ id, key }) => { const t = by.get(id), s = ringSpot(t, dpi);
-          return buildImage({ url: ringUrlFor(key, game), mime: "image/png", width: 512, height: 512 }, { dpi: 512 * dpi / s.size, offset: { x: 256, y: 256 } }).position({ x: s.x, y: s.y }).rotation(t.rotation || 0)
-            .attachedTo(id).layer("ATTACHMENT").locked(true).disableHit(true).visible(t.visible).name("Ring").metadata({ [RING_ITEM]: { tag: "ring", key, auto: 1 } }).build(); })); }
+          return ringWear(buildImage({ url: ringUrlFor(key, game), mime: "image/png", width: 512, height: 512 }, { dpi: 512 * dpi / s.size, offset: { x: 256, y: 256 } }).position({ x: s.x, y: s.y }).rotation(t.rotation || 0)
+            .attachedTo(id).layer("ATTACHMENT").locked(true).disableHit(true).visible(t.visible).name("Ring").metadata({ [RING_ITEM]: { tag: "ring", key, auto: 1 } }).build(), t); })); }
       if (p.del.length) await OBR.scene.items.deleteItems(p.del);
+      const nm = new Map(nameSync(await OBR.scene.items.getItems()).map(x => [x.id, x.token])); // the name shows over the ring (logic/ringname.js)
+      if (nm.size) await OBR.scene.items.updateItems([...nm.keys()], (ds) => ds.forEach(d => { ringWear(d, nm.get(d.id)); }));
     } catch {} finally { lookBusy = false; if (lookAgain) { lookAgain = false; ringsLook(300); } }
   }
   const ringsLook = (ms = 500) => { clearTimeout(lookT); lookT = setTimeout(() => lookSync().catch(() => {}), ms); };
   let lookGame = (await OBR.room.getMetadata())[GAME_KEY] || "";
   OBR.room.onMetadataChange((md) => { const g = md[GAME_KEY] || ""; if (g !== lookGame) { lookGame = g; ringsLook(50); } });
   OBR.scene.items.onChange((items) => { if (!amGM) return; // moving tokens around changes nothing here
-    const sig = items.filter(i => i.type === "IMAGE" && (i.metadata?.[RING_ITEM] || i.layer === "CHARACTER" || i.layer === "MOUNT")).map(i => [i.id, i.image?.url, i.attachedTo || "", JSON.stringify(i.metadata?.[RING_ITEM] || "")].join("~")).join("|");
+    const sig = items.filter(i => i.type === "IMAGE" && (i.metadata?.[RING_ITEM] || i.layer === "CHARACTER" || i.layer === "MOUNT")).map(i => [i.id, i.image?.url, i.attachedTo || "", JSON.stringify(i.text || ""), JSON.stringify(i.metadata?.[RING_ITEM] || "")].join("~")).join("|");
     if (sig !== lookSig) { lookSig = sig; ringsLook(); } });
   OBR.scene.onReadyChange((r) => { if (r) ringsLook(); }); ringsLook();
   // Watchdog: while combat is on, make sure the bar is really on this screen (late joiners, a reload, a failed open).
