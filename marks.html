@@ -27,9 +27,10 @@
 <button class="clr" id="clr">Clear all marks</button>
 <script type="module">
 import OBR, { buildImage, buildLabel } from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
-import { themeWatch } from "./theme.js?v=20261226a"; themeWatch(OBR);
+import { themeWatch, gameNow } from "./theme.js?v=20261226a"; themeWatch(OBR);
 import { MARKS, MARK_ITEM, DEFAULT_MARKS, markList, marksAdd, guardRoom, setRing, RING_REQ } from "./shared.js";
 import { RINGS, RING_ITEM } from "./logic/pogring.js";
+import { ringFile } from "./logic/ringlook.js";
 guardRoom(OBR);
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -74,7 +75,7 @@ async function toggle(text) {
 // Ring colors: one tap, for every token picked. The last one is the pog's own ring back.
 let ringBusy = false, ringNext = null;
 function drawRings(on) {
-  $("rings").innerHTML = RINGS.map(([k, n]) => `<button class="rg ${on === k ? "on" : ""}" data-r="${k}" title="${n} ring"><img src="rings/${k}.png" alt="${n}"></button>`).join("")
+  $("rings").innerHTML = RINGS.map(([k, n]) => `<button class="rg ${on === k ? "on" : ""}" data-r="${k}" title="${n} ring"><img src="${ringFile(k, gameNow())}" alt="${n}"></button>`).join("")
     + `<button class="rg" data-r="" title="Back to the pog's own ring">OFF</button>`;
   document.querySelectorAll(".rg").forEach(b => b.onclick = () => { drawRings(b.dataset.r); ring(b.dataset.r); });
 }
@@ -89,7 +90,7 @@ async function ring(key) {
 }
 async function ringNow() {
   const have = sel.length ? await OBR.scene.items.getItems(i => !!i.metadata?.[RING_ITEM] && sel.includes(i.attachedTo)) : [];
-  const c = new Set(have.map(r => r.metadata[RING_ITEM].key || "")); if (have.length < sel.length) c.add("");
+  const c = new Set(have.map(r => r.metadata[RING_ITEM].auto ? "" : r.metadata[RING_ITEM].key || "")); if (have.length < sel.length) c.add("");
   drawRings(c.size === 1 ? [...c][0] || null : null);
 }
 

@@ -8,7 +8,7 @@
  */
 
 const TABLE_CODE = 'CHANGE-ME';                          // pick a code; players type it once in Owlbear
-const BRIDGE_VER = '2026-12-25a';                       // bumped with each bridge change; the extension checks it
+const BRIDGE_VER = '2026-12-31a';                       // bumped with each bridge change; the extension checks it
 const CHARACTER_FOLDER_ID = '1AGoMytVf6xI8DWzMewiEtZF65M9kie88';
 // Folders the bridge may open: characters, plus the GM's encounter sheets
 const ENCOUNTER_FOLDER_ID = '1UQ_Zq4skyRzjUcaly95g98C2figf6tQs'; // Game Master > <campaign> > session sheets (Jake's layout, Dec 6)
@@ -394,11 +394,41 @@ function moveToStasis(id) {
   const sn = freeName(stasis, file.getName(), id);
   if (sn !== file.getName()) { try { file.setName(sn); if (name) mainTab(SpreadsheetApp.openById(id)).getRange('C3').setValue(sn); } catch (e) {} }
   try { file.moveTo(stasis); } catch (e) { throw new Error('Google Drive would not move it. Drag it into "' + STASIS_PRIVATE + '" (in your My Drive) by hand.'); }
-  const keep = function (f) { const gone = unshare(f); if (gone.length) { try { f.setDescription(('In Stasis since ' + new Date().toDateString() + '. Was shared with: ' + gone.join(', ')).slice(0, 4000)); } catch (e) {} } };
+  // Dec 31: which campaign it came from is noted too, so BRING BACK knows where it goes ([] = the main folder)
+  const camp = from.getId() === CHARACTER_FOLDER_ID ? '' : from.getName();
+  const keep = function (f) { const gone = unshare(f); try { f.setDescription(('In Stasis since ' + new Date().toDateString() + '. From campaign: [' + camp + ']. Was shared with: ' + gone.join(', ')).slice(0, 4000)); } catch (e) {} };
   keep(file);
   let pdfs = 0; // the character's exported PDF goes along with it
   if (name) { const old = from.getFilesByName(name + ' - New Scolos Sheet.pdf'); while (old.hasNext()) { try { const pdf = old.next(); pdf.moveTo(stasis); keep(pdf); pdfs++; } catch (e) {} } }
   return { ok: true, name: sn !== name && sn ? sn : name || file.getName(), pdfs: pdfs };
+}
+
+// Dec 31 (Jake: "I don't see a way to move characters back out"): BRING BACK. Out of Stasis into a campaign's folder ('' = the main
+// one), with its PDF, shared again with the people it was shared with (the folder's own sharing comes back by itself).
+function stasisFrom(f) { const m = /From campaign: \[([^\]]*)\]/.exec(String(f.getDescription() || '')); return m ? m[1] : null; } // null: put away before Dec 31, nobody noted it
+function stasisList() {
+  const out = [], it = stasisFolder().getFilesByType(MimeType.GOOGLE_SHEETS);
+  while (it.hasNext()) { const f = it.next(); let from = null; try { from = stasisFrom(f); } catch (e) {} out.push({ id: f.getId(), name: f.getName(), from: from }); }
+  return out.sort(function (a, b) { return a.name.localeCompare(b.name); });
+}
+function moveFromStasis(id, to) {
+  id = String(id || ''); if (!id) throw new Error('Pick a character first.');
+  if (typeof to !== 'string') throw new Error('Pick which campaign to bring them back to.');
+  const file = DriveApp.getFileById(id), stasis = stasisFolder();
+  let inStasis = false; const ps = file.getParents(); while (ps.hasNext()) if (ps.next().getId() === stasis.getId()) inStasis = true;
+  if (!inStasis) throw new Error("That sheet isn't in the Stasis Chamber any more.");
+  const dest = campaignFolder(CHARACTER_FOLDER_ID, to); if (!dest) throw new Error('No campaign folder named ' + to + ' in the characters folder.');
+  let name = ''; try { name = String(mainTab(SpreadsheetApp.openById(id)).getRange('C3').getDisplayValue()).trim(); } catch (e) {}
+  const sn = freeName(dest, file.getName(), id); // somebody there has that name now: this one is numbered
+  if (sn !== file.getName()) { try { file.setName(sn); if (name) mainTab(SpreadsheetApp.openById(id)).getRange('C3').setValue(sn); } catch (e) {} }
+  const back = function (f) {
+    const desc = String(f.getDescription() || ''), list = (/Was shared with: (.*)$/.exec(desc) || [])[1] || '';
+    f.moveTo(dest); const has = {}; try { f.getEditors().concat(f.getViewers()).forEach(function (u) { has[u.getEmail()] = 1; }); } catch (e) {}
+    list.split(', ').forEach(function (s) { const m = /^(\S+@\S+) \((editor|viewer)\)$/.exec(s); if (!m || has[m[1]]) return; try { if (m[2] === 'editor') f.addEditor(m[1]); else f.addViewer(m[1]); } catch (e) {} });
+    if (/^In Stasis since/.test(desc)) { try { f.setDescription(''); } catch (e) {} } };
+  back(file);
+  if (name) { const it = stasis.getFilesByName(name + ' - New Scolos Sheet.pdf'), pdfs = []; while (it.hasNext()) pdfs.push(it.next()); pdfs.forEach(function (p) { try { back(p); } catch (e) {} }); }
+  return { ok: true, thawed: 1, name: sn, to: to };
 }
 
 // Dec 6 (Jake): delete a character for good, from the Stasis Chamber only. The sheet, its exported PDF, its portraits
@@ -1129,10 +1159,7 @@ function doGet(e) {
       return json({ ok: true, campaigns: out });
     }
     if (p.list === 'stasis') { // Dec 6: character sheets in the Stasis Chamber (only these can be deleted for good)
-      const out = [], it = stasisFolder().getFilesByType(MimeType.GOOGLE_SHEETS);
-      while (it.hasNext()) { const f = it.next(); out.push({ id: f.getId(), name: f.getName() }); }
-      out.sort(function (a, b) { return a.name.localeCompare(b.name); });
-      return json({ ok: true, sheets: out });
+      return json({ ok: true, sheets: stasisList() });
     }
     if (p.list === 'sessions') { // Dec 10: session sheets for the notes picker, newest edited first. all=1: every campaign's
       // (Jake: "how do I find my sheets?" from the Test room), each marked with its campaign
@@ -1193,6 +1220,7 @@ function doPost(e) {
     if (b.create) return json(createCharacter(b.create, b.campaign));
     if (b.quickChar) return json(quickCharacter(b.quickChar, b.campaign)); // Dec 15: hirelings, Convert to NPC
     if (b.stasis) return json(moveToStasis(b.id));
+    if (b.thaw) return json(moveFromStasis(b.id, b.to)); // Dec 31
     if (b.cloneTo) return json(cloneCharacter(b.id, b.cloneTo));
     if (b.deleteChar) return json(deleteCharacter(b.id));
     if (b.portrait) return json(savePortrait(b.id, b.portrait));

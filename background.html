@@ -4,11 +4,13 @@ import OBR, { buildImage, buildShape } from "https://esm.sh/@owlbear-rodeo/sdk@3
 import { toHide, turnToken, swapPlan } from "./logic/tokens.js";
 import { cwTurnName } from "./logic/corpse.js";
 import { barKey } from "./logic/turns.js";
+import { RING_ITEM, isPog, ringSpot } from "./logic/pogring.js";
+import { PRINTED, RING_GAMES, ringFile, matchRing, ringSync } from "./logic/ringlook.js";
 import { msgPopsFor, msgPinned, msgFadeMs, msgHold, MSG_FADE_MS } from "./logic/msgs.js";
 import { dealtDice, dealtDone, DICE_KEY } from "./logic/deal.js?v=20261226a";
 import { CWSTATE, allRolls, CLEARED, isCleared, INIT, initEntries, markList, rollLog, rollKey, KEEP, setRing, RING_REQ, sameName, sdResult, turnNames, guardRoom, bannerKind, spotApply, SPOT_KEYS } from "./shared.js";
 guardRoom(OBR);
-import { patchNotices } from "./theme.js?v=20261226a"; patchNotices(OBR); // Orb Psalm words in Owlbear's notices
+import { patchNotices, GAME_KEY } from "./theme.js?v=20261226a"; patchNotices(OBR); // Orb Psalm words in Owlbear's notices
 // Runs all session, even when the dice panel is closed.
 // Shows rolls as small cards at the bottom middle of the map. Up to 8 at once (two rows of 4, middle cards first),
 // so when everyone rolls together (initiative) the whole table's results are visible.
@@ -514,6 +516,38 @@ OBR.onReady(async () => {
     if (ids.length) await OBR.scene.items.updateItems(ids, (ds) => ds.forEach(d => { d.visible = false; })); } catch {} };
   OBR.scene.items.onChange(() => hideSync());
   OBR.scene.onReadyChange((r) => { ringKey = null; if (r) drawRings(); });
+  // POG RINGS follow the game (Jake, Dec 31; the rules are in logic/ringlook.js): the GM's screen reads which ring is printed on each pog
+  // once per picture, and covers it when it's the other game's. Runs when a token changes, a scene opens or the game flips.
+  const lookOf = new Map(), lookTry = new Map(), PX = 64; let refs = null, lookT = 0, lookBusy = false, lookAgain = false, lookSig = "";
+  const pixels = async (url) => { const im = new Image(); im.crossOrigin = "anonymous"; await new Promise((ok, no) => { im.onload = ok; im.onerror = () => no(new Error("picture")); im.src = url; });
+    const cv = document.createElement("canvas"); cv.width = cv.height = PX; const g = cv.getContext("2d", { willReadFrequently: true }); g.imageSmoothingQuality = "high"; g.drawImage(im, 0, 0, PX, PX); return g.getImageData(0, 0, PX, PX).data; };
+  const ringUrlFor = (key, game) => new URL(ringFile(key, game), location.href).href;
+  async function readLooks(items) {
+    const want = [...new Set(items.filter(t => t.type === "IMAGE" && (t.layer === "CHARACTER" || t.layer === "MOUNT") && !t.metadata?.[RING_ITEM] && t.image?.url).map(t => (isPog(t) || lookOf.has(t.image.url) || lookOf.set(t.image.url, null), t.image.url)))].filter(u => !lookOf.has(u) && (lookTry.get(u) || 0) < 4);
+    if (!want.length) return;
+    refs = refs || await Promise.all(RING_GAMES.flatMap(game => PRINTED.map(async ([key]) => ({ game, key, px: await pixels(ringUrlFor(key, game)) }))));
+    await Promise.all(want.map(async (u) => { try { lookOf.set(u, matchRing(await pixels(u), refs)); } catch { lookTry.set(u, (lookTry.get(u) || 0) + 1); if (lookTry.get(u) < 4) ringsLook(5000); } })); // a picture that didn't load: again in a moment
+  }
+  async function lookSync() {
+    if (!amGM || !(await OBR.scene.isReady())) return; if (lookBusy) { lookAgain = true; return; } lookBusy = true;
+    try {
+      const game = (await OBR.room.getMetadata())[GAME_KEY] === "orb" ? "orb" : "scolos"; await readLooks(await OBR.scene.items.getItems());
+      const items = await OBR.scene.items.getItems(), p = ringSync(items, game, (u) => lookOf.get(u)), sw = new Map(p.swap.map(x => [x.id, x.key]));
+      if (sw.size) await OBR.scene.items.updateItems([...sw.keys()], (ds) => ds.forEach(d => { d.image.url = ringUrlFor(sw.get(d.id), game); d.metadata[RING_ITEM] = { ...d.metadata[RING_ITEM], key: sw.get(d.id) }; }));
+      if (p.add.length) { const dpi = await OBR.scene.grid.getDpi(), by = new Map(items.map(i => [i.id, i]));
+        await OBR.scene.items.addItems(p.add.map(({ id, key }) => { const t = by.get(id), s = ringSpot(t, dpi);
+          return buildImage({ url: ringUrlFor(key, game), mime: "image/png", width: 512, height: 512 }, { dpi: 512 * dpi / s.size, offset: { x: 256, y: 256 } }).position({ x: s.x, y: s.y }).rotation(t.rotation || 0)
+            .attachedTo(id).layer("ATTACHMENT").locked(true).disableHit(true).visible(t.visible).name("Ring").metadata({ [RING_ITEM]: { tag: "ring", key, auto: 1 } }).build(); })); }
+      if (p.del.length) await OBR.scene.items.deleteItems(p.del);
+    } catch {} finally { lookBusy = false; if (lookAgain) { lookAgain = false; ringsLook(300); } }
+  }
+  const ringsLook = (ms = 500) => { clearTimeout(lookT); lookT = setTimeout(() => lookSync().catch(() => {}), ms); };
+  let lookGame = (await OBR.room.getMetadata())[GAME_KEY] || "";
+  OBR.room.onMetadataChange((md) => { const g = md[GAME_KEY] || ""; if (g !== lookGame) { lookGame = g; ringsLook(50); } });
+  OBR.scene.items.onChange((items) => { if (!amGM) return; // moving tokens around changes nothing here
+    const sig = items.filter(i => i.type === "IMAGE" && (i.metadata?.[RING_ITEM] || i.layer === "CHARACTER" || i.layer === "MOUNT")).map(i => [i.id, i.image?.url, i.attachedTo || "", JSON.stringify(i.metadata?.[RING_ITEM] || "")].join("~")).join("|");
+    if (sig !== lookSig) { lookSig = sig; ringsLook(); } });
+  OBR.scene.onReadyChange((r) => { if (r) ringsLook(); }); ringsLook();
   // Watchdog: while combat is on, make sure the bar is really on this screen (late joiners, a reload, a failed open).
   // The bar writes a heartbeat every 1.5 s; no heartbeat for 6 s means it isn't showing, so open it again.
   // Dec 28: not while this tab is in the background (browsers slow its clock to once a minute, so a healthy bar looked dead and reloaded)

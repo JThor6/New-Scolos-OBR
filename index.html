@@ -7,7 +7,7 @@
 <title>New Scolos Dice</title>
 <!-- Every module this page uses, fetched at once (test/preload.test.js keeps the list right) -->
 <link rel="preconnect" href="https://script.google.com"><link rel="modulepreload" href="https://esm.sh/@owlbear-rodeo/sdk@3.1.0">
-<link rel="modulepreload" href="theme.js?v=20261226a"><link rel="modulepreload" href="logic/orbcolor.js?v=20261225a"><link rel="modulepreload" href="logic/orbterms.js?v=20261225a"><link rel="modulepreload" href="screens.js?v=20261225b"><link rel="modulepreload" href="logic/views.js"><link rel="modulepreload" href="logic/pdfdata.js"><link rel="modulepreload" href="logic/ammo.js"><link rel="modulepreload" href="logic/gear.js"><link rel="modulepreload" href="logic/dungeon.js"><link rel="modulepreload" href="logic/util.js"><link rel="modulepreload" href="logic/hands.js"><link rel="modulepreload" href="logic/kit.js"><link rel="modulepreload" href="logic/basetype.js"><link rel="modulepreload" href="logic/deal.js?v=20261226a"><link rel="modulepreload" href="shared.js"><link rel="modulepreload" href="logic/spot.js"><link rel="modulepreload" href="logic/pogring.js">
+<link rel="modulepreload" href="theme.js?v=20261226a"><link rel="modulepreload" href="logic/orbcolor.js?v=20261225a"><link rel="modulepreload" href="logic/orbterms.js?v=20261225a"><link rel="modulepreload" href="screens.js?v=20261225b"><link rel="modulepreload" href="logic/views.js"><link rel="modulepreload" href="logic/pdfdata.js"><link rel="modulepreload" href="logic/ammo.js"><link rel="modulepreload" href="logic/gear.js"><link rel="modulepreload" href="logic/dungeon.js"><link rel="modulepreload" href="logic/util.js"><link rel="modulepreload" href="logic/hands.js"><link rel="modulepreload" href="logic/kit.js"><link rel="modulepreload" href="logic/basetype.js"><link rel="modulepreload" href="logic/deal.js?v=20261226a"><link rel="modulepreload" href="shared.js"><link rel="modulepreload" href="logic/spot.js"><link rel="modulepreload" href="logic/pogring.js"><link rel="modulepreload" href="logic/ringlook.js"><link rel="modulepreload" href="logic/thaw.js"><link rel="modulepreload" href="logic/ironring.js">
 <link rel="modulepreload" href="logic/fightonly.js"><link rel="modulepreload" href="logic/hostile.js"><link rel="modulepreload" href="logic/msgs.js"><link rel="modulepreload" href="logic/feeling.js"><link rel="modulepreload" href="logic/room.js"><link rel="modulepreload" href="logic/notes.js"><link rel="modulepreload" href="logic/jump.js"><link rel="modulepreload" href="logic/pnotes.js"><link rel="modulepreload" href="logic/name.js"><link rel="modulepreload" href="logic/orbpowers.js"><link rel="modulepreload" href="logic/gmview.js"><link rel="modulepreload" href="logic/encpick.js"><link rel="modulepreload" href="logic/district.js"><link rel="modulepreload" href="logic/hire.js"><link rel="modulepreload" href="logic/export.js"><link rel="modulepreload" href="logic/items.js"><link rel="modulepreload" href="rules.js?v=20261225a"><link rel="modulepreload" href="logic/combat.js"><link rel="modulepreload" href="logic/wounds.js"><link rel="modulepreload" href="logic/tokens.js"><link rel="modulepreload" href="logic/live.js"><link rel="modulepreload" href="logic/spells.js"><link rel="modulepreload" href="logic/effects.js"><link rel="modulepreload" href="logic/fix.js"><link rel="modulepreload" href="logic/chargen.js"><link rel="modulepreload" href="logic/respec.js"><link rel="modulepreload" href="logic/queue.js"><link rel="modulepreload" href="logic/sim.js"><link rel="modulepreload" href="logic/sheet.js"><link rel="modulepreload" href="logic/maps.js"><link rel="modulepreload" href="logic/npc.js"><link rel="modulepreload" href="logic/corpse.js"><link rel="modulepreload" href="logic/chargen.js?v=20261226a"><link rel="modulepreload" href="logic/confirm.js"><link rel="modulepreload" href="logic/bulk.js"><link rel="modulepreload" href="logic/xp.js"><link rel="modulepreload" href="logic/turns.js"><link rel="modulepreload" href="logic/area.js">
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Creepster&family=Luckiest+Guy&display=swap" rel="stylesheet">
 <style>
@@ -476,7 +476,7 @@
   .ptmsg { font-size:12px; font-weight:700; text-align:center; min-height:15px; } .ptmsg.ok { color:var(--plus); } .ptmsg.bad { color:var(--minus); }
   .ptgh span { font-weight:600; letter-spacing:0; }
   .pogrow { display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; }
-  .pogpv { width:110px; height:110px; display:block; }
+  .pogpv { width:110px; height:110px; display:block; } .pogpvw { position:relative; display:block; flex:none; } .pogpvw .pogpv + .pogpv { position:absolute; inset:0; }
   .ptgh { font-size:11px; font-weight:800; letter-spacing:1px; color:var(--dim); }
   .ptmi { position:relative; display:block; width:44px; height:44px; border-radius:50%; overflow:hidden; border:2px solid var(--accent); flex:none; }
   .ptmi img { width:100%; height:100%; object-fit:cover; display:block; }
@@ -1123,6 +1123,7 @@
   .pod.busy .pp em { height:100%; transition:height 4s linear; } .pod.ok .pp em { height:100%; opacity:.85; } .pod.ok { opacity:.35; transition:opacity .6s; } .pod.bad { border-style:dashed; border-color:#e0b36a; }
   .chmsg { font:700 12px system-ui; color:#d8d2f2; max-height:70px; overflow-y:auto; } .chmsg:empty { display:none; }
   .chgo { flex:none; padding:12px; border-radius:10px; border:1px solid var(--c); background:#2e2858; color:#fff; font:900 14px system-ui; letter-spacing:.6px; } .chgo:disabled { opacity:.5; } .chgo.arm { background:#4a3a7c; }
+  .chto { display:flex; align-items:center; gap:8px; font:700 12px system-ui; color:#cfc6ee; } .chto select { flex:1; min-width:0; margin:0; } .chdel { flex:none; align-self:center; padding:4px 12px; border-radius:7px; border:1px solid #3a3550; background:transparent; color:#8f8bb0; font:700 11px system-ui; } .chdel.arm { color:#fff; background:#4a3a7c; } .chdel[hidden] { display:none; }
   .cowrap { display:flex; flex-wrap:wrap; gap:4px 10px; align-items:flex-start; } .cowrap .copl { flex:0 1 auto; }
   .codesc { flex:1 1 150px; min-width:0; border-left:3px solid #5b3f9e; border-radius:6px; background:rgba(60,38,110,.45); color:#ddd5f3; padding:4px 6px 6px 9px; font-size:12px; line-height:1.35; white-space:normal; }
   .codesc .gpn { display:flex; align-items:center; font-size:13px; color:#bb99ff; } .codesc div { white-space:normal; }
@@ -1508,6 +1509,9 @@ import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, bestPlacement, ch
 import { tapTwice } from "./logic/confirm.js";
 import { FITS, feelMod, feelLabel, feelBanner, parseFeel, cleanFeel, FEEL_MAX } from "./logic/feeling.js";
 import { bulkRun, bulkSettle, slowTwice } from "./logic/bulk.js";
+import { thawTo, badSay } from "./logic/thaw.js";
+import { drawIron } from "./logic/ironring.js";
+import { ringFile } from "./logic/ringlook.js";
 import { xpRows, xpAward, attendFrom, groupOk, sessionSheet, attendWho } from "./logic/xp.js";
 import { startBuys, clearHands, SHOP_SOLD, stockLeft, stockSell, isThrownItem, grenadeInfo, isBag, isHeel, heelOn, inHeel, hideInHeel, LOAD_MAX, sizePicks, WHERE, readGear, gearRows, loadPts, moveItem, useOne, readShop, buy as gearBuy, parseLoot, pickUp, upgradeFrom, cartTotal, starterGear, consumable, usesOf, useCharge, isTaser, itemPts, HANDS, starterShop, isWeapon, shopParams, shopSizes, gearUndoOk, GEAR_UNDO_MS, packLoadout, canWear, tinyCount, TINY_MAX , HEAL_ITEMS_MAX, CREDITS_MAX, keepPins, healItemTap, isHealItem, healItemSteps, healItemOk, healUsedUp, ZERO_SHOP, isSpareSec, spareNote, startShop, shopSections } from "./logic/gear.js";
 import { turnKey as turnKeyOf, stepTurn, autoFirstTurn, roundBack, stillToRoll, gmNextShow, initReorder, isTurnOf } from "./logic/turns.js";
@@ -2215,6 +2219,7 @@ async function bgSave(id, tries = 0) {
     else bgSaveSoon(id, 300); // changed again while saving
   } catch (x) {
     gRaw.delete(id); // read Google fresh next time
+    if (/not in (the|a) New Scolos|isn't in the New Scolos/i.test(x?.message || "")) { OBR.room.setMetadata({ [LIVE + id]: null }).catch(() => {}); return; } // put away or deleted: it used to try every 10 s forever
     if (tries < 3) setTimeout(() => bgSave(id, tries + 1).catch(() => {}), 3000 * (tries + 1));
     else obrNote(`${e.name || "A character"}: not saved to Google Sheets yet (${x?.message || x}). The table has it; saving again shortly.`, "WARNING");
   } finally { bgRun.delete(id); }
@@ -6322,7 +6327,7 @@ function msgLogHtml() {
 function stasisBox() {
   // the campaign dropdown sits down here, between the monsters and Clean Up, since it's rarely changed
   return `<div style="margin-top:18px" id="campWrap">${campaignPicker()}</div><div id="stBox"><div class="sec">CLEAN UP CHARACTERS</div>
-    <div class="help">Pick as many characters as you like and move them to Stasis together, or delete the ones already there.</div>
+    <div class="help">Pick as many characters as you like and move them to Stasis together. Bring them back, or delete them, from there too.</div>
     <button id="chOpen" class="sbtn" style="width:100%">❄ OPEN THE STASIS CHAMBER</button></div>
     <div id="nukeSet"><div class="sec" style="margin-top:18px">NUKE SCREEN</div>
     <div class="help">Wipes the board of characters: every character, monster and mount token comes off this map, with its condition labels. Nothing else is touched: the map, props, drawings and notes all stay.</div>
@@ -6403,10 +6408,11 @@ async function refreshStList() {
   if ($("chamber") && !CH.busy) chDraw();
 }
 // ---- THE STASIS CHAMBER (Jake, Dec 8): pick many characters, move them to Stasis or delete them together. GM only. ----
+// Dec 31: BRING BACK is the main button on the IN STASIS side; Delete is a small one under it.
 // A window over the panel (the GM tab redraws itself, which would drop the picks). Uses the bridge's one-at-a-time
 // move / delete, two at once. Delete: Stasis Chamber only, tap twice (not a double-click); Drive keeps it 30 days.
 let delList = null, delErr = "";
-const CH = { tab: "act", sel: new Set(), st: new Map(), busy: false, armedAt: 0, msg: "" };
+const CH = { tab: "act", sel: new Set(), st: new Map(), busy: false, act: "", to: "", armedAt: 0, msg: "" };
 const chList = () => CH.tab === "act" ? stList : delList || [];
 const chKey = (e) => { if (e.key === "Escape") chClose(); };
 function chClose() { $("chamber")?.remove(); document.removeEventListener("keydown", chKey); if (!CH.busy) { CH.sel.clear(); CH.st.clear(); CH.msg = ""; } CH.armedAt = 0; }
@@ -6429,9 +6435,9 @@ function chDraw() {
   const empty = del && !delList ? delErr || "Opening the chamber" : del ? "The Stasis Chamber is empty." : "No characters in this campaign.";
   d.innerHTML = `<div class="chwin ${del ? "del" : ""}"><div class="chhd"><span>STASIS CHAMBER</span><button class="chx" title="Close">✕</button></div>
     <div class="chtabs">${tab("act", "ACTIVE", stList.length)}${tab("sta", "IN STASIS", delList ? delList.length : "·")}</div>
-    <div class="chrow"><button class="chall" ${CH.busy ? "disabled" : ""}>SELECT ALL</button><button class="chnone" ${CH.busy ? "disabled" : ""}>CLEAR</button><small>${del ? "Delete sends the sheet, PDF, portraits and pog to Google's trash (30 days)" : "Moves the sheet to your private Stasis folder"}</small></div>
+    <div class="chrow"><button class="chall" ${CH.busy ? "disabled" : ""}>SELECT ALL</button><button class="chnone" ${CH.busy ? "disabled" : ""}>CLEAR</button><small>${del ? "Tap who you want, then bring them back or delete them" : "Moves the sheet to your private Stasis folder. You can bring them back any time"}</small></div>
     <div class="chgrid">${L.map(c => `<button class="pod ${CH.sel.has(c.id) ? "on" : ""} ${CH.st.get(c.id) || ""}" data-id="${esc2(c.id)}" ${CH.busy ? "disabled" : ""}><span class="pp">${pic(c)}<em></em></span><b>${esc2(c.name)}</b></button>`).join("") || `<div class="chempty">${esc2(empty)}</div>`}</div>
-    <div class="chmsg">${esc2(CH.msg)}</div><button class="chgo"></button></div>`;
+    <div class="chmsg">${esc2(CH.msg)}</div>${del ? `<label class="chto">Bring back to <select ${CH.busy ? "disabled" : ""}><option value="">Where they came from</option>${campList.map(n => `<option ${n === CH.to ? "selected" : ""}>${esc2(n)}</option>`).join("")}</select></label>` : ""}<button class="chgo"></button>${del ? `<button class="chdel" title="The sheet, PDF, portraits and pog go to Google's trash, which keeps them 30 days"></button>` : ""}</div>`;
   d.querySelector(".chgrid").scrollTop = y; chFoot();
   d.onclick = (e) => { if (e.target === d) chClose(); };
   d.querySelector(".chx").onclick = chClose;
@@ -6440,35 +6446,44 @@ function chDraw() {
   d.querySelector(".chall").onclick = () => { chList().forEach(c => CH.sel.add(c.id)); mark(); };
   d.querySelector(".chnone").onclick = () => { CH.sel.clear(); mark(); };
   d.querySelectorAll(".pod").forEach(p => p.onclick = () => { const id = p.dataset.id; CH.sel.has(id) ? CH.sel.delete(id) : CH.sel.add(id); mark(); });
-  d.querySelector(".chgo").onclick = () => { const now = Date.now(); if (!CH.sel.size || CH.busy) return;
-    if (slowTwice(CH.armedAt, now)) { CH.armedAt = 0; return chRun(); }
+  if (del) { d.querySelector(".chto select").onchange = (e) => { CH.to = e.target.value; mark(); };
+    d.querySelector(".chgo").onclick = () => { if (CH.sel.size && !CH.busy && !thawTo(chList().filter(c => CH.sel.has(c.id)), CH.to).need.length) chRun("thaw"); }; } // nothing is lost, so one tap
+  d.querySelector(del ? ".chdel" : ".chgo").onclick = () => { const now = Date.now(); if (!CH.sel.size || CH.busy) return;
+    if (slowTwice(CH.armedAt, now)) { CH.armedAt = 0; return chRun(del ? "delete" : "freeze"); }
     if (CH.armedAt && now - CH.armedAt < 600) return; // a double-click isn't a yes
     CH.armedAt = now; chFoot(); setTimeout(() => { if (CH.armedAt === now) { CH.armedAt = 0; chFoot(); } }, 5000); };
 }
 function chFoot(done = 0, all = 0) {
-  const b = document.querySelector("#chamber .chgo"); if (!b) return; const n = CH.sel.size, del = CH.tab === "sta", what = `${n} CHARACTER${n === 1 ? "" : "S"}`;
-  b.disabled = !n || CH.busy; b.classList.toggle("arm", !!CH.armedAt);
-  b.textContent = CH.busy ? `${del ? "DELETING" : "FREEZING"} ${done} / ${all || n}` : !n ? "Tap the characters you want" : CH.armedAt ? `Sure? Tap again to ${del ? "delete" : "move"} ${n}` : del ? `🗑 DELETE ${what}` : `❄ MOVE ${what} TO STASIS`;
+  const b = document.querySelector("#chamber .chgo"); if (!b) return; const n = CH.sel.size, del = CH.tab === "sta", what = `${n} CHARACTER${n === 1 ? "" : "S"}`, going = `${{ thaw: "BRINGING BACK", delete: "DELETING", freeze: "FREEZING" }[CH.act]} ${done} / ${all || n}`;
+  b.disabled = !n || CH.busy;
+  if (!del) { b.classList.toggle("arm", !!CH.armedAt); b.textContent = CH.busy ? going : !n ? "Tap the characters you want" : CH.armedAt ? `Sure? Tap again to move ${n}` : `❄ MOVE ${what} TO STASIS`; return; }
+  const need = thawTo(chList().filter(c => CH.sel.has(c.id)), CH.to).need.length; if (need) b.disabled = true;
+  b.textContent = CH.busy ? going : !n ? "Tap the characters you want" : need ? "Pick a campaign to bring them back to" : `↩ BRING BACK ${what}`;
+  const x = document.querySelector("#chamber .chdel"); if (x) { x.hidden = CH.busy || !n; x.classList.toggle("arm", !!CH.armedAt); x.textContent = CH.armedAt ? `Sure? Tap again to delete ${n}` : `Delete ${n} instead`; }
 }
-async function chRun() {
-  const del = CH.tab === "sta", items = chList().filter(c => CH.sel.has(c.id)); if (!items.length) return;
-  CH.busy = true; CH.st.clear(); CH.msg = ""; sync(1); let done = 0; chDraw(); chFoot(0, items.length);
+async function chRun(act) { // "freeze", "thaw" or "delete"
+  const del = act === "delete", thaw = act === "thaw", items = chList().filter(c => CH.sel.has(c.id)); if (!items.length) return;
+  CH.busy = true; CH.act = act; CH.st.clear(); CH.msg = ""; sync(1); let done = 0; const to = new Map(thaw ? thawTo(items, CH.to).go.map(x => [x.item.id, x.to]) : []); chDraw(); chFoot(0, items.length);
   const step = (c, st) => { CH.st.set(c.id, st); if (st !== "busy") done++;
     const p = [...document.querySelectorAll("#chamber .pod")].find(x => x.dataset.id === c.id); if (p) { p.classList.remove("busy", "ok", "bad"); p.classList.add(st); } chFoot(done, items.length); };
   try {
-    let res = await bulkRun(items, (c) => bridgePost(del ? { deleteChar: 1, id: c.id } : { stasis: 1, id: c.id }), { max: 2, step });
-    const list = await bridgeGet({ list: del ? "stasis" : 1 }).catch(() => null);
+    let res = await bulkRun(items, async (c) => {
+      if (thaw) { const r = await bridgePost({ thaw: 1, id: c.id, to: to.get(c.id) }); return r?.ok && !r.thawed ? { ok: false, error: "the Sheet Bridge needs its latest update first" } : r; } // an older bridge says ok and does nothing
+      if (!del && liveMd[c.id] && !liveMd[c.id].saved) await bgSave(c.id).catch(() => {}); // wounds still on their way go first
+      return bridgePost(del ? { deleteChar: 1, id: c.id } : { stasis: 1, id: c.id }); }, { max: 2, step });
+    const list = await bridgeGet({ list: del || thaw ? "stasis" : 1 }).catch(() => null);
     res = bulkSettle(res, list?.ok ? list.sheets : null);
     const gone = new Set(res.ok.map(c => c.id));
     for (const c of res.ok) {
       if (del) { ptMem.delete(c.id); cache.set("pt." + c.id, null); cache.set("pogid." + c.id, null); }
-      else { $("pick")?.querySelector(`option[value="${CSS.escape(c.id)}"]`)?.remove(); if (sheetId() === c.id) setSheetId(""); } }
-    if (del) delList = (delList || []).filter(x => !gone.has(x.id));
-    else { stList = stList.filter(x => !gone.has(x.id)); cache.set(ck("stList"), stList); cache.set(ck("chars"), (cache.get(ck("chars")) || []).filter(x => !gone.has(x.id)));
-      if (delList) delList = [...delList, ...res.ok].filter((x, i, a) => a.findIndex(z => z.id === x.id) === i).sort((a, b) => a.name.localeCompare(b.name)); }
+      else if (!thaw) { if (liveMd[c.id] && !standalone) OBR.room.setMetadata({ [LIVE + c.id]: null }).catch(() => {}); $("pick")?.querySelector(`option[value="${CSS.escape(c.id)}"]`)?.remove(); if (sheetId() === c.id) setSheetId(""); } }
+    if (del || thaw) delList = (delList || []).filter(x => !gone.has(x.id));
+    if (thaw) { refreshStList().catch(() => {}); refreshCharList(); }
+    else if (!del) { stList = stList.filter(x => !gone.has(x.id)); cache.set(ck("stList"), stList); cache.set(ck("chars"), (cache.get(ck("chars")) || []).filter(x => !gone.has(x.id)));
+      if (delList) delList = [...delList, ...res.ok.map(c => ({ ...c, from: campaign }))].filter((x, i, a) => a.findIndex(z => z.id === x.id) === i).sort((a, b) => a.name.localeCompare(b.name)); }
     CH.sel = new Set(res.bad.map(b => b.item.id)); // the ones that didn't go stay picked, to try again
     CH.st.clear(); res.bad.forEach(b => CH.st.set(b.item.id, "bad"));
-    CH.msg = `✓ ${res.ok.length} ${del ? "deleted" : "moved to Stasis"}.${res.bad.length ? " Didn't go: " + res.bad.map(b => `${b.item.name} (${b.error})`).join("; ") : ""}`;
+    CH.msg = [res.ok.length ? `✓ ${res.ok.length} ${del ? "deleted" : thaw ? "brought back" : "moved to Stasis"}.` : "", badSay(res.bad)].filter(Boolean).join(" ");
   } catch (e) { CH.msg = "Something went wrong: " + (e?.message || e); }
   finally { CH.busy = false; sync(-1); if ($("chamber")) chDraw(); else { gmNote(CH.msg, "INFO"); CH.sel.clear(); CH.st.clear(); CH.msg = ""; } }
 }
@@ -8162,7 +8177,8 @@ const POG_STYLES = {
   enemy:  { name: "Enemy (red / orange)",  a: "#ff2b3d", b: "#ff8a1a", c: "#d4002f", glow: "#ff2b3d" },
   violet: { name: "Violet (purple / pink)", a: "#b388ff", b: "#ff4fa3", c: "#6a5cff", glow: "#b388ff" },
 };
-function drawPog(img, f, style, S = 512) {
+// Orb Psalm rooms get the jeweled iron ring (logic/ironring.js, Dec 31), same colors
+function drawPog(img, f, style, S = 512, orb = gameNow() === "orb") {
   const st = POG_STYLES[style] || POG_STYLES.neon;
   const cv = document.createElement("canvas"); cv.width = cv.height = S;
   const g = cv.getContext("2d"), c = S / 2, k = S / 512;
@@ -8178,6 +8194,7 @@ function drawPog(img, f, style, S = 512) {
   // inner shade so the ring sits on top
   const sh = g.createRadialGradient(c, c, r0 * 0.78, c, c, r0); sh.addColorStop(0, "rgba(0,0,0,0)"); sh.addColorStop(1, "rgba(0,0,0,.45)");
   g.fillStyle = sh; g.fillRect(0, 0, S, S); g.restore();
+  if (orb) { drawIron(g, S, st); return cv; }
   // dark metal band
   g.beginPath(); g.arc(c, c, R, 0, Math.PI * 2); g.arc(c, c, r0, 0, Math.PI * 2, true);
   const band = g.createLinearGradient(0, 0, S, S); band.addColorStop(0, "#353b52"); band.addColorStop(.45, "#0c0f19"); band.addColorStop(1, "#2c3145");
@@ -8335,7 +8352,7 @@ function ptPanelDraw() {
       <div class="ptbtns"><button class="sbtn" data-e="reset">RESET</button><button class="sbtn" data-e="cancel">CANCEL</button><button class="sbtn" data-e="save"></button></div>`
       : `<div class="ptbtns"><button class="sbtn" data-e="edit">✎ ADJUST CIRCLE</button></div>`}</div>
     ${ptP.edit ? "" : `<div class="ptgh">POG <span>· your token for the map, made from your ★ portrait and its circle</span></div>
-    <div class="pogrow">${ptP.pogId ? `<img class="pogpv" src="${ptP.pogUrl || pogSrc(ptP.pogId)}" alt="">` : ""}
+    <div class="pogrow">${ptP.pogId ? `<span class="pogpvw"><img class="pogpv" src="${ptP.pogUrl || pogSrc(ptP.pogId)}" alt="">${ORB ? `<img class="pogpv" src="${ringFile("party", "orb")}" alt="">` : ""}</span>` : ""}
       <div class="ptbtns" style="flex-direction:column">${ptP.pogId ? `<button class="sbtn on" data-g="table">⬇ PUT ON THE TABLE</button><button class="sbtn" data-g="lib" title="Also keep it in your Owlbear Characters">⬆ SAVE TO MY OWLBEAR CHARACTERS</button>` : ""}<button class="sbtn ${ptP.pogId ? "" : "on"}" data-g="make">◎ ${ptP.pogId ? "REMAKE POG FROM PORTRAIT" : "MAKE POG FROM PORTRAIT"}</button>${ptP.pogId ? `<button class="sbtn" data-g="dl">SAVE A COPY</button>` : ""}</div></div>`}`
     : `<div class="mnote" style="text-align:center">Tap + or drop a picture here to add one.</div>`}
     <div id="ptmsg" class="ptmsg ${ptP.msg ? ptP.msg[0] : ""}">${esc2(ptP.msg ? ptP.msg[1] : "")}</div></div>`;
