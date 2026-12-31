@@ -9,7 +9,7 @@ test("bringing back: where they came from, a campaign you pick, and asking when 
 test("sheets the players own: said once, with a way around it", () => {
   const o = (n) => ({ item: { name: n }, error: `That sheet is owned by ${n}@x.com, so only they can move it. Ask them.` });
   const t = badSay([o("Mort"), o("Raxx"), { item: { name: "Sara" }, error: "no answer" }]);
-  assert.match(t, /^Mort, Raxx are sheets their players own/); assert.match(t, /CAMPAIGN/); assert.match(t, /Sara didn't go: no answer\./); assert.equal(t.match(/own/g).length, 1); assert.equal(badSay([]), "");
+  assert.match(t, /^Mort, Raxx are sheets their players own/); assert.match(t, /CAMPAIGN/); assert.match(t, /Sara didn't go: no answer\./); assert.equal(t.match(/own/g).length, 1); assert.equal(badSay([]), ""); assert.equal(badSay([{ item: { name: "Sara" }, error: "No way." }]), "Sara didn't go: No way.");
 });
 // A small fake Drive, to run the bridge's own code
 const src = readFileSync(new URL("../sheet-bridge/SheetBridge.gs", import.meta.url), "utf8");

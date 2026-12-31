@@ -11,7 +11,7 @@ export function badSay(bad) {
   const theirs = [], by = new Map();
   for (const { item, error } of bad || []) { if (/owned by/i.test(error || "")) theirs.push(item.name); else by.set(error, [...(by.get(error) || []), item.name]); }
   const out = theirs.length ? [`${theirs.join(", ")} ${theirs.length === 1 ? "is a sheet its player owns, so only they" : "are sheets their players own, so only they"} can move ${theirs.length === 1 ? "it" : "them"}. To clear the table, switch CAMPAIGN on the PARTY tab instead.`] : [];
-  for (const [e, n] of by) out.push(`${n.join(", ")} didn't go: ${e}.`);
+  for (const [e, n] of by) out.push(`${n.join(", ")} didn't go: ${String(e || "no answer").replace(/\.+$/, "")}.`);
   return out.join(" ");
 }
 // The bridge's answer to BRING BACK. One from before 2026-12-31a doesn't know the job: it says "Nothing to change." (or ok, having done nothing)
