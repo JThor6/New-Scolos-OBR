@@ -39,6 +39,7 @@
   import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
 import { themeWatch } from "./theme.js?v=20261226a"; themeWatch(OBR);
 import { msgReadAdd, msgImgOk, msgImgUrl, msgImgDl } from "./logic/msgs.js";
+import { msgCardH } from "./logic/msgsize.js";
 import { guardRoom } from "./shared.js"; guardRoom(OBR); // Dec 14 sweep: the GM's take-down write goes through the room-size guard
   // One message on the map (Jake, Dec 10). ?id= popover id · kind= all | priv · from= · text= · mid= message id ·
   // gm=1 (this screen is the GM's) · fade=ms (a fading message; hover keeps it up)
@@ -56,9 +57,19 @@ import { guardRoom } from "./shared.js"; guardRoom(OBR); // Dec 14 sweep: the GM
     pic.innerHTML = `<img src="${msgImgUrl(img, 1200)}" alt="Picture from the GM" title="Tap for full size"><a class="dl" href="${msgImgDl(img)}" target="_blank" rel="noopener">⬇ DOWNLOAD</a>`;
     pic.querySelector("img").onclick = () => window.open(msgImgUrl(img), "_blank", "noopener"); }
   function esc(s) { return String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch])); }
-  // never grow the card or cut the text off: shrink the font until it fits (scroll only past the smallest size)
-  for (let f = 16; f >= 11; f--) { tx.style.fontSize = f + "px"; if (tx.scrollHeight <= tx.clientHeight + 1) break; if (f === 11) tx.classList.add("scroll"); }
+  // Dec 31 (Jake: "the window should expand to show all text"): the card grows down to fit its words, as far as the screen goes. Only
+  // past that does the font shrink, and only past the smallest font does it scroll.
+  const shrink = () => { tx.classList.remove("scroll"); for (let f = 16; f >= 11; f--) { tx.style.fontSize = f + "px"; if (tx.scrollHeight <= tx.clientHeight + 1) break; if (f === 11) tx.classList.add("scroll"); } };
+  async function grow() {
+    if (tx.hidden || tx.scrollHeight <= tx.clientHeight + 1) return;
+    const h = innerHeight, need = h + tx.scrollHeight - tx.clientHeight + 2, vh = OBR.isAvailable ? await OBR.viewport.getHeight() : 900, to = msgCardH(h, need, vh, +q.get("top") || undefined);
+    if (OBR.isAvailable && to > h) { await OBR.popover.setHeight(id, to); await new Promise(r => { const t0 = Date.now(), look = () => innerHeight >= to - 2 || Date.now() - t0 > 700 ? r() : setTimeout(look, 30); look(); }); }
+    if (need <= to) tx.style.maxHeight = "none"; // under a picture: the words get their room, the picture takes the rest
+    if (tx.scrollHeight > tx.clientHeight + 1) shrink();
+    if (kind === "all") try { localStorage.setItem("ns.msgH", mid + "|" + to); } catch {} // a private card opens under this one
+  }
   const ready = new Promise(r => OBR.isAvailable ? OBR.onReady(r) : r());
+  ready.then(grow).catch(shrink);
   // Dec 14 (Jake): closing a card (✕) or letting a fading one play out counts as reading it, so the envelope's unread
   // badge clears like any messaging app. Kept per browser (ns.msgRead); the panel's badge listens for it.
   const markRead = () => { if (!mid) return; try { localStorage.setItem("ns.msgRead", JSON.stringify(msgReadAdd(JSON.parse(localStorage.getItem("ns.msgRead") || "[]"), [mid]))); } catch {} };

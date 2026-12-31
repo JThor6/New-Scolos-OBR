@@ -8,7 +8,7 @@
 <!-- Every module this page uses, fetched at once (test/preload.test.js keeps the list right) -->
 <link rel="preconnect" href="https://script.google.com"><link rel="modulepreload" href="https://esm.sh/@owlbear-rodeo/sdk@3.1.0">
 <link rel="modulepreload" href="theme.js?v=20261226a"><link rel="modulepreload" href="logic/orbcolor.js?v=20261225a"><link rel="modulepreload" href="logic/orbterms.js?v=20261225a"><link rel="modulepreload" href="screens.js?v=20261225b"><link rel="modulepreload" href="logic/views.js"><link rel="modulepreload" href="logic/pdfdata.js"><link rel="modulepreload" href="logic/ammo.js"><link rel="modulepreload" href="logic/gear.js"><link rel="modulepreload" href="logic/dungeon.js"><link rel="modulepreload" href="logic/util.js"><link rel="modulepreload" href="logic/hands.js"><link rel="modulepreload" href="logic/kit.js"><link rel="modulepreload" href="logic/basetype.js"><link rel="modulepreload" href="logic/deal.js?v=20261226a"><link rel="modulepreload" href="shared.js"><link rel="modulepreload" href="logic/spot.js"><link rel="modulepreload" href="logic/pogring.js"><link rel="modulepreload" href="logic/ringlook.js"><link rel="modulepreload" href="logic/ringname.js"><link rel="modulepreload" href="logic/thaw.js"><link rel="modulepreload" href="logic/ironring.js">
-<link rel="modulepreload" href="logic/fightonly.js"><link rel="modulepreload" href="logic/hostile.js"><link rel="modulepreload" href="logic/msgs.js"><link rel="modulepreload" href="logic/feeling.js"><link rel="modulepreload" href="logic/room.js"><link rel="modulepreload" href="logic/notes.js"><link rel="modulepreload" href="logic/jump.js"><link rel="modulepreload" href="logic/pnotes.js"><link rel="modulepreload" href="logic/name.js"><link rel="modulepreload" href="logic/orbpowers.js"><link rel="modulepreload" href="logic/gmview.js"><link rel="modulepreload" href="logic/encpick.js"><link rel="modulepreload" href="logic/district.js"><link rel="modulepreload" href="logic/hire.js"><link rel="modulepreload" href="logic/export.js"><link rel="modulepreload" href="logic/items.js"><link rel="modulepreload" href="rules.js?v=20261225a"><link rel="modulepreload" href="logic/combat.js"><link rel="modulepreload" href="logic/wounds.js"><link rel="modulepreload" href="logic/tokens.js"><link rel="modulepreload" href="logic/live.js"><link rel="modulepreload" href="logic/spells.js"><link rel="modulepreload" href="logic/effects.js"><link rel="modulepreload" href="logic/fix.js"><link rel="modulepreload" href="logic/chargen.js"><link rel="modulepreload" href="logic/respec.js"><link rel="modulepreload" href="logic/queue.js"><link rel="modulepreload" href="logic/sim.js"><link rel="modulepreload" href="logic/sheet.js"><link rel="modulepreload" href="logic/maps.js"><link rel="modulepreload" href="logic/npc.js"><link rel="modulepreload" href="logic/corpse.js"><link rel="modulepreload" href="logic/chargen.js?v=20261226a"><link rel="modulepreload" href="logic/confirm.js"><link rel="modulepreload" href="logic/bulk.js"><link rel="modulepreload" href="logic/xp.js"><link rel="modulepreload" href="logic/turns.js"><link rel="modulepreload" href="logic/area.js">
+<link rel="modulepreload" href="logic/glow.js"><link rel="modulepreload" href="logic/pnsync.js"><link rel="modulepreload" href="logic/fightonly.js"><link rel="modulepreload" href="logic/hostile.js"><link rel="modulepreload" href="logic/msgs.js"><link rel="modulepreload" href="logic/feeling.js"><link rel="modulepreload" href="logic/room.js"><link rel="modulepreload" href="logic/notes.js"><link rel="modulepreload" href="logic/jump.js"><link rel="modulepreload" href="logic/pnotes.js"><link rel="modulepreload" href="logic/name.js"><link rel="modulepreload" href="logic/orbpowers.js"><link rel="modulepreload" href="logic/gmview.js"><link rel="modulepreload" href="logic/encpick.js"><link rel="modulepreload" href="logic/district.js"><link rel="modulepreload" href="logic/hire.js"><link rel="modulepreload" href="logic/export.js"><link rel="modulepreload" href="logic/items.js"><link rel="modulepreload" href="rules.js?v=20261225a"><link rel="modulepreload" href="logic/combat.js"><link rel="modulepreload" href="logic/wounds.js"><link rel="modulepreload" href="logic/tokens.js"><link rel="modulepreload" href="logic/live.js"><link rel="modulepreload" href="logic/spells.js"><link rel="modulepreload" href="logic/effects.js"><link rel="modulepreload" href="logic/fix.js"><link rel="modulepreload" href="logic/chargen.js"><link rel="modulepreload" href="logic/respec.js"><link rel="modulepreload" href="logic/queue.js"><link rel="modulepreload" href="logic/sim.js"><link rel="modulepreload" href="logic/sheet.js"><link rel="modulepreload" href="logic/maps.js"><link rel="modulepreload" href="logic/npc.js"><link rel="modulepreload" href="logic/corpse.js"><link rel="modulepreload" href="logic/chargen.js?v=20261226a"><link rel="modulepreload" href="logic/confirm.js"><link rel="modulepreload" href="logic/bulk.js"><link rel="modulepreload" href="logic/xp.js"><link rel="modulepreload" href="logic/turns.js"><link rel="modulepreload" href="logic/area.js">
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Creepster&family=Luckiest+Guy&display=swap" rel="stylesheet">
 <style>
   :root { --bg:transparent; --paper:rgba(15,17,28,.55); --ink:#f1f3f9; --dim:#9aa0b8; --accent:#bb99ff; --plus:#5fd38d; --minus:#ff6b6b; }
@@ -1491,6 +1491,8 @@ import { num, sgn, nm, tc, pCell , encSplit, encFix, fitFont, errText } from "./
 import { downNow, liveTrack, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, monWoundBox, isLightMook, undoPick, monSnap, monSnapDiff, pcMarksToRestore, withPending, woundSaid, trackOf, isMook, pcDown, monDown, battleReset, healStep, autoMarks, AUTO_MARKS, majorHealSteps, healSteps, monDeadCell, MAJOR_HEAL_DIFF, monMarkState, marksToRestore } from "./logic/wounds.js";
 import { SPELL_SIZES, castOdds, schoolsFromNotes, spellMath, spellFx, holdOf, holdLabel, HOLD_MARK, saveOf, saveLabel, SAVE_MARK } from "./logic/spells.js";
 import { fightSkills, fitLabel, actSlot, actMerge, actSplit, overclockFx, overclockCrew, surgeFx, coRollTargets, coKey, coDef as coDef0, copLeftOf, copLadder, copMaxOf, W_MEL, W_RNG, KS_ATTACK, ksWeapon as ksWeapon0, atkLabel, askTargetFirst, tierRoll, meltDisaster, kindOfName, defAttr, canDefend, monRowOf, partyMatch, pickToggle, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monLineFor, SAY, deathBurstWound, fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, heroTargets, encounterWith, turnSkipTags, attackKind, pickerExtras, coPick } from "./logic/combat.js";
+import { glowPicks } from "./logic/glow.js";
+import { pnApply, pnMerge } from "./logic/pnsync.js";
 import { fxAlive, fxMine, fxPlan, fxAct, fxStack, holdFree, saveDone, saveTurnClears } from "./logic/effects.js";
 import { attrStartCost, attrFixCells, skillFixCells, xpFixCells } from "./logic/fix.js";
 import { checkSkills, checkAttrs, guessStarts, respecSummary, START_SLOTS, setOf, applySet, swapInSet, specSplit, specName, specErrors } from "./logic/respec.js";
@@ -3004,7 +3006,7 @@ function msgHistDraw() { const box = $("refMsgs"); if (!box || !box.closest("det
 // REFERENCE → Playing → Session Notes ("Player Session Notes" for the GM): FROM THE GM (the campaign's "Player Notes" sheet,
 // through the Sheet Bridge) and MY NOTES (this browser, per room). logic/pnotes.js draws it. A copy goes to ns.pnotesView
 // for the pop-out (read-only there).
-const PN = { gm: null, err: "", at: 0, busy: false, arm: {} };
+const PN = { gm: null, err: "", at: 0, busy: false, again: false, arm: {} };
 const pnCacheKey = () => ck("pn");
 // Dec 14 (Jake): the GM's notes a player removed from their own screen (this browser, per room)
 // pnHidGet / pnHidSet: shared.js (the pop-out removes them too, Dec 15)
@@ -3036,7 +3038,7 @@ function pnDraw() {
     if (!r.run) { b.textContent = "Sure?"; b.classList.add("sure"); return; }
     b.disabled = true; const res = await bridgePost({ pnoteDel: b.dataset.pgdel, campaign }).catch(e => ({ ok: false, error: String(e?.message || e) }));
     if (!res?.ok) { b.disabled = false; b.textContent = "✕"; b.classList.remove("sure"); obrNote("Couldn't remove it: " + pnErr(res?.error), "WARNING"); return; }
-    PN.gm = (PN.gm || []).filter(n => n.id !== b.dataset.pgdel); cache.set(pnCacheKey(), PN.gm); pnDraw(); pnPing(); });
+    pnSend({ op: "drop", id: b.dataset.pgdel }); PN.gm = (PN.gm || []).filter(n => n.id !== b.dataset.pgdel); cache.set(pnCacheKey(), PN.gm); pnDraw(); pnPing(); });
   $("pnGo").onclick = async () => { const title = $("pnT").value.trim(), text = $("pnX").value.trim(); if (!title && !text) return;
     const r = await pnAdd(title, text, $("pnSay")); if (r) { $("pnT").value = ""; $("pnX").value = ""; } };
 }
@@ -3046,9 +3048,11 @@ const pnErr = (e) => /nothing to change|main sheet|could not find|unknown|invali
 // the GM adds a note (from the section, or a message saved to Session Notes); say: where to show how it went
 async function pnAdd(title, text, say, img = "") {
   if (say) { say.className = "pnsay"; say.textContent = "Saving…"; }
+  const d = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }).replace(",", ""), tmp = "tmp" + crypto.randomUUID().slice(0, 8);
+  pnSend({ op: "add", note: { id: tmp, title: (title || "From the GM").slice(0, 80), text: text.slice(0, 2000), date: d, pend: 1, ...(img ? { img } : {}) } }); // on the players' screens now; Google takes a few seconds
   const r = await bridgePost({ pnote: { title, text: pnoteStore(text, img) }, campaign }).catch(e => ({ ok: false, error: String(e?.message || e) }));
+  pnSend(r?.ok && r.id ? { op: "saved", tmp, id: r.id } : { op: "drop", id: tmp });
   if (!r?.ok || !r.id) { if (say) { say.className = "pnsay err"; say.textContent = "Didn't save: " + pnErr(r?.error); } return false; }
-  const d = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }).replace(",", "");
   PN.gm = [{ id: r.id, title: title || "From the GM", text, date: d, ...(img ? { img } : {}) }, ...(PN.gm || [])]; cache.set(pnCacheKey(), PN.gm);
   if (say) say.textContent = "✓ The players can see it."; pnDraw(); pnPing(); return true;
 }
@@ -3060,6 +3064,14 @@ function pnPing() { if (!standalone) OBR.room.setMetadata({ [PNPING]: Date.now()
 // every GM change reloads right away in the main panel, which also refreshes the pop-out. No polling: the GM's
 // add / edit / remove (and a message saved to Session Notes) sends the ping, so it's one read per change.
 let pnSeen = 0, pnInit = false;
+// Dec 31 (Jake: "player notes do not update fast enough"): the change itself goes to every open panel at once (logic/pnsync.js); the ping
+// and the read from Google still follow, for panels opened later
+const PNOW = "com.newscolos.pnow";
+function pnSend(m) { if (!standalone) try { OBR.broadcast.sendMessage(PNOW, { ...m, camp: campaign }, { destination: "REMOTE" }).catch(() => {}); } catch {} }
+if (!standalone) OBR.onReady(() => OBR.broadcast.onMessage(PNOW, ({ data }) => {
+  if (!data?.op || (data.camp || "") !== (campaign || "") || PARTYPOP || FULLSHEET || UPLINK) return;
+  if (PN.gm == null) PN.gm = cache.get(pnCacheKey()) || [];
+  PN.gm = pnApply(PN.gm, data.op === "add" ? { ...data, note: { ...data.note, pend: Date.now() } } : data); cache.set(pnCacheKey(), PN.gm); pnDraw(); }));
 function pnWatch(md) { const t = +md?.[PNPING] || 0;
   if (!pnInit) { pnInit = true; pnSeen = t; return; }
   if (!t || t === pnSeen) return; pnSeen = t;
@@ -3068,13 +3080,15 @@ function pnWatch(md) { const t = +md?.[PNPING] || 0;
 async function pnLoad(fresh) {
   if (PN.gm == null) PN.gm = cache.get(pnCacheKey());
   pnDraw();
+  if (PN.busy && fresh) PN.again = true; // a change came in while it was reading: read once more after (it used to be missed)
   if (standalone || PN.busy || (!fresh && PN.gm && Date.now() - PN.at < 60e3)) return;
   PN.busy = true; PN.err = "";
   const r = await bridgeGet({ pnotes: 1 }).catch(e => ({ ok: false, error: String(e?.message || e) }));
   PN.busy = false;
-  if (r?.ok && Array.isArray(r.values)) { PN.gm = pnotesFromRows(r.values); PN.at = Date.now(); cache.set(pnCacheKey(), PN.gm); if (r.sheet) PN.sheet = r.sheet; }
+  if (r?.ok && Array.isArray(r.values)) { PN.gm = pnMerge(pnotesFromRows(r.values), PN.gm, Date.now()); PN.at = Date.now(); cache.set(pnCacheKey(), PN.gm); if (r.sheet) PN.sheet = r.sheet; }
   else if (PN.gm == null) PN.err = "Couldn't read the GM's notes: " + pnErr(r?.error);
   pnDraw();
+  if (PN.again) { PN.again = false; pnLoad(true); }
 }
 // ---------------- GM TOOLS: PLAYER SESSION NOTES (Jake, Dec 14 2026) ----------------
 // TOOLS, under Session Notes and above Shops: the notes exactly as the players see them in REFERENCE → Session Notes,
@@ -3113,7 +3127,7 @@ function ptDraw() {
     const was = (PN.gm || []).find(n => n.id === e.id); const r = await bridgePost({ pnoteEdit: { id: e.id, title: e.t, text: pnoteStore(e.x, was?.img, was?.pin) }, campaign }).catch(x => ({ ok: false, error: String(x?.message || x) }));
     PT.busy = "";
     if (!r?.ok) { say("Didn't change it: " + (/gone/i.test(r?.error || "") ? r.error : pnErr(r?.error)), true); return ptDraw(); }
-    PN.gm = pnoteEdit(PN.gm, e.id, e.t, e.x); cache.set(pnCacheKey(), PN.gm); PT.edit = null; say("✓ Changed. The players see the new version.");
+    pnSend({ op: "edit", id: e.id, title: e.t, text: e.x }); PN.gm = pnoteEdit(PN.gm, e.id, e.t, e.x); cache.set(pnCacheKey(), PN.gm); PT.edit = null; say("✓ Changed. The players see the new version.");
     pnDraw(); pnPing(); });
   // Dec 15 (Jake): PIN keeps a note on the players' screens (they can't remove it until the GM unpins it)
   box.querySelectorAll("[data-ptpin]").forEach(b => b.onclick = async () => { const n = (PN.gm || []).find(x => x.id === b.dataset.ptpin); if (!n || PT.busy) return;
@@ -3121,13 +3135,13 @@ function ptDraw() {
     const r = await bridgePost({ pnoteEdit: { id: n.id, title: n.title, text: pnoteStore(n.text, n.img, !n.pin) }, campaign }).catch(x => ({ ok: false, error: String(x?.message || x) }));
     PT.busy = "";
     if (!r?.ok) { say("Didn't change it: " + pnErr(r?.error), true); return ptDraw(); }
-    PN.gm = (PN.gm || []).map(x => x.id === n.id ? { ...x, pin: !n.pin } : x); cache.set(pnCacheKey(), PN.gm);
+    pnSend({ op: "edit", id: n.id, title: n.title, text: n.text, pin: !n.pin }); PN.gm = (PN.gm || []).map(x => x.id === n.id ? { ...x, pin: !n.pin } : x); cache.set(pnCacheKey(), PN.gm);
     say(n.pin ? "✓ Unpinned. Players can remove it again." : "✓ Pinned. It stays on the players' screens until you unpin it."); pnDraw(); pnPing(); });
   box.querySelectorAll("[data-ptdel]").forEach(b => b.onclick = async () => { const id = b.dataset.ptdel, k = "t" + id, r = tapTwice(PN.arm[k] || 0, Date.now()); PN.arm[k] = r.armedAt;
     if (!r.run) { b.textContent = "Sure?"; b.classList.add("sure"); return; }
     b.disabled = true; const res = await bridgePost({ pnoteDel: id, campaign }).catch(e => ({ ok: false, error: String(e?.message || e) }));
     if (!res?.ok) { say("Couldn't remove it: " + pnErr(res?.error), true); return ptDraw(); }
-    PN.gm = (PN.gm || []).filter(n => n.id !== id); cache.set(pnCacheKey(), PN.gm); if (PT.edit?.id === id) PT.edit = null; say("✓ Removed for everyone."); pnDraw(); pnPing(); });
+    pnSend({ op: "drop", id }); PN.gm = (PN.gm || []).filter(n => n.id !== id); cache.set(pnCacheKey(), PN.gm); if (PT.edit?.id === id) PT.edit = null; say("✓ Removed for everyone."); pnDraw(); pnPing(); });
 }
 function msgDotDraw() {
   try { const c = myChar(); if (c && !PARTYPOP && localStorage.getItem("ns.myCharName") !== c) localStorage.setItem("ns.myCharName", c); } catch {} // the pop-out's sender name (Dec 15)
@@ -9911,15 +9925,20 @@ function tpFit(d) { const l = d.querySelector(".tpl"); if (!l) return; if (l.scr
   d.addEventListener("touchmove", (e) => { const b = d.querySelector(".tpb"); if (e.cancelable && !l.contains(e.target) && !(b.scrollHeight > b.clientHeight + 1 && b.contains(e.target))) e.preventDefault(); }, { passive: false });
   l.addEventListener("scroll", see, { passive: true }); see(); try { new ResizeObserver(see).observe(l); } catch {} }
 const TGRING = "com.newscolos.tgring";
-let tgGlowKey = "", tgGlowT = 0;
+let tgGlowKey = "", tgGlowT = 0, tgGlowN = 0;
 async function tgtGlow(names, keepMs = 0) {
   if (standalone) return;
   clearTimeout(tgGlowT); if (keepMs) { tgGlowT = setTimeout(() => tgtGlow([]), keepMs); return; }
-  const key = (names || []).join("|"); if (key === tgGlowKey) return; tgGlowKey = key;
+  const nth = ++tgGlowN; let pick = []; // counted first, so clearing the picks also stops one still being looked up
+  if (!names?.length && !tgGlowKey) return;
+  // Dec 31 (Plecebo): one pog per name, not every pog called that: the one you've selected on the map, else the nearest (logic/glow.js)
+  if (names?.length) try { if (await OBR.scene.isReady()) pick = glowPicks(await OBR.scene.items.getItems(i => isToken(i) && (isGM || i.visible !== false)), names, { me: myChar(), sel: (await OBR.player.getSelection()) || [] }); } catch {}
+  if (nth !== tgGlowN) return; // a newer pick came in meanwhile
+  const key = pick.map(t => t.id).join("|"); if (key === tgGlowKey) return; tgGlowKey = key;
   try {
     const old = await OBR.scene.local.getItems(i => !!i.metadata?.[TGRING]); if (old.length) await OBR.scene.local.deleteItems(old.map(i => i.id));
-    if (!names?.length || !(await OBR.scene.isReady()) || key !== tgGlowKey) return;
-    const toks = await OBR.scene.items.getItems(i => isToken(i) && names.some(n => sameName(n, i.name))), items = [];
+    if (!pick.length || key !== tgGlowKey) return;
+    const toks = pick, items = [];
     for (const t of toks) { const b = await OBR.scene.items.getItemBounds([t.id]), d = Math.max(b.width, b.height);
       // Dec 6: acid green (red blended into the red enemy rings; cyan looked off; the turn ring is purple)
       const mk = (dia, w, op, col = "#b6ff00") => buildShape().shapeType("CIRCLE").width(dia).height(dia).position(b.center).fillOpacity(0).strokeColor(col)
@@ -10075,7 +10094,8 @@ async function manDefReq() {
 window.addEventListener("storage", (e) => { if (e.key === "ns.manDefReq") manDefReq(); });
 async function pTgtDraw() {
   const box = $("ptgt"); if (!box || !pUse()) return;
-  if (!pTgtSub) { pTgtSub = true; OBR.scene.items.onChange(() => { clearTimeout(pTgtT); pTgtT = setTimeout(pTgtDraw, 400); }); }
+  if (!pTgtSub) { pTgtSub = true; OBR.scene.items.onChange(() => { clearTimeout(pTgtT); pTgtT = setTimeout(pTgtDraw, 400); });
+    let sel = ""; OBR.player.onChange((p) => { const k = (p.selection || []).join("|"); if (k === sel) return; sel = k; if (pTgt.length && pTgtOn()) tgtGlow(pTgt); }); } // clicking a pog of the picked name moves the glow to it
   // Dec 10 (Jake): TARGETS ON / OFF slides the row open and shut (it was popping in and out and shoving everything
   // below it). Hidden, not emptied, so the slide-shut has something to fold away (SLIDE has #ptgt).
   if (!pTgtOn()) { tgtGlow([]); box.hidden = true; return; } // switched off with TARGETS: OFF by CAMERA FOLLOW

@@ -8,6 +8,7 @@ import { RING_ITEM, isPog, ringSpot } from "./logic/pogring.js";
 import { PRINTED, RING_GAMES, ringFile, matchRing, ringSync } from "./logic/ringlook.js";
 import { nameSync, ringWear } from "./logic/ringname.js";
 import { msgPopsFor, msgPinned, msgFadeMs, msgHold, MSG_FADE_MS } from "./logic/msgs.js";
+import { MSG_TOP, msgBelow } from "./logic/msgsize.js";
 import { dealtDice, dealtDone, DICE_KEY } from "./logic/deal.js?v=20261226a";
 import { CWSTATE, allRolls, CLEARED, isCleared, INIT, initEntries, markList, rollLog, rollKey, KEEP, setRing, RING_REQ, sameName, sdResult, turnNames, guardRoom, bannerKind, spotApply, SPOT_KEYS } from "./shared.js";
 guardRoom(OBR);
@@ -582,13 +583,13 @@ OBR.onReady(async () => {
     if (m.img) { let vh = 900; try { vh = await OBR.viewport.getHeight(); } catch {} h = Math.max(h, Math.min(460, vh - top - 40)); } // Dec 14: a picture gets a taller card
     const url = new URL("go.html", location.href); url.searchParams.set("p", "msg");
     const ref = new URLSearchParams(location.search).get("obrref"); if (ref) url.searchParams.set("obrref", ref);
-    Object.entries({ id: pid, kind, mid: m.id, text: m.text || "", img: m.img || "", gm: amGM ? "1" : "", fade: fade || "",
+    Object.entries({ id: pid, kind, mid: m.id, top, text: m.text || "", img: m.img || "", gm: amGM ? "1" : "", fade: fade || "",
       from: kind === "all" ? "THE GM" : m.from === "gm" ? "from the GM: only you see this" : `from ${m.fromName}: only you see this` }).forEach(([k, v]) => url.searchParams.set(k, v));
     await OBR.popover.close(pid).catch(() => {});
     await OBR.popover.open({ id: pid, url: url.href, width: w, height: h, anchorReference: "POSITION", anchorPosition: { left, top },
       anchorOrigin: { horizontal: "LEFT", vertical: "TOP" }, transformOrigin: { horizontal: "LEFT", vertical: "TOP" }, disableClickAway: true, hidePaper: true }).catch(() => {});
   };
-  const BTOP = 74, BH = 132;
+  const BTOP = MSG_TOP, BH = 132;
   // Dec 15 (Panda): a new card takes the keyboard (Owlbear focuses any new window), so while someone types in a message
   // box (ns.typing), new cards wait until they stop for a moment. The ding plays straight away.
   let msgHoldT = 0;
@@ -603,7 +604,9 @@ OBR.onReady(async () => {
     if (hold) { clearTimeout(msgHoldT); msgHoldT = setTimeout(async () => msgUpdate(await OBR.room.getMetadata()).catch(() => {}), 900); return; }
     const want = pin && pin.id !== hid ? pin.id : "";
     if (want !== msgPinOn) { msgPinOn = want; if (want) await msgOpen(MB, pin, "all", BTOP, BH); else await OBR.popover.close(MB).catch(() => {}); }
-    const below = BTOP + (msgPinOn ? BH + 8 : 0);
+    let vhNow = 900; try { vhNow = await OBR.viewport.getHeight(); } catch {}
+    let bh = msgPinOn ? BH : 0; if (bh) try { const [k, v] = (localStorage.getItem("ns.msgH") || "").split("|"); if (k === msgPinOn) bh = Math.max(BH, +v || 0); } catch {} // the banner may have grown (msg.html)
+    const below = msgBelow(bh, vhNow);
     for (const m of [...list].reverse()) { if (msgSeen.has(m.id)) continue; msgSeen.add(m.id);
       if (m.to === "all" && !m.stay) { await msgOpen(MB, m, "all", BTOP, BH, MSG_FADE_MS); continue; } // a fading one takes the banner's place (the GM sees it too)
       if (!msgPopsFor(m, me, amGM)) continue;

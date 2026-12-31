@@ -14,14 +14,18 @@
   .mv button:hover:not(:disabled) { color:#c9b8ff; } .mv button:disabled { opacity:.25; cursor:default; }
   #x { background:transparent; border:2px solid #444a66; color:#f1f3f9; border-radius:6px; width:26px; height:26px; cursor:pointer; font-weight:800; }
   /* Dec 25: same look as the bar. Party teal, monsters red, gone this round dimmed, only the current turn bright */
-  .row { display:flex; align-items:center; gap:9px; padding:8px 10px 8px 9px; border-bottom:1px solid #333a55; border-left:4px solid #2f7d78; font-size:15px; }
+  .row { display:flex; align-items:center; gap:9px; padding:5px 10px 5px 9px; border-bottom:1px solid #333a55; border-left:4px solid #2f7d78; font-size:15px; }
   .row.foe { border-left-color:#8a3a49; }
   .row b { flex:1; min-width:0; overflow-wrap:anywhere; } .row small { flex:none; color:#c9b8ff; font-size:12px; font-weight:800; }
   .row .t { flex:none; min-width:30px; box-sizing:border-box; padding:2px 4px; text-align:center; border-radius:5px; background:rgba(0,0,0,.38); font-weight:800; }
+  /* Dec 31 (Panda): the pogs, same as the bar. Initials sit under the picture until it loads */
+  .pic { flex:none; position:relative; width:30px; height:30px; border-radius:50%; overflow:hidden; background:#0f111c; color:#9aa0b8; font-size:11px; font-weight:800; line-height:30px; text-align:center; }
+  .pic img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; } body.orb .pic img { transform:scale(1.34); } .row.now .pic { color:#f1f3f9; } .row.done .pic { opacity:.5; }
   .row.done b, .row.done .t { opacity:.5; }
   .row.now { background:#bb99ff; color:#000; border-left-color:#bb99ff; } .row.now small { color:#000; } .row.now .t { background:rgba(0,0,0,.2); }
   .row.now .mv button { color:#000; }
   /* more names than the screen has room for: smaller rows first, scrolling only after that */
+  body.tight .pic { width:20px; height:20px; line-height:20px; font-size:8px; }
   body.tight .row { padding-top:2px; padding-bottom:2px; font-size:13px; } body.tight .mv button { font-size:10px; padding:0 6px; } body.tight header { padding-top:3px; padding-bottom:3px; }
   .empty { padding:14px; color:#9aa0b8; }
 </style></head>
@@ -32,17 +36,29 @@
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
 import { themeWatch } from "./theme.js?v=20261226a"; themeWatch(OBR);
 import { INIT, initEntries, HIDDEN, spotWant, spotApply, SPOT_KEYS, spotHideUnder } from "./shared.js";
-import { barView, listMaxH } from "./logic/initview.js";
+import { barView, listMaxH, artOf, initials, rememberArt, thumb } from "./logic/initview.js";
 import { visibleBar, initReorder } from "./logic/turns.js";
+import { isToken } from "./logic/tokens.js";
+// pictures: the pogs on the map, else the last one seen for that name, else the party's (the bar keeps both lists)
+const readArt = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null") || {}; } catch { return {}; } };
+let toks = [], tokSig = "", tokT = 0, lastMd = null; const bad = new Set(); // small pictures that didn't load: the full one instead, then initials
+async function readToks() { try { if (!(await OBR.scene.isReady())) return; const l = await OBR.scene.items.getItems(isToken), sig = l.map(i => [i.id, i.name, i.text?.plainText, i.image?.url, i.visible].join("~")).join("|");
+  if (sig === tokSig) return; tokSig = sig; toks = l; if (lastMd) draw(lastMd); } catch {} }
+const toksSoon = () => { clearTimeout(tokT); tokT = setTimeout(readToks, 300); };
+const picHtml = (u, n) => { const src = [thumb(u), u].find(x => x && !bad.has(x)); return `<span class="pic">${esc(initials(n))}${src ? `<img src="${esc(src)}" alt="" draggable="false">` : ""}</span>`; };
+document.getElementById("list").addEventListener("error", (e) => { if (e.target.tagName !== "IMG") return; bad.add(e.target.getAttribute("src")); if (lastMd) draw(lastMd); }, true);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 function draw(md) {
+  lastMd = md;
   // players never see monsters the GM has hidden (Nov 29, #41)
   const st0 = md[INIT] || {}, vb = isGm ? null : visibleBar(md, md[HIDDEN]), st = vb ? { ...st0, cur: vb.cur } : st0;
   const list = st.open ? (vb ? vb.list : initEntries(md)) : [];
   document.getElementById("t").textContent = "INITIATIVE · ROUND " + (st.round || 1);
   const v = barView(list, { cur: st.cur, sub: st.sub || 0, me: isGm ? "" : myId, gm: isGm });
+  const saved = { ...readArt("ns.pogLive"), ...readArt("ns.barArt") }, L = new Map(list.map(e => [e.id, e]));
+  const mem = rememberArt(readArt("ns.barArt"), toks, list, { gm: isGm }); if (mem) try { localStorage.setItem("ns.barArt", JSON.stringify(mem)); } catch {}
   const html = list.length ? v.rows.map((e, i) =>
-    `<div class="row ${e.side} ${e.state}"><span class="t">${e.total}</span><b>${esc(e.name)}</b><small>${esc(e.tag || (v.wrap?.id === e.id ? v.wrap.tag : ""))}${e.part ? ` · ${e.part}` : ""}</small>${isGm ? `<span class="mv"><button class="up" data-id="${esc(e.id)}" title="Move up one spot (Hive Link: the crew on the best initiative)" ${i ? "" : "disabled"}>▲</button><button class="dn" data-id="${esc(e.id)}" title="Move down one spot" ${i < list.length - 1 ? "" : "disabled"}>▼</button></span>` : ""}</div>`).join("")
+    `<div class="row ${e.side} ${e.state}"><span class="t">${e.total}</span>${picHtml(artOf(toks, L.get(e.id), { gm: isGm, sub: e.state === "now" ? st.sub || 0 : 0, saved }), e.name)}<b>${esc(e.name)}</b><small>${esc(e.tag || (v.wrap?.id === e.id ? v.wrap.tag : ""))}${e.part ? ` · ${e.part}` : ""}</small>${isGm ? `<span class="mv"><button class="up" data-id="${esc(e.id)}" title="Move up one spot (Hive Link: the crew on the best initiative)" ${i ? "" : "disabled"}>▲</button><button class="dn" data-id="${esc(e.id)}" title="Move down one spot" ${i < list.length - 1 ? "" : "disabled"}>▼</button></span>` : ""}</div>`).join("")
     : `<div class="empty">No combat right now.</div>`;
   if (html === lastHtml) return; lastHtml = html; // every roll and wound changes the room: only redraw when the list did (a redraw ate taps on ▲ ▼)
   document.getElementById("list").innerHTML = html;
@@ -74,6 +90,6 @@ spotHideUnder("init"); // something opened on top of it: hidden until that close
 document.getElementById("x").onclick = () => { try { localStorage.setItem("ns.initList", ""); } catch {} refFull(); OBR.popover.close("com.newscolos.initlist").catch(() => {}); };
 let isGm = false, myId = "";
 OBR.onReady(async () => { try { myId = await OBR.player.getId(); } catch {} try { isGm = (await OBR.player.getRole()) === "GM"; } catch {} const room = async () => { try { const m = listMaxH(await OBR.viewport.getHeight()); if (m === maxH) return false; maxH = m; return true; } catch { return false; } };
-  await room(); OBR.room.onMetadataChange(draw); draw(await OBR.room.getMetadata());
+  await room(); OBR.room.onMetadataChange(draw); draw(await OBR.room.getMetadata()); readToks(); OBR.scene.onReadyChange(toksSoon); OBR.scene.items.onChange(toksSoon);
   document.fonts?.ready.then(fit); setInterval(async () => { if (!document.hidden && await room()) fit(); }, 3000); }); // the window was resized
 </script></body></html>

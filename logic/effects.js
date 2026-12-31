@@ -1,13 +1,22 @@
 // The shared effects list (Combat Options and spells that last): when an effect is still on, and what it does to a roll.
 // Pure: fxPlan changes the roll object it's given and returns the list changes for the page to write to the room.
-import { INIT, sameName, turnNames } from "../shared.js";
+import { INIT, sameName, turnNames, initEntries, memOf } from "../shared.js";
 import { W_MEL } from "./combat.js";
 
+// Has their next turn come since the effect started? By place in the order, not "is it their turn right now": that let an effect come back
+// once the turn moved on (Dec 31). Someone no longer in the order: a full round. null = can't tell (whoever was up then or now is gone).
+function turnCame(e, md, st) {
+  const L = initEntries(md), c0 = L.findIndex(x => x.id === e.c0), cur = L.findIndex(x => x.id === st.cur); if (c0 < 0 || cur < 0) return null;
+  const by = L.findIndex(x => sameName(x.name, e.by) || memOf(x).some(n => sameName(n, e.by))), i = by < 0 ? c0 : by, now = st.round || 1;
+  const r = e.end === "rounds" ? e.r0 + e.n : i > c0 ? e.r0 : e.r0 + 1;
+  return now > r || (now === r && cur >= i);
+}
 export function fxAlive(e, md, now = Date.now()) {
   if (!e || now - (e.ts || 0) > 8 * 3600e3) return false;
   const st = md?.[INIT];
   if (e.sid) {
     if (!st?.open || st.sid !== e.sid) return false;
+    if (e.end === "turn" || e.end === "rounds") { const came = turnCame(e, md, st); if (came !== null) return !came; }
     const cur = turnNames(md).cur, moved = (st.round || 1) !== e.r0 || st.cur !== e.c0;
     if (e.end === "turn" && moved && cur && sameName(cur, e.by)) return false;
     if (e.end === "rounds" && (st.round || 1) - e.r0 >= e.n && cur && sameName(cur, e.by)) return false;
