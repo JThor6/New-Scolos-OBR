@@ -81,6 +81,13 @@ const CLOCK_LINE = /^[ \t]*CLOCK:.*(?:\n|$)/gm;
 const clocksIn = (b, clocks) => { const t = `${b.h}\n${b.t}`, own = [...b.t.matchAll(CLOCK_LINE)].map(m => m[0].toLowerCase());
   const l = clocks.filter(c => own.some(x => x.includes(c.h.toLowerCase())) || t.includes(c.h) || t.includes(c.h.toUpperCase()));
   return l.length ? `<div class="nclkin">${l.map(clockHtml).join("")}</div>` : ""; };
+// A section's text, easy to read at the table (Jan 1 2027): paragraphs with room between them, numbered lines with a hanging number, lines in
+// quotes (what's said out loud) set off from the GM's own notes
+export function notesBody(t) {
+  return String(t || "").split(/\n\s*\n/).filter(p => p.trim()).map(p => { const say = /^\s*["“]/.test(p);
+    const ls = p.replace(/\s+$/, "").split("\n").map(l => { const m = /^\s*(\d+\.|[•\-–])\s+(.*)$/.exec(l); return m ? `<div class="nli"><i>${notesText(m[1])}</i><span>${notesText(m[2], true)}</span></div>` : `<div${/^[^.!?]{2,44}:\s*$/.test(l) && !/^[^a-z]*$/.test(l) ? ' class="nln"' : ""}>${notesText(l, true) || "&nbsp;"}</div>`; }).join("");
+    return `<div class="npa${say ? " say" : ""}">${ls}</div>`; }).join("");
+}
 export function notesHtml(blocks) {
   if (!blocks || !blocks.length) return `<div class="nempty">This session sheet's notes tab is empty.</div>`;
   const esc = (x) => String(x ?? "").replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
@@ -91,16 +98,16 @@ export function notesHtml(blocks) {
   for (const b of blocks) {
     if (b.title) continue;
     if (b.clk || (clocks.length && CLOCKS_HEAD.test(b.h))) { if (!put && clocks.length) { put = true; items.push({ h: "CLOCKS", html: `<div class="nblk nclks"><div class="nh">CLOCKS</div>${clocks.map(clockHtml).join("")}</div>` }); } continue; }
-    if (b.t) items.push({ h: b.h, html: `${clocksIn(b, clocks)}<div class="nblk"><div class="nh">${notesText(b.h)}${forDiscord(b.h) ? `<button class="ncopy" data-ncopy="${esc(b.t)}" title="Copies it with Discord's bold and lines, ready to paste">COPY FOR DISCORD</button>` : ""}</div><div class="ntx">${notesText(b.t.replace(CLOCK_LINE, ""), true)}</div></div>` });
+    if (b.t) items.push({ h: b.h, html: `${clocksIn(b, clocks)}<div class="nblk"><div class="nh">${notesText(b.h)}${forDiscord(b.h) ? `<button class="ncopy" data-ncopy="${esc(b.t)}" title="Copies it with Discord's bold and lines, ready to paste">COPY FOR DISCORD</button>` : ""}</div><div class="ntx">${notesBody(b.t.replace(CLOCK_LINE, ""))}</div></div>` });
   }
   const top = blocks.filter(b => b.title).map(b => `<div class="ntitle">${notesText(b.h)}</div>${b.t ? `<div class="ntx nlead">${notesText(b.t)}</div>` : ""}`).join("");
   const secs = items.map((b, i) => `<div class="nsec" data-n="${i}"${i ? " hidden" : ""}>${b.html}</div>`).join("");
   if (items.length < 2) return top + secs;
   // Dec 28 (Jake, with 36 sections: "totally unusable, look how small the notes are"): no more wall of buttons. One slim bar
   // (back, a list of every section, next) and ONE section at a time, so the box is all notes. The last choice shows everything.
-  let main = false; const opts = items.map((b, i) => { const big = /^\d/.test(b.h) || (/^[^a-z]*$/.test(notesChip(b.h).split(/[:·]/)[0]) && !/:/.test(b.h)); if (big) main = true;
+  let main = false; const toc = []; const opts = items.map((b, i) => { const big = /^\d/.test(b.h) || (/^[^a-z]*$/.test(notesChip(b.h).split(/[:·]/)[0]) && !/:/.test(b.h)); if (big) main = true; toc.push(`<button data-ngoto="${i}" class="${main && !big ? "sub" : ""}">${esc(notesChip(b.h))}</button>`);
     return `<option value="${i}">${main && !big ? "\u00a0\u00a0\u00a0\u00a0" : ""}${esc(notesChip(b.h))}</option>`; }).join("");
-  return `<div class="npage"><div class="nnav"><button class="ngo" data-ngo="-1" title="The section before">◀</button><select class="npick" title="Jump to a section">${opts}<option value="all">Show everything</option></select><button class="ngo" data-ngo="1" title="The next section">NEXT ▶</button></div><div class="ntop" hidden>${top}</div>${secs}</div>`;
+  return `<div class="npage" data-noterms><div class="nnav"><button class="ngo" data-ngo="-1" title="The section before">◀</button><button class="ntoc" title="Every section: tap one to open it"><b></b><small></small></button><select class="npick" title="Jump to a section" hidden>${opts}<option value="all">Show everything</option></select><button class="ngo" data-ngo="1" title="The next section">NEXT ▶</button></div><div class="nlist" hidden>${toc.join("")}<button data-ngoto="all" class="all">Show everything</button></div><div class="ntop" hidden>${top}</div>${secs}</div>`;
 }
 // Which section a step lands on: from "all" it starts at the first; it stops at both ends
 export const notesStep = (at, n, count) => at === "all" ? 0 : Math.max(0, Math.min(count - 1, (Number(at) || 0) + n));
@@ -114,6 +121,13 @@ export const NOTES_CSS = `.ntitle { font:800 14px system-ui; letter-spacing:1px;
   .nnav { position:sticky; top:0; z-index:2; display:flex; gap:5px; padding:3px 0 6px; background:#1b1830; } .nnav .npick { flex:1; min-width:0; max-width:none; padding:7px 8px; border-radius:7px; border:1px solid #5b4f9a; background:#24223a; color:#f1edff; font:700 13px system-ui; }
   .nnav .ngo { flex:none; padding:7px 12px; border-radius:7px; border:1px solid #5b4f9a; background:#24223a; color:#e4dcff; font:800 12px system-ui; cursor:pointer; } .nnav .ngo:hover { background:#2c2548; } .nnav .ngo:disabled { opacity:.35; cursor:default; }
   .npage [hidden] { display:none !important; } .npage .nblk { margin:0; } .npage .ntx { font-size:14px; line-height:1.45; } .npage .nsec + .nsec { margin-top:9px; } .ntx .nlab { color:#d3c4ff; }
+  /* Jan 1 2027: one big button names the section and opens the whole list; the text has room to breathe */
+  .nnav .ntoc { flex:1; min-width:0; display:flex; align-items:center; gap:8px; min-height:44px; padding:5px 12px; border-radius:8px; border:1px solid #5b4f9a; background:#24223a; color:#f1edff; cursor:pointer; text-align:left; } .nnav .ntoc:hover, .nnav .ntoc.on { background:#2c2548; }
+  .nnav .ntoc b { flex:1; min-width:0; font:800 15px/1.2 system-ui; overflow-wrap:anywhere; } .nnav .ntoc small { flex:none; font:700 11px system-ui; color:#a99fd0; } .nnav .ngo { min-height:44px; }
+  .nlist { display:flex; flex-direction:column; gap:3px; padding-bottom:8px; } .nlist button { text-align:left; min-height:38px; padding:6px 12px; border-radius:7px; border:1px solid #34304d; background:rgba(26,23,41,.85); color:#efeaff; font:700 14px/1.25 system-ui; cursor:pointer; overflow-wrap:anywhere; }
+  .nlist button.sub { margin-left:22px; min-height:34px; font-weight:500; font-size:13.5px; color:#cfc8e6; } .nlist button:hover { background:#2c2548; } .nlist button.on { background:#3a2f66; border-color:#7d6bc0; } .nlist button.all { margin-top:6px; color:#a99fd0; text-align:center; }
+  .npage .nblk { padding:12px 14px 14px; } .npage .nsec .nh { font-size:13px; margin-bottom:8px; } .npage .ntx { white-space:normal; font-size:15px; line-height:1.55; }
+  .npa + .npa { margin-top:12px; } .npa > div + div:has(> .nlab:first-child) { margin-top:8px; } .npa > .nln { font-weight:700; color:#cfc8e6; } .npa > div + .nln { margin-top:8px; } .npa.say { padding:3px 0 3px 12px; border-left:3px solid #7d6bc0; color:#fff; font-size:16px; } .nli { display:flex; gap:8px; padding:2px 0; } .nli i { flex:none; min-width:18px; font-style:normal; font-weight:800; color:#a99fd0; } .nli span { min-width:0; }
   .nclks .nh { margin-bottom:6px; }
   .nclkin { position:sticky; top:42px; z-index:1; margin:0 0 7px; background:#1b1830; } .nclkin .nclk { padding:6px 9px; margin-top:4px; background:#141124; border-radius:8px; } .nclkin .nclk:first-child { margin-top:0; }
   .nclkin .nclk-dial, .nclkin .nclk-desc, .nclkin .nclk-when { display:none; } .nclkin .nclk.show .nclk-desc, .nclkin .nclk.show .nclk-when { display:block; } .nclkin .nclk.show .nclk-when { margin-bottom:2px; }

@@ -8,6 +8,10 @@ import { DEAL_CSS, DICE_KEY, dealtDice } from "./logic/deal.js?v=20261226a";
 import { DEFAULT_TERMS, mergeTerms, termRegex, swapTerms } from "./logic/orbterms.js?v=20261225a";
 export const GAME_KEY = "com.newscolos/game"; // room metadata: "orb" or "" (New Scolos)
 const LOCAL = "ns.game";
+// Jan 1 2027: each browser TAB keeps its own game (sessionStorage; the browser-wide copy is only the first guess for a new tab). It was one
+// setting for the whole browser, so an Orb Psalm room and a New Scolos room open side by side flipped each other and reloaded twice a second,
+// forever: no initiative bar, wrong characters.
+const keep = (orb) => { const v = orb ? "orb" : ""; try { sessionStorage.setItem(LOCAL, v); } catch {} try { localStorage.setItem(LOCAL, v); } catch {} };
 export const GAMES = { scolos: { name: "New Scolos", title: "NEW SCOLOS" }, orb: { name: "Orb Psalm", title: "Orb Psalm Manager" } };
 
 // New Scolos purple -> Orb Psalm (Dec 13 2026): every purple / blue becomes charcoal grey, silver or crimson by rule
@@ -54,7 +58,7 @@ export function saveTerms(rows) { const m = mergeTerms(rows); try { localStorage
 // that shows one in an Orb Psalm room swaps the words first
 export const orbWords = (t) => { if (gameNow() !== "orb") return t; loadTerms(); return swapTerms(String(t), terms, termRe); };
 export function patchNotices(OBR) { try { const n = OBR?.notification; if (!n?.show || n.__orb) return; const show = n.show.bind(n); n.show = (m, k) => show(orbWords(m), k); n.__orb = 1; } catch {} }
-export const gameNow = () => { try { return localStorage.getItem(LOCAL) === "orb" ? "orb" : "scolos"; } catch { return "scolos"; } };
+export const gameNow = () => { try { return (sessionStorage.getItem(LOCAL) ?? localStorage.getItem(LOCAL)) === "orb" ? "orb" : "scolos"; } catch { return "scolos"; } };
 let cur = "", mo = null;
 // Orb Psalm dice as dealt cards, unless this player picked the classic ones (logic/deal.js)
 export const dicePick = () => { try { return localStorage.getItem(DICE_KEY) || ""; } catch { return ""; } };
@@ -102,15 +106,15 @@ export function themeWatch(OBR, titleSel) {
   patchNotices(OBR);
   const go = () => applyGame(gameNow(), titleSel);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go, { once: true }); else go();
-  addEventListener("storage", (e) => { if (e.key === LOCAL) go(); if (e.key === DICE_KEY) diceLook(); });
-  const fromRoom = (md) => { const g = md?.[GAME_KEY] === "orb" ? "orb" : "scolos"; try { localStorage.setItem(LOCAL, g === "orb" ? "orb" : ""); } catch {} applyGame(g, titleSel); };
+  addEventListener("storage", (e) => { if (e.key === LOCAL && (e.storageArea === sessionStorage || !OBR?.isAvailable)) go(); /* this tab only: another tab can be another room */ if (e.key === DICE_KEY) diceLook(); });
+  const fromRoom = (md) => { const g = md?.[GAME_KEY] === "orb" ? "orb" : "scolos"; keep(g === "orb"); applyGame(g, titleSel); };
   if (OBR?.isAvailable) OBR.onReady(async () => { try { fromRoom(await OBR.room.getMetadata()); OBR.room.onMetadataChange(fromRoom); } catch {} });
-  else { try { const q = new URLSearchParams(location.search).get("game"); if (q) { localStorage.setItem(LOCAL, q === "orb" ? "orb" : ""); go(); } } catch {} }
+  else { try { const q = new URLSearchParams(location.search).get("game"); if (q) { keep(q === "orb"); go(); } } catch {} }
 }
 // the GM's switch: the whole room changes
 export async function setGame(OBR, g) {
   // the room first (everyone else follows), then this page, which reloads into the new game
   if (OBR?.isAvailable && OBR.isReady) await OBR.room.setMetadata({ [GAME_KEY]: g === "orb" ? "orb" : "" });
-  try { localStorage.setItem(LOCAL, g === "orb" ? "orb" : ""); } catch {}
+  keep(g === "orb");
   applyGame(g);
 }

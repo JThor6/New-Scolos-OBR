@@ -59,7 +59,7 @@ async function winBanner(r) {
 async function showRoll(r, spin) {
   if (r.gmo && !amGM) return; // a hidden monster's secret roll: GM only (#46)
   if (r.ap === "battle won" || r.ap === "coup de grace" || r.ap === "boss down") return winBanner(r);
-  const dealtCards = () => { try { return dealtDice(localStorage.getItem("ns.game") || "", localStorage.getItem(DICE_KEY) || ""); } catch { return false; } }; // this player's dice style
+  const dealtCards = () => { try { return dealtDice((sessionStorage.getItem("ns.game")??localStorage.getItem("ns.game")) || "", localStorage.getItem(DICE_KEY) || ""); } catch { return false; } }; // this player's dice style
   { const k = isCrit(r); if (k) setTimeout(() => critBanner(r, k).catch(() => {}), spin ? (dealtCards() ? dealtDone() + 300 : 1900) : 300); }
   const now = Date.now();
   let slot = busyUntil.findIndex((t, i) => t < now && !held(TOAST + "/" + i));
@@ -491,7 +491,7 @@ OBR.onReady(async () => {
       lastSid = st.sid;
       if (!isGM) initPop(st.sid).catch(() => note("⚔ Roll for initiative! Your next Adroitness roll (on your CHARACTER SHEET tab) counts.", "INFO"));
     }
-    const n = st?.open ? initEntries(md).length : 0;
+    const n = st?.open ? Math.max(1, initEntries(md).length) : 0; // Jan 1: up as soon as initiative is called, before anyone is in it
     let small = false; try { small = localStorage.getItem("ns.barMin") === "1"; } catch {}
     const key = barKey(n, small); // Dec 28: only when it opens, closes or is minimized. It used to reload for every initiative roll and every death
     if (key === barCount) return;
@@ -560,7 +560,7 @@ OBR.onReady(async () => {
     if (document.hidden) return;
     try {
       const md = await OBR.room.getMetadata();
-      if (!md[INIT]?.open || !initEntries(md).length) return;
+      if (!md[INIT]?.open) return;
       const vw = await OBR.viewport.getWidth(); // the window was resized (or a tablet turned): the bar follows
       if (barVw && Math.abs(vw - barVw) > 2) { barVw = vw; if (barCount === "full") OBR.popover.setWidth(BAR, Math.max(300, vw - LEFT - 110)).catch(() => {}); else if (barCount === "small") { barCount = ""; initUpdate(md); } }
       const alive = Number(sessionStorage.getItem("ns.barAlive") || 0); // this browser tab's bar only (Nov 30)

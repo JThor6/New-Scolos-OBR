@@ -101,7 +101,7 @@ export const POWER_CARDS = {
 };
 // Any other daily power: gold card with its name
 // orb: an Orb Psalm room shows its own cards (logic/orbpowers.js); left out, it goes by this browser's room setting
-const orbRoom = () => { try { return localStorage.getItem("ns.game") === "orb"; } catch { return false; } };
+const orbRoom = () => { try { return (sessionStorage.getItem("ns.game")??localStorage.getItem("ns.game")) === "orb"; } catch { return false; } };
 export const cardOf = (n, orb = orbRoom()) => (orb && ORB_CARDS[n]) || POWER_CARDS[n] || ORB_CARDS[n] || null;
 export const powerCard = (n, label, orb = orbRoom()) => n === "inv" ? { c: "inv", t: String(label || "INVOCATION"), s: "Invocation" } : cardOf(n, orb)?.lab ? { ...cardOf(n, orb), s: String(label || cardOf(n, orb).s) } : cardOf(n, orb) || { c: "dp", t: String(label || n || "POWER").toUpperCase(), s: "Daily Extraordinary Power" };
 
@@ -506,13 +506,20 @@ export function notesShow(root, at) {
   const pg = root?.querySelector?.(".npage"); if (!pg) return; const pick = pg.querySelector(".npick"), secs = [...pg.querySelectorAll(".nsec")];
   const name = (o) => o.textContent.trim(); let was = ""; try { was = localStorage.getItem("ns.notesSec") || ""; } catch {}
   const v = at != null ? String(at) : [...pick.options].find(o => name(o) === was)?.value || "0", all = v === "all"; pick.value = v;
+  const list = pg.querySelector(".nlist"), toc = pg.querySelector(".ntoc"); // Jan 1: the big name button and the full list (a copy saved before that has neither)
+  if (toc) { toc.classList.remove("on"); toc.querySelector("b").textContent = all ? "Everything" : name(pick.selectedOptions[0]); toc.querySelector("small").textContent = all ? "▾" : `${+v + 1} of ${secs.length} ▾`; }
+  if (list) { list.hidden = true; list.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.ngoto === v)); }
   secs.forEach(s => { s.hidden = !all && s.dataset.n !== v; }); pg.querySelector(".ntop").hidden = !all;
   pg.querySelector('[data-ngo="-1"]').disabled = v === "0"; pg.querySelector('[data-ngo="1"]').disabled = v === String(secs.length - 1);
   if (at != null) { try { localStorage.setItem("ns.notesSec", name(pick.selectedOptions[0])); } catch {}
-    const box = pg.closest(".notesbox"); if (box) box.scrollTop = 0; else if (typeof scrollTo === "function") scrollTo(0, 0); }
+    const box = pg.closest(".notesbox"); if (box) { if (pg.getBoundingClientRect().top < (parseFloat(getComputedStyle(pg).scrollMarginTop) || 0)) pg.scrollIntoView({ block: "start" }); } else if (typeof scrollTo === "function") scrollTo(0, 0); }
 }
 if (typeof document !== "undefined" && document.addEventListener) {
   document.addEventListener("change", (e) => { const p = e.target?.closest?.(".npick"); if (p) notesShow(p.closest(".npage").parentElement, p.value); });
+  document.addEventListener("click", (e) => { const t = e.target?.closest?.(".ntoc, [data-ngoto]"); if (!t) return; const pg = t.closest(".npage"), l = pg?.querySelector(".nlist"); if (!l) return;
+    if (t.dataset.ngoto != null) return notesShow(pg.parentElement, t.dataset.ngoto);
+    if (!l.hidden) return notesShow(pg.parentElement); // tapped again: back to the section
+    l.hidden = false; t.classList.add("on"); pg.querySelectorAll(".nsec, .ntop").forEach(s => { s.hidden = true; }); l.querySelector(".on")?.scrollIntoView({ block: "center" }); });
   document.addEventListener("click", (e) => { const b = e.target?.closest?.(".ngo"); if (!b) return; const pg = b.closest(".npage");
     notesShow(pg.parentElement, notesStep(pg.querySelector(".npick").value, +b.dataset.ngo, pg.querySelectorAll(".nsec").length)); });
 }
@@ -665,7 +672,7 @@ export const pnHidSet = (room, l) => { try { localStorage.setItem("ns.pnHide@" +
 // Pog ring colors (Jake, Dec 30): puts the color `key` (logic/pogring.js) around these tokens for everyone; "" takes it off.
 // A player who isn't allowed to change attachments asks the GM's background page (RING_REQ) instead.
 export const RING_REQ = "com.newscolos.ringreq";
-const ringUrl = (key) => { let g = ""; try { g = localStorage.getItem("ns.game") || ""; } catch {} return new URL(ringFile(key, g), location.href).href; }; // the room's look (logic/ringlook.js)
+const ringUrl = (key) => { let g = ""; try { g = (sessionStorage.getItem("ns.game")??localStorage.getItem("ns.game")) || ""; } catch {} return new URL(ringFile(key, g), location.href).href; }; // the room's look (logic/ringlook.js)
 export async function setRing(OBR, buildImage, ids, key, seenOnly, hr) { // hr: put on by "Turn hostiles red", which remembers the ring it covers (`was`) for ringBack
   const toks = (await OBR.scene.items.getItems(ids)).filter(t => t.type === "IMAGE" && !t.metadata?.[RING_ITEM] && (!seenOnly || t.visible));
   const on = new Set(toks.map(t => t.id)), all = await OBR.scene.items.getItems(i => !!i.metadata?.[RING_ITEM] && on.has(i.attachedTo));

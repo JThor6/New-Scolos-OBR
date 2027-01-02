@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<script>/* Orb Psalm (Dec 13): hide the page until its Orb look is on, so pop-ups never flash the New Scolos colours */try{if(localStorage.getItem("ns.game")==="orb"){var s=document.createElement("style");s.id="nsOrbWait";s.textContent="html{visibility:hidden!important}";document.head.appendChild(s);var l=document.createElement("link");l.id="nsOrbFonts";l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family=Grenze:wght@500;600;700&family=Grenze+Gotisch:wght@500;600;700&display=block";document.head.appendChild(l);setTimeout(function(){s.remove()},2500)}}catch(e){}</script>
+<script>/* Orb Psalm (Dec 13): hide the page until its Orb look is on, so pop-ups never flash the New Scolos colours */try{if((sessionStorage.getItem("ns.game")??localStorage.getItem("ns.game"))==="orb"){var s=document.createElement("style");s.id="nsOrbWait";s.textContent="html{visibility:hidden!important}";document.head.appendChild(s);var l=document.createElement("link");l.id="nsOrbFonts";l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family=Grenze:wght@500;600;700&family=Grenze+Gotisch:wght@500;600;700&display=block";document.head.appendChild(l);setTimeout(function(){s.remove()},2500)}}catch(e){}</script>
 <style>
   /* CLOCK SLIDE-OUT (Jake, Dec 15 2026): the Session Notes pop-out's ◷ button slides the session's clocks out from
      behind its left edge and they stay there while he reads the notes. Tap a box to tick it (same as the notes).
@@ -67,7 +67,7 @@ const ID = "com.newscolos.clocks", FLAG = "ns.clkPop";
 const m = document.getElementById("c"), s = document.getElementById("wrap");
 const view = () => { try { return JSON.parse(localStorage.getItem("ns.notesView") || "null"); } catch { return null; } };
 // THE DUNGEON (Orb Psalm): what the GM's panel last said; HOUR asks the panel to do it
-const dunNow = () => { try { return localStorage.getItem("ns.game") === "orb" ? JSON.parse(localStorage.getItem("ns.dunView") || "null") : null; } catch { return null; } };
+const dunNow = () => { try { return (sessionStorage.getItem("ns.game")??localStorage.getItem("ns.game")) === "orb" ? JSON.parse(localStorage.getItem("ns.dunView") || "null") : null; } catch { return null; } };
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
 let dunSay = "";
 const dunHtml = () => { const d = dunNow(); return !d ? "" : `<div class="dunc ${d.dark ? "dark" : ""}"><button id="dunH" title="An hour passes: the light burns down">▶ HOUR</button><b>${esc(d.t)}</b><p class="l">${esc(d.l)}</p>${(d.bad || []).map(x => `<p class="w">${esc(x)}</p>`).join("")}${dunSay ? `<p>${esc(dunSay)}</p>` : ""}</div>`; };

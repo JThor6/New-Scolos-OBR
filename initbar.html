@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<script>/* Orb Psalm (Dec 13): hide the page until its Orb look is on, so pop-ups never flash the New Scolos colours */try{if(localStorage.getItem("ns.game")==="orb"){var s=document.createElement("style");s.id="nsOrbWait";s.textContent="html{visibility:hidden!important}";document.head.appendChild(s);var l=document.createElement("link");l.id="nsOrbFonts";l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family=Grenze:wght@500;600;700&family=Grenze+Gotisch:wght@500;600;700&display=block";document.head.appendChild(l);setTimeout(function(){s.remove()},2500)}}catch(e){}</script>
+<script>/* Orb Psalm (Dec 13): hide the page until its Orb look is on, so pop-ups never flash the New Scolos colours */try{if((sessionStorage.getItem("ns.game")??localStorage.getItem("ns.game"))==="orb"){var s=document.createElement("style");s.id="nsOrbWait";s.textContent="html{visibility:hidden!important}";document.head.appendChild(s);var l=document.createElement("link");l.id="nsOrbFonts";l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family=Grenze:wght@500;600;700&family=Grenze+Gotisch:wght@500;600;700&display=block";document.head.appendChild(l);setTimeout(function(){s.remove()},2500)}}catch(e){}</script>
 <link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet">
 <style>
   html, body { margin:0; background:transparent; color:#f1f3f9; font-family:system-ui, sans-serif; overflow:hidden; }
@@ -96,6 +96,7 @@ function draw() {
   const L = new Map(list.map(e => [e.id, e])), saved = { ...pogs, ...kept }, long = (n) => String(n).length > 20;
   const mem = rememberArt(kept, toks, list, { gm }); if (mem) { kept = mem; try { localStorage.setItem("ns.barArt", JSON.stringify(kept)); } catch {} }
   const q = barQueue(list, { cur: st.cur, sub: st.sub || 0, me, gm, round: st.round || 1 });
+  if (!q.length && st.open) return slide([{ key: "wait", cls: "turnmark", html: "WAITING FOR INITIATIVE ROLLS" }], `${st.sid}|wait`), document.body.classList.toggle("isgm", gm);
   slide(q.map(r => r.mark ? { key: r.key, cls: "turnmark", html: `ROUND ${r.mark}` } : { key: r.key, id: r.id, round: r.round, state: r.state, cls: `chip ${r.side} ${r.state}`, title: `${r.name}  ${r.total}`,
     html: picHtml(artOf(toks, L.get(r.id), { gm, sub: r.state === "now" ? st.sub || 0 : 0, saved }), r.name) + (r.tag ? `<span class="g">${esc(r.tag)}</span>` : "") + `<span class="nm ${long(r.name) ? "long" : ""}">${esc(r.name)}</span>` +
       (r.part ? `<span class="pt">${r.part}</span>` : "") + (gm ? `<span class="x" data-x="${esc(r.id)}" title="Remove">✕</span>` : "") }), `${st.sid}|${st.round || 1}|${st.cur}`);

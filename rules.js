@@ -3,7 +3,7 @@ import { jumpHtml, jumpKey, skillAttrs, ATTRS } from "./logic/jump.js";
 import { hideRow } from "./logic/orbpowers.js";
 import { NS_MASTER, ORB_MASTER, NS_TYPES, ORB_TYPES } from "./logic/orbterms.js?v=20261225a";
 // Orb Psalm rooms (Dec 13 2026) read the Orb Psalm rules sheet and its types. The page reloads when the GM flips the game.
-export const ORB = (() => { try { return localStorage.getItem("ns.game") === "orb"; } catch { return false; } })();
+export const ORB = (() => { try { return (sessionStorage.getItem("ns.game")??localStorage.getItem("ns.game")) === "orb"; } catch { return false; } })();
 // Shared by the RULES tab and the pop-out rules panel.
 // Everything is read live from the Master character file, in Jake's own words.
 const BRIDGE = "https://script.google.com/macros/s/AKfycbx5cjtXVGyFeoQx0EzJ-47gk4uXT6mXdgs90zaBmUB-zctUFm6OxD8fyWZWWuUQT0ua/exec";

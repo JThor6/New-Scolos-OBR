@@ -136,6 +136,13 @@ test("clocks show inside the section that names them, and still in CLOCKS", () =
     ["", "The doors are closing", "Ticks: each round. Full: sealed.", "TRUE", "FALSE"], ["", "Spare clock", "Rename", "FALSE", "FALSE"]]);
   const h = notesHtml(b), sec = h.split('<div class="nsec"').slice(1);
   assert.equal((h.match(/data-clk="r5c4"/g) || []).length, 3); // the booth, phase 2 and CLOCKS
-  assert.match(sec[0], /nclkin[\s\S]*data-clk="r5c4"[\s\S]*Shoot\.\nRun\./); assert.doesNotMatch(sec[0], /CLOCK: The doors/); // the marker line itself isn't shown
+  assert.match(sec[0], /nclkin[\s\S]*data-clk="r5c4"[\s\S]*Shoot\.<\/div><div>Run\./); assert.doesNotMatch(sec[0], /CLOCK: The doors/); // the marker line itself isn't shown
   assert.doesNotMatch(sec[1], /data-clk/); assert.match(sec[2], /data-clk/);
+});
+
+test("notes read easily (Jan 1): paragraphs, numbered lines, read-aloud set apart, a full list of sections", async () => {
+  const { notesBody, notesFrom: f, notesHtml: h } = await import("../logic/notes.js");
+  const b = notesBody('WANTS: her ship.\n1. Ask <her>.\n\n"The air bends."\n\nHalfway:\nRun.');
+  assert.equal(b.split('class="npa').length - 1, 3); assert.match(b, /class="npa say"><div>"?&?q?u?o?t?;?The air/); assert.match(b, /class="nli"><i>1\.<\/i><span>Ask &lt;her&gt;\./); assert.match(b, /class="nln">Halfway:/);
+  const p = h(f([["", "T", "x"], ["", "1 · ONE", "a"], ["", "Small", "b"]])); assert.match(p, /data-noterms/); assert.match(p, /data-ngoto="0" class="">1 · ONE/); assert.match(p, /data-ngoto="1" class="sub">Small/);
 });

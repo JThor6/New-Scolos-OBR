@@ -1,6 +1,6 @@
 <!doctype html>
 <html><head><meta charset="utf-8">
-<script>/* Orb Psalm (Dec 13): hide the page until its Orb look is on, so pop-ups never flash the New Scolos colours */try{if(localStorage.getItem("ns.game")==="orb"){var s=document.createElement("style");s.id="nsOrbWait";s.textContent="html{visibility:hidden!important}";document.head.appendChild(s);var l=document.createElement("link");l.id="nsOrbFonts";l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family=Grenze:wght@500;600;700&family=Grenze+Gotisch:wght@500;600;700&display=block";document.head.appendChild(l);setTimeout(function(){s.remove()},2500)}}catch(e){}</script>
+<script>/* Orb Psalm (Dec 13): hide the page until its Orb look is on, so pop-ups never flash the New Scolos colours */try{if((sessionStorage.getItem("ns.game")??localStorage.getItem("ns.game"))==="orb"){var s=document.createElement("style");s.id="nsOrbWait";s.textContent="html{visibility:hidden!important}";document.head.appendChild(s);var l=document.createElement("link");l.id="nsOrbFonts";l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family=Grenze:wght@500;600;700&family=Grenze+Gotisch:wght@500;600;700&display=block";document.head.appendChild(l);setTimeout(function(){s.remove()},2500)}}catch(e){}</script>
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Cinzel:wght@900&family=Luckiest+Guy&display=swap" rel="stylesheet">
 <style>
   /* Big banner at the top for +,+,+,+ and -,-,-,- (Jake, Nov 25/26: make a big deal of it). Opened by background.html. */
@@ -84,7 +84,7 @@
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
 import { themeWatch } from "./theme.js?v=20261226a"; themeWatch(OBR);
 const q = new URLSearchParams(location.search), up = q.get("k") === "up", kill = q.get("k") === "kill", spell = q.get("k") === "spell", copy = q.get("k") === "copy", dbl = copy || q.get("k") === "dbl";
-const ORB = (() => { try { return localStorage.getItem("ns.game") === "orb"; } catch { return false; } })(); // Dec 24
+const ORB = (() => { try { return (sessionStorage.getItem("ns.game")??localStorage.getItem("ns.game")) === "orb"; } catch { return false; } })(); // Dec 24
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const b = document.getElementById("b");
 b.classList.add(dbl ? "dbl" : spell ? "spell" : kill ? "kill" : up ? "win" : "lose");

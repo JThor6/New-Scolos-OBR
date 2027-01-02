@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<script>/* Orb Psalm (Dec 13): hide the page until its Orb look is on, so pop-ups never flash the New Scolos colours */try{if(localStorage.getItem("ns.game")==="orb"){var s=document.createElement("style");s.id="nsOrbWait";s.textContent="html{visibility:hidden!important}";document.head.appendChild(s);var l=document.createElement("link");l.id="nsOrbFonts";l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family=Grenze:wght@500;600;700&family=Grenze+Gotisch:wght@500;600;700&display=block";document.head.appendChild(l);setTimeout(function(){s.remove()},2500)}}catch(e){}</script>
+<script>/* Orb Psalm (Dec 13): hide the page until its Orb look is on, so pop-ups never flash the New Scolos colours */try{if((sessionStorage.getItem("ns.game")??localStorage.getItem("ns.game"))==="orb"){var s=document.createElement("style");s.id="nsOrbWait";s.textContent="html{visibility:hidden!important}";document.head.appendChild(s);var l=document.createElement("link");l.id="nsOrbFonts";l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family=Grenze:wght@500;600;700&family=Grenze+Gotisch:wght@500;600;700&display=block";document.head.appendChild(l);setTimeout(function(){s.remove()},2500)}}catch(e){}</script>
 <link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet">
 <style>
   html { margin:0; background:transparent; }
@@ -46,7 +46,7 @@ async function readToks() { try { if (!(await OBR.scene.isReady())) return; cons
   if (sig === tokSig) return; tokSig = sig; toks = l; if (lastMd) draw(lastMd); } catch {} }
 const toksSoon = () => { clearTimeout(tokT); tokT = setTimeout(readToks, 300); };
 const picHtml = (u, n) => { const src = [thumb(u), u].find(x => x && !bad.has(x)); return `<span class="pic">${esc(initials(n))}${src ? `<img src="${esc(src)}" alt="" draggable="false">` : ""}</span>`; };
-document.getElementById("list").addEventListener("error", (e) => { if (e.target.tagName !== "IMG") return; bad.add(e.target.getAttribute("src")); if (lastMd) draw(lastMd); }, true);
+document.getElementById("list").addEventListener("error", (e) => { if (e.target.tagName !== "IMG") return; const src = e.target.getAttribute("src"); bad.add(src); setTimeout(() => { bad.delete(src); lastHtml = ""; if (lastMd) draw(lastMd); }, 30e3); if (lastMd) draw(lastMd); }, true);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 function draw(md) {
   lastMd = md;
@@ -59,7 +59,7 @@ function draw(md) {
   const mem = rememberArt(readArt("ns.barArt"), toks, list, { gm: isGm }); if (mem) try { localStorage.setItem("ns.barArt", JSON.stringify(mem)); } catch {}
   const html = list.length ? v.rows.map((e, i) =>
     `<div class="row ${e.side} ${e.state}"><span class="t">${e.total}</span>${picHtml(artOf(toks, L.get(e.id), { gm: isGm, sub: e.state === "now" ? st.sub || 0 : 0, saved }), e.name)}<b>${esc(e.name)}</b><small>${esc(e.tag || (v.wrap?.id === e.id ? v.wrap.tag : ""))}${e.part ? ` · ${e.part}` : ""}</small>${isGm ? `<span class="mv"><button class="up" data-id="${esc(e.id)}" title="Move up one spot (Hive Link: the crew on the best initiative)" ${i ? "" : "disabled"}>▲</button><button class="dn" data-id="${esc(e.id)}" title="Move down one spot" ${i < list.length - 1 ? "" : "disabled"}>▼</button></span>` : ""}</div>`).join("")
-    : `<div class="empty">No combat right now.</div>`;
+    : `<div class="empty">${st0.open ? "Waiting for initiative rolls." : "No combat right now."}</div>`;
   if (html === lastHtml) return; lastHtml = html; // every roll and wound changes the room: only redraw when the list did (a redraw ate taps on ▲ ▼)
   document.getElementById("list").innerHTML = html;
   // GM ▲ / ▼ (Jake, Dec 14): move someone one spot; the rolled number stays, only the order changes, on every screen

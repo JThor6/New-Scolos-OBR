@@ -46,8 +46,15 @@ Party pop-out; the other `.html` files are Owlbear pop-ups and the background pa
   Gear saves go one at a time per sheet (`saveLine` in `queue.js`): each writes the whole list. `bridgeGet` shares identical reads that overlap (`sharer` in `queue.js`); any save cancels the sharing.
 - Initiative bar and ☰ list: `logic/initview.js` decides now / next / done, sides and tags: `barQueue` for the bar (one behind, the rest ahead into the next round; keyed, so `slide` in initbar.html can glide), `barView` for the list. Pictures = the tokens on the map (`artOf`), else the last picture seen for that name (`ns.barArt`), else the party's pog (`ns.pogLive`, written by the GM's panel). Only the current turn is bright.
   NEXT shows on the bar before the room answers (`holdTurn` in `turns.js`). The background page opens the bar once per fight (`barKey`); the bar updates itself.
+- **Game and campaign go together** (`gamecamp.js`, Jan 1): Orb Psalm rooms use Orb Psalm campaigns, New Scolos rooms New Scolos ones. Flipping the game brings its last campaign along; picking a
+  campaign of the other game flips the game. A NEW campaign goes in the list at the top of that file.
+- **The game is per browser TAB** (`sessionStorage` "ns.game", with localStorage only as the first guess: read it exactly as the other pages do, a test checks). Browser-wide, two rooms of different games
+  open side by side reloaded each other forever: no initiative bar. The same trap waits for any other room setting kept in localStorage.
+- The initiative bar opens as soon as initiative is called ("WAITING FOR INITIATIVE ROLLS"), even with nobody in it.
+- SESSION shows one tool at a time (`sesBar`, `sesSet`, `ns.sesTab`). The notes have no scroll box of their own; `--gmTop` is where their bar sticks.
+- Room settings: clear with `null`. `undefined` is dropped and does nothing (Targets: Anyone never switched off).
 - Session Notes: ONE section at a time with a list and ◀ / NEXT (`notesHtml`, `notesShow` in shared.js, `ns.notesSec`). Never go back to a
-  button per section: 36 of them left Jake no room to read (Dec 28). The campaign / sheet pickers sit under the notes.
+  button per section: 36 of them left Jake no room to read (Dec 28). The campaign / sheet pickers open from "Sheet ▾" in the heading. The big name button opens the full list of sections (`.ntoc`, `.nlist`); the hidden `.npick` holds the choice. `data-noterms`: Jake's own words are never swapped.
 - Clocks inside a section (Dec 30): a section whose text has a line `CLOCK: <name>`, or names a clock, shows it at its top, sticky (`clocksIn` in notes.js). Jake never leaves a section to tick a clock.
 - Messages on the map grow to fit their text (`msgsize.js`, `grow` in msg.html); Player Session Notes go to open panels by broadcast before Google has them (`pnsync.js`, `pnSend`); one pick lights ONE pog when several share a name (`glow.js`).
 - Clocks window (`clocks.html`, `clocksToggle` / `clocksOpen` in shared.js): slim, every clock at once, own spot left of the upper-right corner. In Orb

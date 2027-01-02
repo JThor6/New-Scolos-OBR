@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<script>/* Orb Psalm (Dec 13): hide the page until its Orb look is on, so pop-ups never flash the New Scolos colours */try{if(localStorage.getItem("ns.game")==="orb"){var s=document.createElement("style");s.id="nsOrbWait";s.textContent="html{visibility:hidden!important}";document.head.appendChild(s);var l=document.createElement("link");l.id="nsOrbFonts";l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family=Grenze:wght@500;600;700&family=Grenze+Gotisch:wght@500;600;700&display=block";document.head.appendChild(l);setTimeout(function(){s.remove()},2500)}}catch(e){}</script>
+<script>/* Orb Psalm (Dec 13): hide the page until its Orb look is on, so pop-ups never flash the New Scolos colours */try{if((sessionStorage.getItem("ns.game")??localStorage.getItem("ns.game"))==="orb"){var s=document.createElement("style");s.id="nsOrbWait";s.textContent="html{visibility:hidden!important}";document.head.appendChild(s);var l=document.createElement("link");l.id="nsOrbFonts";l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family=Grenze:wght@500;600;700&family=Grenze+Gotisch:wght@500;600;700&display=block";document.head.appendChild(l);setTimeout(function(){s.remove()},2500)}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>New Scolos Dice</title>
 <!-- Every module this page uses, fetched at once (test/preload.test.js keeps the list right) -->
 <link rel="preconnect" href="https://script.google.com"><link rel="modulepreload" href="https://esm.sh/@owlbear-rodeo/sdk@3.1.0">
 <link rel="modulepreload" href="theme.js?v=20261226a"><link rel="modulepreload" href="logic/orbcolor.js?v=20261225a"><link rel="modulepreload" href="logic/orbterms.js?v=20261225a"><link rel="modulepreload" href="screens.js?v=20261225b"><link rel="modulepreload" href="logic/views.js"><link rel="modulepreload" href="logic/pdfdata.js"><link rel="modulepreload" href="logic/ammo.js"><link rel="modulepreload" href="logic/gear.js"><link rel="modulepreload" href="logic/dungeon.js"><link rel="modulepreload" href="logic/util.js"><link rel="modulepreload" href="logic/hands.js"><link rel="modulepreload" href="logic/kit.js"><link rel="modulepreload" href="logic/basetype.js"><link rel="modulepreload" href="logic/deal.js?v=20261226a"><link rel="modulepreload" href="shared.js"><link rel="modulepreload" href="logic/spot.js"><link rel="modulepreload" href="logic/pogring.js"><link rel="modulepreload" href="logic/ringlook.js"><link rel="modulepreload" href="logic/ringname.js"><link rel="modulepreload" href="logic/thaw.js"><link rel="modulepreload" href="logic/ironring.js">
-<link rel="modulepreload" href="logic/glow.js"><link rel="modulepreload" href="logic/pnsync.js"><link rel="modulepreload" href="logic/fightonly.js"><link rel="modulepreload" href="logic/hostile.js"><link rel="modulepreload" href="logic/msgs.js"><link rel="modulepreload" href="logic/feeling.js"><link rel="modulepreload" href="logic/room.js"><link rel="modulepreload" href="logic/notes.js"><link rel="modulepreload" href="logic/jump.js"><link rel="modulepreload" href="logic/pnotes.js"><link rel="modulepreload" href="logic/name.js"><link rel="modulepreload" href="logic/orbpowers.js"><link rel="modulepreload" href="logic/gmview.js"><link rel="modulepreload" href="logic/encpick.js"><link rel="modulepreload" href="logic/district.js"><link rel="modulepreload" href="logic/hire.js"><link rel="modulepreload" href="logic/export.js"><link rel="modulepreload" href="logic/items.js"><link rel="modulepreload" href="rules.js?v=20261225a"><link rel="modulepreload" href="logic/combat.js"><link rel="modulepreload" href="logic/wounds.js"><link rel="modulepreload" href="logic/tokens.js"><link rel="modulepreload" href="logic/live.js"><link rel="modulepreload" href="logic/spells.js"><link rel="modulepreload" href="logic/effects.js"><link rel="modulepreload" href="logic/fix.js"><link rel="modulepreload" href="logic/chargen.js"><link rel="modulepreload" href="logic/respec.js"><link rel="modulepreload" href="logic/queue.js"><link rel="modulepreload" href="logic/sim.js"><link rel="modulepreload" href="logic/sheet.js"><link rel="modulepreload" href="logic/maps.js"><link rel="modulepreload" href="logic/npc.js"><link rel="modulepreload" href="logic/corpse.js"><link rel="modulepreload" href="logic/chargen.js?v=20261226a"><link rel="modulepreload" href="logic/confirm.js"><link rel="modulepreload" href="logic/bulk.js"><link rel="modulepreload" href="logic/xp.js"><link rel="modulepreload" href="logic/turns.js"><link rel="modulepreload" href="logic/area.js">
+<link rel="modulepreload" href="logic/gamecamp.js"><link rel="modulepreload" href="logic/glow.js"><link rel="modulepreload" href="logic/pnsync.js"><link rel="modulepreload" href="logic/fightonly.js"><link rel="modulepreload" href="logic/hostile.js"><link rel="modulepreload" href="logic/msgs.js"><link rel="modulepreload" href="logic/feeling.js"><link rel="modulepreload" href="logic/room.js"><link rel="modulepreload" href="logic/notes.js"><link rel="modulepreload" href="logic/jump.js"><link rel="modulepreload" href="logic/pnotes.js"><link rel="modulepreload" href="logic/name.js"><link rel="modulepreload" href="logic/orbpowers.js"><link rel="modulepreload" href="logic/gmview.js"><link rel="modulepreload" href="logic/encpick.js"><link rel="modulepreload" href="logic/district.js"><link rel="modulepreload" href="logic/hire.js"><link rel="modulepreload" href="logic/export.js"><link rel="modulepreload" href="logic/items.js"><link rel="modulepreload" href="rules.js?v=20261225a"><link rel="modulepreload" href="logic/combat.js"><link rel="modulepreload" href="logic/wounds.js"><link rel="modulepreload" href="logic/tokens.js"><link rel="modulepreload" href="logic/live.js"><link rel="modulepreload" href="logic/spells.js"><link rel="modulepreload" href="logic/effects.js"><link rel="modulepreload" href="logic/fix.js"><link rel="modulepreload" href="logic/chargen.js"><link rel="modulepreload" href="logic/respec.js"><link rel="modulepreload" href="logic/queue.js"><link rel="modulepreload" href="logic/sim.js"><link rel="modulepreload" href="logic/sheet.js"><link rel="modulepreload" href="logic/maps.js"><link rel="modulepreload" href="logic/npc.js"><link rel="modulepreload" href="logic/corpse.js"><link rel="modulepreload" href="logic/chargen.js?v=20261226a"><link rel="modulepreload" href="logic/confirm.js"><link rel="modulepreload" href="logic/bulk.js"><link rel="modulepreload" href="logic/xp.js"><link rel="modulepreload" href="logic/turns.js"><link rel="modulepreload" href="logic/area.js">
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Creepster&family=Luckiest+Guy&display=swap" rel="stylesheet">
 <style>
   :root { --bg:transparent; --paper:rgba(15,17,28,.55); --ink:#f1f3f9; --dim:#9aa0b8; --accent:#bb99ff; --plus:#5fd38d; --minus:#ff6b6b; }
@@ -731,6 +731,7 @@
   .msgpane textarea { width:100%; box-sizing:border-box; min-height:74px; resize:vertical; padding:7px 8px; border-radius:8px; border:1px solid #3a3d55; background:#141626; color:#e8eaf5; font:13px system-ui; }
   .msgpane .mto { display:flex; flex-wrap:wrap; gap:4px; margin:6px 0; align-items:center; } .msgpane .mto small { font:800 10px system-ui; letter-spacing:.8px; color:var(--dim); margin-right:2px; }
   .ghav { margin:6px 0 2px; padding:6px 8px; border:1px solid #33354d; border-radius:8px; display:flex; flex-wrap:wrap; gap:4px 12px; align-items:center; }
+  .ghav[hidden] { display:none; }
   .ghav .ghavh { width:100%; color:var(--dim); font:800 10px system-ui; letter-spacing:.6px; }
   .ghavr { display:inline-flex; align-items:center; gap:4px; font-size:12px; } .ghavr span { margin-right:2px; } .ghavr b { min-width:16px; text-align:center; }
   #gShopWho { flex-direction:column; align-items:stretch; } #gShopWho .ghavr { justify-content:space-between; } .ghavr b.gwho { text-align:right; color:#d9ccff; } /* Dec 22: who's in which shop */
@@ -770,8 +771,9 @@
   .encrow.enc2 { grid-template-columns:1fr 1fr; } .encrow.enc2 .encpick:last-child { grid-column:1 / -1; }
   .g4.monbtns { grid-template-columns:repeat(4,1fr); } .monbtns .sbtn { font-size:11px; padding:5px 3px; line-height:1.2; } .monbtns { gap:5px; }
   #mo .gnotes .encpick { margin-bottom:6px; } #mo .gnotes .encpick + .notesbox { margin-top:8px; }
-  #mo .nfrom { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr); gap:8px; margin-top:7px; } #mo .nfrom .encpick { margin:0; min-width:0; } #mo .nfrom select { min-width:0; } /* which sheet: rarely changed, so it sits under the notes */
-  #mo .notesbox { max-height:max(300px, calc(100vh - 190px)); overflow-y:auto; padding-right:2px; } #mo .gnotes .gsec .gscrbtn + .gscrbtn { margin-left:6px; }
+  #mo .nfrom { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr); gap:8px; margin:0 0 9px; } #mo .nfrom .encpick { margin:0; min-width:0; } #mo .nfrom select { min-width:0; } /* which sheet: rarely changed, so it opens from the heading */
+  #mo .notesbox { padding-right:2px; } /* Jan 1: no box that scrolls inside a tab that scrolls */
+  #mo .notesbox .npage { scroll-margin-top:var(--gmTop, 90px); } #mo .notesbox .nnav { top:var(--gmTop, 90px); } #mo .notesbox .nclkin { top:calc(var(--gmTop, 90px) + 54px); } #mo .nfrom[hidden] { display:none; } #mo .gnotes .gsec .gscrbtn + .gscrbtn { margin-left:6px; }
   /* DUNGEON CLOCK (Dec 28) */
   .gdun .dunwide { width:100%; padding:9px 8px; } .gdun .gscrbtn + .gscrbtn { margin-left:6px; } .gdun .gscrbtn:disabled { opacity:.4; cursor:default; }
   .dunbig { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr); gap:6px; margin:0 0 6px; } .dunbig > div { padding:7px 10px; border:1px solid #3a3d55; border-radius:8px; background:rgba(30,27,48,.6); min-width:0; } .dunbig small { display:block; font:800 9.5px system-ui; letter-spacing:.8px; color:#8b84a8; } .dunbig b { font:800 14px/1.3 system-ui; overflow-wrap:anywhere; } .dunbig .dark b { color:#8b84a8; }
@@ -783,6 +785,16 @@
   #mo .fobar > div { display:flex; } #mo .fobar button { font:500 11px system-ui; letter-spacing:.3px; color:#8b84a8; background:transparent; border:1px solid #3a3d58; border-radius:6px; padding:2px 8px; cursor:pointer; }
   #mo .fobar button:hover { color:#c9c0f0; border-color:#5b4f9a; background:#24223a; } #mo .fobar button.on { color:#b9b0d8; border-color:#4a4466; background:#1e1830; }
   #mo .fobar [data-fo="0"] { border-radius:6px 0 0 6px; } #mo .fobar [data-fo="1"] { border-radius:0 6px 6px 0; margin-left:-1px; }
+  /* Jan 1 (Jake): PARTY has few buttons, so they're big */
+  #mo .gview[data-v="party"] .glay { margin-bottom:20px; } #mo .gview[data-v="party"] .gsec { font-size:13px; margin-bottom:9px; }
+  #mo .gview[data-v="party"] .grow { gap:8px; } #mo .gview[data-v="party"] .grow > .sbtn { min-height:60px; font-size:16px; border-radius:10px; }
+  #mo .gview[data-v="party"] .gcamp { margin-bottom:20px; } #mo .gview[data-v="party"] #campSel, #mo .gview[data-v="party"] .gshopbar select { min-height:48px; font-size:15px; padding:6px 10px; }
+  #mo .gview[data-v="party"] .gshopbar { flex-wrap:wrap; gap:8px; } #mo .gview[data-v="party"] .gshopbar #gShopOn { flex:1 0 100%; min-height:60px; font-size:16px; border-radius:10px; } #mo .gview[data-v="party"] .gshopbar #gShopRe { min-width:48px; min-height:48px; margin:0; font-size:17px; }
+  /* Jan 1: SESSION shows one thing at a time */
+  #mo .sesb { display:flex; gap:5px; flex-wrap:wrap; margin:0 0 10px; } #mo .sesb button { flex:1 1 auto; min-height:38px; padding:4px 10px; border:1px solid #3a3d58; border-radius:8px; background:transparent; color:#9a93b8; font:700 12.5px system-ui; cursor:pointer; }
+  #mo .sesb button:hover { color:#c9c0f0; border-color:#5b4f9a; } #mo .sesb button.on { color:#efe9ff; background:#2a2440; border-color:#6b5aa0; }
+  #mo .sesp .sbtn { min-height:44px; font-size:14px; } #mo .sesp [data-ptpin], #mo .sesp [data-ptedit], #mo .sesp [data-ptdel] { flex:none; width:auto; min-height:30px; padding:3px 14px; font-size:12px; } #mo .sesp [data-ptpin] { margin-left:auto; } #mo .sesp .mapdrop { min-height:150px; justify-content:center; font-size:16px; } #mo .sesp .mapdrop small { font-size:13px; } #mo .sesp .ptsub { font-size:13px; line-height:1.45; }
+  #mo .sesp[hidden] { display:none; } #mo .sesp details.glay > summary.gsec { cursor:default; } #mo .sesp details.glay > summary.gsec::before { content:"" !important; }
   #mo .glay { margin:0 0 12px; } #mo .gsec { font:800 12px system-ui; letter-spacing:1.2px; color:#a99be0; margin:4px 0 6px; padding-bottom:4px; border-bottom:1px solid #2f3350; cursor:default;  display:flex; align-items:center; }
   #mo .gscrbtn { margin-left:auto; font:500 11px system-ui; letter-spacing:.3px; color:#8b84a8; background:transparent; border:1px solid #3a3d58; border-radius:6px; padding:2px 8px; cursor:pointer; } #mo .gscrbtn.on { color:#d9d2f5; border-color:#6b5aa0; background:#2a2440; } #mo .gscrbtn:hover { color:#c9c0f0; border-color:#5b4f9a; background:#24223a; }
   .mapdrop { display:flex; flex-direction:column; align-items:center; gap:4px; padding:22px 10px; border:2px dashed #4a4470; border-radius:10px; color:var(--ink); text-align:center; cursor:pointer; transition:border-color .2s, background .2s; }
@@ -1265,6 +1277,9 @@
   #mo .mrow2 > .fld > div { white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:anywhere; text-align:left; }
   #mo .mart { grid-column:1 / -1; grid-row:3; justify-content:flex-end; min-height:0; padding:0; }
   #mo .mart:not(.has) { justify-content:flex-end; padding:2px 10px; border-width:1.5px; }
+  /* Jan 1 (Jake: "I just have this tiny sliver"): no art yet = a big box to drop a picture on or tap. With art it's the short row again */
+  #mo .mart:not(.has) { flex-direction:column; justify-content:center; gap:3px; min-height:84px; margin-top:3px; padding:8px; border-width:2px; } #mo .mart:not(.has) b { font:800 17px system-ui; letter-spacing:.6px; color:var(--ink); }
+  #mo .mart:not(.has) small { font:600 12px system-ui; letter-spacing:0; } #mo .mart:not(.has).again { flex-direction:row; min-height:30px; gap:8px; padding:3px 10px; border-width:1.5px; } #mo .mart:not(.has).again b { font-size:12px; color:var(--dim); } #mo .mart.again small { display:none; } #mo .mart:not(.has).drag { background:rgba(255,43,61,.12); }
   #mo .mw { width:30px; height:30px; border-radius:5px; }
   #mo .pvit.mv { justify-content:space-between; gap:2px; } #mo .pvit.mv i { flex:1; min-width:0; gap:2px; }
   #mo .pvit.mv .wd { font-size:13px; font-weight:900; color:var(--ink); line-height:1; } #mo .pvit.mv small { font-size:10px; }
@@ -1451,7 +1466,7 @@
 </main>
 <script type="module">
 import OBR, { buildImage, buildImageUpload, buildLabel, buildShape } from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
-import { themeWatch, setGame, gameNow, saveTerms, orbWords, dealtNow, dicePick, diceSet } from "./theme.js?v=20261226a"; import { DEAL, dealCards, turnCard, diceLabel, diceStep } from "./logic/deal.js?v=20261226a";
+import { themeWatch, setGame, gameNow, GAME_KEY, saveTerms, orbWords, dealtNow, dicePick, diceSet } from "./theme.js?v=20261226a"; import { DEAL, dealCards, turnCard, diceLabel, diceStep } from "./logic/deal.js?v=20261226a";
 themeWatch(OBR);
 import { screenWatch, screenPick, screenNow, screenSeen, screenSet } from "./screens.js?v=20261225b";
 import { screenStep, panelSize } from "./logic/views.js";
@@ -1492,6 +1507,7 @@ import { downNow, liveTrack, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, monWound
 import { SPELL_SIZES, castOdds, schoolsFromNotes, spellMath, spellFx, holdOf, holdLabel, HOLD_MARK, saveOf, saveLabel, SAVE_MARK } from "./logic/spells.js";
 import { fightSkills, fitLabel, actSlot, actMerge, actSplit, overclockFx, overclockCrew, surgeFx, coRollTargets, coKey, coDef as coDef0, copLeftOf, copLadder, copMaxOf, W_MEL, W_RNG, KS_ATTACK, ksWeapon as ksWeapon0, atkLabel, askTargetFirst, tierRoll, meltDisaster, kindOfName, defAttr, canDefend, monRowOf, partyMatch, pickToggle, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monLineFor, SAY, deathBurstWound, fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, heroTargets, encounterWith, turnSkipTags, attackKind, pickerExtras, coPick } from "./logic/combat.js";
 import { glowPicks } from "./logic/glow.js";
+import { roomCamp, flipCamp, gamePatch, sheetKey, rightType } from "./logic/gamecamp.js";
 import { pnApply, pnMerge } from "./logic/pnsync.js";
 import { fxAlive, fxMine, fxPlan, fxAct, fxStack, holdFree, saveDone, saveTurnClears } from "./logic/effects.js";
 import { attrStartCost, attrFixCells, skillFixCells, xpFixCells } from "./logic/fix.js";
@@ -2008,8 +2024,8 @@ const CAMP = "com.newscolos.campaign";
 let campaign = "";
 const ck = (k) => campaign ? `${k}@${campaign}` : k;
 let sheetOverride = ""; // Party pop-out: the sheet the GM opened there (the main panel keeps its own choice)
-const sheetId = () => sheetOverride || store.get(ck("ns.sheetId"));
-const setSheetId = (v) => store.set(ck("ns.sheetId"), v);
+const sheetId = () => sheetOverride || store.get(sheetKey(ck("ns.sheetId"), campaign, gameNow()));
+const setSheetId = (v) => store.set(sheetKey(ck("ns.sheetId"), campaign, gameNow()), v);
 // NPC tag (Jake, Dec 1): characters the GM runs. Players can't pick, open or see them; the GM untags to hand one over.
 let npcs = [], npcK = "";
 const NPC_MSG = "That character is an NPC now (the GM is running them). Pick your character.";
@@ -2155,7 +2171,7 @@ async function showSheetTab() {
         catch (e) { if (/code/i.test(e.message)) store.set("ns.code", ""); return connectForm(e.message); }
       }
       let cur = sheetId();
-      if (cur !== "__party" && !list.sheets.some(f => f.id === cur)) cur = list.sheets[0]?.id || "__party";
+      if (cur !== "__party" && !list.sheets.some(f => f.id === cur)) cur = list.sheets.find(f => rightType(f.values?.[3]?.[2], gameNow()))?.id || "__party"; // never the other game's character
       setSheetId(cur);
       $("sh").innerHTML = `<select id="pick"><option value="__party" ${cur === "__party" ? "selected" : ""}>★ Party overview</option>${list.sheets.map(f => `<option value="${f.id}" ${f.id === cur ? "selected" : ""}>${esc2(f.name)}</option>`).join("")}</select><div id="shbody"></div>`;
       $("pick").onchange = () => { setSheetId($("pick").value); $("pick").value === "__party" ? showParty() : loadSheet(); };
@@ -2246,7 +2262,7 @@ function liveSync(md) {
 // Initiative bar backup (Jake, Nov 30: the fight was on, but no bar showed on the map). The background page opens the bar;
 // if a fight with names is on and the bar hasn't checked in for 8 s, this panel opens it too (one try per 15 s per browser).
 if (!standalone) setInterval(async () => { try {
-  if (UPLINK || document.hidden) return; const md = await OBR.room.getMetadata(); if (!md[INIT]?.open || !initEntries(md).length) return;
+  if (UPLINK || document.hidden) return; const md = await OBR.room.getMetadata(); if (!md[INIT]?.open) return;
   const ss = (k) => { try { return Number(sessionStorage.getItem(k) || 0); } catch { return 0; } }; // this browser tab only (Nov 30)
   const alive = ss("ns.barAlive"), tried = ss("ns.barTry");
   if (Date.now() - alive < 8000 || Date.now() - tried < 15000) return; try { sessionStorage.setItem("ns.barTry", String(Date.now())); } catch {}
@@ -2754,7 +2770,7 @@ async function gWhoDraw() {
 // GM tab, top: 🛒 SHOPS ON/OFF, then two pickers (Dec 6, Jake): the LOCATION (a Google Sheet in Game Master › Shops &
 // Loot, by its name) and the SHOP (a tab inside it). Read fresh from the bridge once per session (the old saved list
 // still said "Untitled" after the renames); ↻ reads it again.
-let shopsList = null, shopsFresh = false, shopLoc = "";
+let shopsList = null, shopsFresh = false, shopLoc = "", shopLocBy = false; // shopLocBy: the GM picked the place by hand
 async function gShopBarDraw(force) {
   const b = $("gShopBar"); if (!b || !isGM) return;
   if (!shopsList) shopsList = cache.get("shopsList") || null;
@@ -2765,6 +2781,8 @@ async function gShopBarDraw(force) {
   if (!$("gShopBar")) return;
   const list = shopsList || [], on = shopOpen0(), locs = [...new Map(list.map(x => [x.sid, x.file])).entries()];
   if (!locs.some(([sid]) => sid === shopLoc)) shopLoc = locs.some(([sid]) => sid === shopState.sid) ? shopState.sid : locs[0]?.[0] || "";
+  { const os = startShop(true).sid, mine = (sid) => (sid === os) === ORB; // Jan 1: shops closed: start on this game's own, not the other game's (it offered Coiled Mercy in Orb Psalm)
+    if (!on && !shopLocBy && !mine(shopLoc)) shopLoc = locs.find(([sid]) => mine(sid))?.[0] || shopLoc; }
   const tabs = list.filter(x => x.sid === shopLoc), many = tabs.length > 1, mineLoc = shopState.sid === shopLoc;
   // Dec 22 (Jake): a place with more than one shop opens as a whole by default; one shop can still be picked
   const curTab = many && (!mineLoc || shopState.all || !tabs.some(x => x.tab === shopState.tab)) ? DISTRICT_TAB : mineLoc && tabs.some(x => x.tab === shopState.tab) ? shopState.tab : tabs[0]?.tab || "";
@@ -2776,7 +2794,7 @@ async function gShopBarDraw(force) {
   $("gShopOn").onclick = async () => { const p = pick(); if (!p.sid || !(p.tab || p.all)) return gmNote("No shop picked. Add a tab with an Item column to a sheet in Game Master › Shops & Loot.", "WARNING");
     await OBR.room.setMetadata({ [SHOPS]: on ? { ...shopState, on: false } : { on: true, ...p } }).catch(() => {});
     if (!on) announceCop(null, null, `🛒 ${p.all ? placeName(locs.find(([sid]) => sid === p.sid)?.[1]) : p.tab} is open`, "Tap 🛒 Shop on your sheet", true); };
-  $("gShopLoc").onchange = async () => { shopLoc = $("gShopLoc").value; const ts = list.filter(x => x.sid === shopLoc), t = ts[0]?.tab || "", w = ts.length > 1 ? { tab: "", all: true } : { tab: t };
+  $("gShopLoc").onchange = async () => { shopLocBy = true; shopLoc = $("gShopLoc").value; const ts = list.filter(x => x.sid === shopLoc), t = ts[0]?.tab || "", w = ts.length > 1 ? { tab: "", all: true } : { tab: t };
     shopVs.delete(`${shopLoc}|${t}`); await OBR.room.setMetadata({ [SHOPS]: { on: shopState.on, sid: shopLoc, ...w } }).catch(() => {}); gShopBarDraw(); };
   $("gShopPick").onchange = async () => { const p = pick(); shopVs.delete(`${p.sid}|${p.tab}`); await OBR.room.setMetadata({ [SHOPS]: { on: shopState.on, ...p } }).catch(() => {}); };
   $("gShopRe").onclick = () => { shopVs.clear(); for (const [sid] of locs) cache.set("dist." + sid, null); for (const x of list) cache.set(`shop.${x.sid}|${x.tab}`, null); gShopBarDraw(true); };
@@ -2894,10 +2912,11 @@ async function xpDraw(fresh) {
 const NOTES = { sid: "", tab: "", blocks: null, busy: false, err: "", html: "", title: "", at: 0, y: 0 }; // y: where the notes were scrolled to (kept through redraws)
 function notesSect() {
   const d = document.createElement("div"); d.className = "glay gnotes";
-  d.innerHTML = `<div class="gsec">SESSION NOTES<button class="gscrbtn" id="notesRe" title="Read the notes (and the list of sheets) from Google again">↻ Reload</button><button class="gscrbtn ${clocksOpen() ? "on" : ""}" id="notesClk" title="Every clock at once, in a slim window beside the map (tap again to close)">◷ Clocks</button><button class="gscrbtn" id="notesPop" title="Pop the notes out beside the map (tap again to close)">${POP_ICON} Pop out</button></div>
-    <div id="notesBox" class="notesbox"></div><div class="nfrom"><div class="encpick"><small>CAMPAIGN</small><select id="notesCamp" title="Which campaign's session sheets to list (just for the notes; the room stays on its own campaign)">${notesCampOptions()}</select></div>
-    <div class="encpick"><small>SHEET</small><select id="notesSel" title="Which session sheet's notes to show">${notesOptions()}</select></div></div>`;
+  d.innerHTML = `<div class="gsec">SESSION NOTES<button class="gscrbtn" id="notesFrom" title="Pick another session sheet, or another campaign's">Sheet ▾</button><button class="gscrbtn" id="notesRe" title="Read the notes (and the list of sheets) from Google again">↻ Reload</button><button class="gscrbtn ${clocksOpen() ? "on" : ""}" id="notesClk" title="Every clock at once, in a slim window beside the map (tap again to close)">◷ Clocks</button><button class="gscrbtn" id="notesPop" title="Pop the notes out beside the map (tap again to close)">${POP_ICON} Pop out</button></div>
+    <div class="nfrom" ${NOTES.pick ? "" : "hidden"}><div class="encpick"><small>CAMPAIGN</small><select id="notesCamp" title="Which campaign's session sheets to list (just for the notes; the room stays on its own campaign)">${notesCampOptions()}</select></div>
+    <div class="encpick"><small>SHEET</small><select id="notesSel" title="Which session sheet's notes to show">${notesOptions()}</select></div></div><div id="notesBox" class="notesbox"></div>`;
   setTimeout(() => { if (!$("notesRe")) return;
+    { const b = $("notesFrom"), f = d.querySelector(".nfrom"); b.classList.toggle("on", !f.hidden); b.onclick = () => { NOTES.pick = f.hidden; f.hidden = !NOTES.pick; b.classList.toggle("on", NOTES.pick); }; }
     $("notesRe").onclick = () => { notesSessions(true); notesLoad(true); };
     $("notesClk").onclick = () => { notesPublish(); clocksToggle(OBR).then(on => $("notesClk")?.classList.toggle("on", on)); };
     $("notesPop").onclick = () => { notesPublish(); popOut("__notes"); };
@@ -2950,9 +2969,9 @@ async function notesSessions(fresh) {
 }
 function notesDraw() {
   const box = $("notesBox"); if (!box) return;
-  box.innerHTML = !NOTES.sid ? `<div class="nempty">No session sheet with a notes tab here yet.</div>`
+  box.innerHTML = !NOTES.sid ? `<div class="nempty">No session sheet with a notes tab here yet. Tap Sheet above to look in another campaign.</div>`
     : (NOTES.html || (NOTES.busy ? `<div class="nempty">Reading the notes…</div>` : "")) + (NOTES.err ? `<div class="nempty">${esc2(NOTES.err)}</div>` : "");
-  notesShow(box); box.scrollTop = NOTES.y; box.onscroll = () => { NOTES.y = box.scrollTop; }; // the GM tab redraws on every wound: stay where you were reading
+  notesShow(box);
   // Dec 14: clocks (tap a box to tick it; saved to the sheet). The box is new on every GM tab redraw, so bind each time.
   clockBind(box, () => ({ sid: NOTES.sid, tab: NOTES.tab }), (key, boxes) => { if (!NOTES.blocks) return; NOTES.blocks = notesWithClock(NOTES.blocks, key, boxes); NOTES.html = notesHtml(NOTES.blocks); });
 }
@@ -2979,7 +2998,7 @@ async function notesLoad(fresh) {
     if (r?.ok) { got = r.values; gotTab = tab; break; } last = r?.error || "no answer"; if (!/no tab/i.test(last)) break; }
   NOTES.busy = false; if (sid !== NOTES.sid) return;
   if (got) { const b = notesFrom(got); NOTES.blocks = b; NOTES.tab = gotTab; NOTES.html = notesHtml(b); NOTES.title = b[0]?.h || "Session Notes"; notesKeep(sid, { title: NOTES.title, at: Date.now(), blocks: b, tab: gotTab }); }
-  else NOTES.err = /no tab/i.test(last) ? `This sheet has no notes tab. Pick another sheet below.` : `Couldn't read the notes: ${last}`;
+  else NOTES.err = /no tab/i.test(last) ? `This sheet has no notes tab. Tap Sheet above and pick another.` : `Couldn't read the notes: ${last}`;
   notesDraw(); notesPublish();
 }
 // ---------------- MESSAGES (Jake, Dec 10 2026) ----------------
@@ -3017,9 +3036,11 @@ function pnDraw() {
   ptDraw(); // the GM's TOOLS copy (Dec 14)
   if (!box || !box.closest("details")?.open) return;
   const keepX = $("pmX")?.value || "", keepT = $("pnT")?.value || "", keepG = $("pnX")?.value || "";
+  const at = box.contains(document.activeElement) ? document.activeElement : null, atSel = at && "selectionStart" in at ? [at.id, at.selectionStart, at.selectionEnd] : null; // typing a note while one comes in: keep the cursor
   box.innerHTML = pnotesHtml(PN.gm, mine, { isGM, err: PN.err, hidden });
   pnTabKeep(box); // the ALL / FROM THE GM / MY NOTES pick stays put through redraws
   if ($("pmX")) $("pmX").value = keepX; if ($("pnT")) $("pnT").value = keepT; if ($("pnX")) $("pnX").value = keepG;
+  if (atSel?.[0] && $(atSel[0])) { $(atSel[0]).focus(); try { $(atSel[0]).setSelectionRange(atSel[1], atSel[2]); } catch {} }
   $("pnRe").onclick = () => pnLoad(true);
   $("pmGo").onclick = () => { const t = Date.now(), x = $("pmX").value; if (!x.trim()) return; $("pmX").value = "";
     myNotesSet(room, myNotesAdd(myNotesGet(room), { id: "n" + t.toString(36), t, text: x })); pnDraw(); msgHistDraw(); };
@@ -6269,7 +6290,8 @@ async function refreshFightCamp() { // another campaign's encounter list (the ro
 }
 function bindPicker() {
   bindGmTools(); bindStasis(); bindNuke(); bindAd(); bindFlip(); bindClone();
-  if ($("campSel")) $("campSel").onchange = () => OBR.room.setMetadata({ [CAMP]: $("campSel").value }); // everyone in the room follows
+  if ($("campSel")) $("campSel").onchange = () => { const c = $("campSel").value, g = gamePatch(c, gameNow() === "orb" ? "orb" : "scolos"); // a campaign of the other game flips the game too
+    OBR.room.setMetadata({ [CAMP]: c, ...(g ? { [GAME_KEY]: g === "orb" ? "orb" : "" } : {}) }); }; // everyone in the room follows
   if (!$("encSel")) return;
   requestAnimationFrame(encFit);
   $("encSel").onchange = () => encPick($("encSel").value);
@@ -6556,7 +6578,9 @@ const flipCam = () => { store.set("ns.camFollow", camOn() ? "0" : "1"); drawCam(
 // New Scolos and Orb Psalm while testing. Same switch as GAME in Settings; GAME SWITCH BUTTONS there hides these (on to start).
 const gameSwOn = () => store.get("ns.gameSw") !== "0", gameName = (o) => o ? "Orb Psalm" : "New Scolos";
 async function flipGame() { const bs = document.querySelectorAll(".gamesw, #gmGame"); bs.forEach(b => { b.disabled = true; });
-  try { await setGame(OBR, gameNow() === "orb" ? "scolos" : "orb"); } catch (x) { gmNote("The game didn't switch: " + (x?.message || x), "WARNING"); }
+  try { const from = gameNow() === "orb" ? "orb" : "scolos", to = from === "orb" ? "scolos" : "orb";
+    if (!standalone) await OBR.room.setMetadata({ [GAME_KEY]: to === "orb" ? "orb" : "", ...flipCamp(await OBR.room.getMetadata(), from, to) }); // the campaign goes along
+    await setGame(OBR, to); } catch (x) { gmNote("The game didn't switch: " + (x?.message || x), "WARNING"); }
   bs.forEach(b => { b.disabled = false; }); gameDraw(); }
 function gameDraw() { const o = gameNow() === "orb";
   document.querySelectorAll(".gamesw").forEach(b => { b.hidden = !gameSwOn(); b.textContent = "Game: " + gameName(o); b.title = `Switch the whole room to ${gameName(!o)}. Hide this button in SETTINGS.`; });
@@ -6750,7 +6774,7 @@ function monThumb(name) { const a = monArt.get(monKey(name)); return a ? `<img c
 function monArtCell(name) {
   const k = monKey(name), a = monArt.get(k), busy = monArtBusy.has(k);
   if (busy) return `<div class="mart busy" data-mk="${esc2(k)}" data-n="${esc2(name)}">…<small>SAVING</small></div>`;
-  if (!a) return `<div class="mart" data-mk="${esc2(k)}" data-n="${esc2(name)}" title="Drop a picture here (or tap) to make this monster's pog">+<small>ART</small></div>`;
+  if (!a) return `<div class="mart" data-mk="${esc2(k)}" data-n="${esc2(name)}" title="Drop a picture here (or tap) to make this monster's pog"><b>+ ADD ART</b><small>Drop a picture here, or tap to pick one</small></div>`;
   return `<div class="mart has" data-mk="${esc2(k)}" data-n="${esc2(name)}"><img class="mpog" src="${a.pogUrl || a.url}" alt="" title="Tap: put ${esc2(name)} on the table">
     <div class="martb big"><button class="go" data-ma="table" title="Put ${esc2(name)} on the table (middle of your screen)">⬇ TABLE</button></div>
     <div class="martb big"><button data-ma="lib" title="Save this pog in your Owlbear Characters (Owlbear opens an upload window)">⬆ OWLBEAR</button></div>
@@ -6994,6 +7018,7 @@ async function monArtTable(k, name) {
   catch (e) { obrNote("Couldn't put it on the table: " + (e.message || e), "ERROR"); }
 }
 function bindMonArt() {
+  { const seen = new Set(); document.querySelectorAll("#mo .mart:not(.has):not(.busy)").forEach(el => { const again = seen.has(el.dataset.mk); seen.add(el.dataset.mk); el.classList.toggle("again", again); }); } // one big box per kind: the other Bandits share its picture
   document.querySelectorAll("#mo .mart").forEach(el => {
     const k = el.dataset.mk, name = el.dataset.n;
     const pick = () => { let inp = $("ptfile"); if (!inp) { inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.id = "ptfile"; inp.hidden = true; document.body.append(inp); }
@@ -7483,12 +7508,20 @@ let gmView = gmViewOf(store.get("ns.gmView")); const gmScroll = {};
 function gmViewSet(k) {
   if (k === gmView) return; const el = $("mo") ? scrollParent($("mo")) : null;
   if (el) gmScroll[gmView] = el.scrollTop; gmView = k; store.set("ns.gmView", k); requestAnimationFrame(() => encFit());
-  if (k === "prep" && PT.drawn) pnLoad(false); // Dec 14: the players' notes, fresh if over a minute old
+  if (k === "prep" && PT.drawn && sesNow() === "pn") pnLoad(false); // Dec 14: the players' notes, fresh if over a minute old
   document.querySelectorAll("#mo .gview").forEach(v => { v.hidden = v.dataset.v !== k; });
   document.querySelectorAll("#mo .gvbtn").forEach(b => b.classList.toggle("on", b.dataset.v === k));
   const sc = el || ($("mo") ? scrollParent($("mo")) : null); if (sc) { const y = gmScroll[k] || 0; sc.scrollTop = y; requestAnimationFrame(() => { sc.scrollTop = y; }); }
 }
-function gmSwTop() { const sw = document.querySelector("#mo .gviews"), h = document.querySelector("body > header"); if (sw && h) sw.style.top = h.offsetHeight + "px"; }
+// SESSION, one thing at a time (Jake, Jan 1 2027: "something about it, the UI is bad"): five tools were stacked on one page, with the notes in a
+// little scrolling box. Now a row of names across the top; the notes get the whole tab. Remembered in this browser.
+const SES = ["dun", "notes", "pn", "tok", "map", "ex"], sesNow = () => { const k = store.get("ns.sesTab"); return SES.includes(k) && (k !== "dun" || ORB) ? k : "notes"; };
+function sesSet(k) { store.set("ns.sesTab", k); document.querySelectorAll("#mo .sesp").forEach(d => { d.hidden = d.dataset.s !== k; }); document.querySelectorAll("#mo .sesb button").forEach(b => b.classList.toggle("on", b.dataset.s === k));
+  if (k === "pn" && PT.drawn) pnLoad(false); const sc = $("mo") && scrollParent($("mo")); if (sc) sc.scrollTop = 0; }
+function sesBar(list) { const d = document.createElement("div"); d.className = "sesb"; d.innerHTML = list.map(([k, t]) => `<button data-s="${k}" class="${k === sesNow() ? "on" : ""}">${t}</button>`).join("");
+  d.querySelectorAll("button").forEach(b => { b.onclick = () => sesSet(b.dataset.s); b.ondragover = (e) => { if (/^(tok|map)$/.test(b.dataset.s) && [...(e.dataTransfer?.types || [])].includes("Files")) { e.preventDefault(); sesSet(b.dataset.s); } }; }); return d; }
+document.addEventListener("click", (e) => { const s = e.target.closest?.("#mo .sesp details.glay > summary"); if (s) e.preventDefault(); }); // they don't fold any more
+function gmSwTop() { const sw = document.querySelector("#mo .gviews"), h = document.querySelector("body > header"); if (sw && h) { sw.style.top = h.offsetHeight + "px"; document.documentElement.style.setProperty("--gmTop", h.offsetHeight + sw.offsetHeight + "px"); } }
 window.addEventListener("resize", gmSwTop);
 function gmLayout() {
   const mo = $("mo"); if (!mo || mo.querySelector(":scope > .gviews")) return;
@@ -7544,16 +7577,17 @@ function gmLayout() {
   take(mons, $("encBox")); take(mons, $("monAll")?.parentElement);
   mons.append(...mo.childNodes);
   const notes = notesSect(), dun = ORB ? dunSect() : null; // the quick game switch: right beside the first words on every tab (Jake: "so I don't have to search for it")
-  [fight, xp, dun || notes, sGame].forEach(sec => sec.querySelector(".gsec").firstChild.after(gameBtn()));
+  const ses = [...(dun ? [["dun", "DUNGEON", dun]] : []), ["notes", "NOTES", notes], ["pn", "PLAYER NOTES", ptSect()], ["tok", "TOKENS", tokSect()], ["map", "MAPS", mapSect()], ["ex", "EXPORT", exSect()]];
+  [fight, xp, sGame, ...ses.map(x => x[2])].forEach(sec => { sec.querySelectorAll(".gamesw").forEach(b => b.remove()); sec.querySelector(".gsec").firstChild.after(gameBtn()); });
   // the view switch: long buttons, stuck under the header so it's there while scrolled through the monsters
   const sw = document.createElement("div"); sw.className = "gviews";
   sw.innerHTML = GM_VIEWS.map(v => `<button class="gvbtn ${v.k === gmView ? "on" : ""}" data-v="${v.k}" title="${v.tip}">${v.label}</button>`).join("");
   sw.querySelectorAll(".gvbtn").forEach(b => { b.onclick = () => gmViewSet(b.dataset.v);
-    b.ondragover = (e) => { const k = gmViewForDrag(b.dataset.v, [...(e.dataTransfer?.types || [])].includes("Files")); if (k) { e.preventDefault(); gmViewSet(k); } }; });
+    b.ondragover = (e) => { const k = gmViewForDrag(b.dataset.v, [...(e.dataTransfer?.types || [])].includes("Files")); if (k) { e.preventDefault(); gmViewSet(k); if (k === "prep" && !/^(tok|map)$/.test(sesNow())) sesSet("map"); } }; });
   const view = (k, ...secs) => { const d = document.createElement("div"); d.className = "gview"; d.dataset.v = k; d.hidden = k !== gmView; d.append(...secs); return d; };
   // Dec 25 (Jake): FIGHT, PARTY, SESSION, SETTINGS. RECENT MESSAGES (the extension's own warnings: a debug list) is last in SETTINGS
   const log = mons.querySelector("#msgLogBox") || $("msgLogBox"); // Dec 10 fix: by now it's inside MONSTERS, which isn't on the page yet ($ found nothing, so it stayed on FIGHT)
-  mo.append(sw, view("run", foBar(), fight, mons), view("party", xp, day, ...[camp].filter(Boolean), tbl, shops), view("prep", ...[dun].filter(Boolean), notes, ptSect(), tokSect(), mapSect(), exSect()),
+  mo.append(sw, view("run", foBar(), fight, mons), view("party", xp, day, ...[camp].filter(Boolean), tbl, shops), view("prep", sesBar(ses), ...ses.map(([k, , el]) => { const d = document.createElement("div"); d.className = "sesp"; d.dataset.s = k; d.hidden = k !== sesNow(); if (el.tagName === "DETAILS") el.open = true; d.append(el); return d; })),
     view("set", sGame, sFight, sMap, sPl, clean, stas, ...[log].filter(Boolean)));
   gameDraw(); gShopBarDraw(); gmSwTop(); offChipsDraw(); dropDraw(); if (giveOpen) giveDraw();
   mo.querySelectorAll(".g3:empty, .grow:empty").forEach(e => e.remove());
@@ -9852,7 +9886,7 @@ function foSync(md) { // the switch or the fight changed: the switch and the tar
   if (k === foKey) return; foKey = k; pTgtDraw().catch(() => {}); }
 function foShare(md) { if (!isGM || standalone || PARTYPOP || UPLINK || FULLSHEET || !md?.[FIGHTONLY]) return; const p = foAdd(foPals(md), charNames()); if (p) OBR.room.setMetadata({ [FIGHTONLY]: { p } }).catch(() => {}); }
 async function foSet(on) { if (on === foOn) return; const was = foOn; foOn = on; foDraw(); if (standalone) return;
-  try { await OBR.room.setMetadata({ [FIGHTONLY]: on ? { p: foAdd([], charNames()) || [] } : undefined }); } catch (x) { foOn = was; foDraw(); gmNote("The target switch didn't go through: " + (x?.message || x), "WARNING"); } }
+  try { await OBR.room.setMetadata({ [FIGHTONLY]: on ? { p: foAdd([], charNames()) || [] } : null }); } catch (x) { foOn = was; foDraw(); gmNote("The target switch didn't go through: " + (x?.message || x), "WARNING"); } }
 function foBar() { const d = document.createElement("div"); d.id = "foBar"; d.className = "fobar";
   d.innerHTML = `<button id="hosRed">Turn hostiles red</button><span>Targets:</span><div role="group" aria-label="Who players can target"><button data-fo="0" title="Players can aim at any token they can see.">Anyone</button><button data-fo="1" title="Players can aim at everyone friendly (party, NPCs, any token with the Party ring) and every enemy (the encounter picked below, and anyone you gave a red ring). Bystanders stay off their lists.">Fight only</button></div>`;
   d.querySelectorAll("[data-fo]").forEach(b => b.onclick = () => foSet(b.dataset.fo === "1")); d.querySelector("#hosRed").onclick = hosTap;
@@ -9932,7 +9966,7 @@ async function tgtGlow(names, keepMs = 0) {
   const nth = ++tgGlowN; let pick = []; // counted first, so clearing the picks also stops one still being looked up
   if (!names?.length && !tgGlowKey) return;
   // Dec 31 (Plecebo): one pog per name, not every pog called that: the one you've selected on the map, else the nearest (logic/glow.js)
-  if (names?.length) try { if (await OBR.scene.isReady()) pick = glowPicks(await OBR.scene.items.getItems(i => isToken(i) && (isGM || i.visible !== false)), names, { me: myChar(), sel: (await OBR.player.getSelection()) || [] }); } catch {}
+  if (names?.length) try { if (await OBR.scene.isReady()) pick = glowPicks(await OBR.scene.items.getItems(i => isToken(i) && (isGM || i.visible !== false)), names, { me: myChar(), sel: (await OBR.player.getSelection()) || [], lit: tgGlowKey.split("|") }); } catch {}
   if (nth !== tgGlowN) return; // a newer pick came in meanwhile
   const key = pick.map(t => t.id).join("|"); if (key === tgGlowKey) return; tgGlowKey = key;
   try {
@@ -10384,7 +10418,8 @@ if (standalone) {
   OBR.onReady(async () => {
     me = await OBR.player.getId();
     isGM = (await OBR.player.getRole()) === "GM";
-    campaign = String((await OBR.room.getMetadata())[CAMP] || "");
+    { const m = await OBR.room.getMetadata(), g = m[GAME_KEY] === "orb" ? "orb" : "scolos"; campaign = roomCamp(m, g); // Jan 1: never the other game's campaign
+      if (isGM && !PARTYPOP && !UPLINK && !FULLSHEET && campaign !== String(m[CAMP] || "")) OBR.room.setMetadata({ [CAMP]: campaign }).catch(() => {}); }
     try { const md0 = await OBR.room.getMetadata(); npcSync(md0); respecSync(md0); shopSync(md0); lootSync(md0); bagSync(md0); dunSync(md0); hireSync(md0); } catch {}
     // Dec 15 (Jake): the envelope opens Message History beside the map, with writing a message at the top of it (no more
     // pane over the left side). The GM's picture / Session Notes options still open the old pane from there.
@@ -10400,7 +10435,7 @@ if (standalone) {
     try { const m0 = await OBR.room.getMetadata(); undoSeen = m0[UNDOTURN]?.ts || 0; turnSnapTake(m0).catch(() => {}); } catch {}
     encList = cache.get(ck("encList")) || [];
     OBR.room.onMetadataChange((md) => { // GM switched this room to another campaign: reload whatever tab is open
-      const c = String(md[CAMP] || ""); if (c === campaign) return;
+      const c = roomCamp(md, md[GAME_KEY] === "orb" ? "orb" : "scolos"); if (c === campaign) return;
       campaign = c; encList = cache.get(ck("encList")) || []; monVals = null; sheetVals = null;
       document.querySelector(".tab.on")?.click();
     });
