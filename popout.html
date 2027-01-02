@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<script src="./roomkeys.js?v=20270101a"></script>
+<script src="./roomkeys.js?v=20270102a"></script>
 <script>/* Orb Psalm (Dec 13): hide the page until its Orb look is on, so pop-ups never flash the New Scolos colours */try{if((sessionStorage.getItem("ns.game")??localStorage.getItem("ns.game"))==="orb"){var s=document.createElement("style");s.id="nsOrbWait";s.textContent="html{visibility:hidden!important}";document.head.appendChild(s);var l=document.createElement("link");l.id="nsOrbFonts";l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family=Grenze:wght@500;600;700&family=Grenze+Gotisch:wght@500;600;700&display=block";document.head.appendChild(l);setTimeout(function(){s.remove()},2500)}}catch(e){}</script>
 <link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet">
 <style>
@@ -52,16 +52,10 @@
   .empty { padding:14px 2px; color:var(--dim); }
   [hidden] { display:none !important; } /* Dec 15: "hidden" always wins (#band's display:flex beat it, so the MESSAGES / NOTES / SAVE bar showed on every view) */
   /* Dec 15 (Jake): MESSAGES | NOTES band, to flip between the two without the dropdown */
-  /* Dec 15 (Jake): writing a message sits at the top of Message History, above the MESSAGES | NOTES tabs */
-  #cmp { flex:1 0 100%; display:flex; flex-direction:column; gap:5px; padding:4px 0 8px; }
-  #cmp textarea { box-sizing:border-box; width:100%; min-height:54px; resize:vertical; background:rgba(15,17,28,.75); color:#f1f3f9; border:1px solid #444a66; border-radius:7px; padding:6px 8px; font:13px system-ui; }
-  #cmp textarea:focus { outline:none; border-color:#6b5aa0; }
-  #cmp .row { display:flex; flex-wrap:wrap; gap:4px; align-items:center; } #cmp small { font:800 9.5px system-ui; letter-spacing:.8px; color:#8d88a8; margin-right:2px; }
-  #cmp .ch { background:rgba(15,17,28,.6); border:1px solid #444a66; color:#c9cde0; border-radius:6px; font:700 11px system-ui; padding:2px 8px; cursor:pointer; }
-  #cmp .ch.on { background:#3a3166; border-color:#6b5aa0; color:#fff; }
-  #cmp .go { background:#2c2548; border:1px solid #6b5aa0; color:#efe9ff; border-radius:7px; font:800 11.5px system-ui; letter-spacing:.8px; padding:6px 10px; cursor:pointer; }
-  #cmp .go:disabled { opacity:.5; cursor:default; } #cmp .n { margin-left:auto; font-size:10.5px; color:#8d88a8; }
-  #cmp .say { font-size:11.5px; color:#a6e0c2; } #cmp .say.err { color:#ff8a8a; }
+  /* MESSAGES (Jan 1 2027): the same screen as the panel's (msgpane.js). It fills the window and isn't see-through: nothing may run under the text */
+  body.chat { zoom:1; background:rgba(16,14,24,.96); } body.chat #band { background:#100e18; z-index:3; } body.msgs { height:100vh; display:flex; flex-direction:column; overflow:hidden; background:rgba(16,14,24,.96); } body.msgs.solid { background:#100e18; } body.msgs > * { flex:none; } body.msgs main { flex:1; min-height:0; padding:0; }
+  body.chat header h1 { font-size:20px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; } body.chat .hb, body.chat #x { flex:none; width:36px; height:36px; font-size:16px; } body.chat select { height:36px; } body.chat #band { gap:6px; } body.msgs #band { position:static; }
+  body.chat #band > button { padding:0 8px; min-height:40px; font-size:14px; } body.msgs #sv, body.msgs #cp { display:none; } #bset { display:none; } body.msgs #bset { display:block; flex:0 0 48px; padding:0; } body.chat:not(.msgs) main { padding:10px 12px 14px; } #bset svg { vertical-align:middle; }
   .pnadd .sbtn { background:#2c2548; border:1px solid #6b5aa0; color:#efe9ff; border-radius:7px; font:800 11px system-ui; letter-spacing:.8px; padding:5px 10px; cursor:pointer; }
   #band { display:flex; flex-wrap:wrap; gap:4px; padding:6px 10px 0; position:sticky; top:40px; z-index:1; }
   #band > button { flex:1; padding:6px 0; border-radius:8px 8px 0 0; border:1px solid #444a66; border-bottom:0; background:rgba(15,17,28,.6); color:#9aa0b8; font:800 11px system-ui; letter-spacing:1px; cursor:pointer; }
@@ -73,21 +67,22 @@
 </style></head>
 <body>
 <header><h1 id="t">REFERENCE</h1><select id="pick"></select><button id="clk" class="hb" title="Clocks: slide them out beside the notes" hidden>◷</button><button id="op" class="hb" title="See-through / solid">◐</button><button id="x" title="Close">✕</button></header>
-<div id="band" hidden><div id="cmp"></div><button data-bk="__msgs">MESSAGES</button><button data-bk="__pnotes">NOTES</button><button id="sv" class="svb" title="Save what's here to your computer as a text file">⬇ SAVE</button><button id="cp" class="svb" title="Copy all the text shown here, to paste into Discord, a doc or anywhere">COPY ALL TEXT</button></div><main id="m"><div class="rr">Loading…</div></main>
+<div id="band" hidden><button data-bk="__msgs">MESSAGES</button><button data-bk="__pnotes">NOTES</button><button id="bset" title="Color, sound, clearing the list, keeping a copy" aria-label="Message settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button><button id="sv" class="svb" title="Save what's here to your computer as a text file">⬇ SAVE</button><button id="cp" class="svb" title="Copy all the text shown here, to paste into Discord, a doc or anywhere">COPY</button></div><main id="m"><div class="rr">Loading…</div></main>
 <script type="module">
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3.1.0";
 import { themeWatch } from "./theme.js?v=20261226a"; themeWatch(OBR); import("./screens.js?v=20261225b").then(m => m.screenWatch(OBR)).catch(() => {}); // tablet / phone text sizes
 import { SECTIONS, REF_GROUPS, sectionHtml, esc2 } from "./rules.js?v=20261225a";
 import { NOTES_CSS, notesClocks } from "./logic/notes.js";
-import { allRolls, rollLine, ROLL_CSS, rollLog, LOG_MAX, clearBtn, bindClear, CLEAR_CSS, bindReroll, replacedIds, askReroll, spotWant, spotApply, spotHideUnder, msgHistHtml, MSG_HIST_CSS, clockBind, clockFollow, myNotesGet, msgSaveBind, pnTabKeep } from "./shared.js";
-import { PNOTES_CSS, pnotesHtml, myNotesAdd, myNotesDel, pnHideAdd } from "./logic/pnotes.js";
-import { msgReadAdd } from "./logic/msgs.js";
-import { CLK_FLAG, clocksOpen, clocksToggle, notesShow, msgSendRoom, msgDing, msgDingListen, msgTyping, myNotesSet, pnHidGet, pnHidSet } from "./shared.js";
-document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}${MSG_HIST_CSS}${NOTES_CSS}${PNOTES_CSS}</style>`);
+import { allRolls, rollLine, ROLL_CSS, rollLog, LOG_MAX, clearBtn, bindClear, CLEAR_CSS, bindReroll, replacedIds, askReroll, spotWant, spotApply, spotHideUnder, MSG_HIST_CSS, clockBind, guardRoom, clockFollow, myNotesGet, pnTabKeep } from "./shared.js";
+import { PNOTES_CSS, pnoteStore, pnotesHtml, myNotesAdd, myNotesDel, pnHideAdd } from "./logic/pnotes.js";
+import { msgPane, MSGPANE_CSS } from "./msgpane.js?v=20270102a"; import { roomCamp } from "./logic/gamecamp.js"; import { GAME_KEY } from "./theme.js?v=20261226a";
+import { CLK_FLAG, clocksOpen, clocksToggle, notesShow, msgDingListen, myNotesSet, pnHidGet, pnHidSet } from "./shared.js";
+document.head.insertAdjacentHTML("beforeend", `<style>${ROLL_CSS}${CLEAR_CSS}${MSG_HIST_CSS}${NOTES_CSS}${PNOTES_CSS}${MSGPANE_CSS}</style>`); guardRoom(OBR);
+const BRIDGE = "https://script.google.com/macros/s/AKfycbx5cjtXVGyFeoQx0EzJ-47gk4uXT6mXdgs90zaBmUB-zctUFm6OxD8fyWZWWuUQT0ua/exec";
 let gm = false; // the GM gets a CLEAR HISTORY button
 // Roll History is one of the choices here too (live: new rolls show up as they happen)
-const ALL = [["Roll History", "__rolls"], ["Success Delta History", "__sdh"], ["Message History", "__msgs"], ["Session Notes", "__pnotes"], ["Session Notes", "__notes"], ["Hireling", "__hire"], ...SECTIONS];
-let rolls = [], cur = "", msgs = [], me = ""; // Message History (Dec 10): the room's messages; this player's id
+const ALL = [["Roll History", "__rolls"], ["Success Delta History", "__sdh"], ["Messages", "__msgs"], ["Session Notes", "__pnotes"], ["Session Notes", "__notes"], ["Hireling", "__hire"], ...SECTIONS];
+let rolls = [], cur = "", me = ""; // this player's id
 // SESSION NOTES (GM, Dec 10): what the GM's panel last drew; it follows along when the panel reloads them
 const drawNotes = () => { if (cur !== "__notes") return; let v = null; try { v = JSON.parse(localStorage.getItem("ns.notesView") || "null"); } catch {}
   if (!pick.querySelector('option[value="__notes"]')) pick.insertAdjacentHTML("afterbegin", `<option value="__notes">Session Notes</option>`); pick.value = "__notes";
@@ -110,11 +105,17 @@ const drawHire = () => { if (cur !== "__hire") return; if (!pick.querySelector('
   let h = ""; try { h = localStorage.getItem("ns.hireView") || ""; } catch {}
   document.getElementById("m").innerHTML = h || `<div class="empty">No hireling. Hire one at a shop that has them (Hireling Central).</div>`; };
 window.addEventListener("storage", (e) => { if (e.key === "ns.hireView") drawHire(); });
-const drawMsgs = () => { if (cur !== "__msgs") return; const m = document.getElementById("m"), room = roomNow();
-  m.innerHTML = msgHistHtml(msgs, me, gm, myNotesGet(room)); msgSaveBind(m, room, () => msgs.filter(x => x && (gm || x.to === "all" || x.to === me || x.from === me)), drawMsgs);
-  // looking at Message History counts as reading it: the envelope's badge clears (Dec 15)
-  try { const ids = msgs.filter(x => x && (gm || x.to === "all" || x.to === me || x.from === me)).map(x => x.id), was = JSON.parse(localStorage.getItem("ns.msgRead") || "[]");
-    if (ids.some(i => !was.includes(i))) localStorage.setItem("ns.msgRead", JSON.stringify(msgReadAdd(was, ids))); } catch {} };
+// MESSAGES: the panel's own screen, drawn here (msgpane.js)
+let rmd = {}, live = false; // the room as last heard; nothing draws before we know who this is
+const rOf = () => rmd[GAME_KEY] === "orb" ? "orb" : "scolos", post = async (b) => { const ac = new AbortController(), t = setTimeout(() => ac.abort(), 120e3);
+  try { return await (await fetch(BRIDGE, { method: "POST", signal: ac.signal, body: JSON.stringify({ code: localStorage.getItem("ns.code") || "", ...b }) })).json(); } finally { clearTimeout(t); } };
+const MSG = msgPane({ OBR, pop: true, gm: () => gm, me: () => me, el: () => document.getElementById("mpane"), room: () => roomNow(), who: () => { try { return localStorage.getItem("ns.myCharName") || ""; } catch { return ""; } }, post,
+  noteSave: async (title, text, img) => { const r = await post({ pnote: { title, text: pnoteStore(text, img) }, campaign: roomCamp(rmd, rOf()) }).catch(() => null); if (!r?.ok || !r.id) return false;
+    await OBR.room.setMetadata({ "com.newscolos/pnotes": Date.now() }).catch(() => {}); return true; }, onSaved: () => {}, onClose: () => {}, onPop: () => {} });
+const drawMsgs = () => { if (cur !== "__msgs") return; const m = document.getElementById("m"); if (!live) { m.innerHTML = `<div class="empty">Loading…</div>`; return; }
+  if (!document.getElementById("mpane")) m.innerHTML = `<div class="msgpane pop" id="mpane"></div>`; MSG.open(rmd); };
+document.getElementById("bset").onclick = () => document.getElementById("bset").classList.toggle("on", MSG.settings());
+window.addEventListener("resize", () => { if (cur === "__msgs") MSG.redraw(); });
 // Dec 14: the players' Session Notes, read-only here (what the panel last drew; written and edited in the panel)
 // Dec 15 (Jake): live here too for your own things: delete or add MY NOTES, remove the GM's notes you don't want (not
 // the pinned ones). The GM adds, edits, pins and deletes the GM's notes on the GM tab (TOOLS → Player Session Notes).
@@ -134,44 +135,8 @@ const drawPn = () => { if (cur !== "__pnotes") return; let v = null; try { v = J
   m.querySelectorAll("[data-pghide]").forEach(b => b.onclick = () => { if (!sure(b, "h" + b.dataset.pghide)) return; pnHidSet(room, pnHideAdd(pnHidGet(room), b.dataset.pghide)); drawPn(); });
   m.querySelector("#pnBack")?.addEventListener("click", () => { pnHidSet(room, []); drawPn(); });
 };
-window.addEventListener("storage", (e) => { if (e.key === "ns.pnotesView") drawPn(); if (e.key && e.key.startsWith("ns.myNotes@")) { drawMsgs(); drawPn(); } if (e.key && e.key.startsWith("ns.pnHide@")) drawPn(); });
-// ---- WRITE A MESSAGE (Dec 15, Jake): at the top of Message History / Notes, above the tabs ----
-// Players write to the GM; the GM to everyone or to players picked. Stays up or fades on their screen (each sender picks).
-// Pictures and "Save to Session Notes" stay in the panel's Messages (the GM's PICTURE / NOTES button opens it).
-const C = { text: "", to: new Set(["all"]), stay: (() => { try { return localStorage.getItem("ns.msgFade") !== "1"; } catch { return true; } })(), players: [], busy: false, say: "", err: false };
-const dingOff = () => { try { return localStorage.getItem("ns.msgDingOff") === "1"; } catch { return false; } };
-function drawCmp() {
-  const box = document.getElementById("cmp"); if (!box) return;
-  const all = C.to.has("all"), max = gm ? 1000 : 300, had = document.activeElement?.id === "cx";
-  box.innerHTML = `<textarea id="cx" maxlength="${max}" placeholder="${gm ? (all ? "To everyone: read-aloud text, an offer to remember…" : "Private: only who you pick sees it") : "Private to the GM: only the GM sees this"}"></textarea>
-    ${gm ? `<div class="row"><small>TO</small><button class="ch ${all ? "on" : ""}" data-to="all">Everyone</button>${C.players.map(p => `<button class="ch ${C.to.has(p.id) ? "on" : ""}" data-to="${esc2(p.id)}">${esc2(p.name)}</button>`).join("")}</div>` : ""}
-    <div class="row"><small>ON SCREEN</small><button class="ch ${C.stay ? "on" : ""}" data-st="1">Stays up</button><button class="ch ${C.stay ? "" : "on"}" data-st="">Fades</button><button class="ch ${dingOff() ? "" : "on"}" id="cding" title="A soft ding when a message comes in for you (just for you)">♪ ${dingOff() ? "Sound off" : "Sound on"}</button>${gm ? `<button class="ch" id="cmore" title="Send a picture, or save it to the players' Session Notes (opens Messages in the panel)">PICTURE / SESSION NOTES</button>` : ""}</div>
-    <div class="row"><button class="go" id="cgo" ${C.busy ? "disabled" : ""}>${gm ? (all ? "SEND TO EVERYONE" : `SEND PRIVATELY (${C.to.size})`) : "SEND TO THE GM"}</button><span class="n" id="cn">${C.text.length} / ${max}</span></div>
-    ${C.say ? `<div class="say ${C.err ? "err" : ""}">${esc2(C.say)}</div>` : ""}`;
-  const cx = box.querySelector("#cx"); cx.value = C.text; msgTyping(cx);
-  cx.oninput = () => { C.text = cx.value; box.querySelector("#cn").textContent = `${C.text.length} / ${max}`; };
-  cx.onkeydown = (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send(); } };
-  box.querySelectorAll("[data-to]").forEach(b => b.onclick = () => { const k = b.dataset.to;
-    if (k === "all") C.to = new Set(["all"]); else { C.to.delete("all"); C.to.has(k) ? C.to.delete(k) : C.to.add(k); if (!C.to.size) C.to.add("all"); } drawCmp(); });
-  box.querySelectorAll("[data-st]").forEach(b => b.onclick = () => { C.stay = !!b.dataset.st; try { localStorage.setItem("ns.msgFade", C.stay ? "" : "1"); } catch {} drawCmp(); });
-  box.querySelector("#cding").onclick = () => { try { localStorage.setItem("ns.msgDingOff", dingOff() ? "" : "1"); } catch {} if (!dingOff()) msgDing(""); drawCmp(); };
-  if (box.querySelector("#cmore")) box.querySelector("#cmore").onclick = () => { try { localStorage.setItem("ns.msgPaneReq", String(Date.now())); } catch {} };
-  box.querySelector("#cgo").onclick = send;
-  if (had) { cx.focus(); cx.setSelectionRange(cx.value.length, cx.value.length); }
-}
-async function send() {
-  if (C.busy || !C.text.trim() || !OBR.isAvailable) return;
-  C.busy = true; C.say = ""; drawCmp();
-  try { let who = "GM"; if (!gm) { let ch = ""; try { ch = localStorage.getItem("ns.myCharName") || ""; } catch {} who = [ch, await OBR.player.getName().catch(() => "")].filter(Boolean).join(" · ") || "A player"; }
-    const targets = gm ? [...C.to] : ["gm"];
-    msgs = await msgSendRoom(OBR, { isGM: gm, me, who, targets, text: C.text, stay: C.stay, players: C.players });
-    C.text = ""; C.err = false;
-    C.say = gm ? (targets[0] === "all" ? (C.stay ? "✓ Up on everyone's screen." : "✓ Sent to everyone (it fades).") : `✓ Sent privately to ${targets.length}${C.stay ? "" : " (it fades)"}.`) : `✓ Sent to the GM${C.stay ? "" : " (it fades)"}. Only the GM sees it.`;
-  } catch (x) { C.err = true; C.say = "Didn't send: " + (x?.message || x); }
-  C.busy = false; drawCmp(); drawMsgs();
-  const cx = document.getElementById("cx"); if (cx) cx.focus(); // Dec 15 (Panda): straight back to typing after SEND
-}
-msgDingListen(); drawCmp();
+window.addEventListener("storage", (e) => { if (e.key === "ns.pnotesView") drawPn(); if (e.key && e.key.startsWith("ns.myNotes@")) { if (cur === "__msgs") MSG.redraw(); drawPn(); } if (e.key && e.key.startsWith("ns.pnHide@")) drawPn(); });
+msgDingListen();
 const roomNow = () => { try { return OBR.isAvailable ? OBR.room.id || "" : ""; } catch { return ""; } }; // before Owlbear is ready there is no room yet
 const detail = () => { try { return localStorage.getItem("ns.histDetail") === "on"; } catch { return false; } };
 function drawRolls() {
@@ -187,16 +152,13 @@ window.addEventListener("storage", (e) => { try { if (OBR.room.id && e.key === "
 window.addEventListener("storage", (e) => { try { if (e.key && e.key.startsWith("ns.rollLog@") && OBR.room.id && e.key === "ns.rollLog@" + OBR.room.id) { rolls = rollLog(OBR.room.id, []); drawRolls(); } } catch {} });
 if (OBR.isAvailable) OBR.onReady(async () => {
   gm = (await OBR.player.getRole()) === "GM";
-  if (gm) { const e = ALL.find(x => x[1] === "__pnotes"); e[0] = "Player Session Notes"; const o = pick.querySelector('option[value="__pnotes"]'); if (o) o.textContent = e[0]; } // GM: the players' notes, not the GM's own Session Notes
+  if (gm) { const e = ALL.find(x => x[1] === "__pnotes"); e[0] = "Player Notes"; const o = pick.querySelector('option[value="__pnotes"]'); if (o) o.textContent = e[0]; } // GM: the players' notes, not the GM's own Session Notes
   // re-roll (⚙ on a Success Delta line, anyone): the GM's New Scolos panel does the work (wounds, the room)
   bindReroll(document.getElementById("m"), (id, side) => askReroll(OBR, id, side, "").catch(() => {}));
   me = await OBR.player.getId();
-  { const md0 = await OBR.room.getMetadata(); rolls = rollLog(OBR.room.id, allRolls(md0)); msgs = md0["com.newscolos/msgs"] || []; } drawRolls(); drawMsgs();
-  if (gm) { const pl = async () => { C.players = (await OBR.party.getPlayers().catch(() => [])).filter(x => x.role !== "GM").map(x => ({ id: x.id, name: x.name }));
-      for (const k of [...C.to]) if (k !== "all" && !C.players.some(p => p.id === k)) C.to.delete(k); if (!C.to.size) C.to.add("all"); drawCmp(); };
-    await pl(); OBR.party.onChange(() => pl().catch(() => {})); }
-  drawCmp();
-  OBR.room.onMetadataChange((md) => { rolls = rollLog(OBR.room.id, allRolls(md)); drawRolls(); const nm = md["com.newscolos/msgs"] || []; if (JSON.stringify(nm) !== JSON.stringify(msgs)) { msgs = nm; drawMsgs(); } });
+  { const md0 = await OBR.room.getMetadata(); rolls = rollLog(OBR.room.id, allRolls(md0)); rmd = md0; live = true; } drawRolls(); drawMsgs();
+  OBR.party.onChange(ps => { MSG.party(ps).catch(() => {}); });
+  OBR.room.onMetadataChange((md) => { rolls = rollLog(OBR.room.id, allRolls(md)); drawRolls(); rmd = md; if (cur === "__msgs") MSG.sync(md); });
 });
 const q = new URLSearchParams(location.search);
 const pick = document.getElementById("pick");
@@ -212,7 +174,7 @@ async function fit() {
   clearTimeout(fitT); fitT = setTimeout(async () => {
     try { vh = await OBR.viewport.getHeight(); } catch { if (!vh) return; }
     const hd = document.querySelector("header").getBoundingClientRect().height, mn = document.getElementById("m").getBoundingClientRect().height;
-    const h = Math.round(Math.max(300, Math.min(hd + mn + 8, vh - 100)));
+    const h = cur === "__msgs" ? Math.max(300, vh - 100) : Math.round(Math.max(300, Math.min(hd + mn + 8, vh - 100))); // Messages takes all the height there is
     // Dec 10: it no longer sets its own height. It says what it wants; whatever is on top of the upper-right spot sets
     // the height for everything there (shared.js spotWant), so a short Roll History never has a long pane under it
     spotWant(OBR, "rules", h);
@@ -227,7 +189,7 @@ window.addEventListener("pagehide", () => { mark(""); });
 // another pane in the corner opened, closed or resized: the shared heights may have changed
 window.addEventListener("storage", (e) => { if (OBR.isAvailable && e.key && /^ns\.(partyPop|initList|spotAt\.|spotWant\.)/.test(e.key)) spotApply(OBR); });
 async function show(k) {
-  pick.value = k; cur = k; mark(k); clkShow();
+  if (cur === "__msgs" && k !== cur) { MSG.close(); document.getElementById("bset").classList.remove("on"); } pick.value = k; cur = k; mark(k); clkShow(); document.body.classList.toggle("msgs", k === "__msgs"); document.body.classList.toggle("chat", k === "__msgs" || k === "__pnotes"); fit();
   { const band = document.getElementById("band"), on = k === "__msgs" || k === "__pnotes"; band.hidden = !on;
     band.querySelectorAll(":scope > button").forEach(b => b.classList.toggle("on", b.dataset.bk === k)); }
   document.getElementById("t").textContent = (ALL.find(s => s[1] === k)?.[0] || "Reference").toUpperCase();
@@ -255,7 +217,7 @@ document.getElementById("sv").onclick = () => { const b = document.getElementByI
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); b.textContent = "✓ SAVED"; }
   catch { b.textContent = "USE COPY"; } setTimeout(() => { b.textContent = "⬇ SAVE"; }, 2500); };
 document.getElementById("cp").onclick = async () => { const b = document.getElementById("cp");
-  try { await navigator.clipboard.writeText(plainNow()); b.textContent = "✓ COPIED"; } catch { b.textContent = "✕ BLOCKED"; } setTimeout(() => { b.textContent = "COPY ALL TEXT"; }, 2500); };
+  try { await navigator.clipboard.writeText(plainNow()); b.textContent = "✓ COPIED"; } catch { b.textContent = "✕ BLOCKED"; } setTimeout(() => { b.textContent = "COPY"; }, 2500); };
 // See-through by default; ◐ switches to a solid gray background (remembered)
 const solid = (on) => { document.body.classList.toggle("solid", on); try { localStorage.setItem("ns.popSolid", on ? "1" : ""); } catch {} };
 try { solid(localStorage.getItem("ns.popSolid") === "1"); } catch {}

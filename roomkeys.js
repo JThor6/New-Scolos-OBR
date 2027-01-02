@@ -10,7 +10,7 @@
     "(?:def|monDef|pcDef|manDef|init|dun|shop|msgPane)(?:Req|ReqDone|Done)", "initDone", "initHide", "initPopUp", "defHide", "gmDefHide", // requests from the map's pop-ups
     "monLive", "monInt", "partyLive", "npcLive", "npcInt", "pogLive", "barArt", // who is here
     "notesView", "notesSec", "pnotesView", "hireView", "shopView", "distView", "dunView", // what a pop-out shows
-    "popOpen", "partyPop", "initList", "spotAt\\..+", "spotWant\\..+", "spotW\\..+", "clkPop", "clkAlive", "msgShow", "msgHide", "msgH", // windows that are open
+    "popOpen", "partyPop", "initList", "spotAt\\..+", "spotWant\\..+", "spotW\\..+", "clkPop", "clkAlive", "msgShow", "msgHide", "msgH", "msgDraft", // windows that are open
   ].join("|") + ")$");
   var roomOf = function (search) { try { return atob(new URLSearchParams(search).get("obrref") || "").split(" ")[1] || ""; } catch (e) { return ""; } };
   var toRoom = function (k, room) { k = String(k); return room && LIVE.test(k) ? "nsr." + room + "." + k.slice(3) : k; };

@@ -62,6 +62,7 @@ Party pop-out; the other `.html` files are Owlbear pop-ups and the background pa
 - **Messages panel is like texting** (`logic/msgchat.js`, `msgDraw`; Jake picked it Jan 1, the old form was "small and clunky"): name buttons, the conversation, a big box to write in; "Big page" for read-aloud
   text. Nothing under 13 px, nothing to tap under 36 px; rare settings sit behind the sliders button. Each conversation keeps its OWN draft and picture, so a private one can't go to the table by mistake.
   A redraw must keep the keyboard, the cursor and the scroll place.
+  The screen is `msgpane.js` (root), drawn by BOTH the panel and the pop-out (`popout.html`, 420 px wide, all the height): change it there once. The pop-out used to have its own copy, and it was forgotten.
 - Messages on the map grow to fit their text (`msgsize.js`, `grow` in msg.html); Player Session Notes go to open panels by broadcast before Google has them (`pnsync.js`, `pnSend`); one pick lights ONE pog when several share a name (`glow.js`).
 - Clocks window (`clocks.html`, `clocksToggle` / `clocksOpen` in shared.js): slim, every clock at once, own spot left of the upper-right corner. In Orb
   Psalm it also shows the dungeon (`ns.dunView`) with an HOUR button (`ns.dunReq`, done by the GM's panel).
