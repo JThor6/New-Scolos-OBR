@@ -59,6 +59,9 @@ Party pop-out; the other `.html` files are Owlbear pop-ups and the background pa
 - Session Notes: ONE section at a time with a list and ◀ / NEXT (`notesHtml`, `notesShow` in shared.js, `ns.notesSec`). Never go back to a
   button per section: 36 of them left Jake no room to read (Dec 28). The campaign / sheet pickers open from "Sheet ▾" in the heading. The big name button opens the full list of sections (`.ntoc`, `.nlist`); the hidden `.npick` holds the choice. `data-noterms`: Jake's own words are never swapped.
 - Clocks inside a section (Dec 30): a section whose text has a line `CLOCK: <name>`, or names a clock, shows it at its top, sticky (`clocksIn` in notes.js). Jake never leaves a section to tick a clock.
+- **Messages panel is like texting** (`logic/msgchat.js`, `msgDraw`; Jake picked it Jan 1, the old form was "small and clunky"): name buttons, the conversation, a big box to write in; "Big page" for read-aloud
+  text. Nothing under 13 px, nothing to tap under 36 px; rare settings sit behind the sliders button. Each conversation keeps its OWN draft and picture, so a private one can't go to the table by mistake.
+  A redraw must keep the keyboard, the cursor and the scroll place.
 - Messages on the map grow to fit their text (`msgsize.js`, `grow` in msg.html); Player Session Notes go to open panels by broadcast before Google has them (`pnsync.js`, `pnSend`); one pick lights ONE pog when several share a name (`glow.js`).
 - Clocks window (`clocks.html`, `clocksToggle` / `clocksOpen` in shared.js): slim, every clock at once, own spot left of the upper-right corner. In Orb
   Psalm it also shows the dungeon (`ns.dunView`) with an HOUR button (`ns.dunReq`, done by the GM's panel).
