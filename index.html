@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script src="./roomkeys.js?v=20270101a"></script>
 <script>/* Orb Psalm (Dec 13): hide the page until its Orb look is on, so pop-ups never flash the New Scolos colours */try{if((sessionStorage.getItem("ns.game")??localStorage.getItem("ns.game"))==="orb"){var s=document.createElement("style");s.id="nsOrbWait";s.textContent="html{visibility:hidden!important}";document.head.appendChild(s);var l=document.createElement("link");l.id="nsOrbFonts";l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family=Grenze:wght@500;600;700&family=Grenze+Gotisch:wght@500;600;700&display=block";document.head.appendChild(l);setTimeout(function(){s.remove()},2500)}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>New Scolos Dice</title>
@@ -1507,7 +1508,7 @@ import { downNow, liveTrack, BOX_NAME, WOUNDS, WOUND_DMG, pickWoundBox, monWound
 import { SPELL_SIZES, castOdds, schoolsFromNotes, spellMath, spellFx, holdOf, holdLabel, HOLD_MARK, saveOf, saveLabel, SAVE_MARK } from "./logic/spells.js";
 import { fightSkills, fitLabel, actSlot, actMerge, actSplit, overclockFx, overclockCrew, surgeFx, coRollTargets, coKey, coDef as coDef0, copLeftOf, copLadder, copMaxOf, W_MEL, W_RNG, KS_ATTACK, ksWeapon as ksWeapon0, atkLabel, askTargetFirst, tierRoll, meltDisaster, kindOfName, defAttr, canDefend, monRowOf, partyMatch, pickToggle, monAttackList, defenseFloor, turnSkip, rerollDelta, monDailies, monLineFor, SAY, deathBurstWound, fadeEnds, fadedPenalty, fadedWho, storedActs, leaseTake, blindTarget, bossFalls, monDeathLine, attackTargets, capTargets, heroTargets, encounterWith, turnSkipTags, attackKind, pickerExtras, coPick } from "./logic/combat.js";
 import { glowPicks } from "./logic/glow.js";
-import { roomCamp, flipCamp, gamePatch, sheetKey, rightType } from "./logic/gamecamp.js";
+import { roomCamp, flipCamp, pickCamp, campLeft, sheetKey, rightType } from "./logic/gamecamp.js";
 import { pnApply, pnMerge } from "./logic/pnsync.js";
 import { fxAlive, fxMine, fxPlan, fxAct, fxStack, holdFree, saveDone, saveTurnClears } from "./logic/effects.js";
 import { attrStartCost, attrFixCells, skillFixCells, xpFixCells } from "./logic/fix.js";
@@ -3250,7 +3251,8 @@ async function msgSend() {
     await OBR.room.setMetadata({ [MSGS]: l, ...(isGM && targets[0] === "all" && msgStay ? { [MSGDOWN]: "" } : {}) });
     msgDraft = ""; msgPic = null; msgErr = false; msgSay = isGM ? (targets[0] === "all" ? (msgStay ? "✓ Up on everyone's screen." : "✓ Sent to everyone (it fades).") : `✓ Sent privately to ${targets.length}${msgStay ? "" : " (it fades)"}.`) : `✓ Sent to the GM${msgStay ? "" : " (it fades)"}. Only the GM sees it.`;
     // Dec 14: saved to the players' Session Notes too (the message itself is already out)
-    if (isGM && targets[0] === "all" && msgPn) { const sp = pnoteSplit(text), ok = await pnAdd(sp.title, sp.text, null, img); // Dec 15: the picture goes along msgPn = false;
+    if (isGM && targets[0] === "all" && msgPn) { const sp = pnoteSplit(text), ok = await pnAdd(sp.title, sp.text, null, img); // Dec 15: the picture goes along
+      msgPn = false; // one message at a time (Jan 1: this sat inside the comment, so every later message was saved too)
       msgSay += ok ? " Saved to Session Notes." : " (Not saved to Session Notes: the Sheet Bridge didn't take it.)"; if (!ok) msgErr = true; }
   } catch (x) { msgErr = true; msgSay = "Didn't send: " + (x?.message || x); }
   msgBusy = false; msgMd = await OBR.room.getMetadata().catch(() => msgMd); msgDraw();
@@ -6290,8 +6292,8 @@ async function refreshFightCamp() { // another campaign's encounter list (the ro
 }
 function bindPicker() {
   bindGmTools(); bindStasis(); bindNuke(); bindAd(); bindFlip(); bindClone();
-  if ($("campSel")) $("campSel").onchange = () => { const c = $("campSel").value, g = gamePatch(c, gameNow() === "orb" ? "orb" : "scolos"); // a campaign of the other game flips the game too
-    OBR.room.setMetadata({ [CAMP]: c, ...(g ? { [GAME_KEY]: g === "orb" ? "orb" : "" } : {}) }); }; // everyone in the room follows
+  if ($("campSel")) $("campSel").onchange = async () => { const c = $("campSel").value, md = await OBR.room.getMetadata(); // a campaign of the other game flips the game too
+    OBR.room.setMetadata({ ...pickCamp(md, c, gameNow()), ...leaving(md, c) }).catch(x => gmNote("The campaign didn't switch: " + (x?.message || x), "WARNING")); }; // everyone in the room follows
   if (!$("encSel")) return;
   requestAnimationFrame(encFit);
   $("encSel").onchange = () => encPick($("encSel").value);
@@ -6577,9 +6579,15 @@ const flipCam = () => { store.set("ns.camFollow", camOn() ? "0" : "1"); drawCam(
 // QUICK GAME SWITCH (Jake, Dec 25): "Game: …" right beside the first heading of every GM tab, so the GM can flip the room between
 // New Scolos and Orb Psalm while testing. Same switch as GAME in Settings; GAME SWITCH BUTTONS there hides these (on to start).
 const gameSwOn = () => store.get("ns.gameSw") !== "0", gameName = (o) => o ? "Orb Psalm" : "New Scolos";
-async function flipGame() { const bs = document.querySelectorAll(".gamesw, #gmGame"); bs.forEach(b => { b.disabled = true; });
+const leaving = (md, c) => c === campaign ? {} : campLeft(md, Date.now(), msgPinned(md[MSGS], md[MSGDOWN] || "")?.id || ""); // the last campaign's fight, shop and message don't come along
+let flipArm = 0; // in the middle of a fight the Game button needs a second tap: it reloads the whole table
+async function flipGame(e) { const bs = document.querySelectorAll(".gamesw, #gmGame");
+  if (!standalone && (await OBR.room.getMetadata())[INIT]?.open) { const t = tapTwice(flipArm, Date.now()); flipArm = t.armedAt;
+    if (!t.run) { const b = e?.currentTarget || e?.target; if (b) b.textContent = "A fight is on. Tap again"; setTimeout(gameDraw, 6000); return; } }
+  bs.forEach(b => { b.disabled = true; });
   try { const from = gameNow() === "orb" ? "orb" : "scolos", to = from === "orb" ? "scolos" : "orb";
-    if (!standalone) await OBR.room.setMetadata({ [GAME_KEY]: to === "orb" ? "orb" : "", ...flipCamp(await OBR.room.getMetadata(), from, to) }); // the campaign goes along
+    const md = standalone ? {} : await OBR.room.getMetadata(), goes = flipCamp(md, from, to);
+    if (!standalone) await OBR.room.setMetadata({ [GAME_KEY]: to === "orb" ? "orb" : "", ...goes, ...leaving(md, goes[CAMP]) }); // the campaign goes along
     await setGame(OBR, to); } catch (x) { gmNote("The game didn't switch: " + (x?.message || x), "WARNING"); }
   bs.forEach(b => { b.disabled = false; }); gameDraw(); }
 function gameDraw() { const o = gameNow() === "orb";
@@ -10436,8 +10444,7 @@ if (standalone) {
     encList = cache.get(ck("encList")) || [];
     OBR.room.onMetadataChange((md) => { // GM switched this room to another campaign: reload whatever tab is open
       const c = roomCamp(md, md[GAME_KEY] === "orb" ? "orb" : "scolos"); if (c === campaign) return;
-      campaign = c; encList = cache.get(ck("encList")) || []; monVals = null; sheetVals = null;
-      document.querySelector(".tab.on")?.click();
+      campaign = c; location.reload(); // Jan 1: start fresh, like the Game switch. Only the encounter and the sheet were reset; the party, notes, XP and shops on screen stayed the old campaign's
     });
     $("monTab").hidden = !isGM;
     if (isGM) $("monTab").parentElement.prepend($("monTab")); // the GM's own tab comes first for the GM (Jake, Nov 25)
@@ -10445,7 +10452,7 @@ if (standalone) {
     else { const last = UPLINK || FULLSHEET ? null : document.querySelector(`.tab[data-t="${/^(dice|sheet|rules|mon)$/.exec(store.get("ns.lastTab"))?.[0]}"]`); // Dec 24: the tab they were on
       const home = document.querySelector(isGM && !UPLINK && !FULLSHEET ? '.tab[data-t="mon"]' : '.tab[data-t="sheet"]');
       home.click(); if (last && last !== home && !last.hidden) last.click(); } // home first, so the sheet (or the encounter) is loaded either way // open the first tab once the role is known: GM for the GM, Character Sheet for players
-    if (isGM && !PARTYPOP && !UPLINK && !FULLSHEET) { const h = hidList(), now = (await OBR.room.getMetadata())[HIDDEN];
+    if (isGM && !PARTYPOP && !UPLINK && !FULLSHEET) { const now = (await OBR.room.getMetadata())[HIDDEN]; if (!store.get(HID)) store.set(HID, JSON.stringify(now || [])); const h = hidList(); // Jan 1: kept per room; a browser that has none yet takes the room's own
       if (JSON.stringify(now || []) !== JSON.stringify(h.slice(0, 60))) OBR.room.setMetadata({ [HIDDEN]: h.slice(0, 60) }).catch(() => {}); } // share the hidden list (#41)
     if (isGM && !FULLSHEET) { initMd = await OBR.room.getMetadata(); OBR.room.onMetadataChange((m) => { initMd = m; drawInitList(); markTurn(); gmTurnBan(); saveTurnTick(m).catch(() => {}); skipDeadTurn(); autoFirst(); try { testSnap(); } catch {} });
       fixMarkScale(); OBR.scene.onReadyChange((r) => { if (r) fixMarkScale(); }); }

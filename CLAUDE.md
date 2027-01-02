@@ -50,6 +50,9 @@ Party pop-out; the other `.html` files are Owlbear pop-ups and the background pa
   campaign of the other game flips the game. A NEW campaign goes in the list at the top of that file.
 - **The game is per browser TAB** (`sessionStorage` "ns.game", with localStorage only as the first guess: read it exactly as the other pages do, a test checks). Browser-wide, two rooms of different games
   open side by side reloaded each other forever: no initiative bar. The same trap waits for any other room setting kept in localStorage.
+- **Two rooms, one browser** (`roomkeys.js`, Jan 1): the first script on every page. Signals between pages and "what this room is doing now" (`ns.…Req`, `…Live`, `…View`, open windows,
+  the hidden-monster list) are kept once per room without the page knowing. A NEW key of that kind goes in its list; look-and-feel settings don't. Before it, a roll in one room also landed in the other.
+- Changing campaign: `pickCamp` (remembers the one left) + `campLeft` (ends its fight, shuts its shop, Targets back to Anyone), then the panel reloads. Mid-fight the Game button needs a second tap.
 - The initiative bar opens as soon as initiative is called ("WAITING FOR INITIATIVE ROLLS"), even with nobody in it.
 - SESSION shows one tool at a time (`sesBar`, `sesSet`, `ns.sesTab`). The notes have no scroll box of their own; `--gmTop` is where their bar sticks.
 - Room settings: clear with `null`. `undefined` is dropped and does nothing (Targets: Anyone never switched off).

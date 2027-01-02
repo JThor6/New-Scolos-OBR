@@ -18,3 +18,10 @@ export const gamePatch = (camp, game) => fits(camp, game) ? "" : campGame(camp);
 export const sheetKey = (key, camp, game) => game === "orb" && campGame(camp) === "any" ? key + "#orb" : key;
 const ONLY = { orb: /^(hex hunter|pit fighter|fallen noble|half vampire|changeling)$/i, scolos: /^(mercenary|hacker|subject zero|wraith|mentalist)$/i };
 export const rightType = (type, game) => !ONLY[game === "orb" ? "scolos" : "orb"].test(String(type || "").trim());
+// Picking a campaign by hand: everything to save. The campaign being left is remembered for its game, so the Game button goes back to it
+// (47th Precinct -> pick Crooked House -> Game button: it used to land on New Scolos Origins)
+export function pickCamp(md, camp, game) { const g = gamePatch(camp, game); return { [CAMP]: camp, ...(g ? { "com.newscolos/game": g === "orb" ? "orb" : "", [GAMECAMPS]: { ...(md?.[GAMECAMPS] || {}), [game]: roomCamp(md, game) } } : {}) }; }
+// What the last campaign was in the middle of and the new one shouldn't walk into: its fight, its open shop, Targets: Fight only, the message on screen
+export function campLeft(md, now = Date.now(), pinId = "") { const p = {}, I = "com.newscolos.init", S = "com.newscolos/shops", F = "com.newscolos/fightonly";
+  if (md?.[I]?.open) p[I] = { ...md[I], open: false, endAt: now, endBy: "changing campaign" };
+  if (md?.[S]?.on) p[S] = { ...md[S], on: false }; if (md?.[F]) p[F] = null; if (pinId) p["com.newscolos/msgdown"] = pinId; return p; }

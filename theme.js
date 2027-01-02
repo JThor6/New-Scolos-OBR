@@ -11,7 +11,7 @@ const LOCAL = "ns.game";
 // Jan 1 2027: each browser TAB keeps its own game (sessionStorage; the browser-wide copy is only the first guess for a new tab). It was one
 // setting for the whole browser, so an Orb Psalm room and a New Scolos room open side by side flipped each other and reloaded twice a second,
 // forever: no initiative bar, wrong characters.
-const keep = (orb) => { const v = orb ? "orb" : ""; try { sessionStorage.setItem(LOCAL, v); } catch {} try { localStorage.setItem(LOCAL, v); } catch {} };
+export const gameKeep = (orb) => { const v = orb ? "orb" : ""; try { sessionStorage.setItem(LOCAL, v); } catch {} try { localStorage.setItem(LOCAL, v); } catch {} };
 export const GAMES = { scolos: { name: "New Scolos", title: "NEW SCOLOS" }, orb: { name: "Orb Psalm", title: "Orb Psalm Manager" } };
 
 // New Scolos purple -> Orb Psalm (Dec 13 2026): every purple / blue becomes charcoal grey, silver or crimson by rule
@@ -107,14 +107,14 @@ export function themeWatch(OBR, titleSel) {
   const go = () => applyGame(gameNow(), titleSel);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go, { once: true }); else go();
   addEventListener("storage", (e) => { if (e.key === LOCAL && (e.storageArea === sessionStorage || !OBR?.isAvailable)) go(); /* this tab only: another tab can be another room */ if (e.key === DICE_KEY) diceLook(); });
-  const fromRoom = (md) => { const g = md?.[GAME_KEY] === "orb" ? "orb" : "scolos"; keep(g === "orb"); applyGame(g, titleSel); };
+  const fromRoom = (md) => { const g = md?.[GAME_KEY] === "orb" ? "orb" : "scolos"; gameKeep(g === "orb"); applyGame(g, titleSel); };
   if (OBR?.isAvailable) OBR.onReady(async () => { try { fromRoom(await OBR.room.getMetadata()); OBR.room.onMetadataChange(fromRoom); } catch {} });
-  else { try { const q = new URLSearchParams(location.search).get("game"); if (q) { keep(q === "orb"); go(); } } catch {} }
+  else { try { const q = new URLSearchParams(location.search).get("game"); if (q) { gameKeep(q === "orb"); go(); } } catch {} }
 }
 // the GM's switch: the whole room changes
 export async function setGame(OBR, g) {
   // the room first (everyone else follows), then this page, which reloads into the new game
   if (OBR?.isAvailable && OBR.isReady) await OBR.room.setMetadata({ [GAME_KEY]: g === "orb" ? "orb" : "" });
-  keep(g === "orb");
+  gameKeep(g === "orb");
   applyGame(g);
 }
