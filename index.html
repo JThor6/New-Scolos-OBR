@@ -723,6 +723,8 @@
   .msgdot { position:absolute; top:-6px; right:-9px; min-width:15px; height:15px; padding:0 4px; box-sizing:border-box; border-radius:8px; background:#9b82f0; color:#15112a; font:800 10px/15px system-ui; font-style:normal; text-align:center; box-shadow:0 0 0 2px #000; pointer-events:none; }
   #msgBtn { position:relative; overflow:visible; }
   .msgshade { position:fixed; left:0; right:0; top:var(--hdrH, 64px); bottom:0; z-index:39; background:rgba(4,4,8,.78); backdrop-filter:blur(2px); cursor:pointer; }
+  /* The narrow panel (264 px, the arrows button): nothing may run off the right edge (Jan 1) */
+  @media (max-width:320px) { #sh .g5 { grid-template-columns:repeat(3, minmax(0, 1fr)) !important; } #sh .g5 > * { min-width:0; } #mo .gsec { flex-wrap:wrap; row-gap:5px; } }
   #msgBtn.on { background:#2c2548 !important; color:#e4dcff !important; border-color:#6b5aa0 !important; }
   .ghav { margin:6px 0 2px; padding:6px 8px; border:1px solid #33354d; border-radius:8px; display:flex; flex-wrap:wrap; gap:4px 12px; align-items:center; }
   .ghav[hidden] { display:none; }
