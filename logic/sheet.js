@@ -70,3 +70,7 @@ export function joinStep({ code, isGM, sheet, failed }) {
   if (!code || isGM || sheet) return "code";
   return failed ? "failed" : "pick";
 }
+// Jan 1 2027: what an error from the Sheet Bridge means. Only a sheet that's really gone un-picks a player's character (any hiccup used to: the
+// page reloading while it loaded, a slow Google), and only a wrong table code asks for the code again ("decode" or "status code 500" did too).
+export const lostSheet = (e) => /not in a New Scolos folder|no item with the given id|getFileById/i.test(String(e || ""));
+export const badCode = (e) => /table code/i.test(String(e || ""));

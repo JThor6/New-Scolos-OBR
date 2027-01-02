@@ -5,6 +5,7 @@ import OBR, { buildImage, buildShape } from "https://esm.sh/@owlbear-rodeo/sdk@3
 import { toHide, turnToken, swapPlan } from "./logic/tokens.js";
 import { cwTurnName } from "./logic/corpse.js";
 import { barKey } from "./logic/turns.js";
+import { rowLayout, turnSpot, cardBottom } from "./logic/cardspot.js";
 import { RING_ITEM, isPog, ringSpot } from "./logic/pogring.js";
 import { PRINTED, RING_GAMES, ringFile, matchRing, ringSync } from "./logic/ringlook.js";
 import { nameSync, ringWear } from "./logic/ringname.js";
@@ -23,7 +24,7 @@ const busyUntil = new Array(SLOTS).fill(0);
 // A card the mouse is resting on says so in localStorage ("held until" time), so a new roll never lands on top of it
 const held = (id) => { try { return Number(localStorage.getItem("ns.hold:" + id) || 0) > Date.now(); } catch { return false; } };
 // Where the bottom row of roll cards starts (the Success Delta card sits just left of it)
-let rowLeft = 0;
+let rowLeft = 0, turnUp = false; // turnUp: END TURN is on this screen, so the cards stack above it
 
 // +,+,+,+ / -,-,-,- (Jake, Nov 25/26): a big banner at the top for everyone, players' and the GM's monster rolls alike.
 // Waits for the dice on the roll card to land first.
@@ -97,21 +98,15 @@ async function showRoll(r, spin) {
   await OBR.popover.open({ // every card the same size: room for the longest skill name (3 lines)
     id, url: url.href, width: W, height: H + 32,
     anchorReference: "POSITION",
-    anchorPosition: { left: Math.round(x0 + col * (W + GAP)), top: vh - 80 - row * (H + 32 + GAP) },
+    anchorPosition: { left: Math.round(x0 + col * (W + GAP)), top: cardBottom(vh, row, turnUp) },
     anchorOrigin: { horizontal: "LEFT", vertical: "BOTTOM" },
     transformOrigin: { horizontal: "LEFT", vertical: "BOTTOM" },
     disableClickAway: true, hidePaper: true,
   });
 }
 
-// Where the roll-card row goes. Room is always kept on its left for the Success Delta card, so cards never land on it
+// rowLayout (logic/cardspot.js): where the roll-card row goes. Room is always kept on its left for the Success Delta card, so cards never land on it
 // (Jake, Nov 25). On a small screen the Success Delta card is the compact one at the right edge, so nothing is kept.
-function rowLayout(vw, left) {
-  const keep = vw - left - 16 >= SD_W + 10 ? SD_W + GAP + 8 : 0, lo = left + keep;
-  const space = vw - lo - 20, per = Math.max(1, Math.min(PER_ROW, Math.floor((space + GAP) / (W + GAP))));
-  const rowW = per * W + (per - 1) * GAP;
-  return { per, x0: Math.max(lo, lo + (vw - lo - rowW) / 2) };
-}
 // ---------------- Success Delta ----------------
 // In or out of combat, an attack roll (Ranged Weapons, Melee Weapon Fighting, Martial Arts, Unconventional Weapons,
 // Spellcasting, Meltdown, a monster's Attack) waits for Adroitness rolls by other people: the defenders.
@@ -426,19 +421,21 @@ OBR.onReady(async () => {
   // Initiative: tell players to roll, and show the bar across the top while combat is on
   const BAR = "com.newscolos.initbar", LEFT = 545; // starts just past the New Scolos panel at L size, so it never overlaps (S or L)
   let barOpenedAt = 0, barVw = 0, barCount = "", lastSid = (await OBR.room.getMetadata())[INIT]?.sid || "";
-  let lastCur = "", turnUp = false;
+  let lastCur = "";
   // Big END TURN at the bottom middle of the map while it's this player's turn (players only)
   async function turnPop(on) {
     if (on === turnUp) return; turnUp = on;
     if (!on) return OBR.popover.close("com.newscolos.turnpop").catch(() => {});
     const url = new URL("go.html", location.href); url.searchParams.set("p", "turnpop");
     const ref = new URLSearchParams(location.search).get("obrref"); if (ref) url.searchParams.set("obrref", ref);
-    let vw = 1200, vh = 800; try { vw = await OBR.viewport.getWidth(); vh = await OBR.viewport.getHeight(); } catch {}
-    OBR.popover.open({ id: "com.newscolos.turnpop", url: url.href, width: 260, height: 64, hidePaper: true,
-      anchorReference: "POSITION", anchorPosition: { left: Math.round(vw / 2), top: vh - 96 }, // #5: higher, off the tokens and Owlbear's toolbar; same size
+    let vw = 1200, vh = 800, left = 0; try { vw = await OBR.viewport.getWidth(); vh = await OBR.viewport.getHeight(); if (await OBR.action.isOpen()) left = ((await OBR.action.getWidth()) || 520) + 40; } catch {}
+    const sp = turnSpot(vw, vh, left); // the roll cards stack above it: your own roll used to land on top of it (Jan 1)
+    OBR.popover.open({ id: "com.newscolos.turnpop", url: url.href, width: sp.w, height: 64, hidePaper: true,
+      anchorReference: "POSITION", anchorPosition: { left: sp.x, top: sp.y },
       anchorOrigin: { horizontal: "CENTER", vertical: "BOTTOM" }, transformOrigin: { horizontal: "CENTER", vertical: "BOTTOM" },
       disableClickAway: true }).catch(() => { turnUp = false; });
   }
+  try { OBR.action.onOpenChange(() => { if (turnUp) setTimeout(() => { if (turnUp) { turnUp = false; turnPop(true); } }, 300); }); } catch {} // the panel opened or closed: it moves along
   // END TURN only shows once the player has made a roll during their turn (Jake, Nov 25), not the moment it starts
   const turnKey = (st) => st?.open && st.cur && st.cur === me ? `${st.sid}|${st.round || 1}|${st.cur}|${st.sub || 0}` : "";
   const rolledNow = (k) => { try { return !!k && localStorage.getItem("ns.turnRolled") === k; } catch { return false; } };

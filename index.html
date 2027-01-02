@@ -1501,7 +1501,7 @@ import { NPC, npcList, npcToggle, forPlayer, mustRepick } from "./logic/npc.js";
 const SHARE = sharer(); // the same read asked twice at once goes out once (Dec 24)
 const BL = limiter(3); // Sheet Bridge: 3 calls at a time from this window, saves first (Nov 30)
 import { cwFreshBox, cwFor, cwBySid, cwIsCorpse, cwHit, cwToggle, cwEnded, cwByCorpse, cwRedirect, cwNewlyDead, cwBurstHere, cwActive } from "./logic/corpse.js";
-import { joinStep, levelOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTable, canLower, slotChoices, openSlot, skillTotal, isEmptySkillRow, xpTakeBack, xpOver } from "./logic/sheet.js";
+import { lostSheet, badCode, joinStep, levelOf, copEmpty, newDayChanges, partySkills, skillRefund, partyAtTable, canLower, slotChoices, openSlot, skillTotal, isEmptySkillRow, xpTakeBack, xpOver } from "./logic/sheet.js";
 import { NONE, listFor, slotsFor, ownName as kitOwn, kitPick, kitName, kitSet, kitFix, kitWhy, canRename, renameItem } from "./logic/kit.js"; import { baseName } from "./logic/basetype.js";
 import { ATTRS, ATTR_COST, ATTR_SETS, LEVEL_SLOTS, attrCostOf, bestPlacement, chooseOpts, needsSpec, baseShort, specMissing, requiredSkill, fixDraftType, attrNeeds, typeTags } from "./logic/chargen.js?v=20261226a";
 import { tapTwice } from "./logic/confirm.js";
@@ -2072,7 +2072,7 @@ function connectForm(msg, failed = false) {
   const st = joinStep({ code: store.get("ns.code"), isGM, sheet: sheetId(), failed }); if (st === "pick") return pickCharacter(msg);
   if (st === "failed") { $("sh").innerHTML = `<div class="sec">CAN'T REACH GOOGLE</div><div class="help">Your characters are safe. Google didn't answer just now, so wait a minute and try again.</div><div class="err">${esc2(msg || "")}</div>
       <button id="chagain" class="histbtn">TRY AGAIN</button><button id="chcode" class="sbtn" style="margin-top:10px">Use a different table code</button>`;
-    $("chagain").onclick = () => pickCharacter(); $("chcode").onclick = () => { store.set("ns.code", ""); connectForm(); }; return; }
+    $("chagain").onclick = () => sheetId() ? showSheetTab() : pickCharacter(); $("chcode").onclick = () => { store.set("ns.code", ""); connectForm(); }; return; }
   $("sh").innerHTML = `<div class="sec">JOIN THE TABLE</div>
     <label>Table code</label><input id="scode" type="password" placeholder="Your GM gives you this">
     <div class="help">This one code unlocks everything: your character sheet, the party overview and the REFERENCE tab.</div>
@@ -2085,7 +2085,7 @@ async function pickCharacter(msg) {
   $("sh").innerHTML = `<div class="sec">WHICH CHARACTER IS YOURS?</div><div class="empty">Finding characters…</div>`;
   let list;
   try { list = await characterSheets(); }
-  catch (e) { if (/code/i.test(e.message)) store.set("ns.code", ""); return connectForm(e.message, true); }
+  catch (e) { if (badCode(e.message)) store.set("ns.code", ""); return connectForm(e.message, true); }
   list = hideHires(forPlayer(list, npcs, isGM), hires, isGM); // NPCs (GM's tag) aren't for players to pick; hirelings are flipped to from the owner's sheet
   $("sh").innerHTML = `<div class="sec">WHICH CHARACTER IS YOURS?</div>
     <div class="help">Tap your character. New here? Make one in the <i>CHARACTER CREATOR</i> tab.</div>
@@ -2149,7 +2149,7 @@ async function showSheetTab() {
       else {
         $("sh").innerHTML = `<div class="empty">Finding characters…</div>`;
         try { list = { sheets: await characterSheets() }; }
-        catch (e) { if (/code/i.test(e.message)) store.set("ns.code", ""); return connectForm(e.message); }
+        catch (e) { if (badCode(e.message)) store.set("ns.code", ""); return connectForm(e.message); }
       }
       let cur = sheetId();
       if (cur !== "__party" && !list.sheets.some(f => f.id === cur)) cur = list.sheets.find(f => rightType(f.values?.[3]?.[2], gameNow()))?.id || "__party"; // never the other game's character
@@ -2277,9 +2277,8 @@ async function loadSheet(quiet) {
   if (gen !== writeGen || busy) return; // a save happened while this was loading, so this copy is old
   if (!r.ok && quiet) return; // background refresh failed: keep what's on screen
   if (!r.ok) {
-    if (/code/i.test(r.error || "")) store.set("ns.code", "");
-    if (!isGM) setSheetId("");
-    return connectForm(r.error);
+    if (badCode(r.error)) store.set("ns.code", ""); if (!isGM && lostSheet(r.error)) setSheetId("");
+    return connectForm(r.error, !badCode(r.error) && !lostSheet(r.error)); // a hiccup: CAN'T REACH GOOGLE, TRY AGAIN. The character stays picked
   }
   gRaw.set(id, r.values); gRawT.set(id, Date.now()); r.values = withLive(id, r.values); // the room's live state wins over Google's copy until it's saved
   cache.set("sheet." + id, r.values);
@@ -6065,7 +6064,7 @@ async function characterSheetsLoad() {
   const early = new Map((cache.get(ck("chars")) || []).map(c => [c.id, one(c.id)]));
   // the list of sheets: try twice; if Google still doesn't answer, use the last list (the sheets above are already loading)
   let list = await bridgeGet({ list: 1 }).catch(e => ({ ok: false, error: String(e?.message || e) }));
-  if (!list.ok && early.size && !/code/i.test(list.error || "")) { const kept = (await Promise.all([...early.values()])).filter(Boolean); if (kept.length) return kept.sort((a, b) => a.name.localeCompare(b.name)); }
+  if (!list.ok && early.size && !badCode(list.error)) { const kept = (await Promise.all([...early.values()])).filter(Boolean); if (kept.length) return kept.sort((a, b) => a.name.localeCompare(b.name)); }
   if (!list.ok) throw new Error(list.error);
   const all = await Promise.all(list.sheets.filter(f => !/master/i.test(f.name)).map(f => early.get(f.id) || one(f.id)));
   const out = all.filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
