@@ -759,7 +759,8 @@
   .dunbig { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr); gap:6px; margin:0 0 6px; } .dunbig > div { padding:7px 10px; border:1px solid #3a3d55; border-radius:8px; background:rgba(30,27,48,.6); min-width:0; } .dunbig small { display:block; font:800 9.5px system-ui; letter-spacing:.8px; color:#8b84a8; } .dunbig b { font:800 14px/1.3 system-ui; overflow-wrap:anywhere; } .dunbig .dark b { color:#8b84a8; }
   .dunrow { display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin:6px 0; } .dunrow > small { width:42px; font:800 9.5px system-ui; letter-spacing:.8px; color:#8b84a8; } .dunrow .xpc { padding:5px 9px; } .dunrow .duntell { flex:1; }
   .dunppl { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:4px; margin:6px 0; } .dunp { text-align:left; padding:5px 8px; border:1px solid #3a3d55; border-radius:7px; background:transparent; color:#b9bdd6; cursor:pointer; min-width:0; overflow-wrap:anywhere; } .dunp b { display:block; font:800 12px system-ui; color:#e6e3f5; } .dunp span { font:600 11px system-ui; } .dunp.bad { border-color:#7a5cff; background:#2a2440; } .dunp.out { border-color:#b9a5ff; background:#3d2a6e; color:#fff; }
-  .dunsay { white-space:pre-line; font:600 12px/1.4 system-ui; color:#c9b8ff; margin-top:4px; } .dunsay.bad { color:#ffcf9a; }
+  .dunshare { margin-top:6px; } .dunrl { margin-top:14px; padding-top:10px; border-top:1px solid #33354d; } .dunrl h4 { margin:12px 0 4px; font:800 13px system-ui; color:#c9b8ff; } .dunrl ul { margin:0; padding-left:18px; font:14px/1.5 system-ui; color:#d6d4e4; } .dunrl li { margin:3px 0; }
+  .dunsay { white-space:pre-line; font:600 14px/1.4 system-ui; color:#c9b8ff; margin-top:4px; } .dunsay.bad { color:#ffcf9a; }
   /* Dec 30: hostiles red, who players can aim at. Quiet like Test mode and Reset for Battle (Jake: controls on the GM screen never stand out) */
   #mo .fobar { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin:0 0 8px; } #mo .fobar span { font:500 11px system-ui; letter-spacing:.3px; color:#6f7590; margin-left:auto; }
   #mo .fobar > div { display:flex; } #mo .fobar button { font:500 11px system-ui; letter-spacing:.3px; color:#8b84a8; background:transparent; border:1px solid #3a3d58; border-radius:6px; padding:2px 8px; cursor:pointer; }
@@ -1471,7 +1472,7 @@ import { sessionExport, exportName, bigMoment } from "./logic/export.js";
 import { msgImgHtml, msgUnread, msgReadAdd, msgText, msgAdd, msgsFor, msgPinned, msgTargetOk, msgReady, msgImgOk } from "./logic/msgs.js";
 import { handsMode, heldAs, twoHanded, handNumbers, handsKey, handsApply, setHold, holdKey, HOLDS, SETS, startGear, START_AMMO, notHeld, setNeeds, skillGap } from "./logic/hands.js";
 import { ammoMode, ammoKind, isAmmo, isShot, ammoPlan, ammoTake, addAmmo, markAmmo, countOf, asAmmo, AMMO_LOW, AMMO_WORD } from "./logic/ammo.js";
-import { dunNew, dunOk, supplies, takeOne, putBack, lightUp, hourPass, restNight, ateNow, drankNow, need, needText, timeText, lightText, statusText, REST_H } from "./logic/dungeon.js";
+import { hasFlint, putOut, whoEats, joinIn, sharePlan, newer, DUN_RULES, dunNew, dunOk, supplies, takeOne, putBack, lightUp, hourPass, restNight, ateNow, drankNow, need, needText, timeText, lightText, statusText, REST_H } from "./logic/dungeon.js";
 import { giftOf, giveItem, bagEntry, bagAdd, bagTake, agoText, encounterLoot, creditsOf, parseNotesLoot } from "./logic/items.js";
 import { TYPES, SECTIONS, REF_GROUPS, getTab, sectionHtml, rulesLines, ORB } from "./rules.js?v=20261225a";
 // Orb Psalm (Dec 13): the rules sheet's Conversion tab (A New Scolos word, B Orb Psalm word) feeds the on-screen word swap
@@ -3307,6 +3308,7 @@ async function saveGear(items, credits) {
   if (!gearLine.busy(id)) { if (gearBusy === id) gearBusy = ""; } writeGen++;
   if (!r?.ok) { gearState.set(id, old); cache.set("gear." + id, old ?? null); if (credits != null && sheetId() === id) setCell("F7", oldCr);
     gearMsg = "Didn't save: " + (r?.error || "no answer") + (/gear/i.test(r?.error || "") ? "" : " (if this keeps happening, the Sheet Bridge needs its new version)"); gearRedraw(); return false; }
+  if (ORB && !isGM && !standalone) OBR.broadcast.sendMessage("com.newscolos.gear", { id }, { destination: "REMOTE" }).catch(() => {}); // the GM's Dungeon Clock counts torches, oil and rations
   return true;
 }
 // ---- AMMO, Orb Psalm (Jake, Dec 24): a ranged attack takes one of whatever the weapon in hand shoots (logic/ammo.js) ----
@@ -7059,11 +7061,18 @@ async function exBuild() {
 // ---- DUNGEON CLOCK, Orb Psalm (Jake, Dec 28 2026; the rules are in logic/dungeon.js) ----
 // Top of SESSION. One tap an hour: light burns down, the next torch or flask comes off whoever carries one, and the food and
 // water clocks move. The screen changes at once; the sheets are written behind it, one at a time. TELL THE PLAYERS sends the status.
-const DUNMD = "com.newscolos/dungeon", DUN = { el: null, s: null, gears: {}, have: {}, say: "", err: false, undo: null, line: Promise.resolve(), read: false, busy: false };
+const DUNMD = "com.newscolos/dungeon", DUN = { el: null, s: null, gears: {}, have: {}, say: "", err: false, undo: null, undos: [], short: [], pings: new Set(), line: Promise.resolve(), read: false, busy: false };
 const dunPeople = () => partyNow().filter(c => !npcs.includes(c.id)).map(c => ({ id: c.id, name: pCell(c.values || [], "C3") || c.name }));
+const dunIds = () => dunPeople().map(p => p.id), dunHave = () => supplies(DUN.gears, dunIds()), dunNeed = (s, id) => need(joinIn(s, [id]), id);
+const DUNMAIN = !/[?&](pop|uplink|full|hpop|party)=/.test(location.search); // the main panel: it alone tells the clocks window what's going on
 const dunTellOn = () => store.get("ns.dunTell") === "1";
-function dunSync(md) { if (!ORB || !isGM) return; const s = dunOk(md?.[DUNMD]) ? md[DUNMD] : null; if (JSON.stringify(s) === JSON.stringify(DUN.s)) return; DUN.s = s; dunDraw(); if (s && !DUN.read) dunRead(); }
-async function dunSet(s) { DUN.s = s; dunDraw(); if (!standalone) await OBR.room.setMetadata({ [DUNMD]: s || null }); }
+let dunOffK = ""; function dunSync(md) { if (!ORB || !isGM) return; { const k = JSON.stringify(md?.[OFFT] || ""); if (k !== dunOffK) { dunOffK = k; if (DUN.s) setTimeout(dunDraw, 50); } } // somebody marked away: their torches leave with them, right now
+  const s = dunOk(md?.[DUNMD]) ? md[DUNMD] : null; dunPing(md?.[SHEETPING]); if (s && DUN.s && !newer(DUN.s, s)) return; if (JSON.stringify(s) === JSON.stringify(DUN.s)) return; DUN.s = s; dunDraw(); if (s && !DUN.read) dunRead(); }
+// Somebody's gear changed (bought torches, was handed oil, ate on their own): read just that sheet again, so the counts here stay right
+let dunPingT = 0; function dunPing(p) { if (!p?.ts || p.ts === dunPingT) return; const first = !dunPingT; dunPingT = p.ts; if (!first && p.id) dunFresh(p.id); }
+function dunFresh(id) { if (!DUN.s || !DUN.read || standalone) return; if (id === "*") return dunRead(); if (!dunIds().includes(id) || DUN.pings.has(id)) return; DUN.pings.add(id);
+  setTimeout(() => { DUN.pings.delete(id); DUN.line = DUN.line.then(async () => { const r = await bridgeGet({ id }).catch(() => null); if (r?.ok && "gear" in r) { DUN.gears[id] = readGear(r.gear) || []; dunDraw(); } }); }, 1200); }
+async function dunSet(s) { if (s) s = { ...s, v: (DUN.s?.v || s.v || 0) + 1 }; DUN.s = s; dunDraw(); if (!standalone) await OBR.room.setMetadata({ [DUNMD]: s || null }); }
 // What everyone carries, read fresh from their sheets
 async function dunRead() {
   if (standalone) return; DUN.read = true; DUN.busy = true; dunDraw(); await DUN.line; // saves on their way first
@@ -7086,55 +7095,60 @@ function dunTake(k, who) {
   return "";
 }
 async function dunDo(what, id) {
-  const s = DUN.s, have = supplies(DUN.gears); if (what !== "start" && what !== "undo" && !s) return; DUN.err = false;
-  const mark = () => { DUN.undo = { s, took: [] }; };
+  const ids = dunIds(), have = dunHave(), s = DUN.s && (what === "hour" || what === "rest") ? joinIn(DUN.s, ids) : DUN.s; if (what !== "start" && what !== "undo" && !s) return; DUN.err = false; if (what !== "share") DUN.short = [];
+  const mark = () => { DUN.undo = { s, took: [] }; DUN.undos.push(DUN.undo); DUN.undos = DUN.undos.slice(-12); }, unmark = () => { DUN.undos.pop(); DUN.undo = null; };
   try {
-    if (what === "start") { DUN.undo = null; DUN.say = "Everyone starts fed and rested. Light something."; await dunSet(dunNew()); return dunRead(); }
-    if (what === "stop") { DUN.undo = null; DUN.say = ""; return dunSet(null); }
-    if (what === "undo") { const u = DUN.undo; if (!u) return; DUN.undo = null;
+    if (what === "start") { DUN.undo = null; DUN.undos = []; DUN.say = "Everyone starts fed and rested. Light something."; await dunSet(dunNew()); return dunRead(); }
+    if (what === "stop") { DUN.undo = null; DUN.undos = []; DUN.say = ""; return dunSet(null); }
+    if (what === "undo") { const u = DUN.undos.pop(); if (!u) return; DUN.undo = null;
       for (const t of u.took) { DUN.gears[t.id] = putBack(DUN.gears[t.id], t.it); dunGear(t.id, g => putBack(g, t.it)); } DUN.say = "Took that back."; return dunSet(u.s); }
     if (what === "tell") return dunTell();
     mark(); let n = s, say = "";
     if (what === "hour") { const r = hourPass(s, have); n = r.s; const who = r.take ? dunTake(r.take) : ""; say = r.dark ? "The light went out. It's dark." : who ? `${r.take === "oil" ? "A new flask" : "A new torch"} is lit, taken from ${who}.` : "An hour goes by."; }
     if (what === "rest") { n = restNight(s); say = "A night goes by. The light is out."; }
-    if (what === "out") { n = { ...s, lt: "", left: 0 }; say = "The light is out."; }
-    if (/^(torch|lantern|spell)$/.test(what)) { const r = lightUp(s, what, have); if (r.err) { DUN.undo = null; DUN.say = r.err; DUN.err = true; return dunDraw(); }
-      n = r.s; const who = r.take ? dunTake(r.take) : ""; say = `Lit.${who ? ` Taken from ${who}.` : ""}`; }
-    if (what === "eat") { const ate = [], no = []; for (const p of dunPeople()) (dunTake("ration", p.id) ? ate : no).push(p);
-      n = ateNow(s, ate.map(p => p.id)); say = `${ate.length ? `${ate.map(p => p.name).join(", ")} ate a ration.` : ""}${no.length ? ` No ration: ${no.map(p => p.name).join(", ")}. Tap a name if they ate something else.` : ""}`.trim(); }
+    if (what === "out") { n = putOut(s); say = !s.lt ? "It's already dark." : s.lt === "spell" ? "The magic light is gone." : "The light is out. It keeps what's left."; }
+    if (/^(torch|lantern|spell)$/.test(what)) { const r = lightUp(s, what, have); if (r.err) { unmark(); DUN.say = r.err; DUN.err = true; return dunDraw(); }
+      n = r.s; const who = r.take ? dunTake(r.take) : ""; say = `Lit.${who ? ` Taken from ${who}.` : r.kept ? ` ${hrsLeft(n.left)} left in it.` : ""}${!s.lt && what !== "spell" && !hasFlint(DUN.gears, ids) ? " Nobody has flint and steel: how did they light it?" : ""}`; }
+    if (what === "eat") { const due = whoEats(s, ids), ate = [], no = []; if (!due.length) { unmark(); DUN.say = ids.length ? "Everyone already ate this hour." : "Nobody at the table yet."; return dunDraw(); }
+      for (const p of dunPeople().filter(p => due.includes(p.id))) (dunTake("ration", p.id) ? ate : no).push(p); DUN.short = no.map(p => p.id);
+      n = ateNow(s, ate.map(p => p.id)); say = `${ate.length ? `${ate.map(p => p.name).join(", ")} ate a ration.` : ""}${no.length ? ` No ration: ${no.map(p => p.name).join(", ")}.${dunHave().ration ? "" : " Tap a name if they ate something else."}` : ""}`.trim(); }
+    if (what === "share") { const plan = sharePlan(DUN.gears, DUN.short, ids), fed = DUN.short.slice(0, plan.length), nm = (i) => dunPeople().find(p => p.id === i)?.name; plan.forEach(i => dunTake("ration", i)); DUN.short = DUN.short.slice(plan.length);
+      n = ateNow(s, fed); say = `${fed.map(nm).join(", ")} ate. ${[...new Set(plan)].map(i => `${nm(i)} gave ${plan.filter(x => x === i).length}`).join(", ")}.${DUN.short.length ? ` Still hungry: ${DUN.short.map(nm).join(", ")}.` : ""}`; }
     if (what === "fed") { n = ateNow(s, [id]); say = `${dunPeople().find(p => p.id === id)?.name || "They"} ate something. No ration used.`; }
     if (what === "drink") { n = drankNow(s); say = "Everyone drank."; }
     DUN.say = say; await dunSet(n);
     if (what === "hour" && dunTellOn()) await dunTell();
   } catch (e) { DUN.say = "Didn't go through: " + (e?.message || e); DUN.err = true; dunDraw(); }
 }
+const dunRulesOn = () => store.get("ns.dunRules") === "1", hrsLeft = (n) => `${n} hour${n === 1 ? "" : "s"}`;
 async function dunTell() {
-  const text = statusText(DUN.s, dunPeople(), supplies(DUN.gears)); if (standalone) { DUN.say = text; return dunDraw(); }
+  const text = statusText(joinIn(DUN.s, dunIds()), dunPeople(), dunHave()); if (standalone) { DUN.say = text; return dunDraw(); }
   await msgSendRoom(OBR, { isGM: true, me, who: "GM", targets: ["all"], text, stay: false }); DUN.say = "✓ The players can see it."; dunDraw();
 }
 function dunSect() {
   const d = DUN.el = DUN.el || document.createElement("div"); d.className = "glay gdun"; d.querySelectorAll(".gamesw").forEach(b => b.remove()); /* the layout adds a new one */ dunDraw(); if (DUN.s && !DUN.read) dunRead(); return d;
 }
 // The clocks window shows the dungeon too (time, light, who's in trouble, one HOUR button): this panel does the work
-function dunPublish() { try { const s = DUN.s; if (!s) return localStorage.removeItem("ns.dunView");
-  localStorage.setItem("ns.dunView", JSON.stringify({ t: timeText(s.h), l: lightText(s, supplies(DUN.gears)), dark: !s.lt, bad: dunPeople().map(p => [p.name, need(s, p.id)]).filter(([, n]) => n.v).map(([n, x]) => `${n}: ${x.w}${x.out ? "" : " " + x.v}`), say: DUN.say, ts: Date.now() })); } catch {} }
+function dunPublish() { if (!DUNMAIN) return; try { const s = DUN.s; if (!s) return localStorage.removeItem("ns.dunView");
+  localStorage.setItem("ns.dunView", JSON.stringify({ t: timeText(s.h), l: lightText(s, dunHave()), dark: !s.lt, bad: dunPeople().map(p => [p.name, dunNeed(s, p.id)]).filter(([, n]) => n.v).map(([n, x]) => `${n}: ${x.w}${x.out ? "" : " " + x.v}`), say: DUN.say, ts: Date.now() })); } catch {} }
 window.addEventListener("storage", (e) => { if (e.key === "ns.dunReq" && e.newValue && ORB && isGM && DUN.s && !PARTYPOP && !UPLINK && !FULLSHEET) dunDo("hour"); });
 window.addEventListener("storage", (e) => { if (e.key === CLK_FLAG) $("notesClk")?.classList.toggle("on", clocksOpen()); });
 function dunDraw() {
   if (ORB && isGM) dunPublish();
-  const d = DUN.el; if (!d) return; const s = DUN.s, gb = d.querySelector(".gamesw"), have = supplies(DUN.gears), say = DUN.say ? `<div class="dunsay ${DUN.err ? "bad" : ""}">${esc2(DUN.say)}</div>` : "";
+  const d = DUN.el; if (!d) return; const s = DUN.s, gb = d.querySelector(".gamesw"), have = supplies(DUN.gears, dunIds()), spare = DUN.short.length && have.ration, say = DUN.say ? `<div class="dunsay ${DUN.err ? "bad" : ""}" role="status">${esc2(DUN.say)}</div>${spare ? `<button class="xpc dunshare" data-dun="share" title="Takes from whoever has the most left">Share: feed ${DUN.short.length > spare ? spare : DUN.short.length} from the party's rations (${have.ration})</button>` : ""}` : "";
+  const rules = `<div class="dunrl"><button class="xpc ${dunRulesOn() ? "on" : ""}" id="dunRules" aria-expanded="${dunRulesOn()}">Dungeon rules ${dunRulesOn() ? "▴" : "▾"}</button>${dunRulesOn() ? DUN_RULES.map(([h, l]) => `<h4>${h}</h4><ul>${l.map(x => `<li>${esc2(x)}</li>`).join("")}</ul>`).join("") : ""}</div>`;
   const b = (k, t, tip, cls = "", x = "") => `<button class="${cls || "xpc"}" data-dun="${k}" title="${tip}" ${x}>${t}</button>`;
-  d.innerHTML = `<div class="gsec">DUNGEON CLOCK${s ? `<button class="gscrbtn" data-dun="undo" title="Take back the last tap, and put back anything it used" ${DUN.undo ? "" : "disabled"}>↶ Undo</button><button class="gscrbtn" id="dunRe" title="Read what everyone is carrying again">↻ Reload</button><button class="gscrbtn" id="dunStop" title="They're out of the dungeon (tap twice)">Stop</button>` : ""}</div>` + (!s
+  d.innerHTML = `<div class="gsec">DUNGEON CLOCK${s ? `<button class="gscrbtn" data-dun="undo" title="Take back the last tap, and put back anything it used" ${DUN.undos.length ? "" : "disabled"}>↶ Undo</button><button class="gscrbtn" id="dunRe" title="Read what everyone is carrying again">↻ Reload</button><button class="gscrbtn" id="dunStop" title="They're out of the dungeon (tap twice)">Stop</button>` : ""}</div>` + (!s
     ? `<div class="ptsub">Hours, light, food and water for a dungeon. Torches, oil and rations come off the sheets as they're used.</div>${b("start", "▶ ENTER THE DUNGEON", "Start the clock at zero hours", "sbtn dunwide")}${say}`
     : `<div class="dunbig"><div><small>TIME</small><b>${esc2(timeText(s.h))}</b></div><div class="${s.lt ? "" : "dark"}"><small>LIGHT</small><b>${esc2(lightText(s, have))}</b></div></div>
     ${b("hour", "▶ AN HOUR PASSES", "Tap when a torch burns out. The next one lights itself", "sbtn dunwide")}
     <div class="dunrow"><small>LIGHT</small>${b("torch", `Torch (${have.torch})`, "1 hour. Comes off someone's gear", s.lt === "torch" ? "xpc on" : "xpc")}${b("lantern", `Lantern (${have.oil} oil)`, "4 hours a flask", s.lt === "lantern" ? "xpc on" : "xpc")}${b("spell", "Light spell", "2 hours. The caster pays the 2 SP on their own sheet", s.lt === "spell" ? "xpc on" : "xpc")}${b("out", "Put it out", "Dark")}</div>
     <div class="dunrow"><small>PARTY</small>${b("eat", `Everyone eats (${have.ration})`, "Takes one ration from each character who has one")}${b("drink", "Everyone drinks", "Resets thirst")}${b("rest", `Rest ${REST_H} hours`, "A night in the dungeon. The light goes out. Healing is still done on the sheets")}</div>
-    <div class="dunppl">${dunPeople().map(p => { const n = need(s, p.id); return `<button class="dunp ${n.out ? "out" : n.v ? "bad" : ""}" data-dunfed="${esc2(p.id)}" title="Tap: ate something that isn't a ration (a monster, a friend's food)"><b>${esc2(p.name)}</b><span>${esc2(needText(n))}</span></button>`; }).join("") || `<div class="empty">${DUN.busy ? "Reading the party…" : "Nobody at the table yet."}</div>`}</div>
-    <div class="dunrow">${b("tell", "✉ TELL THE PLAYERS", "Sends time, light, food and water to everyone's screen", "sbtn duntell")}<button class="xpc ${dunTellOn() ? "on" : ""}" id="dunAuto" title="Send it by itself every time an hour passes">Send every hour: ${dunTellOn() ? "ON" : "OFF"}</button></div>${say}`);
+    <div class="dunppl">${dunPeople().map(p => { const n = dunNeed(s, p.id); return `<button class="dunp ${n.out ? "out" : n.v ? "bad" : ""}" data-dunfed="${esc2(p.id)}" title="Tap: ate something that isn't a ration (a monster, a friend's food)"><b>${esc2(p.name)}</b><span>${esc2(needText(n))}</span></button>`; }).join("") || `<div class="empty">${DUN.busy ? "Reading the party…" : "Nobody at the table yet. Characters show up here once they're made for this campaign, and not tapped away under AT THE TABLE."}</div>`}</div>
+    <div class="dunrow">${b("tell", "✉ TELL THE PLAYERS", "Sends time, light, food and water to everyone's screen", "sbtn duntell")}<button class="xpc ${dunTellOn() ? "on" : ""}" id="dunAuto" title="Send it by itself every time an hour passes">Send every hour: ${dunTellOn() ? "ON" : "OFF"}</button></div>${say}`) + rules;
   if (gb) d.querySelector(".gsec").firstChild.after(gb); // the quick Game switch stays beside the heading
   d.querySelectorAll("[data-dun]").forEach(x => x.onclick = () => dunDo(x.dataset.dun)); d.querySelectorAll("[data-dunfed]").forEach(x => x.onclick = () => dunDo("fed", x.dataset.dunfed));
-  const q = (i) => d.querySelector(i); if (q("#dunRe")) q("#dunRe").onclick = () => { DUN.say = ""; DUN.err = false; dunRead(); };
+  const q = (i) => d.querySelector(i); q("#dunRules").onclick = () => { store.set("ns.dunRules", dunRulesOn() ? "" : "1"); dunDraw(); }; if (q("#dunRe")) q("#dunRe").onclick = () => { DUN.say = ""; DUN.err = false; dunRead(); };
   if (q("#dunAuto")) q("#dunAuto").onclick = () => { store.set("ns.dunTell", dunTellOn() ? "0" : "1"); dunDraw(); };
   if (q("#dunStop")) q("#dunStop").onclick = () => { const x = q("#dunStop"); if (x.dataset.arm) return dunDo("stop"); x.dataset.arm = "1"; x.textContent = "Sure? Tap again"; setTimeout(() => { if (x.isConnected) { delete x.dataset.arm; x.textContent = "Stop"; } }, 4000); };
 }
@@ -10356,6 +10370,7 @@ if (standalone) {
     if (!UPLINK) { let fT = 0; OBR.scene.items.onChange(() => { pogQuickSoon(); auraSoon(); if (isGM) ptyDropSoon(); partyPogSoon(); clearTimeout(fT); fT = setTimeout(fadeSync, 800); markHealSoon(); }); /* a Wraith's token put on the map gets its label */ OBR.scene.onReadyChange(() => { pogQuickSoon(); partyPogSoon(); }); }
     if (isGM && !FULLSHEET) OBR.broadcast.onMessage("com.newscolos.respec", ({ data }) => { try { const n = String(data?.name || "A character").slice(0, 60), l = (Array.isArray(data?.lines) ? data.lines : []).map(String).slice(0, 12);
       OBR.notification.show(`↺ ${n} respecced${l.length ? ": " + l.join(" · ") : ""}`, "INFO"); } catch {} });
+    if (ORB && isGM) OBR.broadcast.onMessage("com.newscolos.gear", ({ data }) => { if (data?.id) dunFresh(String(data.id)); });
     if (isGM) OBR.broadcast.onMessage("com.newscolos.sheetv", ({ data }) => {
       const id = data?.id, v = data?.v; if (!id || !Array.isArray(v) || !Array.isArray(lastParty)) return;
       const c = lastParty.find(x => x.id === id); if (!c) return;

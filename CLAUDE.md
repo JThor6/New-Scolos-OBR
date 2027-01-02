@@ -14,7 +14,8 @@ Party pop-out; the other `.html` files are Owlbear pop-ups and the background pa
   - `hands.js`: Orb Psalm only: one / two-handed weapons, shields, bows. The gear in hand sets Melee / Ranged Damage and Armor
     (`handNumbers`); shared as room key `com.newscolos.hands/<sheet id>`; the bridge (2026-12-25a) copies them to H23:H25 and lists worn / held gear under Equipped on every gear save (`frontGear`)
   - `dungeon.js`: Orb Psalm only: the DUNGEON CLOCK at the top of SESSION (`dunSect`, `dunDo` in index.html; room key
-    `com.newscolos/dungeon`): hours, light, hunger, thirst. Takes torches, oil and rations off the sheets. Penalties are told, not added to rolls
+    `com.newscolos/dungeon`): hours, light, hunger, thirst. Takes torches, oil and rations off the sheets. Penalties are told, not added to rolls.
+    Counts come only from people at the table and refresh when a player's gear saves (broadcast `com.newscolos.gear`). Put out = keeps what's left (`kept`). `v` on the state drops old echoes. `DUN_RULES` = the "Dungeon rules" button at the bottom; change it with the rules
   - `kit.js`: the basic weapons and armor players pick from in the Creator (both games), and renaming. A renamed item keeps
     "Basic type: Rapier." in its notes; rules that go by an item's name use `baseName(it)` (`basetype.js`), not `it.n`
   - `deal.js`: Orb Psalm only: dice as dealt cards (`ns.dice`, the "dice:" switch beside "screen:" under the sheet). A card must
@@ -63,6 +64,7 @@ Party pop-out; the other `.html` files are Owlbear pop-ups and the background pa
   text. Nothing under 13 px, nothing to tap under 36 px; rare settings sit behind the sliders button. Each conversation keeps its OWN draft and picture, so a private one can't go to the table by mistake.
   A redraw must keep the keyboard, the cursor and the scroll place.
   The screen is `msgpane.js` (root), drawn by BOTH the panel and the pop-out (`popout.html`, 420 px wide, all the height): change it there once. The pop-out used to have its own copy, and it was forgotten.
+- Bottom of the map (`logic/cardspot.js`): roll cards, Success Delta card, END TURN. Roll cards stack ABOVE END TURN while it's up. Anything new down there goes in that file with a no-overlap test.
 - Messages on the map grow to fit their text (`msgsize.js`, `grow` in msg.html); Player Session Notes go to open panels by broadcast before Google has them (`pnsync.js`, `pnSend`); one pick lights ONE pog when several share a name (`glow.js`).
 - Clocks window (`clocks.html`, `clocksToggle` / `clocksOpen` in shared.js): slim, every clock at once, own spot left of the upper-right corner. In Orb
   Psalm it also shows the dungeon (`ns.dunView`) with an HOUR button (`ns.dunReq`, done by the GM's panel).
@@ -76,6 +78,7 @@ Party pop-out; the other `.html` files are Owlbear pop-ups and the background pa
 - Pages import from these. Put new rules math in `logic/` as a plain function and call it from the page.
 
 ## Tests
+- `/test` runs pure logic. The big one is a pretend table (a shared room, GM + 5 players in their own browsers, every pop-up live, slow Google). It lives outside the repo; what it finds gets a test in `test/table.test.js`.
 - `npm test` (Node's built-in runner, nothing to install). Tests live in `test/*.test.js`.
 - New logic in `logic/` gets tests in the same change.
 - **Bug fixes: red, then green.** Write a test that shows the bug and run it: it must fail (red). Then fix, and run the
